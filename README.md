@@ -1,0 +1,18 @@
+# TB Transport (Android)
+
+Ті самі сторінки, що в Claude: Статус, Fahrtenbuch, Витрати, Планер дороги.
+Дані – у хмарі Supabase (кожен акаунт бачить лише своє), маршрути – TomTom.
+
+## Один раз
+1. Supabase → SQL Editor → встав `supabase/schema.sql` → Run.
+2. Supabase → Authentication → Sign In / Providers → Email → вимкни «Confirm email».
+3. GitHub: завантаж цю папку в новий публічний репозиторій (гілка `main`).
+4. GitHub → Settings → Pages → Source: **GitHub Actions**.
+5. GitHub → Actions → «Build APK and web page» → Run workflow (або просто push).
+
+## Результат
+- APK: `https://github.com/<логін>/<репо>/releases/latest/download/TB-Transport.apk`
+- Веб-версія і сторінка для логістів: `https://<логін>.github.io/<репо>/`
+- Впиши адресу веб-версії в `www/config.js` → `PUBLIC_BASE_URL`, щоб у додатку працювало «посилання для логістів».
+
+Налаштування – `www/config.js`. Сторінки з Claude перетворює `tools-prepare.py`, мост до хмари – `shim/index.js`.

@@ -1,0 +1,22 @@
+{
+  "name": "tb-transport",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:shim": "esbuild shim/index.js --bundle --minify --format=iife --target=es2019 --outfile=www/shim.js",
+    "build": "npm run build:shim"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "@tomtom-org/maps-sdk": "1.0.0-rc.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "esbuild": "^0.24.0"
+  }
+}

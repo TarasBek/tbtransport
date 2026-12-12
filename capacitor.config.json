@@ -1,0 +1,12 @@
+{
+  "appId": "at.tbtransport.app",
+  "appName": "TB Transport",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": false }
+  }
+}

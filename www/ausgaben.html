@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<script src="config.js"></script>
+<script src="shim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taras Bek – Ausgaben</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1ec;--card:#fff;--ink:#1c1d1f;--mute:#6b6e73;--line:#e6e2da;--free:#178a4c;--free-bg:#e5f5ec;--busy:#c93c3c;--busy-bg:#fbe9e9;--soon:#b87300;--soon-bg:#fdf1dc;--acc:#1c1d1f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.who{font-weight:800;font-size:17px;letter-spacing:-.01em}
+.who small{display:block;font-weight:500;color:var(--mute);font-size:13px;margin-top:2px}
+.langs{display:flex;gap:4px;background:#e8e4dc;border-radius:999px;padding:3px}
+.langs button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;color:var(--mute);cursor:pointer}
+.langs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.card{background:rgba(255,255,255,.84);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:18px;padding:18px;margin-bottom:12px;border:1px solid var(--line)}
+.hero{padding:20px 18px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px;padding:8px 14px;border-radius:999px}
+.pill .dot{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 20%,transparent)}
+.s-free{color:var(--free);background:var(--free-bg)}
+.s-busy{color:var(--busy);background:var(--busy-bg)}
+.s-soon{color:var(--soon);background:var(--soon-bg)}
+.big{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:16px 0 4px}
+.sub{color:var(--mute);font-size:15px;margin:0}
+.rows{margin-top:16px;border-top:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--mute)}
+.row .v{font-weight:700;text-align:right}
+.note{margin-top:14px;background:#f7f5f1;border-radius:12px;padding:12px 14px;font-size:15px;white-space:pre-wrap}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 12px;font-weight:800}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tl li:last-child{border-bottom:0}
+.bar{width:4px;border-radius:4px;flex:none}
+.bar.trip{background:var(--busy)}.bar.free{background:var(--free)}
+.tl .d{font-size:13px;color:var(--mute);font-weight:600}
+.tl .r{font-size:16px;font-weight:700;margin-top:2px}
+.tl .n{font-size:14px;color:var(--mute);margin-top:2px}
+.tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
+.tag.trip{color:var(--busy);background:var(--busy-bg)}.tag.free{color:var(--free);background:var(--free-bg)}
+.tag.now{color:#fff;background:var(--ink)}
+.empty{color:var(--mute);font-size:15px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:800;font-size:15px;padding:14px;border-radius:14px;border:0;cursor:pointer;font-family:inherit}
+.btn.wa{background:#1fa855;color:#fff}.btn.call{background:var(--ink);color:#fff}
+.btn.live{grid-column:1/-1;background:#eef3fb;color:#1d4f9c}
+.phone{text-align:center;color:var(--mute);font-size:14px;margin-top:10px;user-select:all}
+.foot{text-align:center;color:var(--mute);font-size:13px;margin-top:16px}
+/* editor */
+.ed label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 6px}
+.ed input,.ed textarea,.ed select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.ed textarea{min-height:80px;resize:vertical}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{font:inherit;font-weight:800;font-size:14px;padding:12px 6px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--mute)}
+.seg button.on.free{border-color:var(--free);color:var(--free);background:var(--free-bg)}
+.seg button.on.busy{border-color:var(--busy);color:var(--busy);background:var(--busy-bg)}
+.seg button.on.soon{border-color:var(--soon);color:var(--soon);background:var(--soon-bg)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g2 label{margin-top:8px}
+.prow{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-bottom:10px;position:relative}
+.prow .x{position:absolute;top:8px;right:8px;border:0;background:#f3f1ec;border-radius:8px;width:30px;height:30px;font-size:16px;cursor:pointer}
+.prow .ptype{font-weight:800;font-size:13px;margin-top:10px}
+.add{display:flex;gap:8px;flex-wrap:wrap}
+.add button{font:inherit;font-weight:700;font-size:14px;padding:10px 12px;border-radius:12px;border:1px dashed #bdb7ab;background:transparent;cursor:pointer}
+.savebar{position:sticky;bottom:0;padding:12px 0 6px;background:linear-gradient(transparent,var(--bg) 30%)}
+.savebar .btn{width:100%;background:var(--ink);color:#fff;font-size:16px}
+.msg{text-align:center;font-size:14px;margin-top:8px;min-height:20px}
+.edhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.edhead a{font-size:14px;font-weight:700;color:#1d4f9c}
+.ac{border:1px solid var(--line);border-radius:12px;margin-top:4px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.ac div{padding:11px 12px;font-size:15px;cursor:pointer;border-bottom:1px solid #f0ede7}
+.ac div:last-child{border-bottom:0}
+.ac div.on,.ac div:hover{background:#f3f1ec}
+.ac b{font-weight:800}.ac span{color:var(--mute);font-size:13px;margin-left:6px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;border-radius:10px}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;cursor:zoom-in;display:block}
+.stale{background:var(--soon-bg);color:var(--soon);font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.offer label{margin-top:10px}
+.offer .btn.wa{display:flex}
+.autoinfo{background:#eef3fb;color:#1d4f9c;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin-bottom:12px}
+.phedit{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.phedit div{position:relative}
+.phedit img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
+.phedit button{position:absolute;top:6px;right:6px;border:0;background:rgba(255,255,255,.9);border-radius:8px;width:30px;height:30px;cursor:pointer}
+.btn.unl{width:100%;background:var(--free);color:#fff;font-size:16px;margin-bottom:10px}
+.bgfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;color:#1c1d1f;opacity:.12}
+.roadbar{display:block;width:100%;height:46px;margin:-4px 0 10px;color:#1c1d1f;opacity:.35}
+#root{position:relative;z-index:1}
+.lb{z-index:50}
+/* progress + waiting */
+.prog{margin-top:16px}
+.pends{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.pends span{display:flex;flex-direction:column;min-width:0}
+.pends .r{text-align:right;align-items:flex-end}
+.pends small{color:var(--mute);font-size:12px;margin-top:2px}
+.ptrack{position:relative;height:8px;border-radius:8px;background:#efe9e0;margin:22px 4px 10px}
+.pfill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#f0b6b6,var(--busy));transition:width 1s}
+.pvan{position:absolute;top:-21px;width:34px;margin-left:-17px;color:var(--busy);transition:left 1s;animation:bob 1.2s ease-in-out infinite}
+.pvan svg{display:block;width:34px;height:22px}
+.pinfo{font-size:14px;color:var(--mute);line-height:1.5}
+.pinfo b{color:var(--ink)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+.wait{display:flex;align-items:center;gap:14px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--free-bg);color:var(--free)}
+.radar{position:relative;width:52px;height:52px;flex:none}
+.radar span{position:absolute;inset:0;border-radius:50%;border:2px solid currentColor;opacity:0;animation:ping 2.7s ease-out infinite}
+.radar span:nth-child(2){animation-delay:.9s}.radar span:nth-child(3){animation-delay:1.8s}
+.radar i{position:absolute;left:50%;top:50%;width:30px;margin:-10px 0 0 -15px;animation:bob 1.6s ease-in-out infinite}
+.radar i svg{display:block;width:30px;height:20px}
+@keyframes ping{0%{transform:scale(.35);opacity:.7}100%{transform:scale(1.15);opacity:0}}
+.wtxt{font-weight:800;font-size:15px}
+.dots i{font-style:normal;animation:blink 1.4s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.15}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.radar span,.radar i,.pvan,.dots i{animation:none}.radar span{opacity:.25}}
+.zl{display:flex;width:fit-content;margin:10px 0 0;font-weight:800;font-size:13px;padding:6px 11px;border-radius:999px;vertical-align:middle}
+.zl.yes{background:#e6effc;color:#1d4f9c}.zl.no{background:#efece6;color:var(--mute)}
+.tag.zt{color:#1d4f9c;background:#e6effc}
+.offer.z{border-color:#bcd0f0}
+.zhint{background:#e6effc;color:#1d4f9c;font-weight:700;font-size:14px;border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.addl{margin-top:14px;padding:12px;border-radius:14px;background:#f7f5f1;border:2px solid transparent}
+.addl.need{border-color:#e9b949;background:#fdf6e3}
+.addlq{font-weight:800;font-size:14px;margin-bottom:8px}.addlq b{color:var(--busy)}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg2 button{font:inherit;font-weight:800;font-size:13px;padding:11px 6px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--mute)}
+.seg2 button.on.yes{border-color:#1d4f9c;color:#1d4f9c;background:#e6effc}
+.seg2 button.on.no{border-color:#8a8d92;color:var(--ink);background:#efece6}
+.s-off{color:#5d6066;background:#ebe8e2}
+.bar.off{background:#a9a6a0}.tag.off{color:#5d6066;background:#ebe8e2}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dc{border-radius:10px;padding:7px 0 6px;text-align:center;font-size:11px;line-height:1.25}
+.dc span{display:block;text-transform:uppercase;font-weight:700;opacity:.75}
+.dc b{display:block;font-size:16px;font-weight:800}
+.dc.free{background:var(--free-bg);color:var(--free)}
+.dc.busy{background:var(--busy-bg);color:var(--busy)}
+.dc.busyend{background:linear-gradient(135deg,var(--busy-bg) 50%,var(--free-bg) 50%);color:var(--ink)}
+.dc.off{background:repeating-linear-gradient(135deg,#ebe8e2 0 6px,#f4f2ee 6px 12px);color:#6b6e73}
+.dc.td{box-shadow:inset 0 0 0 2px var(--ink)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--mute)}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.leg i.free{background:var(--free-bg);box-shadow:inset 0 0 0 1.5px var(--free)}.leg i.busy{background:var(--busy-bg);box-shadow:inset 0 0 0 1.5px var(--busy)}.leg i.off{background:#ebe8e2;box-shadow:inset 0 0 0 1.5px #a9a6a0}
+.speaks{text-align:center;font-size:14px;color:var(--mute);margin-top:8px}.speaks b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:inherit;font-weight:800;font-size:13px;padding:8px 11px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--mute);cursor:pointer}
+.chips button.on{border-color:var(--ink);color:var(--ink);background:#f3f1ec}
+button.dc{border:0;font:inherit;cursor:pointer;position:relative}
+.dc.ov::after{content:'';position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor}
+.dc b small{font-size:10px;font-weight:700;opacity:.7}
+.mapc{padding-bottom:14px}
+.eumap{display:block;width:100%;aspect-ratio:1/0.62;border-radius:12px;background:#e8eef3}
+.calcout{margin-top:12px;border-top:1px solid var(--line)}
+.cl{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cl span{color:var(--mute)}.cl b{text-align:right}.cl.mute{color:var(--mute);justify-content:flex-start}
+.verd{margin-top:10px;border-radius:12px;padding:10px 12px;font-weight:800;font-size:15px}
+.verd.ok{background:var(--free-bg);color:var(--free)}.verd.bad{background:var(--soon-bg);color:var(--soon)}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0}
+details.fold>summary::after{content:'›';font-size:22px;font-weight:700;color:var(--mute);transform:rotate(90deg);transition:transform .2s;line-height:1}
+details.fold[open]>summary{margin-bottom:6px}
+details.fold[open]>summary::after{transform:rotate(-90deg)}
+.chk{display:flex!important;align-items:center;gap:8px;font-size:15px!important;color:var(--ink)!important}
+.chk input{width:20px!important;height:20px}
+.jhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.jhead select{width:auto!important;padding:8px 10px!important;font-size:14px!important}
+.mute{color:var(--mute)}
+.jsum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.jsum div{background:#f7f5f1;border-radius:10px;padding:8px 4px;text-align:center}
+.jsum b{display:block;font-size:15px}.jsum span{font-size:11px;color:var(--mute)}
+.jlist{margin-top:10px}
+.jrow{display:grid;grid-template-columns:44px 1fr auto 28px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.jd{font-weight:800;font-size:13px;color:var(--mute)}
+.jm b{display:block;font-size:14px}.jm small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.jp{text-align:right}.jp b{display:block;font-size:14px}
+.jp button{border:0;font:inherit;font-size:11px;font-weight:800;border-radius:8px;padding:3px 7px;margin-top:3px;cursor:pointer}
+.jp button.paid{background:var(--free-bg);color:var(--free)}.jp button.unpaid{background:var(--soon-bg);color:var(--soon)}
+.jx{border:0;background:#f3f1ec;border-radius:8px;height:28px;cursor:pointer;font-size:13px;white-space:nowrap}
+.jx.arm{background:var(--busy-bg);color:var(--busy);font-size:11px;font-weight:800;width:auto;padding:0 6px;grid-column:auto}
+.btn.gsgo{background:#1e8e3e;color:#fff;text-decoration:none;font-size:14px;padding:11px 6px;border-radius:12px}
+.gsbtn{margin-top:10px;border:1px solid #bfe0c8;background:#eef8f1;color:#1e7a3a;font:inherit;font-weight:800;font-size:13px;padding:8px 10px;border-radius:10px;cursor:pointer}
+details.sub{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.sub>summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.jrow{grid-template-columns:44px 1fr auto 28px}
+.jgs{grid-column:2 / -1;display:flex;align-items:center;gap:8px;justify-content:flex-start}
+.gsrow{display:inline-block;background:#1e8e3e;color:#fff;text-decoration:none;font-weight:800;font-size:13px;padding:7px 11px;border-radius:10px}
+.gsrow.again{background:#eef8f1;color:#1e7a3a}
+.sent{font-size:12px;font-weight:800;color:#1e7a3a}
+.jrow{grid-template-columns:44px 1fr auto auto}
+.jact{display:flex;gap:4px;align-items:center}
+.jx{min-width:30px;padding:0 6px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+.pbtn{display:inline-block;border:0;font:inherit;font-size:11px;font-weight:800;border-radius:8px;padding:3px 7px;margin-top:3px;cursor:pointer;text-decoration:none}
+.pbtn.paid{background:var(--free-bg);color:var(--free)}.pbtn.unpaid{background:var(--soon-bg);color:var(--soon)}
+a.jdl{background:var(--busy-bg);color:var(--busy)}
+.jmodal{position:fixed;inset:0;background:rgba(20,20,22,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;animation:fadein .15s}
+.jbox{background:#fff;border-radius:18px;padding:22px 20px 18px;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.jicon{font-size:34px}
+.jbox h3{margin:6px 0 10px;font-size:19px}
+.jbox p{margin:0 0 10px;font-size:15px;line-height:1.45}
+.jbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.jbtns button,.jbtns a{font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:12px;border:0;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.jcancel{background:#f0ede7;color:var(--ink)}
+.jok{background:var(--busy);color:#fff}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.jcmr{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+.cthumb,.cchip{position:relative;display:inline-flex}
+.cthumb img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block;background:#f3f1ec}
+.cchip a{display:inline-flex;align-items:center;height:30px;padding:0 24px 0 9px;border-radius:8px;background:#f3f1ec;color:var(--ink);font-size:12px;font-weight:700;text-decoration:none;max-width:170px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cthumb button,.cchip button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:12px;line-height:20px;cursor:pointer;padding:0}
+.cchip button{top:5px;right:4px;background:transparent;color:var(--mute)}
+.cadd{border:1px dashed #bdb7ab;background:transparent;border-radius:8px;font:inherit;font-weight:700;font-size:12px;padding:6px 9px;cursor:pointer;color:var(--ink)}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:120;padding:12px;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:11px 16px;border-radius:12px;z-index:130;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+.sentok{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1e8e3e;color:#fff;font-size:13px;font-weight:900;flex:none}
+.gsrow{white-space:nowrap}
+button.gsrow{border:0;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.cdelall{color:var(--busy)!important;background:var(--busy-bg)!important}
+.jgs{flex-wrap:wrap}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.cats button{font:inherit;font-size:13px;font-weight:700;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--mute);cursor:pointer}
+.cats button.on{border-color:var(--ink);color:var(--ink);background:#f3f1ec}
+select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.lpr{padding:11px 12px;border-radius:12px;background:#f7f5f1;font-weight:800;font-size:16px}
+.cats2{margin-top:10px}
+.vtools{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.vtools button,.vtools a{font:inherit;font-size:13px;font-weight:800;padding:7px 10px;border-radius:10px;border:0;background:#eef3fb;color:#1d4f9c;cursor:pointer;text-decoration:none}.vtools a.dis{display:none}
+.vwhere{display:flex;gap:6px;margin-top:8px}.vwhere input{flex:1;min-width:0}.vwhere button{font:inherit;font-weight:800;font-size:14px;border:0;border-radius:12px;padding:0 14px;background:var(--ink);color:#fff;cursor:pointer}
+.vst{font-size:13px;color:var(--mute);margin-top:6px}.vmap{font-size:12px;font-weight:800;color:#1d4f9c;background:#eef3fb;border-radius:8px;padding:3px 7px;text-decoration:none;margin-left:6px;white-space:nowrap}
+.crow{display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;font-size:13px;padding:4px 0}
+.crow b{text-align:right}.cbar{height:8px;background:#f0ede7;border-radius:6px;overflow:hidden}.cbar i{display:block;height:100%;background:var(--ink);border-radius:6px}
+.homebar{position:sticky;top:0;z-index:40;padding:10px 0 8px;margin:-8px 0 8px;background:linear-gradient(var(--bg) 75%,transparent)}
+.homebtn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:800;font-size:15px;padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function(){
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return String(n).padStart(2,'0');}
+function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function num(v){ v=parseFloat(String(v==null?'':v).replace(',','.')); return isNaN(v)?null:v; }
+function eur(v){ return new Intl.NumberFormat('de-AT',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v||0)+' €'; }
+function eur0(v){ return new Intl.NumberFormat('de-AT',{maximumFractionDigits:0}).format(Math.round(v||0))+' €'; }
+var CATS=[['Diesel','⛽',20],['Maut/Vignette','🛣️',20],['Parken','🅿️',20],['Service/Reparatur','🔧',20],['Reifen','🛞',20],['Versicherung','🛡️',0],['Telefon/Internet','📱',20],['Software/Börse','💻',20],['Buchhaltung','📒',20],['Spesen/Essen','🍽️',10],['Waschen','🧽',20],['Sonstiges','📦',20]];
+var CATMAP={}; CATS.forEach(function(c){ CATMAP[c[0]]={icon:c[1],vat:c[2]}; });
+var FUEL={'Diesel':1};
+var PAYS=['Karte','Bar','UTA','Überweisung'];
+var VATS=['20','19','13','10','7','0'];
+var GSET={url:'',key:''}, LOG=null, LOGERR='', LOGUID=null, LOGMONTH='', EDIT=null;
+function blank(){ return {date:today(),cat:'Diesel',vendor:'',amount:'',vat:'20',liters:'',pay:'Karte',odo:'',note:''}; }
+var F=blank();
+function gsOk(){ return !!GSET.url && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(GSET.url) && !!GSET.key; }
+function gsLink(x,a){ if(!gsOk()) return '#'; var q={t:GSET.key,k:'exp',a:a||'add',id:x.id,date:x.date,cat:x.cat,vendor:x.vendor,amount:x.amount,vat:x.vat,liters:x.liters||'',pay:x.pay,odo:x.odo||'',note:x.note};
+ return GSET.url.split('?')[0]+'?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]==null?'':q[k]);}).join('&'); }
+async function col(){ var db=await claude.use('db'); return db.collection('data/users/'+LOGUID); }
+function toast(t){ var e=document.getElementById('toast'); if(!e){ e=document.createElement('div'); e.id='toast'; e.className='toast'; document.body.appendChild(e); } e.textContent=t; e.style.opacity='1'; clearTimeout(e._t); e._t=setTimeout(function(){ e.style.opacity='0'; },3500); }
+async function init(){
+ var db=null,u=null; try{ db=await claude.use('db'); u=await claude.use('user'); }catch(e){}
+ if(!db||!u){ LOGERR='Журнал недоступний у цьому перегляді.'; paint(); return; }
+ try{ LOGUID=await u.id(); }catch(e){}
+ if(!LOGUID){ LOGERR='Не вдалося визначити акаунт.'; paint(); return; }
+ var timer=setTimeout(function(){ if(LOG===null){ LOGERR='Журнал поки не завантажився – перевір інтернет.'; paint(); } },10000);
+ db.collection('data/users/'+LOGUID).onSnapshot(function(snap){
+  clearTimeout(timer); LOGERR='';
+  snap.docs.forEach(function(dc){ if(dc.id==='settings'){ var s=dc.data()||{}; if(gsUrlOk(s.url)) GSET.url=s.url; if(s.key) GSET.key=s.key; fillSet(); } });
+  LOG=snap.docs.filter(function(dc){return dc.id!=='settings';}).map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',cat:x.cat||'Sonstiges',vendor:x.vendor||'',vendorG:Array.isArray(x.vendorG)?x.vendorG:null,amount:+x.amount||0,vat:x.vat==null?20:+x.vat,liters:+x.liters||0,pay:x.pay||'',odo:+x.odo||0,note:x.note||'',sent:!!x.sent,fileOn:!!x.fileOn,created:x.created||''}; })
+   .filter(function(x){return x.date;}).sort(function(a,b){return b.date.localeCompare(a.date)||String(b.created).localeCompare(String(a.created));});
+  paint();
+ },function(e){ clearTimeout(timer); LOGERR='Помилка журналу: '+(e&&e.code||e); paint(); });
+}
+function gsUrlOk(u){ return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(u||''); }
+function netOf(x){ return x.amount/(1+(x.vat||0)/100); }
+function rows(){ return (LOG||[]).filter(function(x){ return !LOGMONTH || x.date.slice(0,7)===LOGMONTH; }); }
+
+
+/* ---------- місце / постачальник: TomTom пошук + Google Maps ---------- */
+var MYPOS=null, MYPLACE=''; try{ var _lp=JSON.parse(localStorage.getItem('tb_lastpos')||'null'); if(_lp&&_lp.g){ MYPOS=_lp.g; MYPLACE=_lp.q||''; } }catch(e){}
+var NEARCAT={'Diesel':['FUEL_STATION','TRUCK_STOP'],'Maut/Vignette':['FUEL_STATION','REST_AREA'],'Parken':['OPEN_CAR_PARKING_AREA','PARKING_GARAGE','TRUCK_STOP','REST_AREA'],'Service/Reparatur':['VEHICLE_REPAIR'],'Reifen':['VEHICLE_REPAIR'],'Spesen/Essen':['RESTAURANT','REST_AREA','TRUCK_STOP'],'Waschen':['CAR_WASH']};
+function gmUrl(x){ var q=x.vendor||''; if(!q&&x.vendorG) q=x.vendorG[0]+','+x.vendorG[1]; return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q); }
+function vgmUpd(){ var a=document.getElementById('vgm'); if(!a) return; if(F.vendor&&String(F.vendor).trim()){ a.href=gmUrl(F); a.classList.remove('dis'); } else { a.classList.add('dis'); a.removeAttribute('href'); } }
+function hav2(a,b){ var r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2); return 12742*Math.asin(Math.sqrt(x)); }
+function ttP(r){ var p=(r&&r.payload!==undefined)?r.payload:r; if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){} } return p; }
+function ttErrTxt(e){ var c=e&&e.code;
+ if(c==='server_not_connected') return 'Підключи TomTom Maps у claude.ai → Settings → Connectors.';
+ if(c==='needs_reauth') return 'Перепідключи TomTom Maps у claude.ai → Settings → Connectors.';
+ if(c==='not_in_manifest'||c==='approval_required'||c==='not_granted'||c==='declined') return 'Потрібен дозвіл на TomTom – спробуй ще раз і дозволь.';
+ return 'TomTom не відповів – впиши вручну.'; }
+function getPos(){ return new Promise(function(res,rej){ if(!navigator.geolocation) return rej({code:'nogeo'});
+ navigator.geolocation.getCurrentPosition(function(p){ MYPOS=[p.coords.latitude,p.coords.longitude]; res(MYPOS); },function(e){ rej({code:'geo',e:e}); },{enableHighAccuracy:true,timeout:10000,maximumAge:120000}); }); }
+function vendorPicker(){
+ var inp=document.querySelector('[data-f="vendor"]'), st=document.getElementById('vst'); if(!inp) return;
+ inp.setAttribute('autocomplete','off'); var dd=null, items=[], sel=0, tmr=null, seq=0;
+ function close(){ if(dd){ dd.remove(); dd=null; } }
+ function name(f){ var p=f.properties||{}; return (p.poi&&p.poi.name)||(p.address&&p.address.freeformAddress)||''; }
+ function addr(f){ var a=(f.properties&&f.properties.address)||{}; return [a.streetName?(a.streetName+(a.streetNumber?' '+a.streetNumber:'')):'',[a.postalCode,a.municipality].filter(Boolean).join(' ')].filter(Boolean).join(', ')+(a.countryCode?', '+a.countryCode:''); }
+ function pick(f){ var g=f.geometry&&f.geometry.coordinates; close();
+  var v=[name(f),addr(f)].filter(Boolean).join(', '); inp.value=v; F.vendor=v; F.vendorG=g?[Math.round(g[1]*1e5)/1e5,Math.round(g[0]*1e5)/1e5]:null; vgmUpd(); if(st) st.textContent='✓ Вибрано. Можеш звірити в Google Maps.'; }
+ function draw(){ close(); if(!items.length) return; dd=document.createElement('div'); dd.className='ac';
+  items.forEach(function(f,i){ var el=document.createElement('div'); if(i===sel) el.className='on';
+   var b=document.createElement('b'); b.textContent=name(f); var s=document.createElement('span');
+   var g=f.geometry&&f.geometry.coordinates, km=(MYPOS&&g)?hav2(MYPOS,[g[1],g[0]]):null;
+   s.textContent=addr(f)+(km!==null?' · '+(km<1?Math.round(km*1000)+' м':km.toFixed(1).replace('.',',')+' км'):'');
+   el.appendChild(b); el.appendChild(s); el.addEventListener('pointerdown',function(e){ e.preventDefault(); pick(f); }); dd.appendChild(el); });
+  inp.insertAdjacentElement('afterend',dd); }
+ async function mcp(){ var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} return m; }
+ async function run(q){ var s=++seq, m=await mcp(); if(!m){ if(st) st.textContent='Пошук місць тут недоступний – впиши вручну.'; return; }
+  var a={query:q,typeahead:true,idxSet:'POI',limit:7}; if(MYPOS) a.position=[MYPOS[1],MYPOS[0]];
+  var p=null; try{ p=ttP(await m.callTool('TomTom Maps','tomtom-fuzzy-search',a,{cache:{staleTime:86400000,gcTime:86400000}})); }catch(e){ if(s===seq&&st) st.textContent=ttErrTxt(e); return; }
+  if(s!==seq||document.activeElement!==inp) return; if(st) st.textContent='';
+  items=((p&&p.features)||[]).filter(function(f){ return name(f); }); sel=0; draw(); }
+ inp.addEventListener('input',function(e){ if(!e.isTrusted) return; clearTimeout(tmr); seq++; var q=inp.value.trim(); if(q.length<3){ close(); return; } tmr=setTimeout(function(){ run(q); },350); });
+ inp.addEventListener('keydown',function(e){ if(!dd) return;
+  if(e.key==='ArrowDown'){ sel=Math.min(sel+1,items.length-1); draw(); e.preventDefault(); }
+  else if(e.key==='ArrowUp'){ sel=Math.max(sel-1,0); draw(); e.preventDefault(); }
+  else if(e.key==='Enter'){ pick(items[sel]); e.preventDefault(); }
+  else if(e.key==='Escape'){ close(); } });
+ inp.addEventListener('blur',function(){ setTimeout(close,200); });
+ async function nearAt(pos,label){ var m=await mcp(); if(!m) throw {code:'no_mcp'};
+  if(st) st.textContent='⏳ Шукаю поруч'+(label?' з «'+label+'»':'')+'…'; seq++;
+  var cats=NEARCAT[F.cat], a={position:[pos[1],pos[0]],radius:3000,limit:8}, p;
+  if(cats){ a.poiCategories=cats; p=ttP(await m.callTool('TomTom Maps','tomtom-nearby',a,{cache:false})); }
+  else { p=ttP(await m.callTool('TomTom Maps','tomtom-fuzzy-search',{query:F.vendor&&F.vendor.trim()?F.vendor.trim():F.cat,position:[pos[1],pos[0]],radius:3000,idxSet:'POI',limit:8},{cache:false})); }
+  items=((p&&p.features)||[]).filter(function(f){ return name(f); });
+  items.sort(function(x,y){ var gx=x.geometry.coordinates, gy=y.geometry.coordinates; return hav2(pos,[gx[1],gx[0]])-hav2(pos,[gy[1],gy[0]]); });
+  sel=0; if(items.length){ if(st) st.textContent='Вибери зі списку:'; inp.focus(); draw(); } else if(st) st.textContent='Поруч (3 км) нічого не знайдено – введи назву.'; }
+ var vw=document.getElementById('vwhere'), vq=document.getElementById('vwq');
+ function showWhere(txt){ vw.style.display='flex'; if(!vq.value) vq.value=MYPLACE; if(st) st.textContent=txt||''; vq.focus(); }
+ async function whereGo(){ var q=vq.value.trim(); if(q.length<2){ vq.focus(); return; } var b=document.getElementById('vwgo'); b.disabled=true;
+  try{ var pos=null, mm=q.match(/(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)/) || q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+   if(mm) pos=[parseFloat(mm[1].replace(',','.')),parseFloat(mm[2].replace(',','.'))];
+   else { var m=await mcp(); if(!m) throw {code:'no_mcp'}; if(st) st.textContent='⏳ Шукаю «'+q+'»…';
+    var g=ttP(await m.callTool('TomTom Maps','tomtom-fuzzy-search',{query:q,idxSet:'Geo,PAD,Addr,Str',limit:1},{cache:{staleTime:604800000,gcTime:604800000}}));
+    var c=g&&g.features&&g.features[0]&&g.features[0].geometry&&g.features[0].geometry.coordinates; if(c) pos=[c[1],c[0]]; }
+   if(!pos){ if(st) st.textContent='Не знайшов «'+q+'» – спробуй інакше.'; b.disabled=false; return; }
+   MYPOS=pos; MYPLACE=q; try{ localStorage.setItem('tb_lastpos',JSON.stringify({g:pos,q:q})); }catch(e){}
+   await nearAt(pos,q);
+  }catch(e){ if(st) st.textContent= e&&e.code==='no_mcp' ? 'Пошук місць тут недоступний – впиши вручну.' : ttErrTxt(e); }
+  b.disabled=false; }
+ document.getElementById('vwgo').onclick=whereGo;
+ vq.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); whereGo(); } });
+ document.getElementById('vwhereb').onclick=function(){ showWhere('Впиши, де ти: місто, адресу або координати (у Google Maps натисни на точку і скопіюй цифри).'); };
+ document.getElementById('vnear').onclick=async function(){ var btn=this; btn.disabled=true; if(st) st.textContent='⏳ Визначаю, де ти…';
+  var pos=null; try{ pos=await getPos(); }catch(e){}
+  if(!pos){ btn.disabled=false; showWhere('Ця сторінка не має доступу до GPS телефону. Впиши, де ти: місто, адресу або координати з Google Maps.'+(MYPLACE?' Остання точка: «'+MYPLACE+'».':'')); return; }
+  try{ await nearAt(pos,''); }catch(e){ if(st) st.textContent= e&&e.code==='no_mcp' ? 'Пошук місць тут недоступний – впиши вручну.' : ttErrTxt(e); }
+  btn.disabled=false; };
+}
+function formHTML(){
+ function inp(k,label,ph,type){ return '<div><label>'+label+'</label><input data-f="'+k+'" type="'+(type||'text')+'" value="'+esc(F[k])+'" placeholder="'+esc(ph||'')+'"'+(type==='num'?' inputmode="decimal"':'')+'></div>'; }
+ function sel(k,label,opts,fmt){ return '<div><label>'+label+'</label><select data-f="'+k+'">'+opts.map(function(o){ return '<option value="'+esc(o)+'"'+(String(F[k])===String(o)?' selected':'')+'>'+esc(fmt?fmt(o):o)+'</option>'; }).join('')+'</select></div>'; }
+ return '<div class="card"><h2 id="ftitle">Нова витрата</h2>'+
+  '<div class="hint" style="margin:0 0 4px">Бачиш лише ти.</div>'+
+  '<label>Категорія</label><div class="cats">'+CATS.map(function(c){ return '<button type="button" data-cat="'+esc(c[0])+'" class="'+(F.cat===c[0]?'on':'')+'">'+c[1]+' '+esc(c[0])+'</button>'; }).join('')+'</div>'+
+  '<div class="g2">'+inp('date','Дата','','date')+inp('amount','Сума з ПДВ (Brutto), €','84,50','num')+'</div>'+
+  '<div class="g2">'+sel('vat','ПДВ (USt), %',VATS,function(v){return v+' %';})+sel('pay','Оплата',PAYS)+'</div>'+
+  '<div id="calcvat" class="hint" style="margin-top:6px"></div>'+
+  '<div class="vwrap">'+inp('vendor','Де / постачальник','почни вводити: OMV, Shell, ASFINAG …')+'<div class="vtools"><button type="button" id="vnear">📍 Поруч зі мною</button><button type="button" id="vwhereb">🏙 Поруч з містом / адресою</button><a id="vgm" class="dis" target="_blank" rel="noopener">🗺 Перевірити в Google Maps ↗</a></div><div class="vst" id="vst"></div><div id="vwhere" class="vwhere" style="display:none"><input id="vwq" placeholder="Місто, адреса або координати з Google Maps"><button type="button" id="vwgo">Шукати</button></div></div>'+
+  '<div class="g2">'+inp('odo','Пробіг, км (необовʼязково)','123456','num')+'<div></div></div>'+
+  '<div id="fuelrow" class="g2"'+(FUEL[F.cat]?'':' style="display:none"')+'>'+inp('liters','Літри','52,3','num')+'<div><label>Ціна за літр</label><div class="lpr" id="lpr">–</div></div></div>'+
+  inp('note','Примітка','Rechnung-Nr. …')+
+  '<button type="button" id="fadd" class="btn" style="width:100%;margin-top:12px;background:var(--ink);color:#fff">+ Додати витрату</button>'+
+  '<div id="feditbar" class="seg2" style="display:none;margin-top:12px"><button type="button" id="fsave" class="btn" style="background:var(--ink);color:#fff">💾 Зберегти</button><button type="button" id="fcancel" class="no">Скасувати</button></div>'+
+  '<div class="msg" id="fmsg"></div></div>';
+}
+function formCalc(){
+ var a=num(F.amount), v=num(F.vat)||0, el=document.getElementById('calcvat');
+ if(el) el.textContent = a ? 'Netto '+eur(a/(1+v/100))+' · USt (Vorsteuer) '+eur(a-a/(1+v/100)) : '';
+ var l=num(F.liters), lp=document.getElementById('lpr'); if(lp) lp.textContent = a&&l ? (a/l).toFixed(3).replace('.',',')+' €/л' : '–';
+ var fr=document.getElementById('fuelrow'); if(fr) fr.style.display=FUEL[F.cat]?'':'none';
+}
+function setForm(){ ['date','amount','vendor','odo','liters','note'].forEach(function(k){ var el=document.querySelector('[data-f="'+k+'"]'); if(el) el.value=F[k]==null?'':F[k]; });
+ ['vat','pay'].forEach(function(k){ var el=document.querySelector('[data-f="'+k+'"]'); if(el) el.value=String(F[k]); }); vgmUpd(); var vs=document.getElementById('vst'); if(vs) vs.textContent='';
+ document.querySelectorAll('[data-cat]').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-cat')===F.cat); }); formCalc(); }
+function bindForm(){
+ document.querySelectorAll('[data-f]').forEach(function(el){ el.addEventListener(el.tagName==='SELECT'?'change':'input',function(e){ var k=el.getAttribute('data-f'); F[k]=el.value; if(k==='vendor'&&e.isTrusted){ F.vendorG=null; vgmUpd(); } formCalc(); }); });
+ vendorPicker();
+ document.querySelectorAll('[data-cat]').forEach(function(b){ b.onclick=function(){ F.cat=b.getAttribute('data-cat'); if(!EDIT){ F.vat=String(CATMAP[F.cat].vat); } if(!FUEL[F.cat]) F.liters=''; setForm(); }; });
+ document.getElementById('fadd').onclick=function(){ saveForm(false); };
+ document.getElementById('fsave').onclick=function(){ saveForm(true); };
+ document.getElementById('fcancel').onclick=stopEdit;
+}
+function formData(){ return {date:F.date,cat:F.cat,vendor:F.vendor||'',vendorG:F.vendorG||null,amount:num(F.amount),vat:num(F.vat)||0,liters:FUEL[F.cat]?(num(F.liters)||0):0,pay:F.pay||'',odo:num(F.odo)||0,note:F.note||''}; }
+async function saveForm(isEdit){
+ var m=document.getElementById('fmsg'), d=formData();
+ if(!d.date){ m.textContent='Вкажи дату.'; return; }
+ if(d.amount===null){ m.textContent='Впиши суму.'; return; }
+ if(!LOGUID){ m.textContent=LOGERR||'Журнал ще завантажується…'; return; }
+ try{
+  if(isEdit&&EDIT){ var orig=EDIT; await (await col()).doc(orig.id).update(d);
+   if(orig.sent&&gsOk()){ m.innerHTML='Збережено ✓ <a class="gsrow" href="'+esc(gsLink(Object.assign({id:orig.id},d),'upsert'))+'" target="_blank" rel="noopener">🔄 Оновити в таблиці</a>'; }
+   else m.textContent='Збережено ✓';
+   stopEdit(true);
+  } else { d.created=new Date().toISOString(); await (await col()).doc('e'+Date.now().toString(36)).set(d); m.textContent='Додано ✓'; var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); setForm(); }
+ }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
+}
+function startEdit(x){ EDIT=x; F={date:x.date,cat:x.cat,vendor:x.vendor,vendorG:x.vendorG||null,amount:String(x.amount).replace('.',','),vat:String(x.vat),liters:x.liters?String(x.liters).replace('.',','):'',pay:x.pay,odo:x.odo?String(x.odo):'',note:x.note}; setForm();
+ document.getElementById('fadd').style.display='none'; document.getElementById('feditbar').style.display=''; document.getElementById('ftitle').textContent='✏️ Редагування витрати'; document.getElementById('fmsg').textContent='';
+ document.getElementById('ftitle').scrollIntoView({behavior:'smooth',block:'start'}); }
+function stopEdit(keep){ EDIT=null; var c=F.cat; F=blank(); F.cat=c; F.vat=String(CATMAP[c].vat); setForm(); document.getElementById('fadd').style.display=''; document.getElementById('feditbar').style.display='none'; document.getElementById('ftitle').textContent='Нова витрата'; if(keep!==true) document.getElementById('fmsg').textContent=''; }
+
+function paint(){
+ var box=document.getElementById('list'); if(!box) return;
+ if(LOGERR&&!LOG){ box.innerHTML='<div class="cl mute">'+esc(LOGERR)+'</div>'; return; }
+ if(LOG===null){ box.innerHTML='<div class="cl mute">Завантажую…</div>'; return; }
+ var months={}; LOG.forEach(function(x){ months[x.date.slice(0,7)]=1; }); var ms=Object.keys(months).sort().reverse();
+ var R=rows(), br=0, ne=0, lit=0, fuelEur=0, bycat={};
+ R.forEach(function(x){ br+=x.amount; ne+=netOf(x); if(x.cat==='Diesel'){ lit+=x.liters; fuelEur+=x.amount; } bycat[x.cat]=(bycat[x.cat]||0)+x.amount; });
+ var cons=''; var dz=R.filter(function(x){return x.cat==='Diesel'&&x.odo&&x.liters;}).sort(function(a,b){return a.odo-b.odo;});
+ if(dz.length>=2){ var km=dz[dz.length-1].odo-dz[0].odo, l=dz.slice(1).reduce(function(s,x){return s+x.liters;},0); if(km>0) cons=(l/km*100).toFixed(1).replace('.',',')+' л/100 км'; }
+ var sel='<select id="month"><option value="">Усі місяці</option>'+ms.map(function(m){ return '<option value="'+m+'"'+(m===LOGMONTH?' selected':'')+'>'+new Intl.DateTimeFormat('uk-UA',{month:'long',year:'numeric'}).format(new Date(m+'-15T12:00:00'))+'</option>'; }).join('')+'</select>';
+ var maxc=Math.max.apply(null,[1].concat(Object.keys(bycat).map(function(k){return bycat[k];})));
+ var cats=Object.keys(bycat).sort(function(a,b){return bycat[b]-bycat[a];}).map(function(k){ return '<div class="crow"><span>'+(CATMAP[k]?CATMAP[k].icon:'📦')+' '+esc(k)+'</span><div class="cbar"><i style="width:'+(bycat[k]/maxc*100).toFixed(1)+'%"></i></div><b>'+eur0(bycat[k])+'</b></div>'; }).join('');
+ var list=R.length?R.map(function(x){
+  var d=new Date(x.date+'T12:00:00'), sync=x.sent&&gsOk();
+  return '<div class="jrow"><div class="jd">'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit'}).format(d)+'</div>'+
+   '<div class="jm"><b>'+(CATMAP[x.cat]?CATMAP[x.cat].icon:'📦')+' '+esc(x.cat)+(x.vendor?' · '+esc(x.vendor):'')+(x.vendor?'<a class="vmap" href="'+esc(gmUrl(x))+'" target="_blank" rel="noopener">📍 карта</a>':'')+'</b><small>Netto '+eur(netOf(x))+' · USt '+x.vat+' %'+(x.liters?' · '+String(x.liters).replace('.',',')+' л · '+(x.amount/x.liters).toFixed(3).replace('.',',')+' €/л':'')+(x.pay?' · '+esc(x.pay):'')+(x.note?' · '+esc(x.note):'')+'</small></div>'+
+   '<div class="jp"><b>'+eur(x.amount)+'</b></div>'+
+   '<div class="jact"><button type="button" class="jx" data-edit="'+x.id+'">✏️</button><button type="button" class="jx" data-del="'+x.id+'">✕</button></div>'+
+   '<div class="jgs">'+(x.sent?'<span class="sentok" title="Є в Google-таблиці">✓</span>':'')+
+    '<a class="gsrow'+(x.sent?' again':'')+'" data-gs="'+x.id+'" href="'+esc(gsLink(x,x.sent?'upsert':'add'))+'" target="_blank" rel="noopener">'+(x.sent?'🔄 Оновити':'📊 У Google-таблицю')+'</a>'+
+    (sync?'<a class="gsrow again" data-up="'+x.id+'" href="'+esc(gsLink(x,'file'))+'" target="_blank" rel="noopener">📎 Чек</a>'+(x.fileOn?'<button type="button" class="gsrow again cdelall" data-fdel="'+x.id+'">🗑 Чек</button>':''):'')+
+   '</div></div>';
+ }).join(''):'<div class="cl mute">Витрат поки немає.</div>';
+ box.innerHTML='<div class="jhead" style="margin-top:0;padding-top:0;border-top:0">'+sel+'<span class="mute" style="font-size:13px">записів: '+R.length+'</span></div>'+
+  '<div class="jsum"><div><b>'+eur0(br)+'</b><span>Brutto</span></div><div><b>'+eur0(ne)+'</b><span>Netto</span></div><div><b>'+eur0(br-ne)+'</b><span>Vorsteuer</span></div><div><b>'+(lit?(fuelEur/lit).toFixed(2).replace('.',','):'–')+'</b><span>€/л дизель</span></div></div>'+
+  (lit?'<div class="hint" style="text-align:center">Дизель: '+Math.round(lit)+' л · '+eur0(fuelEur)+(cons?' · середня витрата '+cons:'')+'</div>':'')+
+  (cats?'<div class="cats2">'+cats+'</div>':'')+
+  '<div class="jlist">'+list+'</div>';
+ var ms2=document.getElementById('month'); if(ms2) ms2.onchange=function(){ LOGMONTH=ms2.value; paint(); };
+ box.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-edit');}); if(x) startEdit(x); }; });
+ box.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-del');}); if(x) askDelete(x); }; });
+ box.querySelectorAll('[data-gs]').forEach(function(a){ a.addEventListener('click',async function(ev){ if(!gsOk()){ ev.preventDefault(); needSettings(); return; } try{ await (await col()).doc(a.getAttribute('data-gs')).update({sent:true}); }catch(e){} }); });
+ box.querySelectorAll('[data-up]').forEach(function(a){ a.addEventListener('click',async function(){ var id=a.getAttribute('data-up'), x=LOG.find(function(r){return r.id===id;}); if(x&&!x.fileOn){ try{ await (await col()).doc(id).update({fileOn:true}); }catch(e){} } }); });
+ box.querySelectorAll('[data-fdel]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-fdel');}); if(x) askDelFile(x); }; });
+}
+function needSettings(){ var st=document.getElementById('gsset'); if(st){ st.open=true; st.scrollIntoView({behavior:'smooth'}); } var m=document.getElementById('gsmsg'); if(m) m.textContent='Спершу встав посилання Google-скрипта (…/exec).'; }
+function modal(icon,title,body,okHtml,onOk){
+ var old=document.getElementById('jmodal'); if(old) old.remove();
+ var m=document.createElement('div'); m.id='jmodal'; m.className='jmodal';
+ m.innerHTML='<div class="jbox" role="dialog" aria-modal="true"><div class="jicon">'+icon+'</div><h3>'+title+'</h3>'+body+'<div class="jbtns"><button type="button" class="jcancel">Скасувати</button>'+okHtml+'</div></div>';
+ document.body.appendChild(m);
+ function close(){ m.remove(); document.removeEventListener('keydown',key); } function key(e){ if(e.key==='Escape') close(); }
+ document.addEventListener('keydown',key); m.addEventListener('click',function(e){ if(e.target===m) close(); });
+ m.querySelector('.jcancel').onclick=close; m.querySelector('.jok').addEventListener('click',function(){ setTimeout(close,30); onOk(); }); m.querySelector('.jcancel').focus();
+}
+function askDelete(x){ var sync=x.sent&&gsOk();
+ modal('🗑','Видалити цю витрату?','<p><b>'+esc(x.cat)+(x.vendor?' · '+esc(x.vendor):'')+'</b><br>'+x.date.split('-').reverse().join('.')+' · '+eur(x.amount)+'</p><p class="mute" style="font-size:14px">'+(sync?'Буде видалено з журналу і з Google-таблиці, чеки підуть у кошик Диска.':'Буде видалено з журналу.')+' Це не можна скасувати.</p>',
+  sync?'<a class="jok" href="'+esc(gsLink(x,'delete'))+'" target="_blank" rel="noopener">Видалити</a>':'<button type="button" class="jok">Видалити</button>',
+  async function(){ try{ await (await col()).doc(x.id).delete(); }catch(e){} }); }
+function askDelFile(x){
+ modal('📎🗑','Видалити чеки?','<p><b>'+esc(x.cat)+(x.vendor?' · '+esc(x.vendor):'')+'</b></p><p class="mute" style="font-size:14px">Усі чеки цієї витрати буде прибрано з таблиці, файли – у кошик Google Диска. Сама витрата лишиться.</p>',
+  '<a class="jok" href="'+esc(gsLink(x,'filedel'))+'" target="_blank" rel="noopener">Видалити</a>',
+  async function(){ try{ await (await col()).doc(x.id).update({fileOn:false}); }catch(e){} }); }
+function fillSet(){ var su=document.getElementById('gsurl'), sk=document.getElementById('gskey'); if(su&&document.activeElement!==su) su.value=GSET.url; if(sk&&document.activeElement!==sk) sk.value=GSET.key; var w=document.getElementById('gswarn'); if(w) w.style.display=gsOk()?'none':''; }
+var root=document.getElementById('root');
+async function start(){
+ root.innerHTML='<div class="wrap"><div class="foot" style="margin-top:40px">…</div></div>';
+ var u=null; try{ u=(window.claude&&claude.use)?await claude.use('user'):null; }catch(e){}
+ var ok=false; if(u){ try{ ok=!!(await Promise.resolve(u.isOwner&&u.isOwner())); }catch(e){} }
+ if(!ok){ root.innerHTML='<div class="wrap"><div class="card" style="margin-top:40px;text-align:center">🔒 Приватна сторінка.</div></div>'; return; }
+ root.innerHTML='<div class="wrap ed"><div class="homebar"><a class="homebtn" href="status.html#edit-xdb74p99pkx74x">🏠 Головна</a></div><div class="edhead"><div class="who">💶 Витрати<small>Бачиш лише ти</small></div><a href="fahrtenbuch.html">📒 Fahrtenbuch →</a></div>'+
+  '<div class="verd bad" id="gswarn" style="margin-bottom:12px">Щоб витрати йшли в Google-таблицю, встав посилання скрипта внизу в «⚙️ Google-таблиця».</div>'+
+  formHTML()+'<div class="card"><h2>Витрати</h2><div id="list"></div></div>'+
+  '<details class="card fold" id="gsset"><summary><h2>⚙️ Google-таблиця</h2></summary>'+
+   '<label>Посилання Google-скрипта (Web-App URL)</label><input id="gsurl" type="url" placeholder="https://script.google.com/macros/s/…/exec">'+
+   '<label>Ключ</label><input id="gskey">'+
+   '<button type="button" class="btn" id="gssave" style="width:100%;margin-top:12px;background:var(--ink);color:#fff">Зберегти</button><div class="msg" id="gsmsg"></div>'+
+   '<div class="hint">Те саме посилання, що і в Fahrtenbuch. Витрати пишуться на окремий аркуш «Ausgaben» тієї ж таблиці, чеки – у папку «Fahrbuch Belege» на Google Диску.</div></details>'+
+  '<div class="hint" style="text-align:center">Netto і Vorsteuer рахуються з суми та ставки ПДВ. Для страховки в Австрії ставка 0 % (Vorsteuer не віднімається).</div></div>';
+ bindForm(); formCalc(); fillSet(); paint(); init();
+ document.getElementById('gssave').onclick=async function(){ var m=document.getElementById('gsmsg'), su=document.getElementById('gsurl').value.trim(), sk=document.getElementById('gskey').value.trim();
+  if(!LOGUID){ m.textContent='Журнал ще завантажується…'; return; }
+  if(su && !gsUrlOk(su)){ m.textContent='Це не посилання скрипта. Потрібне https://script.google.com/macros/s/…/exec'; return; }
+  try{ await (await col()).doc('settings').set({url:su,key:sk}); GSET.url=su; GSET.key=sk; m.textContent='Збережено ✓'; fillSet(); paint(); }catch(e){ m.textContent='Не вдалося: '+(e&&e.code||e); } };
+}
+start();
+})();
+</script>
+</body>
+</html>
