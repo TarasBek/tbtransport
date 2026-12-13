@@ -64,7 +64,8 @@ function loginScreen() {
       const fg = ov.querySelector('#tbx-fg');
       if (fg) fg.onclick = async () => {
         const e = ov.querySelector('#tbx-e').value.trim(); if (!e) { m.textContent = 'Впиши e-mail.'; return; }
-        const { error } = await sb.auth.resetPasswordForEmail(e);
+        const base = (CFG.PUBLIC_BASE_URL || (location.origin + location.pathname.replace(/\/[^/]*$/, ''))).replace(/\/$/, '');
+        const { error } = await sb.auth.resetPasswordForEmail(e, { redirectTo: base + '/reset.html' });
         m.textContent = error ? 'Не вдалося: ' + error.message : 'Лист для зміни пароля надіслано.';
       };
       ov.querySelector('#tbx-go').onclick = async () => {
@@ -971,7 +972,34 @@ html{background:#f3f1ec}
   }, 1200));
 })();
 
+/* The link from the "Забув пароль" e-mail opens reset.html: set a new password right there */
+async function resetFlow() {
+  addCss();
+  const h = new URLSearchParams((location.hash || '').replace(/^#/, '')), q = new URLSearchParams(location.search);
+  const ov = document.createElement('div'); ov.className = 'tbx-ov'; document.body.appendChild(ov);
+  const box = (inner) => { ov.innerHTML = '<div class="tbx-box"><h1>🚐 TB Transport</h1>' + inner + '</div>'; };
+  const err = h.get('error_description') || q.get('error_description');
+  let ok = false;
+  try {
+    if (h.get('access_token') && h.get('refresh_token')) { const r = await sb.auth.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token') }); ok = !r.error; }
+    else if (q.get('code')) { const r = await sb.auth.exchangeCodeForSession(q.get('code')); ok = !r.error; }
+  } catch (e) { ok = false; }
+  history.replaceState(null, '', location.pathname);
+  if (!ok) { box('<p>' + (err ? 'Посилання вже не діє (' + esc(err) + ').' : 'Посилання вже не діє або використане.') + ' Відкрий додаток, натисни «Забув пароль» ще раз і перейди за новим листом.</p>'); return; }
+  box('<p>Придумай новий пароль.</p><label>Новий пароль</label><input id="tbx-p1" type="password" autocomplete="new-password"><label>Повтори пароль</label><input id="tbx-p2" type="password" autocomplete="new-password"><button class="tbx-btn" id="tbx-go">Зберегти пароль</button><div class="tbx-msg" id="tbx-m"></div>');
+  ov.querySelector('#tbx-go').onclick = async () => {
+    const m = ov.querySelector('#tbx-m'), p1 = ov.querySelector('#tbx-p1').value, p2 = ov.querySelector('#tbx-p2').value;
+    if (p1.length < 6) { m.textContent = 'Пароль – щонайменше 6 символів.'; return; }
+    if (p1 !== p2) { m.textContent = 'Паролі не збігаються.'; return; }
+    m.textContent = '⏳ …';
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) { m.textContent = 'Не вдалося: ' + error.message; return; }
+    box('<p style="color:#178a4c;font-weight:800">Пароль змінено ✓</p><p>Тепер відкрий додаток TB Transport і увійди з новим паролем.</p>');
+  };
+}
+
 async function start() {
+  if (PAGE === 'reset') { readyResolve(); resetFlow(); return; }
   addCss();
   nicerSelects();
   receiptsInApp();
