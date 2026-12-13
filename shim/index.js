@@ -506,6 +506,25 @@ window.tbMyPlace = async function () {
   try { localStorage.setItem('tb_lastpos', JSON.stringify({ lat: g[1], lon: g[0], t: Date.now() })); } catch (e) {}
   return { type: 'Feature', geometry: { type: 'Point', coordinates: g }, properties: { type: 'Point Address', address: addr, myPlace: true } };
 };
+/* "📍 Моє місцезнаходження" under any address field: shown when the field is empty, fills it from GPS */
+window.tbHere = function (inp, onPick) {
+  if (!inp || inp.dataset.tbHere) return; inp.dataset.tbHere = '1';
+  const mine = () => { const n = inp.nextElementSibling; return n && n.classList.contains('tbx-here') ? n : null; };
+  const close = () => { const d = mine(); if (d) d.remove(); };
+  const open = () => {
+    if (inp.value.trim().length >= 2 || mine()) return;
+    const dd = document.createElement('div'); dd.className = 'ac tbx-here';
+    const el = document.createElement('div'); el.className = 'on'; el.innerHTML = '<b>📍 Моє місцезнаходження</b><span>по GPS телефона</span>';
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); if (el.dataset.busy) return; el.dataset.busy = '1'; el.querySelector('b').textContent = '⏳ Визначаю, де ти…';
+      window.tbMyPlace().then((f) => { close(); onPick(f); }).catch((er) => { close(); tbxToast((er && er.msg) || 'Не вдалося визначити місце.', 5000); });
+    });
+    dd.appendChild(el); inp.insertAdjacentElement('afterend', dd);
+  };
+  inp.addEventListener('focus', open);
+  inp.addEventListener('input', () => { if (inp.value.trim().length < 2) setTimeout(open, 0); else close(); });
+  inp.addEventListener('blur', () => setTimeout(() => { const d = mine(); if (d && !d.querySelector('[data-busy]')) d.remove(); }, 150));
+};
 const split = (v) => (v ? String(v).split(',').map((x) => x.trim()).filter(Boolean) : undefined);
 function geoBias(a) {
   if (!a.position) return undefined;

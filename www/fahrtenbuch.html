@@ -60146,6 +60146,7 @@ function attachAC(inp){
   else if(e.key==='Enter'){pick(items[sel]);e.preventDefault();}
   else if(e.key==='Escape'){close();} });
  inp.addEventListener('blur',function(){ setTimeout(close,150); });
+ if(window.tbHere) window.tbHere(inp,function(f){ var a=(f.properties&&f.properties.address)||{}; inp.value=(a.municipality||a.freeformAddress||'')+(a.countryCode?', '+a.countryCode:''); inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('change',{bubbles:true})); });
 }
 
 /* ---------- private trip journal (db: data/users/<uid>/<tripId>) ---------- */

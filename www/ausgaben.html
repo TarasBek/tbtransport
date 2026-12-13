@@ -335,6 +335,7 @@ function vendorPicker(){
   items.sort(function(x,y){ var gx=x.geometry.coordinates, gy=y.geometry.coordinates; return hav2(pos,[gx[1],gx[0]])-hav2(pos,[gy[1],gy[0]]); });
   sel=0; if(items.length){ if(st) st.textContent='Вибери зі списку:'; inp.focus(); draw(); } else if(st) st.textContent='Поруч (3 км) нічого не знайдено – введи назву.'; }
  var vw=document.getElementById('vwhere'), vq=document.getElementById('vwq');
+ if(window.tbHere&&vq) window.tbHere(vq,function(f){ var g=f.geometry.coordinates; vq.value=g[1].toFixed(5)+', '+g[0].toFixed(5); var gb=document.getElementById('vwgo'); if(gb) gb.click(); });
  function showWhere(txt){ vw.style.display='flex'; if(!vq.value) vq.value=MYPLACE; if(st) st.textContent=txt||''; vq.focus(); }
  async function whereGo(){ var q=vq.value.trim(); if(q.length<2){ vq.focus(); return; } var b=document.getElementById('vwgo'); b.disabled=true;
   try{ var pos=null, mm=q.match(/(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)/) || q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
