@@ -7,6 +7,15 @@
     "allowMixedContent": false
   },
   "plugins": {
-    "CapacitorHttp": { "enabled": false }
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  },
+  "server": {
+    "url": "https://tarasbek.github.io/tbtransport/",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "tarasbek.github.io"
+    ]
   }
 }
