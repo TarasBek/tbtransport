@@ -20,6 +20,7 @@ for page in ['status', 'fahrtenbuch', 'ausgaben', 'planer']:
         s = rep(s, 'href="https://docs.google.com/spreadsheets/d/1Jze35_X9Sk53jilMMQniXnSZrIMwQPgdVOX1y6sq79I/edit"', "href=\"'+esc(window.TB_SHEET_URL||'#')+'\"", 1)
         # no sheet saved yet: the button asks for the link instead of opening the logist view ('#')
         s = rep(s, """<a class="btn jlink" href="'+esc(window.TB_SHEET_URL||'#')+'" target="_blank" rel="noopener">📊 Google-таблиця</a>""", """'+(window.TB_SHEET_URL?'<a class="btn jlink" href="'+esc(window.TB_SHEET_URL)+'" target="_blank" rel="noopener">📊 Google-таблиця</a>':'<a class="btn jlink" href="#" data-tbsheet>📊 Google-таблиця</a>')+'""", must=False)
+        s = rep(s, '<div class="edhead"><div class="who">Редагування статусу<small>Логісти бачать сторінку без цього токена</small></div><a href="#">Як бачить логіст →</a></div>', '<div class="edhead"><div class="who">🚐 Мій статус<small>Тут редагуєш ти – логісти бачать готову сторінку</small></div><a href="#" class="tbx-pill">👁 Як бачить логіст</a></div>', must=False)
         s = s.replace('<script id="app">', '<script id="app" type="text/plain">', 1)
         s = s.replace('відкрий сторінку в claude.ai під своїм акаунтом', 'увійди в акаунт і перевір інтернет')
     # bottom menu: in the app the pages open in place, not in a new window

@@ -926,6 +926,11 @@ html{background:#f3f1ec}
 #tbnav{view-transition-name:tbnav}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 ::view-transition-group(tbnav){animation-duration:0s}
+/* "Як бачить логіст" as a small button, not an underlined link */
+.edhead a.tbx-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;height:34px;padding:0 12px;border-radius:10px;background:#eef3fb;color:#1d4f9c;font-weight:800;font-size:13px;text-decoration:none;flex:none}
+/* file fields: our own button instead of "Choose Files / No file chosen" */
+.tbx-file{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.tbx-filebtn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:12px;border:1px dashed #cfc9bd;background:#f7f5f1;color:#1c1d1f;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
 /* save button floats on its own – no light strip behind it */
 .savebar{background:none!important;padding-top:8px!important;padding-bottom:8px!important;pointer-events:none}
 .savebar>*{pointer-events:auto}
@@ -936,6 +941,18 @@ html{background:#f3f1ec}
   setTimeout(nativeBars, 300);
   gsLinksInApp();
   photoChooser();
+  /* visible file fields get an app-style button; the field itself stays (hidden) and does the work */
+  const fileBtns = () => document.querySelectorAll('input[type=file]:not(.tbx-file)').forEach((inp) => {
+    if (!inp.isConnected || inp.style.display === 'none' || inp.hidden || !inp.offsetParent) return;
+    inp.classList.add('tbx-file');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tbx-filebtn';
+    b.textContent = /image/i.test(inp.getAttribute('accept') || '') || !inp.getAttribute('accept') ? '📷 Додати фото' : '📎 Вибрати файл';
+    b.addEventListener('click', () => inp.click());
+    inp.insertAdjacentElement('beforebegin', b);
+  });
+  let fbT = null;
+  new MutationObserver(() => { clearTimeout(fbT); fbT = setTimeout(fileBtns, 50); }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('toggle', () => setTimeout(fileBtns, 30), true);
   /* Buttons that are not ready yet (Google Maps / WhatsApp / "Додати рядок" before the fields are filled) point at "#".
      Tapping one used to jump the status page to the logist view. Only "Як бачить логіст →" may do that. */
   document.addEventListener('click', (ev) => {
