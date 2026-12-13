@@ -60334,13 +60334,14 @@ function ttAddrAC(inp){
  function close(){ if(dd){ dd.remove(); dd=null; } }
  function line1(a){ return [a.streetName,a.streetNumber].filter(Boolean).join(' '); }
  function line2(a){ return [a.postalCode,a.municipality].filter(Boolean).join(' ')+(a.countryCode?', '+a.countryCode:''); }
- function pick(f){ var a=(f.properties&&f.properties.address)||{}, isStr=!a.streetNumber;
+ function pick(f){ if(!f) return; var a=(f.properties&&f.properties.address)||{}, isStr=!a.streetNumber&&!(f.properties&&f.properties.myPlace);
   close();
   var cf=document.querySelector('[data-j="'+side+'"]');
   if(a.municipality&&a.countryCode&&!String(JF[side]||'').trim()&&cf){ cf.value=a.municipality+', '+a.countryCode; cf.dispatchEvent(new Event('input')); }
   inp.value=isStr?(a.streetName||'')+' ':[line1(a),[a.postalCode,a.municipality].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   inp.dispatchEvent(new Event('input'));
   if(!isStr&&f.geometry&&f.geometry.coordinates) JF[side+'G']=f.geometry.coordinates;
+  if(f.properties&&f.properties.myPlace&&a.municipality&&a.countryCode&&cf){ cf.value=a.municipality+', '+a.countryCode; cf.dispatchEvent(new Event('input')); JF[side+'G']=f.geometry.coordinates; }
   if(isStr){ inp.focus(); try{ inp.setSelectionRange(inp.value.length,inp.value.length); }catch(e){} }
  }
  function draw(){ close(); if(!items.length) return; dd=document.createElement('div'); dd.className='ac';
@@ -60348,19 +60349,25 @@ function ttAddrAC(inp){
    var b=document.createElement('b'); b.textContent=line1(a)||a.freeformAddress||''; var s=document.createElement('span'); s.textContent=line2(a)+(a.streetNumber?'':' · допиши №');
    el.appendChild(b); el.appendChild(s); el.addEventListener('pointerdown',function(e){ e.preventDefault(); pick(f); }); dd.appendChild(el); });
   inp.insertAdjacentElement('afterend',dd); }
+ function here(){ if(!window.tbMyPlace) return; close(); items=[]; dd=document.createElement('div'); dd.className='ac';
+  var el=document.createElement('div'); el.className='on'; var b=document.createElement('b'); b.textContent='📍 Моє місцезнаходження'; var sp=document.createElement('span'); sp.textContent='адреса по GPS телефона'; el.appendChild(b); el.appendChild(sp);
+  el.addEventListener('pointerdown',function(e){ e.preventDefault(); if(el.getAttribute('data-busy')) return; el.setAttribute('data-busy','1'); b.textContent='⏳ Визначаю, де ти…';
+   window.tbMyPlace().then(function(f){ pick(f); }).catch(function(er){ close(); if(typeof toast==='function') toast((er&&er.msg)||'Не вдалося визначити місце.'); }); });
+  dd.appendChild(el); inp.insertAdjacentElement('afterend',dd); }
+ inp.addEventListener('focus',function(){ if(inp.value.trim().length<3) here(); });
  async function run(q){ var s=++seq, m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) return;
   var c=ttSplit(JF[side]), inp2={query:c.city?q+', '+c.city:q,typeahead:true,idxSet:'PAD,Addr,Str',limit:6}; if(c.cc) inp2.countries=[c.cc];
   var p=null; try{ p=ttPay(await m.callTool('TomTom Maps','tomtom-fuzzy-search',inp2,{cache:{staleTime:86400000,gcTime:86400000}})); }catch(e){ return; }
   if(s!==seq||document.activeElement!==inp) return;
   var seen={}; items=((p&&p.features)||[]).filter(function(f){ var a=(f.properties&&f.properties.address)||{}; if(!a.streetName) return false; var k=line1(a)+'|'+line2(a); if(seen[k]) return false; seen[k]=1; return true; });
   sel=0; draw(); }
- inp.addEventListener('input',function(e){ if(!e.isTrusted) return; clearTimeout(tmr); seq++; var q=inp.value.trim(); if(q.length<3){ close(); return; } tmr=setTimeout(function(){ run(q); },350); });
+ inp.addEventListener('input',function(e){ if(!e.isTrusted) return; clearTimeout(tmr); seq++; var q=inp.value.trim(); if(q.length<3){ here(); return; } tmr=setTimeout(function(){ run(q); },350); });
  inp.addEventListener('keydown',function(e){ if(!dd) return;
   if(e.key==='ArrowDown'){ sel=Math.min(sel+1,items.length-1); draw(); e.preventDefault(); }
   else if(e.key==='ArrowUp'){ sel=Math.max(sel-1,0); draw(); e.preventDefault(); }
-  else if(e.key==='Enter'){ pick(items[sel]); e.preventDefault(); }
+  else if(e.key==='Enter'){ if(items[sel]) pick(items[sel]); e.preventDefault(); }
   else if(e.key==='Escape'){ close(); } });
- inp.addEventListener('blur',function(){ setTimeout(close,150); });
+ inp.addEventListener('blur',function(){ setTimeout(function(){ if(!(dd&&dd.querySelector('[data-busy]'))) close(); },150); });
 }
 async function ttRoute(x){ var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) throw {code:'no_mcp'};
  var a=x.fromG||await ttGeo(m,x.from,x.fromA); if(!a&&x.fromA) a=await ttGeo(m,x.from,''); var b=x.toG||await ttGeo(m,x.to,x.toA); if(!b&&x.toA) b=await ttGeo(m,x.to,'');

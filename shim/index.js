@@ -144,21 +144,34 @@ function cabinet() {
   document.body.appendChild(ov); return ov;
 }
 const CAB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+/* The "Кабінет" tab is added the moment the bottom menu appears (not after sign-in),
+   so the menu never jumps from 4 to 5 tabs when you switch pages. */
+let CAB_ADDED = false;
 function accountButton() {
-  if (PUBLIC || !USER) return;
-  const s = document.createElement('style'); s.textContent = CAB_CSS; document.head.appendChild(s);
+  if (CAB_ADDED || PUBLIC) return; CAB_ADDED = true;
   let tab = null, prevOn = null;
   function close() { document.documentElement.classList.remove('tbx-lock'); const ov = document.querySelector('.tbx-cab'); if (ov) ov.remove(); if (tab) tab.classList.remove('on'); if (prevOn) prevOn.classList.add('on'); }
   function attach(nav) {
     if (nav.querySelector('.tbx-tab')) return;
     tab = document.createElement('a'); tab.className = 'tbx-tab'; tab.href = '#'; tab.innerHTML = '<span class="ic">' + CAB_ICON + '</span>Кабінет';
-    tab.addEventListener('click', (e) => { e.preventDefault(); if (document.querySelector('.tbx-cab')) { close(); return; } prevOn = nav.querySelector('a.on:not(.tbx-tab)'); if (prevOn) prevOn.classList.remove('on'); tab.classList.add('on'); document.documentElement.classList.add('tbx-lock'); cabinet(); });
-    nav.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a !== tab && document.querySelector('.tbx-cab')) { close(); if (!a.getAttribute('href')) e.stopImmediatePropagation(); } }, true);
+    tab.addEventListener('click', async (e) => {
+      e.preventDefault();
+      if (document.querySelector('.tbx-cab')) { close(); return; }
+      prevOn = nav.querySelector('a.on:not(.tbx-tab)'); if (prevOn) prevOn.classList.remove('on'); tab.classList.add('on');
+      if (!USER) await READY; if (PUBLIC || !USER) { close(); return; }
+      document.documentElement.classList.add('tbx-lock'); cabinet();
+    });
+    nav.addEventListener('click', (e) => {
+      const a = e.target.closest('a'); if (!a || a === tab || !document.querySelector('.tbx-cab')) return;
+      if (a.getAttribute('href')) { tab.classList.remove('on'); a.classList.add('on'); return; } /* going to another page: keep the cabinet until it opens */
+      close(); e.preventDefault(); e.stopImmediatePropagation();
+    }, true);
     nav.appendChild(tab);
+    window.addEventListener('pageshow', (e) => { if (e.persisted && document.querySelector('.tbx-cab')) close(); });
   }
   const found = document.getElementById('tbnav'); if (found) { attach(found); return; }
   const mo = new MutationObserver(() => { const n = document.getElementById('tbnav'); if (n) { mo.disconnect(); attach(n); } });
-  mo.observe(document.body, { childList: true, subtree: true });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
 }
 
 /* ---------------- dropdowns: app-style bottom sheet instead of the Android picker ---------------- */
@@ -199,7 +212,6 @@ function openSheet(sel) {
   const on = sh.querySelector('button.on'); if (on) on.scrollIntoView({ block: 'center' });
 }
 function nicerSelects() {
-  const st = document.createElement('style'); st.textContent = SHEET_CSS; document.head.appendChild(st);
   let last = 0;
   const pick = (e) => { const s = e.target && e.target.closest ? e.target.closest('select') : null; if (!s || s.disabled || s.multiple) return null; return s; };
   document.addEventListener('pointerdown', (e) => { const s = pick(e); if (!s) return; e.preventDefault(); s.blur(); if (Date.now() - last > 400) { last = Date.now(); openSheet(s); } }, true);
@@ -259,6 +271,47 @@ function receiptsInApp() {
     };
     document.body.appendChild(inp); inp.click();
   }, true);
+}
+
+/* ---------------- photo / scan picker: camera, gallery or files ---------------- */
+let PICK_PASS = null;
+const nativeClick = HTMLInputElement.prototype.click;
+function wantsChooser(inp) {
+  if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return null;
+  if (PICK_PASS === inp) return null; /* our own second click: let Android open it */
+  const acc = inp.dataset.tbxAcc != null ? inp.dataset.tbxAcc : (inp.getAttribute('accept') || '');
+  if (!/image/i.test(acc)) return null; /* JSON import etc. – normal picker */
+  inp.dataset.tbxAcc = acc; return acc;
+}
+function photoChooser() {
+  /* pages open their hidden inputs with input.click() */
+  HTMLInputElement.prototype.click = function () { const acc = wantsChooser(this); if (acc == null) { if (PICK_PASS === this) PICK_PASS = null; return nativeClick.call(this); } chooserSheet(this, acc); };
+  /* a tap straight on a visible file field */
+  document.addEventListener('click', (ev) => {
+    if (!ev.isTrusted) return; const acc = wantsChooser(ev.target); if (acc == null) return;
+    ev.preventDefault(); ev.stopImmediatePropagation(); chooserSheet(ev.target, acc);
+  }, true);
+}
+function chooserSheet(inp, acc) {
+  {
+    if (document.querySelector('.tbx-sh-bg')) return;
+    const bg = document.createElement('div'); bg.className = 'tbx-sh-bg';
+    const sh = document.createElement('div'); sh.className = 'tbx-sh';
+    sh.innerHTML = '<div class="hd"></div><div class="tt">Додати фото чи скан</div>' +
+      '<button type="button" data-k="cam"><span>📷 Сфотографувати</span></button>' +
+      '<button type="button" data-k="gal"><span>🖼 З галереї</span></button>' +
+      '<button type="button" data-k="file"><span>📁 З файлів (фото, PDF)</span></button>';
+    const close = () => bg.remove();
+    bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
+    sh.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-k]'); if (!b) return; const k = b.getAttribute('data-k'); close();
+      if (k === 'cam') { inp.setAttribute('accept', 'image/*'); inp.setAttribute('capture', 'environment'); }
+      else if (k === 'gal') { inp.setAttribute('accept', 'image/*'); inp.removeAttribute('capture'); }
+      else { inp.setAttribute('accept', acc || 'image/*,application/pdf'); inp.removeAttribute('capture'); }
+      PICK_PASS = inp; nativeClick.call(inp); PICK_PASS = null;
+    });
+    bg.appendChild(sh); document.body.appendChild(bg);
+  }
 }
 
 /* ---------------- profile (per-user settings outside the pages) ---------------- */
@@ -338,7 +391,95 @@ function makeDb() {
   return { collection };
 }
 
-/* ---------------- TomTom: same arguments and answers as the TomTom connector ---------------- */
+/* ---------------- TomTom: same arguments and answers as the TomTom connector ----------------
+   Main path: TomTom's classic REST APIs (routing/1, search/2) – they work with every standard key.
+   The SDK (Orbis APIs) is only a fallback. Answers are converted to the connector's GeoJSON. */
+const ISO3 = { AUT: 'AT', DEU: 'DE', CHE: 'CH', CZE: 'CZ', SVK: 'SK', HUN: 'HU', SVN: 'SI', HRV: 'HR', ITA: 'IT', FRA: 'FR', ESP: 'ES', PRT: 'PT', POL: 'PL', ROU: 'RO', BGR: 'BG',
+  SRB: 'RS', GRC: 'GR', MKD: 'MK', BIH: 'BA', MNE: 'ME', ALB: 'AL', XKX: 'XK', KOS: 'XK', NLD: 'NL', BEL: 'BE', LUX: 'LU', DNK: 'DK', SWE: 'SE', NOR: 'NO', FIN: 'FI', EST: 'EE', LVA: 'LV', LTU: 'LT',
+  UKR: 'UA', MDA: 'MD', BLR: 'BY', RUS: 'RU', TUR: 'TR', GBR: 'GB', IRL: 'IE', LIE: 'LI', MCO: 'MC', AND: 'AD', SMR: 'SM', VAT: 'VA', CYP: 'CY', MLT: 'MT', ISL: 'IS', GEO: 'GE', ARM: 'AM', AZE: 'AZ' };
+const cc2 = (c) => (c && c.length === 3 ? ISO3[c] || c.slice(0, 2) : c);
+const camel = (t) => String(t || '').toLowerCase().replace(/_([a-z])/g, (m, x) => x.toUpperCase());
+async function ttGet(path, params) {
+  const qs = new URLSearchParams(); qs.set('key', CFG.TOMTOM_KEY);
+  Object.keys(params || {}).forEach((k) => { const v = params[k]; if (v === undefined || v === null || v === '') return; (Array.isArray(v) ? v : [v]).forEach((x) => qs.append(k, String(x))); });
+  const url = 'https://api.tomtom.com' + path + '?' + qs.toString();
+  let status = 0, txt = '';
+  if (isNative()) {
+    const r = await CapacitorHttp.get({ url, responseType: 'text', connectTimeout: 20000, readTimeout: 45000 });
+    status = r.status; txt = typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
+  } else { const r = await fetch(url); status = r.status; txt = await r.text(); }
+  let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (status === 401 || status === 403) throw { code: 'tt_key' };
+  if (status === 429) throw { code: 'busy' };
+  if (status >= 400 || !j) throw { code: 'http_' + status, msg: j && ((j.error && (j.error.description || j.error)) || j.detailedError && j.detailedError.message) };
+  return j;
+}
+function classicRouting(a) {
+  const locs = (a.locations || []).map((p) => p[1] + ',' + p[0]).join(':');
+  const q = { routeType: a.routeType || 'fast', travelMode: 'car', avoid: a.avoid, maxAlternatives: a.maxAlternatives, sectionType: a.sectionType,
+    traffic: a.traffic ? 'true' : undefined, departAt: a.departAt, arriveAt: a.arriveAt, vehicleWeight: a.vehicleWeight, vehicleMaxSpeed: a.vehicleMaxSpeed, computeTravelTimeFor: 'all' };
+  return ttGet('/routing/1/calculateRoute/' + locs + '/json', q).then((j) => {
+    const features = (j.routes || []).map((r, idx) => {
+      const coords = [], sections = { leg: [] }, progress = [];
+      let dist = 0, time = 0;
+      (r.legs || []).forEach((L) => {
+        const s = coords.length;
+        (L.points || []).forEach((p) => coords.push([p.longitude, p.latitude]));
+        sections.leg.push({ startPointIndex: s, endPointIndex: coords.length - 1, summary: L.summary });
+        progress.push({ pointIndex: s, distanceInMeters: dist, travelTimeInSeconds: time });
+        dist += (L.summary && L.summary.lengthInMeters) || 0; time += (L.summary && L.summary.travelTimeInSeconds) || 0;
+      });
+      progress.push({ pointIndex: coords.length - 1, distanceInMeters: dist, travelTimeInSeconds: time });
+      (r.sections || []).forEach((s) => {
+        const t = camel(s.sectionType); if (t === 'travelMode') return;
+        const o = { startPointIndex: s.startPointIndex, endPointIndex: s.endPointIndex };
+        if (s.countryCode) { o.countryCodeISO3 = s.countryCode; o.countryCodeISO2 = cc2(s.countryCode); }
+        (sections[t] = sections[t] || []).push(o);
+      });
+      return { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { index: idx, summary: r.summary, sections, progress } };
+    });
+    const out = { type: 'FeatureCollection', features };
+    if (a.response_detail === 'geometry') out.geometry = { type: 'FeatureCollection', features: features.map((f, i) => ({ type: 'Feature', geometry: f.geometry, properties: { index: i } })) };
+    return out;
+  });
+}
+function searchFeature(r) {
+  const p = r.position || {};
+  return { type: 'Feature', id: r.id, geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { type: r.type, score: r.score, dist: r.dist, address: r.address || {}, poi: r.poi } };
+}
+const searchFC = (j) => ({ type: 'FeatureCollection', features: (j.results || []).filter((r) => r.position).map(searchFeature) });
+function classicSearch(tool, a) {
+  const base = {};
+  if (a.language) base.language = a.language;
+  if (a.countries && a.countries.length) base.countrySet = a.countries.join(',');
+  if (a.position) { base.lon = a.position[0]; base.lat = a.position[1]; if (a.radius !== undefined) base.radius = a.radius; }
+  if (tool === 'tomtom-fuzzy-search') {
+    return ttGet('/search/2/search/' + encodeURIComponent(a.query) + '.json', Object.assign(base, { limit: a.limit || 10, typeahead: a.typeahead ? 'true' : undefined, idxSet: a.idxSet })).then(searchFC);
+  }
+  if (tool === 'tomtom-geocode') return ttGet('/search/2/geocode/' + encodeURIComponent(a.query) + '.json', Object.assign(base, { limit: a.limit || 10 })).then(searchFC);
+  if (tool === 'tomtom-nearby') {
+    const cats = (a.poiCategories || []).filter((c) => /^\d+$/.test(String(c)));
+    return ttGet('/search/2/nearbySearch/.json', Object.assign(base, { lon: a.position[0], lat: a.position[1], radius: a.radius || 1000, limit: a.limit || 20, categorySet: cats.length ? cats.join(',') : undefined })).then(searchFC);
+  }
+  return null;
+}
+/* "📍 My location" for the address fields: phone GPS + TomTom address of that point */
+function gpsNow() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) { rej({ msg: 'GPS на цьому пристрої недоступний.' }); return; }
+    navigator.geolocation.getCurrentPosition((p) => res([p.coords.longitude, p.coords.latitude]),
+      (e) => rej({ msg: e && e.code === 1 ? 'Дозволь додатку доступ до місцезнаходження (Налаштування → Додатки → TB Transport → Дозволи).' : 'Не вдалося визначити місце – перевір, чи увімкнений GPS.' }),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+  });
+}
+window.tbMyPlace = async function () {
+  const g = await gpsNow();
+  let addr = {};
+  try { const j = await ttGet('/search/2/reverseGeocode/' + g[1] + ',' + g[0] + '.json', { language: 'de-DE' }); addr = (j.addresses && j.addresses[0] && j.addresses[0].address) || {}; } catch (e) {}
+  if (!addr.freeformAddress) addr.freeformAddress = g[1].toFixed(5) + ', ' + g[0].toFixed(5);
+  try { localStorage.setItem('tb_lastpos', JSON.stringify({ lat: g[1], lon: g[0], t: Date.now() })); } catch (e) {}
+  return { type: 'Feature', geometry: { type: 'Point', coordinates: g }, properties: { type: 'Point Address', address: addr, myPlace: true } };
+};
 const split = (v) => (v ? String(v).split(',').map((x) => x.trim()).filter(Boolean) : undefined);
 function geoBias(a) {
   if (!a.position) return undefined;
@@ -354,6 +495,11 @@ function ttError(e) {
 async function tomtom(tool, a) {
   if (!CFG.TOMTOM_KEY) throw { code: 'tt_key' };
   a = a || {};
+  let first = null;
+  try {
+    const r = tool === 'tomtom-routing' ? await classicRouting(a) : await classicSearch(tool, a);
+    if (r) return r;
+  } catch (e) { first = e; console.warn('TomTom (classic)', tool, e); }
   try {
     if (tool === 'tomtom-routing') {
       const p = { locations: a.locations };
@@ -389,16 +535,50 @@ async function tomtom(tool, a) {
       const f = {}; if (a.poiCategories && a.poiCategories.length) f.poiCategories = a.poiCategories; if (a.countries && a.countries.length) f.countries = a.countries;
       return await discoverPlaces({ query: '*', geoBias: { position: a.position, radiusMeters: a.radius || 1000 }, limit: a.limit || 20, filters: f });
     }
-  } catch (e) { console.warn('TomTom', tool, e); throw ttError(e); }
-  throw { code: 'not_in_manifest' };
+  } catch (e) { console.warn('TomTom (sdk)', tool, e); throw first || ttError(e); }
+  throw first || { code: 'not_in_manifest' };
 }
 /* Google Apps Script web app (what the pages sent through Zapier) – a plain GET */
+/* Apps Script answers can be an HTML wrapper with the text escaped as \uXXXX – make it readable */
+function unesc(t) {
+  return String(t || '').replace(/\\u([0-9a-fA-F]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\x([0-9a-fA-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
+}
+const GS_KNOWN = /Невірний ключ|Додано|Оновлено|Вже додано|Видалено|видалено|Не знайдено|Сканів немає/;
+async function gsGet(full) {
+  if (isNative()) {
+    const r = await CapacitorHttp.get({ url: full, responseType: 'text', connectTimeout: 20000, readTimeout: 60000 });
+    return { status: r.status, text: unesc(typeof r.data === 'string' ? r.data : JSON.stringify(r.data)), opaque: false };
+  }
+  try { const r = await fetch(full, { redirect: 'follow' }); return { status: r.status, text: unesc(await r.text()), opaque: false }; }
+  catch (e) { await fetch(full, { mode: 'no-cors', redirect: 'follow' }); return { status: 200, text: '', opaque: true }; }
+}
 async function webhookGet(url, data) {
   const qs = Object.keys(data || {}).map((k) => k + '=' + encodeURIComponent(data[k] == null ? '' : data[k])).join('&');
-  const full = url + (qs ? '?' + qs : '');
-  if (isNative()) { const r = await CapacitorHttp.get({ url: full, responseType: 'text' }); return { payload: typeof r.data === 'string' ? r.data : JSON.stringify(r.data) }; }
-  const r = await fetch(full, { redirect: 'follow' });
-  return { payload: await r.text() };
+  const r = await gsGet(url + (qs ? '?' + qs : ''));
+  /* the script answered (200) but with words the page doesn't know – still a success for the page */
+  let t = r.text; if (r.status < 400 && !GS_KNOWN.test(t)) t += ' Оновлено';
+  return { payload: t };
+}
+/* Every "📊 У Google-таблицю / 🔄 Оновити / ➕ Додати рядок" link: send in the background, no new tab */
+function gsLinksInApp() {
+  document.addEventListener('click', (ev) => {
+    const a = ev.target && ev.target.closest ? ev.target.closest('a[href^="https://script.google.com/macros/"]') : null;
+    if (!a || a.hasAttribute('data-direct')) return;
+    let act = ''; try { act = new URL(a.href).searchParams.get('a') || 'add'; } catch (e) { return; }
+    if (act === 'file' || act === 'cmr') return; /* receipts / CMR: photo picker below */
+    ev.preventDefault();
+    const href = a.href;
+    tbxToast('⏳ Оновлюю Google-таблицю…', 0);
+    gsGet(href).then((r) => {
+      const t = r.text;
+      if (r.status >= 400) tbxToast('Не вдалося (HTTP ' + r.status + '). Спробуй ще раз.', 6000);
+      else if (/Невірний ключ/.test(t)) tbxToast('Невірний ключ таблиці – перевір налаштування Google-таблиці.', 6000);
+      else if (/Не знайдено|Сканів немає/.test(t)) tbxToast('ℹ️ У таблиці такого запису немає');
+      else if (/Видалено|видалено/.test(t)) tbxToast('🗑 Видалено з таблиці ✓');
+      else if (r.opaque) tbxToast('✓ Надіслано в Google-таблицю');
+      else tbxToast('✓ Google-таблицю оновлено');
+    }).catch((e) => tbxToast('Не вдалося: ' + ((e && (e.message || e.code)) || 'немає зʼєднання'), 6000));
+  }, true);
 }
 const mcp = {
   async callTool(server, tool, args) {
@@ -493,6 +673,24 @@ window.claude = {
 };
 
 /* ---------------- start ---------------- */
+/* Smooth page switching: same background from the first frame, a short cross-fade between pages
+   (the bottom menu stays in place), and the other pages loaded in advance. */
+const EARLY_CSS = `
+html{background:#f3f1ec}
+@view-transition{navigation:auto}
+#tbnav{view-transition-name:tbnav}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+::view-transition-group(tbnav){animation-duration:0s}`;
+(function early() {
+  const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
+  gsLinksInApp();
+  photoChooser();
+  if (!(PAGE === 'status' && PUBLIC_UID)) accountButton();
+  window.addEventListener('load', () => setTimeout(() => {
+    ['status', 'fahrtenbuch', 'ausgaben', 'planer'].forEach((p) => { if (p === PAGE) return; const l = document.createElement('link'); l.rel = 'prefetch'; l.href = p + '.html'; document.head.appendChild(l); });
+  }, 1200));
+})();
+
 async function start() {
   addCss();
   nicerSelects();
@@ -508,7 +706,7 @@ async function start() {
   } else window.TB_PUBLIC_URL = location.href.split('#')[0];
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
   readyResolve();
-  accountButton();
+  if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id);
 }
 /* Pages changed on the website? Reload once to get them (the phone may keep old copies for a few minutes) */
