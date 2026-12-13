@@ -134,7 +134,7 @@ function cabinet() {
     if (a === 'imp') importFile();
     if (a === 'pub') { try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); alert('Скопійовано:\n' + window.TB_PUBLIC_URL); } catch (e) { prompt('Посилання:', window.TB_PUBLIC_URL); } }
     if (a === 'theme') themeSheet();
-    if (a === 'sheet') { const v = prompt('Посилання на твою Google-таблицю (для кнопки «📊 Google-таблиця»):', window.TB_SHEET_URL || ''); if (v != null) { await saveProfile({ sheetUrl: v.trim() }); reloadAll(); } }
+    if (a === 'sheet') askSheetUrl();
   });
   ov.querySelector('#tbx-psave').onclick = async () => {
     const m = ov.querySelector('#tbx-pm'), p1 = ov.querySelector('#tbx-p1').value, p2 = ov.querySelector('#tbx-p2').value;
@@ -356,12 +356,24 @@ function chooserSheet(inp, acc) {
   }
 }
 
+const isSheetUrl = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(String(u || '').trim());
+async function askSheetUrl() {
+  const had = PROFILE.sheetUrl && !isSheetUrl(PROFILE.sheetUrl);
+  const v = prompt((had ? 'Зараз збережене посилання на скрипт, а не на таблицю.\n\n' : '') +
+    'Встав посилання на саму Google-таблицю – відкрий таблицю в Google Sheets → «Поділитися» → «Копіювати посилання».\nВоно починається з https://docs.google.com/spreadsheets/…', window.TB_SHEET_URL || '');
+  if (v == null) return;
+  const t = v.trim();
+  if (t && !isSheetUrl(t)) { alert(/script\.google\.com/.test(t) ? 'Це посилання на скрипт (для надсилання рядків), а тут потрібне посилання на саму таблицю: https://docs.google.com/spreadsheets/…' : 'Це не схоже на посилання Google-таблиці. Воно має починатися з https://docs.google.com/spreadsheets/…'); return; }
+  await saveProfile({ sheetUrl: t }); reloadAll();
+}
+
 /* ---------------- profile (per-user settings outside the pages) ---------------- */
 let PROFILE = {};
 async function loadProfile() {
   const { data } = await sb.from('docs').select('data').eq('ns', '_profile').eq('id', 'me').maybeSingle();
   PROFILE = (data && data.data) || {};
-  window.TB_SHEET_URL = PROFILE.sheetUrl || '';
+  /* only a link to the spreadsheet itself counts – a script link (…/exec) would just send an empty row */
+  window.TB_SHEET_URL = isSheetUrl(PROFILE.sheetUrl) ? PROFILE.sheetUrl : '';
 }
 async function saveProfile(patch) {
   PROFILE = Object.assign({}, PROFILE, patch);
@@ -630,15 +642,15 @@ function gsLinksInApp() {
     const a = ev.target && ev.target.closest ? ev.target.closest('[data-tbsheet]') : null; if (!a) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
     await READY; if (!USER) return;
-    const v = prompt('Встав посилання на свою Google-таблицю (відкриється з цієї кнопки):', window.TB_SHEET_URL || '');
-    if (v && v.trim()) { await saveProfile({ sheetUrl: v.trim() }); reloadAll(); }
+    askSheetUrl();
   }, true);
   document.addEventListener('click', (ev) => {
     const a = ev.target && ev.target.closest ? ev.target.closest('a[href^="https://script.google.com/macros/"]') : null;
     if (!a || a.hasAttribute('data-direct')) return;
-    let act = ''; try { act = new URL(a.href).searchParams.get('a') || 'add'; } catch (e) { return; }
+    let act = '', key = ''; try { const q = new URL(a.href).searchParams; act = q.get('a') || 'add'; key = q.get('t') || ''; } catch (e) { return; }
     if (act === 'file' || act === 'cmr') return; /* receipts / CMR: photo picker below */
     ev.preventDefault();
+    if (!key) { askSheetUrl(); return; } /* a bare script link is not a sheet to open */
     const href = a.href;
     tbxToast('⏳ Оновлюю Google-таблицю…', 0);
     gsGet(href).then((r) => {
