@@ -78,27 +78,82 @@ function loginScreen() {
   });
 }
 
+/* ---------------- personal cabinet (a tab in the bottom menu) ---------------- */
+const CAB_CSS = `
+.tbx-cab{position:fixed;left:0;right:0;top:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:89;background:#f3f1ec;overflow:auto;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;-webkit-overflow-scrolling:touch}
+.tbx-cab .w{max-width:560px;margin:0 auto;padding:18px 12px 24px}
+.tbx-cab h1{font-size:22px;font-weight:800;margin:4px 0 14px;letter-spacing:-.01em}
+.tbx-cab .card{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:16px 14px;margin-bottom:12px}
+.tbx-cab .me{display:flex;align-items:center;gap:12px}
+.tbx-cab .av{width:48px;height:48px;border-radius:50%;background:#1c1d1f;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:none}
+.tbx-cab .em{font-weight:800;font-size:15px;overflow-wrap:anywhere}.tbx-cab .sm{color:#6b6e73;font-size:13px;margin-top:2px}
+.tbx-cab .row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;background:none;border:0;border-bottom:1px solid #efebe4;font:inherit;font-weight:700;font-size:15px;color:#1c1d1f;text-align:left;padding:4px 2px;cursor:pointer}
+.tbx-cab .row:last-child{border-bottom:0}.tbx-cab .row .i{width:34px;height:34px;border-radius:10px;background:#f3f1ec;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.tbx-cab .row .t{flex:1}.tbx-cab .row .g{color:#b3aea5;font-size:20px}
+.tbx-cab .pw{padding:4px 2px 12px;border-bottom:1px solid #efebe4}
+.tbx-cab label{display:block;font-size:13px;font-weight:700;color:#6b6e73;margin:10px 0 6px}
+.tbx-cab input{width:100%;box-sizing:border-box;height:48px;font:inherit;font-size:16px;padding:0 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f}
+.tbx-cab .btn{display:block;width:100%;height:50px;margin-top:12px;font:inherit;font-weight:800;font-size:15px;border-radius:14px;border:0;cursor:pointer;background:#1c1d1f;color:#fff}
+.tbx-cab .msg{min-height:20px;margin-top:8px;font-size:14px;font-weight:700}
+.tbx-cab .out{color:#c93c3c}.tbx-cab .out .i{background:#fbe9e9}
+.tbx-cab .ver{text-align:center;color:#a19c93;font-size:12px;margin-top:6px}`;
+function cabinet() {
+  let ov = document.querySelector('.tbx-cab');
+  if (ov) return ov;
+  ov = document.createElement('div'); ov.className = 'tbx-cab';
+  const ini = esc(((USER.email || '?')[0] || '?').toUpperCase());
+  ov.innerHTML = `<div class="w"><h1>Кабінет</h1>
+    <div class="card me"><div class="av">${ini}</div><div style="min-width:0"><div class="em">${esc(USER.email)}</div><div class="sm">Твій акаунт TB Transport</div></div></div>
+    <div class="card" style="padding-top:6px;padding-bottom:6px">
+      <button class="row" data-a="pw"><span class="i">🔑</span><span class="t">Змінити пароль</span><span class="g">›</span></button>
+      <div class="pw" id="tbx-pw" style="display:none">
+        <label>Новий пароль</label><input id="tbx-p1" type="password" autocomplete="new-password">
+        <label>Повтори пароль</label><input id="tbx-p2" type="password" autocomplete="new-password">
+        <button class="btn" id="tbx-psave">Зберегти пароль</button><div class="msg" id="tbx-pm"></div>
+      </div>
+      <button class="row" data-a="imp"><span class="i">📥</span><span class="t">Імпорт даних з Claude</span><span class="g">›</span></button>
+      ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
+      <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">Моя Google-таблиця</span><span class="g">›</span></button>
+    </div>
+    <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row out" data-a="out"><span class="i">🚪</span><span class="t">Вийти з акаунта</span></button></div>
+    <div class="ver">TB Transport</div></div>`;
+  ov.addEventListener('click', async (ev) => {
+    const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
+    if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
+    if (a === 'out') { if (confirm('Вийти з акаунта?')) { await sb.auth.signOut(); location.reload(); } }
+    if (a === 'imp') importFile();
+    if (a === 'pub') { try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); alert('Скопійовано:\n' + window.TB_PUBLIC_URL); } catch (e) { prompt('Посилання:', window.TB_PUBLIC_URL); } }
+    if (a === 'sheet') { const v = prompt('Посилання на твою Google-таблицю (для кнопки «📊 Google-таблиця»):', window.TB_SHEET_URL || ''); if (v != null) { await saveProfile({ sheetUrl: v.trim() }); location.reload(); } }
+  });
+  ov.querySelector('#tbx-psave').onclick = async () => {
+    const m = ov.querySelector('#tbx-pm'), p1 = ov.querySelector('#tbx-p1').value, p2 = ov.querySelector('#tbx-p2').value;
+    m.style.color = '#b87300';
+    if (p1.length < 6) { m.textContent = 'Пароль – щонайменше 6 символів.'; return; }
+    if (p1 !== p2) { m.textContent = 'Паролі не збігаються.'; return; }
+    m.textContent = '⏳ …';
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) { m.textContent = 'Не вдалося: ' + error.message; return; }
+    m.style.color = '#178a4c'; m.textContent = 'Пароль змінено ✓';
+    ov.querySelector('#tbx-p1').value = ''; ov.querySelector('#tbx-p2').value = '';
+  };
+  document.body.appendChild(ov); return ov;
+}
+const CAB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
 function accountButton() {
   if (PUBLIC || !USER) return;
-  const b = document.createElement('button'); b.className = 'tbx-fab'; b.textContent = '👤'; b.title = 'Акаунт';
-  b.onclick = () => {
-    const old = document.querySelector('.tbx-menu'); if (old) { old.remove(); return; }
-    const mn = document.createElement('div'); mn.className = 'tbx-menu';
-    mn.innerHTML = `<div>${esc(USER.email)}</div>
-      ${window.TB_PUBLIC_URL ? '<button data-a="pub">🔗 Скопіювати посилання для логістів</button>' : ''}
-      <button data-a="sheet">📊 Моя Google-таблиця (посилання)</button>
-      <button data-a="imp">📥 Імпорт даних з Claude (файл)</button>
-      <button data-a="out">🚪 Вийти</button>`;
-    mn.onclick = async (ev) => {
-      const a = ev.target.getAttribute('data-a'); if (!a) return; mn.remove();
-      if (a === 'out') { await sb.auth.signOut(); location.reload(); }
-      if (a === 'pub') { try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); alert('Скопійовано:\n' + window.TB_PUBLIC_URL); } catch (e) { prompt('Посилання:', window.TB_PUBLIC_URL); } }
-      if (a === 'sheet') { const v = prompt('Посилання на твою Google-таблицю (для кнопки «📊 Google-таблиця»):', window.TB_SHEET_URL || ''); if (v != null) { await saveProfile({ sheetUrl: v.trim() }); location.reload(); } }
-      if (a === 'imp') importFile();
-    };
-    document.body.appendChild(mn);
-  };
-  document.body.appendChild(b);
+  const s = document.createElement('style'); s.textContent = CAB_CSS; document.head.appendChild(s);
+  let tab = null, prevOn = null;
+  function close() { const ov = document.querySelector('.tbx-cab'); if (ov) ov.remove(); if (tab) tab.classList.remove('on'); if (prevOn) prevOn.classList.add('on'); }
+  function attach(nav) {
+    if (nav.querySelector('.tbx-tab')) return;
+    tab = document.createElement('a'); tab.className = 'tbx-tab'; tab.href = '#'; tab.innerHTML = '<span class="ic">' + CAB_ICON + '</span>Кабінет';
+    tab.addEventListener('click', (e) => { e.preventDefault(); if (document.querySelector('.tbx-cab')) { close(); return; } prevOn = nav.querySelector('a.on:not(.tbx-tab)'); if (prevOn) prevOn.classList.remove('on'); tab.classList.add('on'); cabinet(); });
+    nav.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a !== tab && document.querySelector('.tbx-cab')) { close(); if (!a.getAttribute('href')) e.stopImmediatePropagation(); } }, true);
+    nav.appendChild(tab);
+  }
+  const found = document.getElementById('tbnav'); if (found) { attach(found); return; }
+  const mo = new MutationObserver(() => { const n = document.getElementById('tbnav'); if (n) { mo.disconnect(); attach(n); } });
+  mo.observe(document.body, { childList: true, subtree: true });
 }
 
 /* ---------------- profile (per-user settings outside the pages) ---------------- */
@@ -346,8 +401,8 @@ async function start() {
   } else window.TB_PUBLIC_URL = location.href.split('#')[0];
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
   readyResolve();
-  if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id);
   accountButton();
+  if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id);
 }
 /* Android back button: go back a page, exit on the first one */
 if (isNative()) import('@capacitor/app').then(({ App }) => App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else App.exitApp(); })).catch(() => {});

@@ -20,6 +20,9 @@ for page in ['status', 'fahrtenbuch', 'ausgaben', 'planer']:
         s = rep(s, 'href="https://docs.google.com/spreadsheets/d/1Jze35_X9Sk53jilMMQniXnSZrIMwQPgdVOX1y6sq79I/edit"', "href=\"'+esc(window.TB_SHEET_URL||'#')+'\"", 1)
         s = s.replace('<script id="app">', '<script id="app" type="text/plain">', 1)
         s = s.replace('відкрий сторінку в claude.ai під своїм акаунтом', 'увійди в акаунт і перевір інтернет')
+    # bottom menu: in the app the pages open in place, not in a new window
+    s = rep(s, "'href=\"'+p[2]+'\" target=\"_blank\" rel=\"noopener\"'", "'href=\"'+p[2]+'\"'", 1)
+    s = s.replace('[href*="claude.ai/artifact/"]', '[href*=".html"]')
     for aid, f in LINKS:
         s = s.replace('https://claude.ai/artifact/' + aid, f)
     s = re.sub(r'href="((?:status|fahrtenbuch|ausgaben|planer)\.html[^"]*)" target="_blank" rel="noopener"', r'href="\1"', s)

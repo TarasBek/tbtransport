@@ -843,5 +843,57 @@ async function start(){
 start();
 })();
 </script>
+<style id="tbnav-css">
+.tbnav{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;background:rgba(255,255,255,.97);border-top:1px solid #e6e2da;padding:6px 4px calc(6px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tbnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#8a8d92;font:700 11px/1.1 Manrope,system-ui,sans-serif;padding:4px 2px;-webkit-tap-highlight-color:transparent}
+.tbnav .ic{display:flex;align-items:center;justify-content:center;width:56px;height:32px;border-radius:999px;transition:background .15s}
+.tbnav svg{width:22px;height:22px}
+.tbnav a.on{color:#1c1d1f}
+.tbnav a.on .ic{background:#1c1d1f;color:#fff}
+body.has-tbnav{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+body.has-tbnav .homebar{display:none}
+body.has-tbnav .edhead a[href*=".html"]{display:none}
+body.has-tbnav .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+body.has-tbnav #zapbar{bottom:calc(140px + env(safe-area-inset-bottom))!important}
+body.has-tbnav .savebar{bottom:calc(72px + env(safe-area-inset-bottom))}
+body{overflow-x:hidden}
+.bgfx{overflow:hidden}
+.g2>*,.seg>*,.seg2>*,.phedit>*,.jsum>*{min-width:0}
+.g2>div{display:flex;flex-direction:column}
+.g2>div>label:first-child{flex:1 0 auto}
+.g2>div>input:not([type=checkbox]):not([type=radio]),.g2>div>select{height:48px;box-sizing:border-box}
+input,select,textarea{max-width:100%;min-width:0}
+body.has-tbnav a.jlink[href*=".html"]{display:none}
+body.has-tbnav .jlinks{grid-template-columns:1fr!important}
+body.has-tbnav .who,body.has-tbnav .jm b,body.has-tbnav .row .v{overflow-wrap:anywhere}
+@media (max-width:600px){
+ body.has-tbnav .wrap{padding:14px 12px 20px}
+ body.has-tbnav .card{border-radius:16px;padding:16px 14px}
+ body.has-tbnav .btn{min-height:50px}
+ body.has-tbnav .jx{min-width:38px;height:38px}
+ body.has-tbnav .pbtn,body.has-tbnav .gsrow{padding:8px 11px}
+ body.has-tbnav .who{font-size:20px}
+}
+</style>
+<script>
+(function(){
+ var ME='plan';
+ var I={
+  status:'<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  log:'<path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 8h5M9 12h5M5 18a2 2 0 0 1 2-2h11"/>',
+  exp:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  plan:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'
+ };
+ var P=[['status','Статус','status.html#edit-xdb74p99pkx74x'],['log','Поїздки','fahrtenbuch.html'],['exp','Витрати','ausgaben.html'],['plan','Планер','planer.html']];
+ function allowed(){ if(ME==='status') return location.hash.indexOf('#edit')===0; var r=document.getElementById('root'); if(!r) return false; var t=r.textContent||''; return t.length>40 && t.indexOf('Приватна сторінка')<0; }
+ function nav(){ var n=document.getElementById('tbnav'); if(n) return n; n=document.createElement('nav'); n.id='tbnav'; n.className='tbnav'; n.setAttribute('aria-label','Розділи');
+  n.innerHTML=P.map(function(p){ var on=p[0]===ME; return '<a '+(on?'class="on" aria-current="page"':'href="'+p[2]+'"')+'><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[p[0]]+'</svg></span>'+p[1]+'</a>'; }).join('');
+  n.querySelector('a.on').addEventListener('click',function(e){ e.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); });
+  document.body.appendChild(n); return n; }
+ function upd(){ var ok=allowed(), n=document.getElementById('tbnav'); if(ok){ nav().style.display=''; document.body.classList.add('has-tbnav'); } else { if(n) n.style.display='none'; document.body.classList.remove('has-tbnav'); } }
+ var r=document.getElementById('root'); if(r) new MutationObserver(upd).observe(r,{childList:true});
+ window.addEventListener('hashchange',upd); upd();
+})();
+</script>
 </body>
 </html>
