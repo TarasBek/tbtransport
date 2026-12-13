@@ -207,6 +207,60 @@ function nicerSelects() {
   document.addEventListener('keydown', (e) => { const s = pick(e); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSheet(s); } }, true);
 }
 
+/* ---------------- receipts / CMR: pick a photo in the app and send it straight to the Google script ---------------- */
+function tbxToast(t, ms) {
+  let e = document.getElementById('tbx-toast');
+  if (!e) { e = document.createElement('div'); e.id = 'tbx-toast'; e.style.cssText = 'position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c1d1f;color:#fff;font:700 14px/1.35 Manrope,system-ui,sans-serif;padding:11px 16px;border-radius:12px;z-index:9700;max-width:90vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(e); }
+  e.textContent = t; e.style.display = ''; clearTimeout(e._t); if (ms !== 0) e._t = setTimeout(() => { e.style.display = 'none'; }, ms || 3500);
+}
+function fileB64(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); }); }
+function shrinkPhoto(file) {
+  return new Promise((res) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const M = 2000, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, M / Math.max(w, h)); const cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); cv.toBlob((b) => res(b || file), 'image/jpeg', 0.82); };
+    img.onerror = () => { URL.revokeObjectURL(url); res(file); }; img.src = url;
+  });
+}
+async function sendFiles(href, files) {
+  const u = new URL(href), p = {}; u.searchParams.forEach((v, k) => { p[k] = v; });
+  const list = [];
+  for (const f of files) {
+    const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+    const blob = pdf ? f : await shrinkPhoto(f);
+    list.push({ mime: pdf ? 'application/pdf' : 'image/jpeg', data: await fileB64(blob) });
+  }
+  const body = JSON.stringify({ p, files: list }), url = u.origin + u.pathname;
+  let txt;
+  if (isNative()) { const r = await CapacitorHttp.post({ url, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, data: body, responseType: 'text' }); txt = typeof r.data === 'string' ? r.data : JSON.stringify(r.data); }
+  else { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); txt = await r.text(); }
+  let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (!j) throw { code: 'old_script' };
+  if (!j.ok) throw { code: 'script', msg: j.error };
+  return j.n;
+}
+function receiptsInApp() {
+  if (!isNative()) return;
+  document.addEventListener('click', (ev) => {
+    const a = ev.target && ev.target.closest ? ev.target.closest('a[href*="script.google.com/macros/"]') : null; if (!a) return;
+    let act = ''; try { act = new URL(a.href).searchParams.get('a') || ''; } catch (e) { return; }
+    if (act !== 'file' && act !== 'cmr') return;
+    ev.preventDefault();
+    const href = a.href, what = act === 'cmr' ? 'CMR' : 'Чек';
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf'; inp.multiple = true; inp.style.display = 'none';
+    inp.onchange = async () => {
+      const files = [].slice.call(inp.files || []); inp.remove(); if (!files.length) return;
+      tbxToast('⏳ Надсилаю ' + what.toLowerCase() + (files.length > 1 ? ' (' + files.length + ')' : '') + '…', 0);
+      try { const n = await sendFiles(href, files); tbxToast('✓ ' + what + ' додано в Google-таблицю' + (n ? ' (усього ' + n + ')' : '')); }
+      catch (e) {
+        if (e && e.code === 'old_script') { tbxToast('Онови Google-скрипт (додай doPost), щоб надсилати прямо з додатка. Поки відкриваю сторінку завантаження…', 6000); setTimeout(() => window.open(href, '_system'), 1500); }
+        else tbxToast('Не вдалося: ' + ((e && (e.msg || e.message)) || e), 6000);
+      }
+    };
+    document.body.appendChild(inp); inp.click();
+  }, true);
+}
+
 /* ---------------- profile (per-user settings outside the pages) ---------------- */
 let PROFILE = {};
 async function loadProfile() {
@@ -442,6 +496,7 @@ window.claude = {
 async function start() {
   addCss();
   nicerSelects();
+  receiptsInApp();
   const { data } = await sb.auth.getSession();
   USER = data && data.session ? data.session.user : null;
   if (PAGE === 'status' && PUBLIC_UID && (!USER || USER.id !== PUBLIC_UID)) PUBLIC = true;
