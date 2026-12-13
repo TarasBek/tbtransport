@@ -161,6 +161,52 @@ function accountButton() {
   mo.observe(document.body, { childList: true, subtree: true });
 }
 
+/* ---------------- dropdowns: app-style bottom sheet instead of the Android picker ---------------- */
+const SHEET_CSS = `
+*{-webkit-tap-highlight-color:transparent}
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6e73' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px!important;padding-right:36px!important}
+.tbx-sh-bg{position:fixed;inset:0;z-index:9600;background:rgba(20,20,22,.42);display:flex;align-items:flex-end;justify-content:center;animation:tbxf .15s ease-out}
+.tbx-sh{width:100%;max-width:560px;max-height:72vh;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:8px 10px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Manrope,system-ui,-apple-system,Roboto,sans-serif;color:#1c1d1f;animation:tbxu .22s cubic-bezier(.2,.8,.2,1)}
+.tbx-sh .hd{width:40px;height:4px;border-radius:4px;background:#dcd8d0;margin:4px auto 12px}
+.tbx-sh .tt{font-weight:800;font-size:16px;margin:0 8px 8px}
+.tbx-sh .gr{font-size:12px;font-weight:800;color:#8a8d92;text-transform:uppercase;letter-spacing:.06em;margin:12px 8px 4px}
+.tbx-sh button{display:flex;width:100%;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:0;border-radius:14px;background:none;font:inherit;font-weight:700;font-size:15px;color:#1c1d1f;text-align:left;line-height:1.3}
+.tbx-sh button span{flex:1}
+.tbx-sh button.on{background:#f3f1ec}
+.tbx-sh button.on::after{content:'';width:20px;height:20px;flex:none;border-radius:50%;background:#1c1d1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat}
+.tbx-sh button:disabled{opacity:.4}
+.tbx-sh button:active{background:#efebe4}
+@keyframes tbxf{from{opacity:0}to{opacity:1}}@keyframes tbxu{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}`;
+function selectTitle(sel) {
+  if (sel.id) { const l = document.querySelector('label[for="' + sel.id + '"]'); if (l) return l.textContent.trim(); }
+  let p = sel.previousElementSibling; if (p && p.tagName === 'LABEL') return p.textContent.trim();
+  const par = sel.parentElement; if (par) { const l = par.querySelector(':scope > label'); if (l) return l.textContent.trim(); }
+  return '';
+}
+function openSheet(sel) {
+  if (document.querySelector('.tbx-sh-bg')) return;
+  const bg = document.createElement('div'); bg.className = 'tbx-sh-bg';
+  const sh = document.createElement('div'); sh.className = 'tbx-sh'; sh.setAttribute('role', 'listbox');
+  const t = selectTitle(sel);
+  sh.innerHTML = '<div class="hd"></div>' + (t ? '<div class="tt">' + esc(t) + '</div>' : '');
+  const add = (o) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<span>' + esc(o.textContent) + '</span>'; if (o.selected) b.className = 'on'; b.disabled = o.disabled;
+    b.onclick = () => { close(); if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); } }; sh.appendChild(b); };
+  [].forEach.call(sel.children, (c) => { if (c.tagName === 'OPTGROUP') { const g = document.createElement('div'); g.className = 'gr'; g.textContent = c.label; sh.appendChild(g); [].forEach.call(c.children, add); } else if (c.tagName === 'OPTION' && !c.hidden) add(c); });
+  function close() { bg.remove(); document.removeEventListener('keydown', key); }
+  function key(e) { if (e.key === 'Escape') close(); }
+  bg.addEventListener('click', (e) => { if (e.target === bg) close(); }); document.addEventListener('keydown', key);
+  bg.appendChild(sh); document.body.appendChild(bg);
+  const on = sh.querySelector('button.on'); if (on) on.scrollIntoView({ block: 'center' });
+}
+function nicerSelects() {
+  const st = document.createElement('style'); st.textContent = SHEET_CSS; document.head.appendChild(st);
+  let last = 0;
+  const pick = (e) => { const s = e.target && e.target.closest ? e.target.closest('select') : null; if (!s || s.disabled || s.multiple) return null; return s; };
+  document.addEventListener('pointerdown', (e) => { const s = pick(e); if (!s) return; e.preventDefault(); s.blur(); if (Date.now() - last > 400) { last = Date.now(); openSheet(s); } }, true);
+  ['mousedown', 'click', 'touchend'].forEach((ev) => document.addEventListener(ev, (e) => { if (pick(e)) { e.preventDefault(); } }, { capture: true, passive: false }));
+  document.addEventListener('keydown', (e) => { const s = pick(e); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSheet(s); } }, true);
+}
+
 /* ---------------- profile (per-user settings outside the pages) ---------------- */
 let PROFILE = {};
 async function loadProfile() {
@@ -395,6 +441,7 @@ window.claude = {
 /* ---------------- start ---------------- */
 async function start() {
   addCss();
+  nicerSelects();
   const { data } = await sb.auth.getSession();
   USER = data && data.session ? data.session.user : null;
   if (PAGE === 'status' && PUBLIC_UID && (!USER || USER.id !== PUBLIC_UID)) PUBLIC = true;
