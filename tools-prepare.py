@@ -18,6 +18,8 @@ for page in ['status', 'fahrtenbuch', 'ausgaben', 'planer']:
     if page == 'status':
         s = rep(s, "var PUBLIC_DEFAULT='https://claude.ai/artifact/UYa54gmm6EA1QP86XwhTec';", "var PUBLIC_DEFAULT=(window.TB_PUBLIC_URL||'');", 1)
         s = rep(s, 'href="https://docs.google.com/spreadsheets/d/1Jze35_X9Sk53jilMMQniXnSZrIMwQPgdVOX1y6sq79I/edit"', "href=\"'+esc(window.TB_SHEET_URL||'#')+'\"", 1)
+        # no sheet saved yet: the button asks for the link instead of opening the logist view ('#')
+        s = rep(s, """<a class="btn jlink" href="'+esc(window.TB_SHEET_URL||'#')+'" target="_blank" rel="noopener">📊 Google-таблиця</a>""", """'+(window.TB_SHEET_URL?'<a class="btn jlink" href="'+esc(window.TB_SHEET_URL)+'" target="_blank" rel="noopener">📊 Google-таблиця</a>':'<a class="btn jlink" href="#" data-tbsheet>📊 Google-таблиця</a>')+'""", must=False)
         s = s.replace('<script id="app">', '<script id="app" type="text/plain">', 1)
         s = s.replace('відкрий сторінку в claude.ai під своїм акаунтом', 'увійди в акаунт і перевір інтернет')
     # bottom menu: in the app the pages open in place, not in a new window

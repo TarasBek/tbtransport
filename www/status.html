@@ -60565,7 +60565,7 @@ function renderEdit(){
  root.innerHTML =
  '<div class="wrap ed">'+
   '<div class="edhead"><div class="who">Редагування статусу<small>Логісти бачать сторінку без цього токена</small></div><a href="#">Як бачить логіст →</a></div>'+
-  '<div class="seg2 jlinks"><a class="btn jlink" href="fahrtenbuch.html">📒 Fahrtenbuch</a><a class="btn jlink" href="'+esc(window.TB_SHEET_URL||'#')+'" target="_blank" rel="noopener">📊 Google-таблиця</a><a class="btn jlink" href="ausgaben.html">💶 Витрати</a><a class="btn jlink" style="grid-column:1/-1" href="planer.html">🛣️ Планер дороги (мито й обʼїзди)</a></div>'+
+  '<div class="seg2 jlinks"><a class="btn jlink" href="fahrtenbuch.html">📒 Fahrtenbuch</a>'+(window.TB_SHEET_URL?'<a class="btn jlink" href="'+esc(window.TB_SHEET_URL)+'" target="_blank" rel="noopener">📊 Google-таблиця</a>':'<a class="btn jlink" href="#" data-tbsheet>📊 Google-таблиця</a>')+'<a class="btn jlink" href="ausgaben.html">💶 Витрати</a><a class="btn jlink" style="grid-column:1/-1" href="planer.html">🛣️ Планер дороги (мито й обʼїзди)</a></div>'+
   unl+
   copyCard(d)+
   calcCard()+

@@ -587,6 +587,14 @@ async function webhookGet(url, data) {
 }
 /* Every "📊 У Google-таблицю / 🔄 Оновити / ➕ Додати рядок" link: send in the background, no new tab */
 function gsLinksInApp() {
+  /* "📊 Google-таблиця" without a saved sheet: ask for the link instead of opening anything */
+  document.addEventListener('click', async (ev) => {
+    const a = ev.target && ev.target.closest ? ev.target.closest('[data-tbsheet]') : null; if (!a) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    await READY; if (!USER) return;
+    const v = prompt('Встав посилання на свою Google-таблицю (відкриється з цієї кнопки):', window.TB_SHEET_URL || '');
+    if (v && v.trim()) { await saveProfile({ sheetUrl: v.trim() }); reloadAll(); }
+  }, true);
   document.addEventListener('click', (ev) => {
     const a = ev.target && ev.target.closest ? ev.target.closest('a[href^="https://script.google.com/macros/"]') : null;
     if (!a || a.hasAttribute('data-direct')) return;
@@ -728,6 +736,15 @@ html{background:#f3f1ec}
       if (p === 'status' && (u.hash || '').indexOf('#edit') !== 0) return;
       ev.preventDefault(); TOP.tbShow(p);
     }, true);
+    /* links to other sites (Google Sheets, Google Maps, phone…): open outside the app, never inside a frame */
+    document.addEventListener('click', (ev) => {
+      if (ev.defaultPrevented) return;
+      const a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null; if (!a) return;
+      let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return; }
+      if (u.origin === location.origin || /(^|\.)script\.google\.com$/.test(u.hostname) || u.protocol === 'javascript:' || u.protocol === 'blob:' || u.protocol === 'data:') return;
+      ev.preventDefault();
+      if (isNative()) TOP.location.href = u.href; else window.open(u.href, '_blank', 'noopener');
+    });
     return;
   }
   window.addEventListener('load', () => setTimeout(() => {
@@ -789,6 +806,7 @@ if (isNative()) setTimeout(apkCheck, 3000);
 if (isNative()) import('@capacitor/app').then(({ App }) => App.addListener('backButton', ({ canGoBack }) => {
   if (TOP) {
     if (TOP.tbCur !== PAGE) return; /* every frame hears it – only the visible one answers */
+    if (PAGE === 'status' && location.hash.indexOf('#edit') !== 0) { history.back(); return; } /* leave the logist preview */
     if (document.querySelector('.tbx-sh-bg')) { document.querySelector('.tbx-sh-bg').remove(); return; }
     if (document.querySelector('.tbx-cab')) { window.tbHidden(); return; }
     if (!TOP.tbBack()) App.exitApp(); return;
