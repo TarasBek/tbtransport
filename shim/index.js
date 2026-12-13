@@ -126,7 +126,7 @@ function cabinet() {
       <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
     </div>
     <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row out" data-a="out"><span class="i">🚪</span><span class="t">Вийти з акаунта</span></button></div>
-    <div class="ver">TB Transport</div></div>`;
+    <div class="ver" id="tbx-ver">TB Transport</div></div>`;
   ov.addEventListener('click', async (ev) => {
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
@@ -147,7 +147,20 @@ function cabinet() {
     m.style.color = '#178a4c'; m.textContent = 'Пароль змінено ✓';
     ov.querySelector('#tbx-p1').value = ''; ov.querySelector('#tbx-p2').value = '';
   };
-  document.body.appendChild(ov); return ov;
+  document.body.appendChild(ov);
+  showVersion(ov.querySelector('#tbx-ver'));
+  return ov;
+}
+/* "TB Transport · версія 1.123 · сторінки 8d685e8" – the app (APK) number and the pages' update */
+async function showVersion(el) {
+  if (!el) return;
+  const parts = ['TB Transport'];
+  try {
+    if (isNative()) { const { App } = await import('@capacitor/app'); const i = await App.getInfo(); if (i && i.build) parts.push('версія 1.' + i.build); }
+  } catch (e) {}
+  const pv = (() => { try { return new URL(document.querySelector('script[src*="shim.js"]').src).searchParams.get('v') || ''; } catch (e) { return ''; } })();
+  if (pv) parts.push('сторінки ' + pv.slice(0, 7));
+  el.textContent = parts.join(' · ');
 }
 const CAB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
 /* The "Кабінет" tab is added the moment the bottom menu appears (not after sign-in),
