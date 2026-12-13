@@ -130,9 +130,9 @@ function cabinet() {
   ov.addEventListener('click', async (ev) => {
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
-    if (a === 'out') { if (confirm('Вийти з акаунта?')) { await sb.auth.signOut(); reloadAll(); } }
+    if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await sb.auth.signOut(); reloadAll(); } }
     if (a === 'imp') importFile();
-    if (a === 'pub') { try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); alert('Скопійовано:\n' + window.TB_PUBLIC_URL); } catch (e) { prompt('Посилання:', window.TB_PUBLIC_URL); } }
+    if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
     if (a === 'theme') themeSheet();
     if (a === 'sheet') askSheetUrl();
   });
@@ -201,6 +201,36 @@ function accountButton() {
   const found = document.getElementById('tbnav'); if (found) { attach(found); return; }
   const mo = new MutationObserver(() => { const n = document.getElementById('tbnav'); if (n) { mo.disconnect(); attach(n); } });
   mo.observe(document.documentElement, { childList: true, subtree: true });
+}
+
+/* ---------------- dialogs in the app's own style (instead of the grey Android boxes) ----------------
+   tbDialog({title, text, ok, cancel, danger, input, placeholder, value}) → true/false, or the typed text / null */
+const DLG_CSS = `
+.tbx-dlg{position:fixed;inset:0;z-index:9800;background:rgba(20,20,22,.42);display:flex;align-items:flex-end;justify-content:center;animation:tbxf .15s ease-out}
+.tbx-dlg .bx{width:100%;max-width:560px;background:#fff;border-radius:22px 22px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Manrope,system-ui,-apple-system,Roboto,sans-serif;color:#1c1d1f;animation:tbxu .22s cubic-bezier(.2,.8,.2,1)}
+.tbx-dlg .hd{width:40px;height:4px;border-radius:4px;background:#dcd8d0;margin:4px auto 14px}
+.tbx-dlg h3{margin:0 0 6px;font-size:18px;font-weight:800}
+.tbx-dlg p{margin:0 0 12px;color:#6b6e73;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.tbx-dlg input{width:100%;box-sizing:border-box;height:48px;font:inherit;font-size:15px;padding:0 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f;margin-bottom:4px}
+.tbx-dlg .bt{display:flex;gap:10px;margin-top:12px}
+.tbx-dlg button{flex:1;height:50px;border-radius:14px;border:0;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:#1c1d1f;color:#fff}
+.tbx-dlg button.no{background:#f3f1ec;color:#1c1d1f}
+.tbx-dlg button.red{background:#c93c3c;color:#fff}`;
+function tbDialog(o) {
+  return new Promise((res) => {
+    if (!document.getElementById('tbx-dlg-css')) { const st = document.createElement('style'); st.id = 'tbx-dlg-css'; st.textContent = DLG_CSS; document.head.appendChild(st); }
+    const bg = document.createElement('div'); bg.className = 'tbx-dlg';
+    const hasIn = o.input !== undefined || o.value !== undefined;
+    bg.innerHTML = '<div class="bx" role="dialog" aria-modal="true"><div class="hd"></div>' + (o.title ? '<h3>' + esc(o.title) + '</h3>' : '') + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
+      (hasIn ? '<input type="' + (o.value !== undefined ? 'text' : 'url') + '"' + (o.value !== undefined ? ' readonly' : '') + ' placeholder="' + esc(o.placeholder || '') + '">' : '') +
+      '<div class="bt">' + (o.cancel ? '<button type="button" class="no" data-r="0">' + esc(o.cancel) + '</button>' : '') + '<button type="button" class="' + (o.danger ? 'red' : '') + '" data-r="1">' + esc(o.ok || 'OK') + '</button></div></div>';
+    const inp = bg.querySelector('input'); if (inp) inp.value = o.value !== undefined ? o.value : o.input || '';
+    const done = (r) => { bg.remove(); res(o.input !== undefined ? (r ? inp.value : null) : r); };
+    bg.addEventListener('click', (e) => { if (e.target === bg) done(false); const b = e.target.closest('button[data-r]'); if (b) done(b.getAttribute('data-r') === '1'); });
+    if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); });
+    document.body.appendChild(bg);
+    if (inp && o.value !== undefined) { inp.focus(); inp.select(); } else if (inp) inp.focus();
+  });
 }
 
 /* ---------------- dropdowns: app-style bottom sheet instead of the Android picker ---------------- */
@@ -359,11 +389,11 @@ function chooserSheet(inp, acc) {
 const isSheetUrl = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(String(u || '').trim());
 async function askSheetUrl() {
   const had = PROFILE.sheetUrl && !isSheetUrl(PROFILE.sheetUrl);
-  const v = prompt((had ? 'Зараз збережене посилання на скрипт, а не на таблицю.\n\n' : '') +
-    'Встав посилання на саму Google-таблицю – відкрий таблицю в Google Sheets → «Поділитися» → «Копіювати посилання».\nВоно починається з https://docs.google.com/spreadsheets/…', window.TB_SHEET_URL || '');
+  const v = await tbDialog({ title: '📊 Моя Google-таблиця', text: (had ? 'Зараз збережене посилання на скрипт, а не на таблицю. ' : '') +
+    'Відкрий таблицю в Google Sheets → «Поділитися» → «Копіювати посилання» і встав сюди. Воно починається з https://docs.google.com/spreadsheets/…', input: window.TB_SHEET_URL || '', placeholder: 'https://docs.google.com/spreadsheets/…', ok: 'Зберегти', cancel: 'Скасувати' });
   if (v == null) return;
   const t = v.trim();
-  if (t && !isSheetUrl(t)) { alert(/script\.google\.com/.test(t) ? 'Це посилання на скрипт (для надсилання рядків), а тут потрібне посилання на саму таблицю: https://docs.google.com/spreadsheets/…' : 'Це не схоже на посилання Google-таблиці. Воно має починатися з https://docs.google.com/spreadsheets/…'); return; }
+  if (t && !isSheetUrl(t)) { await tbDialog({ title: 'Не те посилання', ok: 'Зрозуміло', text: /script\.google\.com/.test(t) ? 'Це посилання на скрипт (для надсилання рядків), а тут потрібне посилання на саму таблицю: https://docs.google.com/spreadsheets/…' : 'Це не схоже на посилання Google-таблиці. Воно має починатися з https://docs.google.com/spreadsheets/…' }); return; }
   await saveProfile({ sheetUrl: t }); reloadAll();
 }
 
@@ -735,8 +765,8 @@ function importFile() {
       }
       if (j.status) { const { error } = await sb.from('status').upsert({ user_id: USER.id, state: j.status }); if (error) throw error; n++; }
       if (j.sheetUrl) await saveProfile({ sheetUrl: j.sheetUrl });
-      alert('Імпортовано записів: ' + n); reloadAll();
-    } catch (e) { alert('Не вдалося імпортувати: ' + (e.message || e)); }
+      await tbDialog({ title: 'Імпорт готовий ✓', text: 'Імпортовано записів: ' + n, ok: 'Добре' }); reloadAll();
+    } catch (e) { tbDialog({ title: 'Не вдалося імпортувати', text: String(e.message || e), ok: 'Зрозуміло' }); }
   };
   inp.click();
 }
