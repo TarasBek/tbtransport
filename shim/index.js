@@ -404,6 +404,18 @@ async function start() {
   accountButton();
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id);
 }
+/* Pages changed on the website? Reload once to get them (the phone may keep old copies for a few minutes) */
+const MY_VER = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch (e) { return ''; } })();
+async function pagesCheck() {
+  if (!MY_VER) return;
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = (await r.text()).trim();
+    if (v && v !== MY_VER && sessionStorage.getItem('tbx-reloaded') !== v) { sessionStorage.setItem('tbx-reloaded', v); location.reload(); }
+  } catch (e) {}
+}
+pagesCheck();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pagesCheck(); });
 /* New APK published? Check once a day and offer it (pages themselves update from the website) */
 async function apkCheck() {
   try {
