@@ -251,6 +251,8 @@ function num(v){ v=parseFloat(String(v==null?'':v).replace(',','.')); return isN
 function eur(v){ return new Intl.NumberFormat('de-AT',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v||0)+' €'; }
 function eur0(v){ return new Intl.NumberFormat('de-AT',{maximumFractionDigits:0}).format(Math.round(v||0))+' €'; }
 var CATS=[['Diesel','⛽',20],['Maut/Vignette','🛣️',20],['Parken','🅿️',20],['Service/Reparatur','🔧',20],['Reifen','🛞',20],['Versicherung','🛡️',0],['Telefon/Internet','📱',20],['Software/Börse','💻',20],['Buchhaltung','📒',20],['Spesen/Essen','🍽️',10],['Waschen','🧽',20],['Sonstiges','📦',20]];
+var CATUA={'Diesel':'Дизель','Maut/Vignette':'Мито/віньєтка','Parken':'Паркування','Service/Reparatur':'Сервіс/ремонт','Reifen':'Шини','Versicherung':'Страховка','Telefon/Internet':'Телефон/інтернет','Software/Börse':'Програми/біржа','Buchhaltung':'Бухгалтерія','Spesen/Essen':'Харчування/добові','Waschen':'Мийка','Sonstiges':'Інше'};
+function catName(c){ return CATUA[c]||c; }
 var CATMAP={}; CATS.forEach(function(c){ CATMAP[c[0]]={icon:c[1],vat:c[2]}; });
 var FUEL={'Diesel':1};
 var PAYS=['Karte','Bar','UTA','Überweisung'];
@@ -359,7 +361,7 @@ function formHTML(){
  function sel(k,label,opts,fmt){ return '<div><label>'+label+'</label><select data-f="'+k+'">'+opts.map(function(o){ return '<option value="'+esc(o)+'"'+(String(F[k])===String(o)?' selected':'')+'>'+esc(fmt?fmt(o):o)+'</option>'; }).join('')+'</select></div>'; }
  return '<div class="card"><h2 id="ftitle">Нова витрата</h2>'+
   '<div class="hint" style="margin:0 0 4px">Бачиш лише ти.</div>'+
-  '<label>Категорія</label><div class="cats">'+CATS.map(function(c){ return '<button type="button" data-cat="'+esc(c[0])+'" class="'+(F.cat===c[0]?'on':'')+'">'+c[1]+' '+esc(c[0])+'</button>'; }).join('')+'</div>'+
+  '<label>Категорія</label><div class="cats">'+CATS.map(function(c){ return '<button type="button" data-cat="'+esc(c[0])+'" class="'+(F.cat===c[0]?'on':'')+'">'+c[1]+' '+esc(catName(c[0]))+'</button>'; }).join('')+'</div>'+
   '<div class="g2">'+inp('date','Дата','','date')+inp('amount','Сума з ПДВ (Brutto), €','84,50','num')+'</div>'+
   '<div class="g2">'+sel('vat','ПДВ (USt), %',VATS,function(v){return v+' %';})+sel('pay','Оплата',PAYS)+'</div>'+
   '<div id="calcvat" class="hint" style="margin-top:6px"></div>'+
@@ -418,11 +420,11 @@ function paint(){
  if(dz.length>=2){ var km=dz[dz.length-1].odo-dz[0].odo, l=dz.slice(1).reduce(function(s,x){return s+x.liters;},0); if(km>0) cons=(l/km*100).toFixed(1).replace('.',',')+' л/100 км'; }
  var sel='<select id="month"><option value="">Усі місяці</option>'+ms.map(function(m){ return '<option value="'+m+'"'+(m===LOGMONTH?' selected':'')+'>'+new Intl.DateTimeFormat('uk-UA',{month:'long',year:'numeric'}).format(new Date(m+'-15T12:00:00'))+'</option>'; }).join('')+'</select>';
  var maxc=Math.max.apply(null,[1].concat(Object.keys(bycat).map(function(k){return bycat[k];})));
- var cats=Object.keys(bycat).sort(function(a,b){return bycat[b]-bycat[a];}).map(function(k){ return '<div class="crow"><span>'+(CATMAP[k]?CATMAP[k].icon:'📦')+' '+esc(k)+'</span><div class="cbar"><i style="width:'+(bycat[k]/maxc*100).toFixed(1)+'%"></i></div><b>'+eur0(bycat[k])+'</b></div>'; }).join('');
+ var cats=Object.keys(bycat).sort(function(a,b){return bycat[b]-bycat[a];}).map(function(k){ return '<div class="crow"><span>'+(CATMAP[k]?CATMAP[k].icon:'📦')+' '+esc(catName(k))+'</span><div class="cbar"><i style="width:'+(bycat[k]/maxc*100).toFixed(1)+'%"></i></div><b>'+eur0(bycat[k])+'</b></div>'; }).join('');
  var list=R.length?R.map(function(x){
   var d=new Date(x.date+'T12:00:00'), sync=x.sent&&gsOk();
   return '<div class="jrow"><div class="jd">'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit'}).format(d)+'</div>'+
-   '<div class="jm"><b>'+(CATMAP[x.cat]?CATMAP[x.cat].icon:'📦')+' '+esc(x.cat)+(x.vendor?' · '+esc(x.vendor):'')+(x.vendor?'<a class="vmap" href="'+esc(gmUrl(x))+'" target="_blank" rel="noopener">📍 карта</a>':'')+'</b><small>Netto '+eur(netOf(x))+' · USt '+x.vat+' %'+(x.liters?' · '+String(x.liters).replace('.',',')+' л · '+(x.amount/x.liters).toFixed(3).replace('.',',')+' €/л':'')+(x.pay?' · '+esc(x.pay):'')+(x.note?' · '+esc(x.note):'')+'</small></div>'+
+   '<div class="jm"><b>'+(CATMAP[x.cat]?CATMAP[x.cat].icon:'📦')+' '+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+(x.vendor?'<a class="vmap" href="'+esc(gmUrl(x))+'" target="_blank" rel="noopener">📍 карта</a>':'')+'</b><small>Netto '+eur(netOf(x))+' · USt '+x.vat+' %'+(x.liters?' · '+String(x.liters).replace('.',',')+' л · '+(x.amount/x.liters).toFixed(3).replace('.',',')+' €/л':'')+(x.pay?' · '+esc(x.pay):'')+(x.note?' · '+esc(x.note):'')+'</small></div>'+
    '<div class="jp"><b>'+eur(x.amount)+'</b></div>'+
    '<div class="jact"><button type="button" class="jx" data-edit="'+x.id+'">✏️</button><button type="button" class="jx" data-del="'+x.id+'">✕</button></div>'+
    '<div class="jgs">'+(x.sent?'<span class="sentok" title="Є в Google-таблиці">✓</span>':'')+
@@ -453,11 +455,11 @@ function modal(icon,title,body,okHtml,onOk){
  m.querySelector('.jcancel').onclick=close; m.querySelector('.jok').addEventListener('click',function(){ setTimeout(close,30); onOk(); }); m.querySelector('.jcancel').focus();
 }
 function askDelete(x){ var sync=x.sent&&gsOk();
- modal('🗑','Видалити цю витрату?','<p><b>'+esc(x.cat)+(x.vendor?' · '+esc(x.vendor):'')+'</b><br>'+x.date.split('-').reverse().join('.')+' · '+eur(x.amount)+'</p><p class="mute" style="font-size:14px">'+(sync?'Буде видалено з журналу і з Google-таблиці, чеки підуть у кошик Диска.':'Буде видалено з журналу.')+' Це не можна скасувати.</p>',
+ modal('🗑','Видалити цю витрату?','<p><b>'+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+'</b><br>'+x.date.split('-').reverse().join('.')+' · '+eur(x.amount)+'</p><p class="mute" style="font-size:14px">'+(sync?'Буде видалено з журналу і з Google-таблиці, чеки підуть у кошик Диска.':'Буде видалено з журналу.')+' Це не можна скасувати.</p>',
   sync?'<a class="jok" href="'+esc(gsLink(x,'delete'))+'" target="_blank" rel="noopener">Видалити</a>':'<button type="button" class="jok">Видалити</button>',
   async function(){ try{ await (await col()).doc(x.id).delete(); }catch(e){} }); }
 function askDelFile(x){
- modal('📎🗑','Видалити чеки?','<p><b>'+esc(x.cat)+(x.vendor?' · '+esc(x.vendor):'')+'</b></p><p class="mute" style="font-size:14px">Усі чеки цієї витрати буде прибрано з таблиці, файли – у кошик Google Диска. Сама витрата лишиться.</p>',
+ modal('📎🗑','Видалити чеки?','<p><b>'+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+'</b></p><p class="mute" style="font-size:14px">Усі чеки цієї витрати буде прибрано з таблиці, файли – у кошик Google Диска. Сама витрата лишиться.</p>',
   '<a class="jok" href="'+esc(gsLink(x,'filedel'))+'" target="_blank" rel="noopener">Видалити</a>',
   async function(){ try{ await (await col()).doc(x.id).update({fileOn:false}); }catch(e){} }); }
 function fillSet(){ var su=document.getElementById('gsurl'), sk=document.getElementById('gskey'); if(su&&document.activeElement!==su) su.value=GSET.url; if(sk&&document.activeElement!==sk) sk.value=GSET.key; var w=document.getElementById('gswarn'); if(w) w.style.display=gsOk()?'none':''; }
