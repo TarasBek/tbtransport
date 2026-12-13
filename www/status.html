@@ -60784,9 +60784,11 @@ route();
 })();
 </script>
 <style id="tbnav-css">
-.tbnav{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;background:rgba(255,255,255,.97);border-top:1px solid #e6e2da;padding:6px 4px calc(6px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tbnav{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:space-around;background:rgba(255,255,255,.97);border-top:1px solid #e6e2da;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:#fff;height:calc(64px + env(safe-area-inset-bottom));box-sizing:border-box;transform:translateZ(0);will-change:transform}
+body.tb-kb .tbnav{display:none}
+body.tb-kb.has-tbnav{padding-bottom:0}
 .tbnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#8a8d92;font:700 11px/1.1 Manrope,system-ui,sans-serif;padding:4px 2px;-webkit-tap-highlight-color:transparent}
-.tbnav .ic{display:flex;align-items:center;justify-content:center;width:56px;height:32px;border-radius:999px;transition:background .15s}
+.tbnav .ic{display:flex;align-items:center;justify-content:center;width:56px;height:32px;border-radius:999px}
 .tbnav svg{width:22px;height:22px}
 .tbnav a.on{color:#1c1d1f}
 .tbnav a.on .ic{background:#1c1d1f;color:#fff}
@@ -60825,7 +60827,7 @@ body.has-tbnav .who,body.has-tbnav .jm b,body.has-tbnav .row .v{overflow-wrap:an
   plan:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'
  };
  var P=[['status','Статус','status.html#edit-xdb74p99pkx74x'],['log','Поїздки','fahrtenbuch.html'],['exp','Витрати','ausgaben.html'],['plan','Планер','planer.html']];
- function allowed(){ if(ME==='status') return location.hash.indexOf('#edit')===0; var r=document.getElementById('root'); if(!r) return false; var t=r.textContent||''; return t.length>40 && t.indexOf('Приватна сторінка')<0; }
+ function allowed(){ if(ME==='status') return location.hash.indexOf('#edit')===0; var r=document.getElementById('root'); if(!r) return false; var t=r.textContent||''; return t.indexOf('Приватна сторінка')<0; }
  function nav(){ var n=document.getElementById('tbnav'); if(n) return n; n=document.createElement('nav'); n.id='tbnav'; n.className='tbnav'; n.setAttribute('aria-label','Розділи');
   n.innerHTML=P.map(function(p){ var on=p[0]===ME; return '<a '+(on?'class="on" aria-current="page"':'href="'+p[2]+'"')+'><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[p[0]]+'</svg></span>'+p[1]+'</a>'; }).join('');
   n.querySelector('a.on').addEventListener('click',function(e){ e.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); });
@@ -60833,6 +60835,9 @@ body.has-tbnav .who,body.has-tbnav .jm b,body.has-tbnav .row .v{overflow-wrap:an
  function upd(){ var ok=allowed(), n=document.getElementById('tbnav'); if(ok){ nav().style.display=''; document.body.classList.add('has-tbnav'); } else { if(n) n.style.display='none'; document.body.classList.remove('has-tbnav'); } }
  var r=document.getElementById('root'); if(r) new MutationObserver(upd).observe(r,{childList:true});
  window.addEventListener('hashchange',upd); upd();
+ var vv=window.visualViewport, base=window.innerHeight;
+ function kb(){ if(!vv) return; var open=(base-vv.height)>150 && /INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''); document.body.classList.toggle('tb-kb',open); }
+ if(vv){ vv.addEventListener('resize',kb); window.addEventListener('orientationchange',function(){ setTimeout(function(){ base=window.innerHeight; },400); }); document.addEventListener('focusout',function(){ setTimeout(kb,100); }); }
 })();
 </script>
 </body>

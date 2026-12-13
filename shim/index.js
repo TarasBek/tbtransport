@@ -80,7 +80,7 @@ function loginScreen() {
 
 /* ---------------- personal cabinet (a tab in the bottom menu) ---------------- */
 const CAB_CSS = `
-.tbx-cab{position:fixed;left:0;right:0;top:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:89;background:#f3f1ec;overflow:auto;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;-webkit-overflow-scrolling:touch}
+.tbx-cab{position:fixed;inset:0;z-index:89;background:#f3f1ec;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(76px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;-webkit-overflow-scrolling:touch}
 .tbx-cab .w{max-width:560px;margin:0 auto;padding:18px 12px 24px}
 .tbx-cab h1{font-size:22px;font-weight:800;margin:4px 0 14px;letter-spacing:-.01em}
 .tbx-cab .card{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:16px 14px;margin-bottom:12px}
@@ -96,6 +96,7 @@ const CAB_CSS = `
 .tbx-cab .btn{display:block;width:100%;height:50px;margin-top:12px;font:inherit;font-weight:800;font-size:15px;border-radius:14px;border:0;cursor:pointer;background:#1c1d1f;color:#fff}
 .tbx-cab .msg{min-height:20px;margin-top:8px;font-size:14px;font-weight:700}
 .tbx-cab .out{color:#c93c3c}.tbx-cab .out .i{background:#fbe9e9}
+html.tbx-lock,html.tbx-lock body{overflow:hidden!important;overscroll-behavior:none}
 .tbx-cab .ver{text-align:center;color:#a19c93;font-size:12px;margin-top:6px}`;
 function cabinet() {
   let ov = document.querySelector('.tbx-cab');
@@ -143,11 +144,11 @@ function accountButton() {
   if (PUBLIC || !USER) return;
   const s = document.createElement('style'); s.textContent = CAB_CSS; document.head.appendChild(s);
   let tab = null, prevOn = null;
-  function close() { const ov = document.querySelector('.tbx-cab'); if (ov) ov.remove(); if (tab) tab.classList.remove('on'); if (prevOn) prevOn.classList.add('on'); }
+  function close() { document.documentElement.classList.remove('tbx-lock'); const ov = document.querySelector('.tbx-cab'); if (ov) ov.remove(); if (tab) tab.classList.remove('on'); if (prevOn) prevOn.classList.add('on'); }
   function attach(nav) {
     if (nav.querySelector('.tbx-tab')) return;
     tab = document.createElement('a'); tab.className = 'tbx-tab'; tab.href = '#'; tab.innerHTML = '<span class="ic">' + CAB_ICON + '</span>Кабінет';
-    tab.addEventListener('click', (e) => { e.preventDefault(); if (document.querySelector('.tbx-cab')) { close(); return; } prevOn = nav.querySelector('a.on:not(.tbx-tab)'); if (prevOn) prevOn.classList.remove('on'); tab.classList.add('on'); cabinet(); });
+    tab.addEventListener('click', (e) => { e.preventDefault(); if (document.querySelector('.tbx-cab')) { close(); return; } prevOn = nav.querySelector('a.on:not(.tbx-tab)'); if (prevOn) prevOn.classList.remove('on'); tab.classList.add('on'); document.documentElement.classList.add('tbx-lock'); cabinet(); });
     nav.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a !== tab && document.querySelector('.tbx-cab')) { close(); if (!a.getAttribute('href')) e.stopImmediatePropagation(); } }, true);
     nav.appendChild(tab);
   }
