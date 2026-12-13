@@ -1,5 +1,6 @@
 package at.tbtransport.app;
 
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -15,40 +16,49 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
-    /* Same colours as the pages: beige page background at the top, white tab bar at the bottom. */
-    private static final int TOP_COLOR = Color.rgb(0xF3, 0xF1, 0xEC);
-    private static final int BOTTOM_COLOR = Color.WHITE;
+    /* Strips behind the status bar (clock, battery) and the gesture bar: page colour on top, tab-bar colour at the bottom.
+       The page tells which theme is on (TbThemePlugin); the last choice is kept for the next start. */
+    private int topColor = Color.rgb(0xF3, 0xF1, 0xEC);
+    private int bottomColor = Color.WHITE;
+    private boolean dark = false;
+    private int lastHeight = -1;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(TbThemePlugin.class);
         super.onCreate(savedInstanceState);
+        SharedPreferences sp = getSharedPreferences("tb_theme", MODE_PRIVATE);
+        dark = sp.getBoolean("dark", false);
+        topColor = sp.getInt("top", topColor);
+        bottomColor = sp.getInt("bottom", bottomColor);
+        getWindow().getDecorView().addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> paintBehind(v.getHeight(), false));
+        applyBars(dark, null, null, false);
+    }
+
+    public void applyBars(boolean isDark, String top, String bottom, boolean save) {
+        dark = isDark;
+        try { if (top != null) topColor = Color.parseColor(top); } catch (Exception e) {}
+        try { if (bottom != null) bottomColor = Color.parseColor(bottom); } catch (Exception e) {}
+        if (save) getSharedPreferences("tb_theme", MODE_PRIVATE).edit().putBoolean("dark", dark).putInt("top", topColor).putInt("bottom", bottomColor).apply();
         Window w = getWindow();
         View decor = w.getDecorView();
-
-        /* The strips behind the status bar (clock, battery) and the gesture bar show whatever is behind the page.
-           Paint them like the page so they blend in: top half beige, bottom half white. */
-        decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> paintBehind(v.getHeight()));
-        paintBehind(decor.getHeight());
-
-        /* Dark clock / battery / gesture-bar icons on the light background */
         WindowInsetsControllerCompat ic = WindowCompat.getInsetsController(w, decor);
-        ic.setAppearanceLightStatusBars(true);
-        ic.setAppearanceLightNavigationBars(true);
+        ic.setAppearanceLightStatusBars(!dark);
+        ic.setAppearanceLightNavigationBars(!dark);
         if (Build.VERSION.SDK_INT < 35) {
-            w.setStatusBarColor(TOP_COLOR);
-            w.setNavigationBarColor(BOTTOM_COLOR);
+            w.setStatusBarColor(topColor);
+            w.setNavigationBarColor(bottomColor);
         }
         if (Build.VERSION.SDK_INT >= 29) {
             w.setStatusBarContrastEnforced(false);
             w.setNavigationBarContrastEnforced(false);
         }
-        if (bridge != null && bridge.getWebView() != null) bridge.getWebView().setBackgroundColor(TOP_COLOR);
+        if (bridge != null && bridge.getWebView() != null) bridge.getWebView().setBackgroundColor(topColor);
+        paintBehind(decor.getHeight(), true);
     }
 
-    private int lastHeight = -1;
-
-    private void paintBehind(int height) {
-        if (height <= 0 || height == lastHeight) return;
+    private void paintBehind(int height, boolean force) {
+        if (height <= 0 || (height == lastHeight && !force)) return;
         lastHeight = height;
         getWindow().getDecorView().setBackground(behind(height));
         if (bridge != null && bridge.getWebView() != null) {
@@ -57,8 +67,8 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private static Drawable behind(int height) {
-        LayerDrawable bg = new LayerDrawable(new Drawable[] { new ColorDrawable(BOTTOM_COLOR), new ColorDrawable(TOP_COLOR) });
+    private Drawable behind(int height) {
+        LayerDrawable bg = new LayerDrawable(new Drawable[] { new ColorDrawable(bottomColor), new ColorDrawable(topColor) });
         bg.setLayerInset(1, 0, 0, 0, height / 2);
         return bg;
     }

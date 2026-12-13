@@ -15,6 +15,12 @@ iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
 @keyframes tbin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){iframe.in{animation:none}}
 </style>
+<script>
+/* dark theme: same choice as in the pages (Кабінет → Тема) */
+(function () { var p = 'auto'; try { p = localStorage.getItem('tb_theme') || 'auto'; } catch (e) {}
+  var d = p === 'dark' || (p === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  if (d) document.write('<style>html,body,iframe{background:#1b1a18!important}</style>'); })();
+</script>
 </head>
 <body>
 <script>

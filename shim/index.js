@@ -123,6 +123,7 @@ function cabinet() {
       <button class="row" data-a="imp"><span class="i">📥</span><span class="t">Імпорт даних з Claude</span><span class="g">›</span></button>
       ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
       <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">Моя Google-таблиця</span><span class="g">›</span></button>
+      <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
     </div>
     <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row out" data-a="out"><span class="i">🚪</span><span class="t">Вийти з акаунта</span></button></div>
     <div class="ver">TB Transport</div></div>`;
@@ -132,6 +133,7 @@ function cabinet() {
     if (a === 'out') { if (confirm('Вийти з акаунта?')) { await sb.auth.signOut(); reloadAll(); } }
     if (a === 'imp') importFile();
     if (a === 'pub') { try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); alert('Скопійовано:\n' + window.TB_PUBLIC_URL); } catch (e) { prompt('Посилання:', window.TB_PUBLIC_URL); } }
+    if (a === 'theme') { const order = ['auto', 'dark', 'light']; setTheme(order[(order.indexOf(themePref()) + 1) % 3]); }
     if (a === 'sheet') { const v = prompt('Посилання на твою Google-таблицю (для кнопки «📊 Google-таблиця»):', window.TB_SHEET_URL || ''); if (v != null) { await saveProfile({ sheetUrl: v.trim() }); reloadAll(); } }
   });
   ov.querySelector('#tbx-psave').onclick = async () => {
@@ -728,6 +730,123 @@ window.claude = {
 /* ---------------- start ---------------- */
 /* Smooth page switching: same background from the first frame, a short cross-fade between pages
    (the bottom menu stays in place), and the other pages loaded in advance. */
+/* ---------------- dark theme ----------------
+   The pages were drawn for light colours only. In dark mode every colour on the page (style sheets, inline
+   styles, SVG) is translated: light backgrounds become dark, dark text becomes light, accents get brighter. */
+const THEME_KEY = 'tb_theme';
+function themePref() { try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { return 'auto'; } }
+const DARK = (() => {
+  if (PAGE === 'status' && PUBLIC_UID) return false; /* the logists' page keeps its own look */
+  const p = themePref(); if (p === 'dark') return true; if (p === 'light') return false;
+  try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
+})();
+function setTheme(p) {
+  try { localStorage.setItem(THEME_KEY, p); } catch (e) {}
+  reloadAll();
+}
+function hsl2hex(h, s, l) {
+  const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255); };
+  return [f(0), f(8), f(4)];
+}
+function parseColor(t) {
+  t = t.trim().toLowerCase();
+  if (t === 'white') return [255, 255, 255, 1]; if (t === 'black') return [0, 0, 0, 1];
+  let m = t.match(/^#([0-9a-f]{3,8})$/);
+  if (m) { let h = m[1]; if (h.length <= 4) h = h.split('').map((c) => c + c).join(''); const n = (i) => parseInt(h.substr(i, 2), 16); return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1]; }
+  m = t.match(/^rgba?\(([^)]+)\)$/);
+  if (m) { const p = m[1].split(/[\s,\/]+/).filter(Boolean).map((x) => (x.endsWith('%') ? parseFloat(x) * 2.55 : parseFloat(x))); if (p.length < 3) return null; return [p[0], p[1], p[2], p.length > 3 ? (String(m[1]).split(/[\s,\/]+/).filter(Boolean)[3].endsWith('%') ? p[3] / 255 : p[3]) : 1]; }
+  return null;
+}
+const DCACHE = new Map();
+function darkColor(str, kind) {
+  const key = kind + str; if (DCACHE.has(key)) return DCACHE.get(key);
+  const c = parseColor(str); if (!c) { DCACHE.set(key, str); return str; }
+  const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; }
+  const neutral = d < 0.06;
+  let L = l, S = s;
+  if (neutral) {
+    S = Math.min(s, 0.12);
+    if (kind === 'bg') L = l >= 0.985 ? 0.155 : l >= 0.955 ? 0.13 : l >= 0.9 ? 0.095 : l >= 0.8 ? 0.22 : l >= 0.45 ? 1 - l : 0.9;
+    else if (kind === 'text') L = l < 0.5 ? Math.min(0.93, 1.05 - l) : l >= 0.9 ? 0.12 : 0.5 - (l - 0.5) * 0.15;
+    else L = l >= 0.6 ? 0.27 : Math.min(0.9, 1 - l);
+  } else {
+    if (kind === 'bg') { if (l >= 0.85) { L = 0.2; S = Math.min(s, 0.4); } }
+    else if (kind === 'text') { if (l < 0.62) L = 0.7; }
+    else if (l >= 0.8) { L = 0.3; S = Math.min(s, 0.35); }
+  }
+  const [R, G, B] = hsl2hex(h, S, L);
+  const out = c[3] < 1 ? 'rgba(' + R + ',' + G + ',' + B + ',' + c[3] + ')' : '#' + [R, G, B].map((x) => x.toString(16).padStart(2, '0')).join('');
+  DCACHE.set(key, out); return out;
+}
+const COLOR_RE = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|(?<![-\w])(?:white|black)(?![-\w])/g;
+const mapValue = (v, kind) => v.replace(COLOR_RE, (m) => darkColor(m, kind));
+function kindOf(prop) {
+  if (prop.startsWith('--')) return /bg|card|back|acc/.test(prop) ? 'bg' : /line|border/.test(prop) ? 'border' : 'text';
+  if (prop === 'color' || prop === 'caret-color' || prop === '-webkit-text-fill-color') return 'text';
+  if (prop.startsWith('background')) return 'bg';
+  if (prop === 'fill') return 'bg';
+  if (prop === 'stroke' || prop.startsWith('border') && prop.endsWith('color') || prop === 'outline-color' || prop === 'text-decoration-color' || prop === 'column-rule-color') return 'border';
+  return null;
+}
+function onAccent(st) {
+  /* white text on a coloured button (green, blue…) stays white */
+  const b = (st.getPropertyValue('background-color') || '') + ' ' + (st.getPropertyValue('background-image') || '');
+  const m = b.match(COLOR_RE); COLOR_RE.lastIndex = 0; if (!m) return false;
+  const c = parseColor(m[0]); if (!c) return false;
+  const mx = Math.max(c[0], c[1], c[2]) / 255, mn = Math.min(c[0], c[1], c[2]) / 255;
+  return mx - mn >= 0.06 && (mx + mn) / 2 < 0.85;
+}
+function darkDecl(st) {
+  const acc = onAccent(st);
+  for (let i = 0; i < st.length; i++) {
+    const prop = st[i], kind = kindOf(prop); if (!kind) continue;
+    const v = st.getPropertyValue(prop); if (!v) continue;
+    if (acc && kind === 'text' && /^(#fff(fff)?|white|rgba?\(255, ?255, ?255)/i.test(v.trim())) continue;
+    const nv = mapValue(v, kind);
+    if (nv !== v) st.setProperty(prop, nv, st.getPropertyPriority(prop));
+  }
+}
+function darkRules(rules) { for (const r of rules) { if (r.style) darkDecl(r.style); if (r.cssRules && !(r instanceof CSSKeyframesRule)) darkRules(r.cssRules); } }
+const DONE_SHEETS = new WeakSet(), STYLE_SEEN = new WeakMap(), ATTR_SEEN = new WeakMap();
+function darkSheet(sh) { if (!sh || DONE_SHEETS.has(sh)) return; DONE_SHEETS.add(sh); try { darkRules(sh.cssRules); } catch (e) {} }
+function darkEl(el) {
+  if (el.nodeType !== 1) return;
+  if (el.tagName === 'STYLE') { darkSheet(el.sheet); return; }
+  const st = el.getAttribute('style');
+  if (st && STYLE_SEEN.get(el) !== st) { darkDecl(el.style); STYLE_SEEN.set(el, el.getAttribute('style')); }
+  ['fill', 'stroke', 'stop-color'].forEach((a) => {
+    const v = el.getAttribute(a); if (!v) return;
+    let seen = ATTR_SEEN.get(el); if (seen && seen[a] === v) return; /* already ours – never map twice */
+    const nv = mapValue(v, a === 'stroke' ? 'border' : 'bg');
+    if (!seen) { seen = {}; ATTR_SEEN.set(el, seen); } seen[a] = nv;
+    if (nv !== v) el.setAttribute(a, nv);
+  });
+}
+function darkTree(n) { if (n.nodeType !== 1) return; darkEl(n); n.querySelectorAll('style,[style],[fill],[stroke],[stop-color]').forEach(darkEl); }
+function startDark() {
+  document.documentElement.classList.add('tbx-dark');
+  const base = document.createElement('style');
+  base.textContent = 'html{color-scheme:dark}::placeholder{color:#7c7f85!important;opacity:1}input,textarea,select{color-scheme:dark}img{filter:none}';
+  (document.head || document.documentElement).appendChild(base);
+  for (const sh of document.styleSheets) darkSheet(sh);
+  darkTree(document.documentElement);
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === 'attributes') { darkEl(m.target); continue; }
+      if (m.target.nodeType === 1 && m.target.tagName === 'STYLE') darkSheet(m.target.sheet);
+      m.addedNodes.forEach(darkTree);
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'fill', 'stroke'] });
+}
+/* colours of the strips around the page (status bar, gesture bar) – the app paints them natively */
+function nativeBars() {
+  if (!isNative() || (TOP && TOP.tbCur && TOP.tbCur !== PAGE)) return;
+  const top = DARK ? darkColor('#f3f1ec', 'bg') : '#f3f1ec', bottom = DARK ? darkColor('#ffffff', 'bg') : '#ffffff';
+  try { window.Capacitor.nativePromise('TbTheme', 'bars', { dark: DARK, top, bottom }).catch(() => {}); } catch (e) {}
+}
+
 const EARLY_CSS = `
 html{background:#f3f1ec}
 @view-transition{navigation:auto}
@@ -740,6 +859,8 @@ html{background:#f3f1ec}
 .savebar .btn{box-shadow:0 6px 18px rgba(28,29,31,.22)}`;
 (function early() {
   const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
+  if (DARK) startDark();
+  setTimeout(nativeBars, 300);
   gsLinksInApp();
   photoChooser();
   /* Buttons that are not ready yet (Google Maps / WhatsApp / "Додати рядок" before the fields are filled) point at "#".
