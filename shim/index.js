@@ -96,6 +96,10 @@ const CAB_CSS = `
 .tbx-cab .btn{display:block;width:100%;height:50px;margin-top:12px;font:inherit;font-weight:800;font-size:15px;border-radius:14px;border:0;cursor:pointer;background:#1c1d1f;color:#fff}
 .tbx-cab .msg{min-height:20px;margin-top:8px;font-size:14px;font-weight:700}
 .tbx-cab .out{color:#c93c3c}.tbx-cab .out .i{background:#fbe9e9}
+*{-webkit-tap-highlight-color:transparent}
+summary,button,a,[role=button]{-webkit-user-select:none;user-select:none}
+summary:focus:not(:focus-visible),button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
+button:active,summary:active,a.btn:active,a.gsrow:active,.tbnav a:active,[data-cat]:active{opacity:.6}
 html.tbx-lock,html.tbx-lock body{overflow:hidden!important;overscroll-behavior:none}
 .tbx-cab .ver{text-align:center;color:#a19c93;font-size:12px;margin-top:6px}`;
 function cabinet() {

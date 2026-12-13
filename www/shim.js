@@ -125,6 +125,10 @@ Issues: ${JSON.stringify(e.issues,null,2)}`),this.issues=e.issues}},qi=async(e,t
 .tbx-cab .btn{display:block;width:100%;height:50px;margin-top:12px;font:inherit;font-weight:800;font-size:15px;border-radius:14px;border:0;cursor:pointer;background:#1c1d1f;color:#fff}
 .tbx-cab .msg{min-height:20px;margin-top:8px;font-size:14px;font-weight:700}
 .tbx-cab .out{color:#c93c3c}.tbx-cab .out .i{background:#fbe9e9}
+*{-webkit-tap-highlight-color:transparent}
+summary,button,a,[role=button]{-webkit-user-select:none;user-select:none}
+summary:focus:not(:focus-visible),button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
+button:active,summary:active,a.btn:active,a.gsrow:active,.tbnav a:active,[data-cat]:active{opacity:.6}
 html.tbx-lock,html.tbx-lock body{overflow:hidden!important;overscroll-behavior:none}
 .tbx-cab .ver{text-align:center;color:#a19c93;font-size:12px;margin-top:6px}`;function c2(){let e=document.querySelector(".tbx-cab");if(e)return e;e=document.createElement("div"),e.className="tbx-cab";let t=Fv(((re.email||"?")[0]||"?").toUpperCase());return e.innerHTML=`<div class="w"><h1>\u041A\u0430\u0431\u0456\u043D\u0435\u0442</h1>
     <div class="card me"><div class="av">${t}</div><div style="min-width:0"><div class="em">${Fv(re.email)}</div><div class="sm">\u0422\u0432\u0456\u0439 \u0430\u043A\u0430\u0443\u043D\u0442 TB Transport</div></div></div>
