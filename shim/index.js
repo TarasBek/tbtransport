@@ -723,6 +723,13 @@ html{background:#f3f1ec}
   const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
   gsLinksInApp();
   photoChooser();
+  /* Buttons that are not ready yet (Google Maps / WhatsApp / "Додати рядок" before the fields are filled) point at "#".
+     Tapping one used to jump the status page to the logist view. Only "Як бачить логіст →" may do that. */
+  document.addEventListener('click', (ev) => {
+    const a = ev.target && ev.target.closest ? ev.target.closest('a[href="#"]') : null;
+    if (!a || a.closest('.edhead') || a.classList.contains('tbx-tab')) return;
+    ev.preventDefault();
+  }, true);
   if (!(PAGE === 'status' && PUBLIC_UID)) accountButton();
   if (TOP) {
     /* a link to another tab: show that frame instead of loading the page again */
