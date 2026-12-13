@@ -5,3 +5,11 @@ window.TB_CONFIG = {
   TOMTOM_KEY: '5nDDLUgfQ6FMOlLYHwna6QAKEszr0Knm',
   PUBLIC_BASE_URL: 'https://tarasbek.github.io/tbtransport'
 };
+/* Inside the app shell (index.html) the pages run in frames. Android lets only the main frame talk to
+   the phone (camera, files, share, HTTP), so a page borrows the shell's connection. Must run before shim.js. */
+(function () {
+  try {
+    var P = window.parent;
+    if (P && P !== window && P.TB_SHELL && P.Capacitor && P.Capacitor.nativePromise) window.Capacitor = Object.create(P.Capacitor);
+  } catch (e) {}
+})();

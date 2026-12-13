@@ -15,6 +15,10 @@ const sb = createClient(CFG.SUPABASE_URL || 'https://invalid.supabase.co', CFG.S
 });
 if (CFG.TOMTOM_KEY) TomTomConfig.instance.put({ apiKey: CFG.TOMTOM_KEY });
 
+/* Running inside the app shell (index.html)? Then the four pages live side by side in frames. */
+const TOP = (() => { try { return window.parent !== window && window.parent.TB_SHELL ? window.parent : null; } catch (e) { return null; } })();
+const reloadAll = () => (TOP || window).location.reload();
+const PAGES = ['status', 'fahrtenbuch', 'ausgaben', 'planer'];
 let USER = null;          // signed-in Supabase user
 let PUBLIC = false;       // logist view of someone's status page, no sign-in
 let readyResolve;
@@ -125,10 +129,10 @@ function cabinet() {
   ov.addEventListener('click', async (ev) => {
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
-    if (a === 'out') { if (confirm('Вийти з акаунта?')) { await sb.auth.signOut(); location.reload(); } }
+    if (a === 'out') { if (confirm('Вийти з акаунта?')) { await sb.auth.signOut(); reloadAll(); } }
     if (a === 'imp') importFile();
     if (a === 'pub') { try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); alert('Скопійовано:\n' + window.TB_PUBLIC_URL); } catch (e) { prompt('Посилання:', window.TB_PUBLIC_URL); } }
-    if (a === 'sheet') { const v = prompt('Посилання на твою Google-таблицю (для кнопки «📊 Google-таблиця»):', window.TB_SHEET_URL || ''); if (v != null) { await saveProfile({ sheetUrl: v.trim() }); location.reload(); } }
+    if (a === 'sheet') { const v = prompt('Посилання на твою Google-таблицю (для кнопки «📊 Google-таблиця»):', window.TB_SHEET_URL || ''); if (v != null) { await saveProfile({ sheetUrl: v.trim() }); reloadAll(); } }
   });
   ov.querySelector('#tbx-psave').onclick = async () => {
     const m = ov.querySelector('#tbx-pm'), p1 = ov.querySelector('#tbx-p1').value, p2 = ov.querySelector('#tbx-p2').value;
@@ -150,9 +154,15 @@ let CAB_ADDED = false;
 function accountButton() {
   if (CAB_ADDED || PUBLIC) return; CAB_ADDED = true;
   let tab = null, prevOn = null;
-  function close() { document.documentElement.classList.remove('tbx-lock'); const ov = document.querySelector('.tbx-cab'); if (ov) ov.remove(); if (tab) tab.classList.remove('on'); if (prevOn) prevOn.classList.add('on'); }
+  let navEl = null;
+  function close() {
+    document.documentElement.classList.remove('tbx-lock'); const ov = document.querySelector('.tbx-cab'); if (ov) ov.remove();
+    if (navEl) navEl.querySelectorAll('a.on').forEach((x) => { if (x !== prevOn) x.classList.remove('on'); });
+    if (prevOn) prevOn.classList.add('on');
+  }
+  window.tbHidden = () => { if (document.querySelector('.tbx-cab')) close(); };
   function attach(nav) {
-    if (nav.querySelector('.tbx-tab')) return;
+    if (nav.querySelector('.tbx-tab')) return; navEl = nav;
     tab = document.createElement('a'); tab.className = 'tbx-tab'; tab.href = '#'; tab.innerHTML = '<span class="ic">' + CAB_ICON + '</span>Кабінет';
     tab.addEventListener('click', async (e) => {
       e.preventDefault();
@@ -214,7 +224,17 @@ function openSheet(sel) {
 function nicerSelects() {
   let last = 0;
   const pick = (e) => { const s = e.target && e.target.closest ? e.target.closest('select') : null; if (!s || s.disabled || s.multiple) return null; return s; };
-  document.addEventListener('pointerdown', (e) => { const s = pick(e); if (!s) return; e.preventDefault(); s.blur(); if (Date.now() - last > 400) { last = Date.now(); openSheet(s); } }, true);
+  /* open only on a real tap: a touch that turns into scrolling (moves, or the browser cancels it) does nothing */
+  let down = null;
+  document.addEventListener('pointerdown', (e) => { const s = pick(e); down = s ? { s, x: e.clientX, y: e.clientY, id: e.pointerId, t: Date.now() } : null; }, true);
+  document.addEventListener('pointermove', (e) => { if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down = null; }, true);
+  document.addEventListener('pointercancel', () => { down = null; }, true);
+  window.addEventListener('scroll', () => { down = null; }, true);
+  document.addEventListener('pointerup', (e) => {
+    const d = down; down = null; if (!d || e.pointerId !== d.id) return;
+    const s = pick(e); if (s !== d.s || Date.now() - d.t > 700) return;
+    e.preventDefault(); s.blur(); if (Date.now() - last > 400) { last = Date.now(); openSheet(s); }
+  }, true);
   ['mousedown', 'click', 'touchend'].forEach((ev) => document.addEventListener(ev, (e) => { if (pick(e)) { e.preventDefault(); } }, { capture: true, passive: false }));
   document.addEventListener('keydown', (e) => { const s = pick(e); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSheet(s); } }, true);
 }
@@ -244,15 +264,18 @@ async function sendFiles(href, files) {
   }
   const body = JSON.stringify({ p, files: list }), url = u.origin + u.pathname;
   let txt;
-  if (isNative()) { const r = await CapacitorHttp.post({ url, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, data: body, responseType: 'text' }); txt = typeof r.data === 'string' ? r.data : JSON.stringify(r.data); }
-  else { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); txt = await r.text(); }
+  if (isNative() && !TOP) { const r = await CapacitorHttp.post({ url, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, data: body, responseType: 'text' }); txt = typeof r.data === 'string' ? r.data : JSON.stringify(r.data); }
+  else {
+    try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); txt = await r.text(); }
+    catch (e) { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); return 0; } /* sent, answer not readable */
+  }
   let j = null; try { j = JSON.parse(txt); } catch (e) {}
   if (!j) throw { code: 'old_script' };
   if (!j.ok) throw { code: 'script', msg: j.error };
   return j.n;
 }
 function receiptsInApp() {
-  if (!isNative()) return;
+  /* in the app and on the web alike: no Google page, the file goes straight to the script */
   document.addEventListener('click', (ev) => {
     const a = ev.target && ev.target.closest ? ev.target.closest('a[href*="script.google.com/macros/"]') : null; if (!a) return;
     let act = ''; try { act = new URL(a.href).searchParams.get('a') || ''; } catch (e) { return; }
@@ -404,10 +427,13 @@ async function ttGet(path, params) {
   Object.keys(params || {}).forEach((k) => { const v = params[k]; if (v === undefined || v === null || v === '') return; (Array.isArray(v) ? v : [v]).forEach((x) => qs.append(k, String(x))); });
   const url = 'https://api.tomtom.com' + path + '?' + qs.toString();
   let status = 0, txt = '';
-  if (isNative()) {
+  /* TomTom allows browser requests, so plain fetch first; the phone's own HTTP only if that fails */
+  try { const r = await fetch(url); status = r.status; txt = await r.text(); }
+  catch (e) {
+    if (!isNative()) throw { code: 'network' };
     const r = await CapacitorHttp.get({ url, responseType: 'text', connectTimeout: 20000, readTimeout: 45000 });
     status = r.status; txt = typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
-  } else { const r = await fetch(url); status = r.status; txt = await r.text(); }
+  }
   let j = null; try { j = JSON.parse(txt); } catch (e) {}
   if (status === 401 || status === 403) throw { code: 'tt_key' };
   if (status === 429) throw { code: 'busy' };
@@ -545,7 +571,7 @@ function unesc(t) {
 }
 const GS_KNOWN = /Невірний ключ|Додано|Оновлено|Вже додано|Видалено|видалено|Не знайдено|Сканів немає/;
 async function gsGet(full) {
-  if (isNative()) {
+  if (isNative() && !TOP) {
     const r = await CapacitorHttp.get({ url: full, responseType: 'text', connectTimeout: 20000, readTimeout: 60000 });
     return { status: r.status, text: unesc(typeof r.data === 'string' ? r.data : JSON.stringify(r.data)), opaque: false };
   }
@@ -651,7 +677,7 @@ function importFile() {
       }
       if (j.status) { const { error } = await sb.from('status').upsert({ user_id: USER.id, state: j.status }); if (error) throw error; n++; }
       if (j.sheetUrl) await saveProfile({ sheetUrl: j.sheetUrl });
-      alert('Імпортовано записів: ' + n); location.reload();
+      alert('Імпортовано записів: ' + n); reloadAll();
     } catch (e) { alert('Не вдалося імпортувати: ' + (e.message || e)); }
   };
   inp.click();
@@ -680,12 +706,30 @@ html{background:#f3f1ec}
 @view-transition{navigation:auto}
 #tbnav{view-transition-name:tbnav}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
-::view-transition-group(tbnav){animation-duration:0s}`;
+::view-transition-group(tbnav){animation-duration:0s}
+/* save button floats on its own – no light strip behind it */
+.savebar{background:none!important;padding-top:8px!important;padding-bottom:8px!important;pointer-events:none}
+.savebar>*{pointer-events:auto}
+.savebar .btn{box-shadow:0 6px 18px rgba(28,29,31,.22)}`;
 (function early() {
   const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
   gsLinksInApp();
   photoChooser();
   if (!(PAGE === 'status' && PUBLIC_UID)) accountButton();
+  if (TOP) {
+    /* a link to another tab: show that frame instead of loading the page again */
+    document.addEventListener('click', (ev) => {
+      const a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+      if (!a || (a.target && a.target !== '_self')) return;
+      let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return; }
+      if (u.origin !== location.origin) return;
+      const p = (u.pathname.split('/').pop() || '').replace(/\.html$/, '');
+      if (PAGES.indexOf(p) < 0 || p === PAGE || u.search) return;
+      if (p === 'status' && (u.hash || '').indexOf('#edit') !== 0) return;
+      ev.preventDefault(); TOP.tbShow(p);
+    }, true);
+    return;
+  }
   window.addEventListener('load', () => setTimeout(() => {
     ['status', 'fahrtenbuch', 'ausgaben', 'planer'].forEach((p) => { if (p === PAGE) return; const l = document.createElement('link'); l.rel = 'prefetch'; l.href = p + '.html'; document.head.appendChild(l); });
   }, 1200));
@@ -704,7 +748,7 @@ async function start() {
     window.TB_PUBLIC_URL = base ? base.replace(/\/$/, '') + '/status.html?u=' + USER.id : '';
     try { await loadProfile(); } catch (e) {}
   } else window.TB_PUBLIC_URL = location.href.split('#')[0];
-  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') reloadAll(); });
   readyResolve();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id);
@@ -716,7 +760,7 @@ async function pagesCheck() {
   try {
     const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const v = (await r.text()).trim();
-    if (v && v !== MY_VER && sessionStorage.getItem('tbx-reloaded') !== v) { sessionStorage.setItem('tbx-reloaded', v); location.reload(); }
+    if (v && v !== MY_VER && sessionStorage.getItem('tbx-reloaded') !== v) { sessionStorage.setItem('tbx-reloaded', v); reloadAll(); }
   } catch (e) {}
 }
 pagesCheck();
@@ -724,6 +768,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* New APK published? Check once a day and offer it (pages themselves update from the website) */
 async function apkCheck() {
   try {
+    if (TOP && TOP.tbCur !== PAGE) return;
     const last = +localStorage.getItem('tbx-apk-check') || 0; if (Date.now() - last < 12 * 3600e3) return;
     localStorage.setItem('tbx-apk-check', String(Date.now()));
     const { App } = await import('@capacitor/app'); const info = await App.getInfo();
@@ -741,5 +786,13 @@ async function apkCheck() {
 }
 if (isNative()) setTimeout(apkCheck, 3000);
 /* Android back button: go back a page, exit on the first one */
-if (isNative()) import('@capacitor/app').then(({ App }) => App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else App.exitApp(); })).catch(() => {});
+if (isNative()) import('@capacitor/app').then(({ App }) => App.addListener('backButton', ({ canGoBack }) => {
+  if (TOP) {
+    if (TOP.tbCur !== PAGE) return; /* every frame hears it – only the visible one answers */
+    if (document.querySelector('.tbx-sh-bg')) { document.querySelector('.tbx-sh-bg').remove(); return; }
+    if (document.querySelector('.tbx-cab')) { window.tbHidden(); return; }
+    if (!TOP.tbBack()) App.exitApp(); return;
+  }
+  if (canGoBack) history.back(); else App.exitApp();
+})).catch(() => {});
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

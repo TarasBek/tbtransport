@@ -31,4 +31,4 @@ for page in ['status', 'fahrtenbuch', 'ausgaben', 'planer']:
     open(os.path.join(OUT, page + '.html'), 'w', encoding='utf8').write(s)
     print(page, 'ok')
 shutil.copy(os.path.join(SRC, 'frtoll.json'), os.path.join(OUT, 'frtoll.json'))
-open(os.path.join(OUT, 'index.html'), 'w', encoding='utf8').write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=status.html#edit-xdb74p99pkx74x"><script>location.replace("status.html#edit-xdb74p99pkx74x")</script></head><body></body></html>')
+if not os.path.exists(os.path.join(OUT, 'index.html')): open(os.path.join(OUT, 'index.html'), 'w', encoding='utf8').write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=status.html#edit-xdb74p99pkx74x"><script>location.replace("status.html#edit-xdb74p99pkx74x")</script></head><body></body></html>')

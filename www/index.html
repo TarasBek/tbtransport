@@ -1,1 +1,68 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=status.html#edit-xdb74p99pkx74x"><script>location.replace("status.html#edit-xdb74p99pkx74x")</script></head><body></body></html>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f1ec">
+<title>TB Transport</title>
+<!-- App shell: the four pages stay loaded side by side; switching a tab only fades one in.
+     (Every full page load in the app goes through Android without cache, so this is what makes it fast.) -->
+<style>
+html,body{margin:0;height:100%;background:#f3f1ec;overflow:hidden}
+iframe{position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#f3f1ec;visibility:hidden;z-index:1}
+iframe.on{visibility:visible;z-index:2}
+iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes tbin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){iframe.in{animation:none}}
+</style>
+</head>
+<body>
+<script>
+(function () {
+  var U = { status: 'status.html#edit-xdb74p99pkx74x', fahrtenbuch: 'fahrtenbuch.html', ausgaben: 'ausgaben.html', planer: 'planer.html' };
+  var ORDER = ['status', 'fahrtenbuch', 'ausgaben', 'planer'];
+  var F = {}, cur = null, stack = [], timer = null;
+  window.TB_SHELL = true;
+  function make(p) {
+    if (F[p]) return F[p];
+    var f = document.createElement('iframe');
+    f.name = 'tb-' + p; f.setAttribute('allow', 'geolocation; camera; clipboard-write'); f.src = U[p];
+    document.body.appendChild(f); F[p] = f; return f;
+  }
+  function show(p, back) {
+    if (!U[p] || p === cur) return;
+    var f = make(p), prev = cur;
+    if (!back && cur) { stack.push(cur); if (stack.length > 20) stack.shift(); }
+    cur = p; window.tbCur = p;
+    Object.keys(F).forEach(function (k) { if (k !== p && k !== prev) F[k].classList.remove('on', 'in'); });
+    f.classList.remove('in'); void f.offsetWidth; f.classList.add('on', 'in');
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      f.classList.remove('in');
+      if (prev && F[prev] && prev !== cur) {
+        F[prev].classList.remove('on');
+        try { F[prev].contentWindow.tbHidden && F[prev].contentWindow.tbHidden(); } catch (e) {}
+      }
+    }, 230);
+    try { f.contentWindow.tbShown && f.contentWindow.tbShown(); } catch (e) {}
+  }
+  window.tbShow = function (p) { show(p, false); };
+  window.tbBack = function () { while (stack.length) { var p = stack.pop(); if (p !== cur) { show(p, true); return true; } } return false; };
+  function authed() {
+    try { for (var i = 0; i < localStorage.length; i++) { if (/^sb-.*-auth-token$/.test(localStorage.key(i) || '')) return true; } } catch (e) {}
+    return false;
+  }
+  var preloaded = false;
+  function preload() {
+    if (preloaded) return; preloaded = true;
+    var rest = ORDER.filter(function (p) { return !F[p]; });
+    (function next() { var p = rest.shift(); if (!p) return; var f = make(p); f.addEventListener('load', function () { setTimeout(next, 300); }, { once: true }); })();
+  }
+  var start = (location.hash || '').slice(1); if (!U[start]) start = 'status';
+  show(start);
+  F[start].addEventListener('load', function () { if (authed()) setTimeout(preload, 500); }, { once: true });
+  window.addEventListener('storage', function (e) { if (e.key && /^sb-.*-auth-token$/.test(e.key) && e.newValue) setTimeout(preload, 800); });
+})();
+</script>
+</body>
+</html>
