@@ -133,7 +133,7 @@ function cabinet() {
     if (a === 'out') { if (confirm('Вийти з акаунта?')) { await sb.auth.signOut(); reloadAll(); } }
     if (a === 'imp') importFile();
     if (a === 'pub') { try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); alert('Скопійовано:\n' + window.TB_PUBLIC_URL); } catch (e) { prompt('Посилання:', window.TB_PUBLIC_URL); } }
-    if (a === 'theme') { const order = ['auto', 'dark', 'light']; setTheme(order[(order.indexOf(themePref()) + 1) % 3]); }
+    if (a === 'theme') themeSheet();
     if (a === 'sheet') { const v = prompt('Посилання на твою Google-таблицю (для кнопки «📊 Google-таблиця»):', window.TB_SHEET_URL || ''); if (v != null) { await saveProfile({ sheetUrl: v.trim() }); reloadAll(); } }
   });
   ov.querySelector('#tbx-psave').onclick = async () => {
@@ -156,8 +156,12 @@ async function showVersion(el) {
   if (!el) return;
   const parts = ['TB Transport'];
   try {
-    if (isNative()) { const { App } = await import('@capacitor/app'); const i = await App.getInfo(); if (i && i.build) parts.push('версія 1.' + i.build); }
-  } catch (e) {}
+    if (isNative()) {
+      const { App } = await import('@capacitor/app');
+      const i = await Promise.race([App.getInfo(), new Promise((r) => setTimeout(() => r(null), 3000))]);
+      parts.push(i && i.build ? 'версія 1.' + i.build : 'версія ?');
+    }
+  } catch (e) { parts.push('версія ?'); }
   const pv = (() => { try { return new URL(document.querySelector('script[src*="shim.js"]').src).searchParams.get('v') || ''; } catch (e) { return ''; } })();
   if (pv) parts.push('сторінки ' + pv.slice(0, 7));
   el.textContent = parts.join(' · ');
@@ -753,10 +757,23 @@ const DARK = (() => {
   const p = themePref(); if (p === 'dark') return true; if (p === 'light') return false;
   try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
 })();
+const THEMES = [['auto', '📱 Як у системі'], ['dark', '🌙 Темна'], ['light', '☀️ Світла']];
+/* pick the theme from a list (bottom sheet), not by tapping through */
+function themeSheet() {
+  if (document.querySelector('.tbx-sh-bg')) return;
+  const bg = document.createElement('div'); bg.className = 'tbx-sh-bg';
+  const sh = document.createElement('div'); sh.className = 'tbx-sh';
+  sh.innerHTML = '<div class="hd"></div><div class="tt">Тема</div>' + THEMES.map((t) => '<button type="button" data-t="' + t[0] + '"' + (t[0] === themePref() ? ' class="on"' : '') + '><span>' + t[1] + '</span></button>').join('');
+  bg.addEventListener('click', (e) => { if (e.target === bg) bg.remove(); });
+  sh.addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; bg.remove(); const t = b.getAttribute('data-t'); if (t !== themePref()) setTheme(t); });
+  bg.appendChild(sh); document.body.appendChild(bg);
+}
 function setTheme(p) {
   try { localStorage.setItem(THEME_KEY, p); } catch (e) {}
-  reloadAll();
+  /* every page (frame) reloads itself when the choice changes – see the 'storage' listener below */
+  location.reload();
 }
+window.addEventListener('storage', (e) => { if (e.key === THEME_KEY) location.reload(); });
 function hsl2hex(h, s, l) {
   const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255); };
   return [f(0), f(8), f(4)];
@@ -892,7 +909,7 @@ html{background:#f3f1ec}
       let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return; }
       if (u.origin !== location.origin) return;
       const p = (u.pathname.split('/').pop() || '').replace(/\.html$/, '');
-      if (PAGES.indexOf(p) < 0 || p === PAGE || u.search) return;
+      if (PAGES.indexOf(p) < 0 || p === PAGE || u.searchParams.get('u')) return;
       if (p === 'status' && (u.hash || '').indexOf('#edit') !== 0) return;
       ev.preventDefault(); TOP.tbShow(p);
     }, true);

@@ -19,7 +19,7 @@ iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
 /* dark theme: same choice as in the pages (Кабінет → Тема) */
 (function () { var p = 'auto'; try { p = localStorage.getItem('tb_theme') || 'auto'; } catch (e) {}
   var d = p === 'dark' || (p === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-  if (d) document.write('<style>html,body,iframe{background:#1b1a18!important}</style>'); })();
+  if (d) document.write('<style>html,body,iframe{background:#1b1a18}</style>'); })();
 </script>
 </head>
 <body>
@@ -32,7 +32,9 @@ iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
   function make(p) {
     if (F[p]) return F[p];
     var f = document.createElement('iframe');
-    f.name = 'tb-' + p; f.setAttribute('allow', 'geolocation; camera; clipboard-write'); f.src = U[p];
+    f.name = 'tb-' + p; f.setAttribute('allow', 'geolocation; camera; clipboard-write');
+    /* ?v=<version> – a new address after every update, so no old copy of the page is ever shown */
+    var u = U[p], h = u.indexOf('#'); f.src = VER ? (h < 0 ? u + '?v=' + VER : u.slice(0, h) + '?v=' + VER + u.slice(h)) : u;
     document.body.appendChild(f); F[p] = f; return f;
   }
   function show(p, back) {
@@ -65,9 +67,18 @@ iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
     (function next() { var p = rest.shift(); if (!p) return; var f = make(p); f.addEventListener('load', function () { setTimeout(next, 300); }, { once: true }); })();
   }
   var start = (location.hash || '').slice(1); if (!U[start]) start = 'status';
-  show(start);
-  F[start].addEventListener('load', function () { if (authed()) setTimeout(preload, 500); }, { once: true });
+  var VER = '';
+  function go() {
+    if (cur) return;
+    show(start);
+    F[start].addEventListener('load', function () { if (authed()) setTimeout(preload, 500); }, { once: true });
+  }
+  var t = setTimeout(go, 2500);
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
+    .then(function (v) { VER = String(v || '').trim().slice(0, 12); }).catch(function () {}).then(function () { clearTimeout(t); go(); });
   window.addEventListener('storage', function (e) { if (e.key && /^sb-.*-auth-token$/.test(e.key) && e.newValue) setTimeout(preload, 800); });
+  /* theme changed in Кабінет: repaint the shell background too */
+  window.addEventListener('storage', function (e) { if (e.key !== 'tb_theme') return; var p = e.newValue || 'auto', d = p === 'dark' || (p === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); var c = d ? '#1b1a18' : '#f3f1ec'; document.documentElement.style.background = c; document.body.style.background = c; Object.keys(F).forEach(function (k) { F[k].style.background = c; }); });
 })();
 </script>
 </body>
