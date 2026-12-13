@@ -73,7 +73,9 @@ function loginScreen() {
         if (!e || !p) { m.textContent = 'Впиши e-mail і пароль.'; return; }
         if (mode === 'up' && p.length < 6) { m.textContent = 'Пароль – щонайменше 6 символів.'; return; }
         m.textContent = '⏳ …';
-        const r = mode === 'in' ? await sb.auth.signInWithPassword({ email: e, password: p }) : await sb.auth.signUp({ email: e, password: p });
+        const base = (CFG.PUBLIC_BASE_URL || (location.origin + location.pathname.replace(/\/[^/]*$/, ''))).replace(/\/$/, '');
+        /* the confirmation link from the e-mail opens reset.html, which says "пошту підтверджено" */
+        const r = mode === 'in' ? await sb.auth.signInWithPassword({ email: e, password: p }) : await sb.auth.signUp({ email: e, password: p, options: { emailRedirectTo: base + '/reset.html' } });
         if (r.error) { m.textContent = r.error.message === 'Invalid login credentials' ? 'Невірний e-mail або пароль.' : 'Помилка: ' + r.error.message; return; }
         if (!r.data.session) { m.textContent = 'Акаунт створено. Підтверди e-mail з листа, потім увійди.'; mode = 'in'; return; }
         ov.remove(); resolve(r.data.session.user);
@@ -1002,7 +1004,17 @@ async function resetFlow() {
     else if (q.get('code')) { const r = await sb.auth.exchangeCodeForSession(q.get('code')); ok = !r.error; }
   } catch (e) { ok = false; }
   history.replaceState(null, '', location.pathname);
-  if (!ok) { box('<p>' + (err ? 'Посилання вже не діє (' + esc(err) + ').' : 'Посилання вже не діє або використане.') + ' Відкрий додаток, натисни «Забув пароль» ще раз і перейди за новим листом.</p>'); return; }
+  const typ = h.get('type') || q.get('type') || '';
+  /* sign-up confirmation: the address is confirmed by Supabase before it sends you here */
+  if (typ !== 'recovery' && !err && (ok || h.get('access_token') || q.get('code'))) {
+    /* e-mail confirmed after sign-up */
+    box('<p style="color:#178a4c;font-weight:800;font-size:16px">Пошту підтверджено ✓</p><p>Тепер відкрий додаток TB Transport і увійди своїм e-mail і паролем.</p>');
+    return;
+  }
+  if (!ok) {
+    if (typ !== 'recovery') { box('<p>' + (err ? 'Посилання вже не діє (' + esc(err) + ').' : 'Посилання вже не діє.') + ' Спробуй просто увійти в додатку – якщо пошта вже підтверджена, вхід спрацює.</p>'); return; }
+    box('<p>' + (err ? 'Посилання вже не діє (' + esc(err) + ').' : 'Посилання вже не діє або використане.') + ' Відкрий додаток, натисни «Забув пароль» ще раз і перейди за новим листом.</p>'); return;
+  }
   box('<p>Придумай новий пароль.</p><label>Новий пароль</label><input id="tbx-p1" type="password" autocomplete="new-password"><label>Повтори пароль</label><input id="tbx-p2" type="password" autocomplete="new-password"><button class="tbx-btn" id="tbx-go">Зберегти пароль</button><div class="tbx-msg" id="tbx-m"></div>');
   ov.querySelector('#tbx-go').onclick = async () => {
     const m = ov.querySelector('#tbx-m'), p1 = ov.querySelector('#tbx-p1').value, p2 = ov.querySelector('#tbx-p2').value;

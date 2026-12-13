@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TB Transport</title>
+<script>
+/* A link from a Supabase e-mail that landed on a wrong address: hand its login data to reset.html */
+(function () {
+  var base = location.pathname.indexOf('/tbtransport') === 0 ? '/tbtransport/' : '/';
+  if (/access_token|error_description|type=/.test(location.hash) || /[?&]code=/.test(location.search)) location.replace(base + 'reset.html' + location.search + location.hash);
+})();
+</script>
+<style>
+html,body{margin:0;background:#f3f1ec;font-family:Manrope,system-ui,sans-serif;color:#1c1d1f}
+.b{max-width:420px;margin:48px 16px;background:#fff;border:1px solid #e6e2da;border-radius:18px;padding:22px}
+@media (min-width:452px){.b{margin:48px auto}}
+h1{font-size:20px;margin:0 0 8px}p{color:#6b6e73;font-size:14px;line-height:1.45;margin:0}
+</style>
+</head>
+<body><div class="b"><h1>🚐 TB Transport</h1><p>Такої сторінки немає. Відкрий додаток TB Transport на телефоні.</p></div></body>
+</html>
