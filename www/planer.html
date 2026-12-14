@@ -779,6 +779,7 @@ async function calc(){
  try{
   var loc=[[S.from.g[1],S.from.g[0]]]; if(S.via) loc.push([S.via.g[1],S.via.g[0]]); loc.push([S.to.g[1],S.to.g[0]]);
   var mode=S.mode||'auto';
+  var VOT=15; /* € per hour of driver time, for the balanced choice */
   async function route1(locs,rt,noToll,alts){ var q={locations:locs,routeType:rt,response_detail:'full',sectionType:['tollRoad','tollVignette','country']}; if(noToll) q.avoid=['tollRoads']; if(alts) q.maxAlternatives=alts;
    var p=await call('tomtom-routing',q); var fs=((p&&p.features)||[]).filter(function(f){ return f&&f.geometry&&f.geometry.coordinates&&f.properties&&f.properties.summary; }); if(!fs.length) throw {code:'no_route'};
    return fs.map(function(f){ var R=analyse(f); try{ frExact(R); }catch(e){} return R; }); }
@@ -794,7 +795,10 @@ async function calc(){
     tries.push(route1(L,rt,noToll,0).then(function(rs){ rs.forEach(function(r){ r.xwpC=pt; }); return rs; }).catch(function(){ return []; })); } });
    var all=[].concat.apply([],await Promise.all(tries)).filter(function(r){ return !bad(r); });
    if(!all.length){ R0.avoidFail=R0.countries.filter(function(c){ return NC[c.cc]&&!ends[c.cc]; }).map(function(c){ return c.cc; }).filter(function(v,i,a){ return a.indexOf(v)===i; }); return R0; }
-   all.sort(function(a,b){ return a.min-b.min; }); var R=all[0];
+   /* pick the detour by what the mode means: fastest by time, shortest by km, otherwise by money + driver time
+      (sorting only by time used to pick e.g. Fréjus tunnel + Italian autostrade, so «Авто» then fell back to free roads) */
+   var score=function(r){ if(mode==='fast') return r.min; if(mode==='short') return r.km; var c=cost(r); return c.all+r.min/60*VOT; };
+   all.forEach(function(r){ r._sc=score(r); }); all.sort(function(a,b){ return a._sc-b._sc; }); var R=all[0];
    /* a waypoint for Google Maps so it also stays out of that country */
    var cand=R.xwpC?[R.xwpC]:pts, bi=-1, bd=1e9; R.co.forEach(function(p,i){ cand.forEach(function(c){ var x=hav(p,c); if(x<bd){ bd=x; bi=i; } }); });
    R.xwp=[bd<40&&bi>=0?R.co[bi]:R.co[Math.floor(R.co.length/2)]];
@@ -810,7 +814,7 @@ async function calc(){
   else {
    msg('⏳ Порівнюю варіанти з платними дорогами і без…');
    var both=await Promise.all([get('fast',false),get('fast',true).catch(function(){ return null; })]), A=both[0], B=both[1];
-   var cA=cost(A), cB=B?cost(B):null, VOT=15; /* € per hour of driver time, for the balanced choice */
+   var cA=cost(A), cB=B?cost(B):null;
    if(!B){ R=A; note=(mode==='cheap'?'💶':'⚖️')+' Маршрут без платних доріг не знайдено – показую найшвидший.'; }
    else {
     var dMin=B.min-A.min, dEur=cA.all-cB.all;
