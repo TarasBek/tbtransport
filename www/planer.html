@@ -34,7 +34,7 @@ h3{font-size:14px;margin:18px 0 8px}
 .foot{text-align:center;color:var(--mute);font-size:13px}
 .ac{border:1px solid var(--line);border-radius:12px;margin-top:4px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.08);position:relative;z-index:5}
 .ac div{padding:11px 12px;font-size:15px;cursor:pointer;border-bottom:1px solid #f0ede7}
-.ac div:last-child{border-bottom:0}.ac div.on,.ac div:hover{background:#f3f1ec}
+.ac div:last-child{border-bottom:0}.ac div span{display:block;font-size:13px;color:#8a857c;margin-top:2px}.ac div.nil{cursor:default;color:#8a857c}.ac div.on,.ac div:hover{background:#f3f1ec}
 details.sub{margin-top:12px}details.sub>summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--mute)}details.sub input{margin-top:8px}
 details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
 details.fold>summary::-webkit-details-marker{display:none}details.fold>summary h2{margin:0}
@@ -287,15 +287,21 @@ var S={from:ls('rp_from',null),to:ls('rp_to',null),via:ls('rp_via',null),days:''
 var root=document.getElementById('root');
 
 /* ================= place autocomplete (TomTom) ================= */
+/* postal code only ("1100", "A-1100", "D 80331", "00-950", "110 00") → all European towns with that code */
+var PZC={A:'AT',AT:'AT',D:'DE',DE:'DE',CH:'CH',I:'IT',IT:'IT',F:'FR',FR:'FR',PL:'PL',CZ:'CZ',H:'HU',HU:'HU',SK:'SK',SLO:'SI',SI:'SI',HR:'HR',B:'BE',BE:'BE',NL:'NL',L:'LU',LU:'LU',E:'ES',ES:'ES',P:'PT',PT:'PT',DK:'DK',S:'SE',SE:'SE',N:'NO',NO:'NO',FIN:'FI',FI:'FI',GB:'GB',UK:'GB',RO:'RO',BG:'BG',SRB:'RS',RS:'RS',UA:'UA',LT:'LT',LV:'LV',EST:'EE',EE:'EE',IRL:'IE',IE:'IE',GR:'GR',BIH:'BA',BA:'BA',MNE:'ME',ME:'ME',NMK:'MK',MK:'MK',AL:'AL',MD:'MD',TR:'TR',CY:'CY',LI:'LI',FL:'LI'};
+var EUCC={}; 'AT DE CH IT FR PL CZ HU SK SI HR BE NL LU ES PT DK SE NO FI GB IE RO BG RS UA LT LV EE GR BA ME MK AL MD TR CY LI MC AD SM XK IS MT BY'.split(' ').forEach(function(c){ EUCC[c]=1; });
+function plzQ(v){ var m=String(v||'').trim().match(/^(?:([A-Za-z]{1,3})\s?[-–]?\s?)?(\d{2}-\d{3}|\d{3}\s\d{2}|\d{3,6})$/); if(!m) return null; var cc=m[1]?PZC[m[1].toUpperCase()]:''; if(m[1]&&!cc) return null; return {q:m[2],cc:cc}; }
 function placeAC(inp,key){
  inp.setAttribute('autocomplete','off'); var dd=null, items=[], sel=0, tmr=null, seq=0;
  function close(){ if(dd){ dd.remove(); dd=null; } }
  function lab(f){ var p=f.properties||{}, a=p.address||{}; if(p.poi&&p.poi.name) return p.poi.name+', '+(a.freeformAddress||'');
   if(p.type==='Geography') return (a.municipality||a.freeformAddress||'')+(a.countryCode?', '+a.countryCode:''); return (a.freeformAddress||'')+(a.countryCode?', '+a.countryCode:''); }
- function pick(f){ if(!f) return; var g=f.geometry&&f.geometry.coordinates; close(); if(!g) return; var v={label:lab(f),g:[g[1],g[0]],cc:((f.properties||{}).address||{}).countryCode||''};
+ function pick(f){ if(!f||f.nil) return; var g=f.geometry&&f.geometry.coordinates; close(); if(!g) return; var v={label:lab(f),g:[g[1],g[0]],cc:((f.properties||{}).address||{}).countryCode||''};
   S[key]=v; lsSet('rp_'+key,v); inp.value=v.label; inp.classList.add('ok'); }
  function draw(){ close(); if(!items.length) return; dd=document.createElement('div'); dd.className='ac';
-  items.forEach(function(f,i){ var el=document.createElement('div'); if(i===sel) el.className='on'; el.textContent=lab(f);
+  items.forEach(function(f,i){ var el=document.createElement('div'); if(i===sel) el.className='on';
+   if(f.nil){ el.className='nil'; el.textContent=f.nil; dd.appendChild(el); return; }
+   if(f.pz){ var b=document.createElement('b'); b.textContent=lab(f); var sp=document.createElement('span'); sp.textContent=f.pz; el.appendChild(b); el.appendChild(sp); } else el.textContent=lab(f);
    el.addEventListener('pointerdown',function(e){ e.preventDefault(); pick(f); }); dd.appendChild(el); });
   inp.insertAdjacentElement('afterend',dd); }
  /* 📍 my location (phone GPS) – shown when the field is empty or just tapped */
@@ -305,8 +311,16 @@ function placeAC(inp,key){
    window.tbMyPlace().then(function(f){ pick(f); }).catch(function(er){ close(); msg((er&&er.msg)||'Не вдалося визначити місце.'); }); });
   dd.appendChild(el); inp.insertAdjacentElement('afterend',dd); }
  inp.addEventListener('focus',function(){ if(inp.value.trim().length<2||inp.classList.contains('ok')) here(); });
- async function run(q){ var s=++seq, p=null; try{ p=await call('tomtom-fuzzy-search',{query:q,typeahead:true,idxSet:'Geo,PAD,Addr,Str,POI',limit:6,language:'de-DE'}); }catch(e){ if(s===seq) msg(ttErr(e)); return; }
-  if(s!==seq||document.activeElement!==inp) return; items=((p&&p.features)||[]).filter(function(f){ return f.geometry; }); sel=0; draw(); }
+ async function run(q){ var s=++seq, p=null, PZ=plzQ(q), a0=PZ?{query:PZ.q,typeahead:true,idxSet:'Geo',limit:30,language:'de-DE'}:{query:q,typeahead:true,idxSet:'Geo,PAD,Addr,Str,POI',limit:6,language:'de-DE'};
+  if(PZ&&PZ.cc) a0.countries=[PZ.cc];
+  try{ p=await call('tomtom-fuzzy-search',a0); }catch(e){ if(s===seq) msg(ttErr(e)); return; }
+  if(s!==seq||document.activeElement!==inp) return; items=((p&&p.features)||[]).filter(function(f){ return f.geometry; });
+  if(PZ){ var want=PZ.q.replace(/\D/g,''), seen={}, out=[];
+   items.forEach(function(f){ var a=(f.properties||{}).address||{}; if(!a.municipality||!EUCC[a.countryCode]) return; var pc=String(a.postalCode||'').split(',')[0].trim(); if(!pc||pc.replace(/\D/g,'').indexOf(want)!==0) return;
+    var k=a.municipality+'|'+a.countryCode+'|'+pc; if(seen[k]) return; seen[k]=1;
+    var g=Object.assign({},f,{properties:Object.assign({},f.properties,{type:'Geography',poi:null})}); g.pz=pc+(a.municipalitySubdivision&&a.municipalitySubdivision!==a.municipality?' · '+a.municipalitySubdivision:''); out.push(g); });
+   items=out.slice(0,10); if(!items.length) items=[{nil:'Нічого не знайдено за індексом '+PZ.q+'.'}]; }
+  sel=0; draw(); }
  inp.addEventListener('input',function(e){ if(!e.isTrusted) return; S[key]=null; lsSet('rp_'+key,null); inp.classList.remove('ok'); clearTimeout(tmr); seq++; var q=inp.value.trim(); if(q.length<2){ here(); return; } tmr=setTimeout(function(){ run(q); },300); });
  inp.addEventListener('keydown',function(e){ if(!dd){ if(e.key==='Enter'){ e.preventDefault(); } return; }
   if(e.key==='ArrowDown'){ sel=Math.min(sel+1,items.length-1); draw(); e.preventDefault(); }
