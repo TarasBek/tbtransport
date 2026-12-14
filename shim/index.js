@@ -538,7 +538,117 @@ function searchFeature(r) {
   return { type: 'Feature', id: r.id, geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { type: r.type, score: r.score, dist: r.dist, address: r.address || {}, poi: r.poi } };
 }
 const searchFC = (j) => ({ type: 'FeatureCollection', features: (j.results || []).filter((r) => r.position).map(searchFeature) });
+/* ---------- pasted freight addresses ----------
+   "INTEPLAST, S.A. Industria Técnica del Plástico / Crta/Camprodon Km.2 / E 17813 La Vall de Bianya"
+   → company "INTEPLAST", street "Carretera Camprodon", postal 17813, city "La Vall de Bianya", country ES.
+   Works with line breaks, commas or everything glued into one line. */
+const PLATE = { A: 'AT', AT: 'AT', B: 'BE', BE: 'BE', BG: 'BG', CH: 'CH', CZ: 'CZ', D: 'DE', DE: 'DE', DK: 'DK', E: 'ES', ES: 'ES', EST: 'EE', EE: 'EE',
+  F: 'FR', FR: 'FR', FIN: 'FI', FI: 'FI', GB: 'GB', UK: 'GB', GR: 'GR', H: 'HU', HU: 'HU', HR: 'HR', I: 'IT', IT: 'IT', IRL: 'IE', IE: 'IE', L: 'LU', LU: 'LU',
+  LT: 'LT', LV: 'LV', NL: 'NL', N: 'NO', NO: 'NO', P: 'PT', PT: 'PT', PL: 'PL', RO: 'RO', S: 'SE', SE: 'SE', SK: 'SK', SLO: 'SI', SI: 'SI', SRB: 'RS', RS: 'RS',
+  UA: 'UA', TR: 'TR', MD: 'MD', BIH: 'BA', BA: 'BA', MK: 'MK', NMK: 'MK', AL: 'AL', MNE: 'ME', ME: 'ME', LI: 'LI', FL: 'LI' };
+const LAND = { spain: 'ES', espana: 'ES', espanya: 'ES', spanien: 'ES', germany: 'DE', deutschland: 'DE', austria: 'AT', osterreich: 'AT', france: 'FR', frankreich: 'FR',
+  italy: 'IT', italia: 'IT', italien: 'IT', poland: 'PL', polska: 'PL', polen: 'PL', portugal: 'PT', netherlands: 'NL', niederlande: 'NL', nederland: 'NL', belgium: 'BE',
+  belgien: 'BE', belgique: 'BE', czechia: 'CZ', 'czech republic': 'CZ', tschechien: 'CZ', slovakia: 'SK', slowakei: 'SK', hungary: 'HU', ungarn: 'HU', slovenia: 'SI',
+  slowenien: 'SI', croatia: 'HR', kroatien: 'HR', switzerland: 'CH', schweiz: 'CH', romania: 'RO', rumanien: 'RO', ukraine: 'UA', denmark: 'DK', danemark: 'DK', sweden: 'SE', schweden: 'SE' };
+const LEGAL = /\b(s\.?\s?a\.?\s?u?|s\.?\s?l\.?\s?u?|s\.?\s?l\.?\s?l\.?|gmbh(\s?&\s?co\.?\s?kg)?|ag|kg|ohg|e\.?\s?k\.?|ug|ltd\.?|limited|llc|inc\.?|plc|s\.?\s?r\.?\s?l\.?|s\.?\s?p\.?\s?a\.?|s\.?\s?a\.?\s?s\.?|sarl|b\.?\s?v\.?|n\.?\s?v\.?|s\.?\s?r\.?\s?o\.?|a\.?\s?s\.?|sp\.?\s?z\s?o\.?\s?o\.?|kft\.?|d\.?\s?o\.?\s?o\.?|lda\.?|oy|ab|aps|a\/s)\b\.?/i;
+const STREET = /\b(c(a)?rre?te?ra|crta|ctra|carr|c\/|calle|cl\.?|avda|avd|avenida|av\.|paseo|pº|plaza|pza|pl\.|cam[ií]|cami|camino|ronda|traves[sí]a|pol[ií]gono|pol\.|p\.\s?i\.|zona industrial|parque|parc|via|viale|strada|loc\.|localit[aà]|rue|route|chemin|all[ée]e|bd|boulevard|zi|za|ul\.?|ulica|al\.|aleja|str\.|stra(ss|ß)e|weg|gasse|platz|allee|ring|damm|ufer|industriestr|gewerbe|straat|laan|weg|utca|cesta|ulice)\b/i;
+/* words that start a street ("Crta/…", "C/ Mayor", "Via Roma") – there a company name glued in front can be cut off */
+const STREET_START = /\s(?=(c(a)?rre?te?ra|crta|ctra|c\/|calle|avda|avenida|av\.|paseo|plaza|pza|camino|cam[ií]|ronda|pol[ií]gono|pol\.|via|viale|strada|rue|route|chemin|all[ée]e|boulevard|ul\.|ulica|aleja)(\b|\s|\/))/i;
+const anorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function expandStreet(s) {
+  return String(s)
+    .replace(/\b(crta|ctra|carr|cra)\b\.?\s*\/?\s*/i, 'Carretera ').replace(/(^|\s)c\/\s*/i, '$1Calle ').replace(/\bavda?\b\.?\s*\/?\s*/i, 'Avenida ')
+    .replace(/\bpza\b\.?\s*/i, 'Plaza ').replace(/\bpol\.?\s*ind\.?\s*/i, 'Polígono Industrial ').replace(/\bp\.\s?i\.\s*/i, 'Polígono Industrial ')
+    .replace(/\bstr\.(\s|$)/i, 'straße$1').replace(/\bul\.\s*/i, 'ulica ')
+    .replace(/[,\s]*\b(km|pk|p\.k\.)\.?\s*[\d.,]+\b.*$/i, '').replace(/[,\s]*\b(s\/n|s\.n\.|n[ºo°]\.?)\s*$/i, '')
+    .replace(/\s+/g, ' ').trim();
+}
+function tbAddrParse(raw) {
+  let s = String(raw || '').replace(/\r/g, '').replace(/[\t;|]+/g, '\n').trim();
+  if (s.length < 6) return null;
+  let cc = '';
+  /* country written out at the end: "..., Spain" */
+  const parts0 = s.split(/\n|,/).map((x) => x.trim()).filter(Boolean);
+  const lastN = anorm(parts0[parts0.length - 1]);
+  if (parts0.length > 1 && LAND[lastN]) { cc = LAND[lastN]; parts0.pop(); s = parts0.join('\n'); }
+  /* glued lines "PlásticoCrta/Camprodon Km.2E 17813" → put the breaks back */
+  s = s.replace(/([a-zà-ÿ0-9.])(?=(Crta|Ctra|Carretera|Calle|Avda|C\/|Str\.|Strasse|Straße|Via|Rue|Pol\.)\b)/g, '$1\n')
+       .replace(/(\d)(?=[A-Z]{1,3}[\s-]?\d{4,5}\b)/g, '$1\n');
+  /* postal code (+ optional plate prefix) followed by the city */
+  const re = /(?:^|[\s,\n])(?:([A-Z]{1,3})\s?[-–]\s?|([A-Z]{1,3})\s)?(\d{5}|\d{4}|\d{2}-\d{3}|\d{3}\s\d{2})\s+([^\d\n,][^\n,]*?)\s*(?=$|[\n,])/g;
+  let m = null, x;
+  while ((x = re.exec(s))) m = x;
+  if (!m) return null;
+  const pre = m[1] || m[2] || '';
+  if (pre && PLATE[pre]) cc = cc || PLATE[pre];
+  const postal = m[3].replace(/\s/g, ' '), city = m[4].replace(/\s+/g, ' ').trim();
+  if (city.length < 2) return null;
+  const head = s.slice(0, m.index + (/^[\s,\n]/.test(m[0]) ? 1 : 0)).trim();
+  let segs = head.split(/\n|,/).map((y) => y.trim()).filter(Boolean);
+  /* street = last segment that looks like a street (keyword or number); the rest is the company */
+  let si = -1;
+  for (let i = segs.length - 1; i >= 0; i--) { if (STREET.test(segs[i]) || /\d/.test(segs[i])) { si = i; break; } }
+  if (si < 0 && segs.length > 1) si = segs.length - 1;
+  let street = si >= 0 ? segs[si] : '';
+  /* one long line: cut the company off in front of the street keyword */
+  let company = segs.slice(0, Math.max(si, 0)).join(', ');
+  if (street) {
+    const k = street.search(STREET_START);
+    if (k > 0) { company = [company, street.slice(0, k + 1).trim()].filter(Boolean).join(', '); street = street.slice(k + 1).trim(); }
+  }
+  company = company.split(LEGAL)[0].replace(/[,.\s-]+$/, '').trim();
+  if (anorm(company).length < 3) company = '';
+  const streetX = street ? expandStreet(street) : '';
+  const messy = !!((pre && PLATE[pre]) || company || streetX !== street || /\n/.test(s));
+  return { company, street: streetX, postal, city, cc, messy };
+}
+window.tbAddrParse = tbAddrParse;
+const sameCity = (f, P) => {
+  const a = (f.properties && f.properties.address) || {};
+  if (P.cc && a.countryCode && a.countryCode !== P.cc) return false;
+  const c = anorm(P.city), mu = anorm(a.municipality), sub = anorm(a.municipalitySubdivision);
+  return (a.postalCode && a.postalCode.replace(/\s/g, '') === P.postal.replace(/\s/g, '')) || (mu && (mu.indexOf(c) >= 0 || c.indexOf(mu) >= 0)) || (sub && c.indexOf(sub) >= 0);
+};
+/* several small searches instead of one hopeless long one: company there → street → postal code + city */
+async function addrChain(P, base, limit) {
+  const run = (q, idx, lim) => ttGet('/search/2/search/' + encodeURIComponent(q) + '.json', Object.assign({}, base, P.cc ? { countrySet: P.cc } : {}, { limit: lim, idxSet: idx })).then(searchFC).catch(() => ({ features: [] }));
+  const place = P.postal + ' ' + P.city;
+  const jobs = [];
+  if (P.company) jobs.push(run(P.company + ' ' + P.city, 'POI', 3));
+  if (P.street) jobs.push(run(P.street + ', ' + place, 'PAD,Addr,Str', 4));
+  const got = await Promise.all(jobs);
+  let out = [];
+  got.forEach((g) => { out = out.concat((g.features || []).filter((f) => sameCity(f, P))); });
+  if (!out.length) { const g = await run(place, 'Geo,Str,PAD,Addr', 3); out = (g.features || []).filter((f) => sameCity(f, P)); }
+  if (!out.length) { const g = await run(P.city, 'Geo', 3); out = g.features || []; }
+  const seen = {};
+  out = out.filter((f) => { const k = f.geometry.coordinates.map((v) => v.toFixed(4)).join(','); if (seen[k]) return false; seen[k] = 1; return true; });
+  return { type: 'FeatureCollection', features: out.slice(0, limit) };
+}
 function classicSearch(tool, a) {
+  if (tool === 'tomtom-fuzzy-search' || tool === 'tomtom-geocode') {
+    const P = tbAddrParse(a.query);
+    if (P) {
+      const base = {}; if (a.language) base.language = a.language;
+      if (!P.cc && a.countries && a.countries.length === 1) P.cc = a.countries[0];
+      const plain = () => classicSearchRaw(tool, a);
+      if (P.messy) return addrChain(P, base, a.limit || 6);
+      return plain().then((r) => (r && r.features && r.features.length ? r : addrChain(P, base, a.limit || 6)));
+    }
+  }
+  return classicSearchRaw(tool, a);
+}
+/* long-press "Paste" of a multi-line address: keep the line breaks as commas (an input field would glue the lines) */
+document.addEventListener('paste', (e) => {
+  const t = e.target;
+  if (!t || t.tagName !== 'INPUT' || !/^(text|search|)$/.test(t.type || '')) return;
+  const txt = e.clipboardData && e.clipboardData.getData('text/plain');
+  if (!txt || !/\n/.test(txt.trim())) return;
+  const flat = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join(', ');
+  e.preventDefault();
+  if (!document.execCommand('insertText', false, flat)) { t.setRangeText(flat, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); }
+}, true);
+function classicSearchRaw(tool, a) {
   const base = {};
   if (a.language) base.language = a.language;
   if (a.countries && a.countries.length) base.countrySet = a.countries.join(',');

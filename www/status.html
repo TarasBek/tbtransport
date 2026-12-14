@@ -60682,7 +60682,7 @@ function attachAC(inp){
    el.innerHTML='<b>'+esc(x.n)+'</b>, '+esc(x.c)+(x.a?'<span>'+esc(x.a)+'</span>':'');
    el.addEventListener('pointerdown',function(e){e.preventDefault();pick(x);}); dd.appendChild(el); });
   inp.insertAdjacentElement('afterend',dd); }
- inp.addEventListener('input',function(e){ if(!e.isTrusted) return; items=search(inp.value); sel=0; draw(); });
+ inp.addEventListener('input',function(e){ if(!e.isTrusted) return; items=search(inp.value); if(!items.length&&window.tbAddrParse){ var P=tbAddrParse(inp.value); if(P&&P.city){ items=search(P.city).filter(function(x){ return !P.cc||x.c===P.cc; }); if(!items.length&&P.cc) items=[{n:P.city,c:P.cc,a:P.postal}]; } } sel=0; draw(); });
  inp.addEventListener('keydown',function(e){ if(!dd) return;
   if(e.key==='ArrowDown'){sel=Math.min(sel+1,items.length-1);draw();e.preventDefault();}
   else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);draw();e.preventDefault();}
