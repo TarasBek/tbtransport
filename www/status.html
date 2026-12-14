@@ -60673,16 +60673,38 @@ function nearestTo(pt){ var L=places(), best=null, bd=36; for(var i=0;i<4000&&i<
 function search(q){ q=norm(q.replace(/,\s*[A-Za-z]{2}$/,'')); if(q.length<2) return []; var L=places(),pre=[],mid=[];
  for(var i=0;i<L.length&&pre.length<8;i++){var x=L[i]; if(x.k.indexOf(q)===0||(x.ka&&x.ka.indexOf(q)===0)) pre.push(x); else if(mid.length<8&&(x.k.indexOf(' '+q)>=0||x.k.indexOf(q)>0&&q.length>=4)) mid.push(x);}
  return pre.concat(mid).slice(0,8); }
+/* postal code only ("1100", "A-1100", "D 80331", "00-950", "110 00") → all towns with that code (TomTom), like in the Planer */
+var PZC={A:'AT',AT:'AT',D:'DE',DE:'DE',CH:'CH',I:'IT',IT:'IT',F:'FR',FR:'FR',PL:'PL',CZ:'CZ',H:'HU',HU:'HU',SK:'SK',SLO:'SI',SI:'SI',HR:'HR',B:'BE',BE:'BE',NL:'NL',L:'LU',LU:'LU',E:'ES',ES:'ES',P:'PT',PT:'PT',DK:'DK',S:'SE',SE:'SE',N:'NO',NO:'NO',FIN:'FI',FI:'FI',GB:'GB',UK:'GB',RO:'RO',BG:'BG',SRB:'RS',RS:'RS',UA:'UA',LT:'LT',LV:'LV',EST:'EE',EE:'EE',IRL:'IE',IE:'IE',GR:'GR',BIH:'BA',BA:'BA',MNE:'ME',ME:'ME',NMK:'MK',MK:'MK',AL:'AL',MD:'MD',TR:'TR',CY:'CY',LI:'LI',FL:'LI'};
+function plzQ(v){ var m=String(v||'').trim().match(/^(?:([A-Za-z]{1,3})\s?[-–]?\s?)?(\d{2}-\d{3}|\d{3}\s\d{2}|\d{3,6})$/); if(!m) return null; var cc=m[1]?PZC[m[1].toUpperCase()]:''; if(m[1]&&!cc) return null; return {q:m[2],cc:cc}; }
+var PCC=null; function placeCC(){ if(!PCC){ PCC={}; places().forEach(function(x){ PCC[x.c]=1; }); } return PCC; }
+function canonPlace(name,cc){ var k=norm(name), L=places(); for(var i=0;i<L.length;i++){ var x=L[i]; if(x.c===cc&&(x.k===k||x.ka===k)) return x.n; } return name; }
+async function plzSearch(P){ var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) return null;
+ var q={query:P.q,typeahead:true,idxSet:'Geo',limit:30}; if(P.cc) q.countries=[P.cc];
+ var r=await m.callTool('TomTom Maps','tomtom-fuzzy-search',q,{cache:{staleTime:604800000,gcTime:604800000}}); var p=(r&&r.payload!==undefined)?r.payload:r; if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){} }
+ var ok=placeCC(), want=P.q.replace(/\D/g,''), seen={}, out=[];
+ ((p&&p.features)||[]).forEach(function(f){ var a=(f.properties&&f.properties.address)||{}, g=f.geometry&&f.geometry.coordinates; if(!a.municipality||!a.countryCode||!ok[a.countryCode]||!g) return;
+  var pc=String(a.postalCode||'').split(',')[0].trim(); if(!pc||pc.replace(/\D/g,'').indexOf(want)!==0) return;
+  var n=canonPlace(a.municipality,a.countryCode), k=n+'|'+a.countryCode+'|'+pc; if(seen[k]) return; seen[k]=1;
+  out.push({n:n,c:a.countryCode,a:pc+(a.municipalitySubdivision&&norm(a.municipalitySubdivision)!==norm(n)?' · '+a.municipalitySubdivision:''),pg:g}); });
+ return out.slice(0,10); }
 function attachAC(inp){
- inp.setAttribute('autocomplete','off'); var dd=null, items=[], sel=0;
+ inp.setAttribute('autocomplete','off'); var dd=null, items=[], sel=0, pzT=null, pzSeq=0;
  function close(){ if(dd){dd.remove();dd=null;} }
- function pick(x){ inp.value=x.n+', '+x.c; inp.dispatchEvent(new Event('input')); close(); }
+ function pick(x){ if(!x) return; inp.value=x.n+', '+x.c; inp.dispatchEvent(new Event('input')); close();
+  /* exact point of the postal area → TomTom km go there (only while no street address is filled in) */
+  var j=inp.getAttribute('data-j'); if(x.pg&&(j==='from'||j==='to')&&typeof JF!=='undefined'&&!String(JF[j+'A']||'').trim()) JF[j+'G']=x.pg; }
  function draw(){ close(); if(!items.length) return; dd=document.createElement('div'); dd.className='ac';
   items.forEach(function(x,i){ var el=document.createElement('div'); if(i===sel) el.className='on';
    el.innerHTML='<b>'+esc(x.n)+'</b>, '+esc(x.c)+(x.a?'<span>'+esc(x.a)+'</span>':'');
    el.addEventListener('pointerdown',function(e){e.preventDefault();pick(x);}); dd.appendChild(el); });
   inp.insertAdjacentElement('afterend',dd); }
- inp.addEventListener('input',function(e){ if(!e.isTrusted) return; items=search(inp.value); if(!items.length&&window.tbAddrParse){ var P=tbAddrParse(inp.value); if(P&&P.city){ items=search(P.city).filter(function(x){ return !P.cc||x.c===P.cc; }); if(!items.length&&P.cc) items=[{n:P.city,c:P.cc,a:P.postal}]; } } sel=0; draw(); });
+ inp.addEventListener('input',function(e){ if(!e.isTrusted) return; clearTimeout(pzT); pzSeq++; var PZ=plzQ(inp.value);
+  if(PZ){ var s=pzSeq; items=[]; close(); dd=document.createElement('div'); dd.className='ac'; var w=document.createElement('div'); w.textContent='⏳ Шукаю міста з індексом '+PZ.q+'…'; dd.appendChild(w); inp.insertAdjacentElement('afterend',dd);
+   pzT=setTimeout(function(){ plzSearch(PZ).then(function(r){ if(s!==pzSeq||document.activeElement!==inp) return; items=r||[]; sel=0; draw();
+    if(!items.length){ dd=document.createElement('div'); dd.className='ac'; var n=document.createElement('div'); n.textContent=r===null?'Пошук за індексом недоступний – впиши назву міста.':'Нічого не знайдено за індексом '+PZ.q+'.'; dd.appendChild(n); inp.insertAdjacentElement('afterend',dd); } })
+    .catch(function(){ if(s!==pzSeq) return; close(); dd=document.createElement('div'); dd.className='ac'; var n=document.createElement('div'); n.textContent='TomTom не відповів – спробуй ще раз або впиши назву міста.'; dd.appendChild(n); inp.insertAdjacentElement('afterend',dd); }); },350);
+   return; }
+  items=search(inp.value); if(!items.length&&window.tbAddrParse){ var P=tbAddrParse(inp.value); if(P&&P.city){ items=search(P.city).filter(function(x){ return !P.cc||x.c===P.cc; }); if(!items.length&&P.cc) items=[{n:P.city,c:P.cc,a:P.postal}]; } } sel=0; draw(); });
  inp.addEventListener('keydown',function(e){ if(!dd) return;
   if(e.key==='ArrowDown'){sel=Math.min(sel+1,items.length-1);draw();e.preventDefault();}
   else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);draw();e.preventDefault();}
