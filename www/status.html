@@ -197,6 +197,8 @@ details.sub>summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--mu
 .ubtns button{font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:12px;border:0;cursor:pointer}
 .ucancel{background:#f0ede7;color:var(--ink)}.uok{background:var(--free);color:#fff}
 .hint{font-size:13px;color:var(--mute);margin-top:6px}
+
+.calchelp>summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -60503,7 +60505,7 @@ function calcCard(){
   '<div class="g2">'+ci('offer','Ціна від логіста, €','350','num')+ci('rate','Моя мін. ставка, €/км','1,00','num')+'</div>'+
   '<div class="g2">'+ci('cons','Витрата, л/100 км','7,0','num')+ci('diesel','Дизель, €/л','1,60','num')+'</div>'+
   '<div id="calcout" class="calcout"></div>'+
-  '<div class="hint">Тільки в один бік, без порожнього повернення. Км рахує TomTom (як у Поїздках і Планері) – сам, коли обидва місця вибрані з підказок, або кнопкою «Порахувати км». Можна вписати км і вручну. Поки маршруту немає, відстань приблизна (пряма × 1,25). Витрату, ціну дизелю і ставку пам\'ятає лише цей браузер – логісти їх не бачать.</div></div>';
+  '<details class="calchelp" style="margin-top:10px"><summary style="list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#8a8d92">ⓘ Як рахується</summary><div class="hint" style="margin-top:6px">Тільки в один бік, без порожнього повернення. Км рахує TomTom (як у Поїздках і Планері) – сам, коли обидва місця вибрані з підказок, або кнопкою «Порахувати км». Можна вписати км і вручну. Поки маршруту немає, відстань приблизна (пряма × 1,25). Витрату, ціну дизелю і ставку пам\'ятає лише цей браузер – логісти їх не бачать.</div></details></div>';
 }
 function coordLoose(label){ var c=coordOf(label); if(c||!label) return c; var s=String(label), m=s.match(/,\s*([A-Za-z]{2})\s*$/), cc=m?m[1]:'';
  var parts=s.replace(/,\s*[A-Za-z]{2}\s*$/,'').split(/[,;\n]/).map(function(x){return x.replace(/\b[A-Z]{1,2}[- ]?\d{3,5}\b/g,'').replace(/\d+[a-zA-Z]?(\/\d+)?/g,'').trim();}).filter(Boolean).reverse();
