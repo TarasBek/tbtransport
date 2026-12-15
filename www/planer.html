@@ -529,6 +529,28 @@ function detourWps(it,d){
  for(var k=0;k<n;k++){ var target=a+span*(n===1?0.5:k/(n-1)), bi=off[0], bd=1e9; off.forEach(function(ix){ var q=Math.abs(cum[ix]-target)-dev[ix]*0.3; if(q<bd){ bd=q; bi=ix; } }); if(out.indexOf(bi)<0) out.push(bi); }
  return out.sort(function(x,y){return x-y;}).map(function(ix){ return pts[ix]; });
 }
+/* Google gets only the addresses + our points and builds its OWN fastest road between them
+   (e.g. through Switzerland instead of Germany). So the longest gaps between points are filled
+   with points of our route (TomTom) – at most 3 waypoints, the limit of Google Maps on a phone. */
+function fillWps(i0,i1,wp,max){
+ var R=S.route; max=max||3; if(!R||!R.co||i1-i0<2) return wp.slice(0,max);
+ var cum=[0]; for(var i=i0+1;i<=i1;i++) cum.push(cum[cum.length-1]+hav(R.co[i-1],R.co[i]));
+ var at=function(ix){ return cum[Math.max(0,Math.min(cum.length-1,ix-i0))]; };
+ var pos=wp.map(function(p){ return nearIdx(R,p); }), out=wp.map(function(p,k){ return {p:p,i:pos[k]}; });
+ while(out.length<max){
+  var cuts=[i0].concat(out.map(function(o){ return o.i; }).sort(function(x,y){ return x-y; })).concat([i1]), gi=-1, gl=0;
+  for(var k=0;k+1<cuts.length;k++){ var L=at(cuts[k+1])-at(cuts[k]); if(L>gl){ gl=L; gi=k; } }
+  if(gi<0||gl<120) break; /* gaps under ~120 km: Google has no room for another road */
+  /* the point of the gap farthest from the straight line between its ends – the «corner» where
+     Google would cut across (e.g. the bend north to Stuttgart instead of Bodensee/Switzerland) */
+  var ia=cuts[gi], ib=cuts[gi+1], A=R.co[ia], B=R.co[ib], kx=Math.cos(A[0]*Math.PI/180)*111, ky=111;
+  var bx=(B[1]-A[1])*kx, by=(B[0]-A[0])*ky, bl=Math.max(1e-6,Math.hypot(bx,by)), bi=-1, bd=25;
+  for(var j=ia+1;j<ib;j++){ var px=(R.co[j][1]-A[1])*kx, py=(R.co[j][0]-A[0])*ky, dd=Math.abs(px*by-py*bx)/bl;
+   if(dd>bd&&at(j)-at(ia)>40&&at(ib)-at(j)>40){ bd=dd; bi=j; } }
+  if(bi<0){ var mid=at(ia)+gl/2; bi=ia; for(j=ia;j<=ib;j++){ if(at(j)>=mid){ bi=j; break; } } }
+  out.push({p:R.co[bi],i:bi}); }
+ return out.sort(function(x,y){ return x.i-y.i; }).map(function(o){ return o.p; });
+}
 function gmUrl(a,b,wp){ function c(p){ return p[0].toFixed(5)+','+p[1].toFixed(5); }
  return 'https://www.google.com/maps/dir/?api=1&origin='+c(a)+'&destination='+c(b)+(wp.length?'&waypoints='+encodeURIComponent(wp.map(c).join('|')):'')+'&travelmode=driving'; }
 /* a part with Google's own "avoid" options (h = motorways, t = tolls) */
@@ -540,16 +562,16 @@ function gmLinks(){
  var R=S.route; if(!R) return [];
  var av=S.items.filter(function(it){ var d=S.det[it.id]; return S.avoid[it.id]&&d&&d.ok&&!coveredBy(it); }).sort(function(x,y){ return x.a-y.a; });
  var viaPos=S.via?nearIdx(R,S.via.g):-1;
- if(!av.length) return [{t:'📍 Відкрити в Google Maps',u:gmUrl(S.from.g,S.to.g,wps())}];
+ if(!av.length) return [{t:'📍 Відкрити в Google Maps',u:gmUrl(S.from.g,S.to.g,fillWps(0,R.co.length-1,wps()))}];
  var out=[], cur=S.from.g, curIdx=0, part=1, end=false;
  av.forEach(function(it){ if(end) return; var d=S.det[it.id], vig=it.kind==='vig'&&d.bIn;
   var A=vig?d.bIn:R.co[d.i0], B=vig?(d.toEnd?S.to.g:(d.bOut||R.co[d.i1])):(d.i1>=R.co.length-1?S.to.g:R.co[d.i1]), name=CN[it.cc]||it.cc;
   var wp=(viaPos>curIdx&&viaPos<d.i0)?[S.via.g]:[];
-  out.push({t:part+++'. '+(vig?'До кордону ('+flag(it.cc)+' '+name+')':'До обʼїзду')+' – звичайна дорога',u:gmUrl(cur,A,wp),k:'n'});
+  out.push({t:part+++'. '+(vig?'До кордону ('+flag(it.cc)+' '+name+')':'До обʼїзду')+' – звичайна дорога',u:gmUrl(cur,A,fillWps(curIdx,d.i0,wp)),k:'n'});
   var last=B===S.to.g;
   out.push({t:part+++'. '+(vig?flag(it.cc)+' '+(last?'Від кордону до цілі':'Від кордону до кордону'):'Обʼїзд '+(it.kind==='sp'?it.name:name))+' – без платних',u:gmAvoidUrl(A,B,[],'t'),k:'a'});
   cur=B; curIdx=d.i1; if(last) end=true; });
- if(!end){ var wp2=(viaPos>curIdx)?[S.via.g]:[]; out.push({t:part+'. Далі до цілі – звичайна дорога',u:gmUrl(cur,S.to.g,wp2),k:'n'}); }
+ if(!end){ var wp2=(viaPos>curIdx)?[S.via.g]:[]; out.push({t:part+'. Далі до цілі – звичайна дорога',u:gmUrl(cur,S.to.g,fillWps(curIdx,R.co.length-1,wp2)),k:'n'}); }
  return out;
 }
 /* whole road in one link: the border points + 2 points on each toll-free stretch */
