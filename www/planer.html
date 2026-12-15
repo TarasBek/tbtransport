@@ -407,6 +407,8 @@ async function refreshOldDet(){ /* saved before the detour fix: recalculate avoi
  old.forEach(function(it){ S.det[it.id]={pending:true}; }); paintRes();
  await Promise.all(old.map(async function(it){ try{ S.det[it.id]=await detour(it); }catch(e){ S.det[it.id]={err:e&&e.code==='no_route'?'Обʼїзду без платних доріг не знайдено.':ttErr(e)}; S.avoid[it.id]=false; } }));
  SV.dirty=true; paintRes(); try{ autoWhole(); }catch(e){} }
+function dens(pts,step){ /* points every <step> km along a line */ var o=[]; if(!pts.length) return o; o.push(pts[0]);
+ for(var i=1;i<pts.length;i++){ var a=pts[i-1], b=pts[i], L=hav(a,b), m=Math.floor(L/step); for(var j=1;j<=m;j++){ var f=j*step/L; o.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]); } if(L-m*step>1e-6) o.push(b); } return o; }
 function detFresh(it){ var d=S.det[it.id]; return !!(d&&d.ok&&(it.kind==='vig'||d.v===2)); }
 async function detour(it){
  var R=S.route, cum=R.cum, n=R.co.length, i0=it.a, i1=it.b, isVig=it.kind==='vig', toEnd=false;
@@ -431,15 +433,22 @@ async function detour(it){
   var big=(bx[2]-bx[0])>1.2||(bx[3]-bx[1])>1.6;   /* long km-tolls: a box would cover half a country */
   var inBx=function(g){ return g[0]>=bx[0]&&g[0]<=bx[2]&&g[1]>=bx[1]&&g[1]<=bx[3]; };
   var vigAv=S.avoid['v_'+it.cc]&&S.det['v_'+it.cc]&&S.det['v_'+it.cc].ok;
-  var segKm=cum[it.b]-cum[it.a], best=null, lastErr=null, MARG=[2,8,20,45], tb=[];
+  var segKm=cum[it.b]-cum[it.a], best=null, lastErr=null, MARG=[2,8,20,45], tb=[], tin=[];
   var isTun=it.kind==='sp'&&/tunnel|тунел/i.test(it.name||'');
   /* paid tunnel: box only the tunnel itself (TomTom gives its exact ends), not the whole stretch –
      the free way round often uses the same junctions (Gleinalm → St. Michael) */
-  if(isTun){ try{ var A0=R.co[it.a], B0=R.co[it.b], tp=await call('tomtom-routing',{locations:[[A0[1],A0[0]],[B0[1],B0[0]]],routeType:'fast',response_detail:'full',sectionType:['tunnel']}), tf=tp&&tp.features&&tp.features[0];
+  /* ask from points ~3 km outside the stretch: right at a portal TomTom may snap to the pass road next to it (Bosruck → B138) */
+  if(isTun){ try{ var k0=it.a, k1=it.b; while(k0>0&&cum[it.a]-cum[k0]<3) k0--; while(k1<n-1&&cum[k1]-cum[it.b]<3) k1++;
+   var A0=R.co[k0], B0=R.co[k1], tp=await call('tomtom-routing',{locations:[[A0[1],A0[0]],[B0[1],B0[0]]],routeType:'fast',response_detail:'full',sectionType:['tunnel']}), tf=tp&&tp.features&&tp.features[0];
    if(tf&&tf.geometry){ var tg=tf.geometry.coordinates.map(function(c){ return [c[1],c[0]]; });
-    ((tf.properties.sections||{}).tunnel||[]).forEach(function(x){ var km=0, r=[90,180,-90,-180];
-     for(var k=x.startPointIndex;k<=x.endPointIndex&&k<tg.length;k++){ var g=tg[k]; if(k>x.startPointIndex) km+=hav(tg[k-1],g); r=[Math.min(r[0],g[0]),Math.min(r[1],g[1]),Math.max(r[2],g[0]),Math.max(r[3],g[1])]; }
-     if(km>=0.8&&tb.length<9) tb.push([r[0]-0.002,r[1]-0.002,r[2]+0.002,r[3]+0.002]); }); } }catch(e){} }
+    ((tf.properties.sections||{}).tunnel||[]).forEach(function(x){ var km=0, r=[90,180,-90,-180], line=[];
+     for(var k=x.startPointIndex;k<=x.endPointIndex&&k<tg.length;k++){ var g=tg[k]; line.push(g); if(k>x.startPointIndex) km+=hav(tg[k-1],g); r=[Math.min(r[0],g[0]),Math.min(r[1],g[1]),Math.max(r[2],g[0]),Math.max(r[3],g[1])]; }
+     if(km>=0.8&&tb.length<9&&line.some(inBx)){ tb.push([r[0]-0.002,r[1]-0.002,r[2]+0.002,r[3]+0.002]);
+      var d=dens(line,0.05), cut=Math.min(8,Math.floor(d.length/4)); tin=tin.concat(d.slice(cut,d.length-cut)); } }); } }catch(e){} }
+  /* does a detour really drive INSIDE the tunnel (≥0.5 km along it)? A road that only passes the portal
+     (Pyhrnpass B138 next to the Bosrucktunnel) or crosses over it is fine. */
+  function tunUse(gg){ if(!tin.length) return 0; var n2=0, d=dens(gg,0.05);
+   d.forEach(function(g){ if(!inAny(g,tb)) return; for(var k=0;k<tin.length;k++){ if(hav(g,tin[k])<0.07){ n2++; break; } } }); return n2*0.05; }
   var inAny=function(g,L){ return L.some(function(q){ return g[0]>=q[0]&&g[0]<=q[2]&&g[1]>=q[1]&&g[1]<=q[3]; }); };
   /* toll-road km of a detour that still lie on the paid stretch */
   function tollIn(ff,gg){ var t=0; ((ff.properties.sections||{}).tollRoad||[]).forEach(function(x){ for(var k=x.startPointIndex+1;k<=x.endPointIndex&&k<gg.length;k++){ if(big||inBx(gg[k])) t+=hav(gg[k-1],gg[k]); } }); return t; }
@@ -456,7 +465,7 @@ async function detour(it){
     var pp=null; try{ pp=await call('tomtom-routing',tries[ti]); }catch(e){ lastErr=e; continue; }
     var ff=pp&&pp.features&&pp.features[0], ss=ff&&ff.properties&&ff.properties.summary; if(!ss||!ff.geometry) continue;
     var gg=ff.geometry.coordinates.map(function(c){ return [c[1],c[0]]; });
-    var still=tb.length ? gg.some(function(g){ return inAny(g,tb); }) : tollIn(ff,gg)>(big?Math.max(3,segKm*0.25):1);
+    var still=tb.length ? (tin.length ? tunUse(gg)>0.5 : gg.some(function(g){ return inAny(g,tb); })) : tollIn(ff,gg)>(big?Math.max(3,segKm*0.25):1);
     if(!best||best.still||!still) best={i0:j0,i1:j1,f:ff,s:ss,full:gg,still:still};
     if(!still) break;
    }
