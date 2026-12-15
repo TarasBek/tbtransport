@@ -471,7 +471,7 @@ async function start(){
  var ok=false; if(u){ try{ ok=!!(await Promise.resolve(u.isOwner&&u.isOwner())); }catch(e){} }
  if(!ok){ root.innerHTML='<div class="wrap"><div class="card" style="margin-top:40px;text-align:center">🔒 Приватна сторінка.</div></div>'; return; }
  root.innerHTML='<div class="wrap ed"><div class="homebar"><a class="homebtn" href="status.html#edit-xdb74p99pkx74x">🏠 Головна</a></div><div class="edhead"><div class="who">💶 Витрати<small>Бачиш лише ти</small></div><a href="fahrtenbuch.html">📒 Fahrtenbuch →</a></div>'+
-  '<div class="verd bad" id="gswarn" style="margin-bottom:12px">Щоб витрати йшли в Google-таблицю, встав посилання скрипта внизу в «⚙️ Google-таблиця».</div>'+
+  '<div class="verd bad" id="gswarn" style="margin-bottom:12px">Щоб витрати йшли в Google-таблицю, встав посилання скрипта в Кабінеті → «🔗 Google-скрипт».</div>'+
   formHTML()+'<div class="card"><h2>Витрати</h2><div id="list"></div></div>'+
   '<details class="card fold" id="gsset"><summary><h2>⚙️ Google-таблиця</h2></summary>'+
    '<label>Посилання Google-скрипта (Web-App URL)</label><input id="gsurl" type="url" placeholder="https://script.google.com/macros/s/…/exec">'+

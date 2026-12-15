@@ -123,8 +123,8 @@ function cabinet() {
         <label>Повтори пароль</label><input id="tbx-p2" type="password" autocomplete="new-password">
         <button class="btn" id="tbx-psave">Зберегти пароль</button><div class="msg" id="tbx-pm"></div>
       </div>
-      <button class="row" data-a="imp"><span class="i">📥</span><span class="t">Імпорт даних з Claude</span><span class="g">›</span></button>
       ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
+      <button class="row" data-a="gscript"><span class="i">🔗</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
       <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">${window.TB_SHEET_URL ? 'Відкрити Google-таблицю' : 'Моя Google-таблиця'}</span>${window.TB_SHEET_URL ? '<span class="sm" data-a="sheet-edit" style="margin:0 4px 0 0;padding:6px 8px;text-decoration:underline">змінити</span>' : ''}<span class="g">›</span></button>
       ${isNative() ? '<button class="row" data-a="upd"><span class="i">🔄</span><span class="t">Перевірити оновлення</span><span class="g">›</span></button>' : ''}
       <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
@@ -135,7 +135,7 @@ function cabinet() {
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
     if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await sb.auth.signOut(); reloadAll(); } }
-    if (a === 'imp') importFile();
+    if (a === 'gscript') gscriptDialog();
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
     if (a === 'theme') themeSheet();
     if (a === 'upd') updateCheckNow();
@@ -155,6 +155,7 @@ function cabinet() {
   };
   document.body.appendChild(ov);
   showVersion(ov.querySelector('#tbx-ver'));
+  gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
 }
 /* "TB Transport · версія 1.123 · сторінки 8d685e8" – the app (APK) number and the pages' update */
@@ -429,6 +430,32 @@ async function scanFlow(inp) {
   const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
   inp.files = dt.files;
   inp.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/* ---------------- one place for the Google script (Поїздки + Витрати use the same one) ---------------- */
+const GS_RE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/;
+async function gscriptGet() {
+  const get = async (ns) => { const { data } = await sb.from('docs').select('data').eq('ns', ns).eq('id', 'settings').maybeSingle(); return (data && data.data) || {}; };
+  let c = await get('fahrtenbuch'); if (!c.url) { const c2 = await get('ausgaben'); if (c2.url) c = c2; }
+  return { url: c.url || '', key: c.key || '' };
+}
+async function gscriptDialog() {
+  let cur = { url: '', key: '' }; try { cur = await gscriptGet(); } catch (e) {}
+  const url = await tbDialog({ title: '🔗 Google-скрипт (1/2)', text: 'Посилання вебдодатка твого Google-скрипта. Через нього Поїздки й Витрати пишуть рядки в таблицю, а CMR і чеки йдуть на Google Диск. Вигляд: https://script.google.com/macros/s/…/exec', input: cur.url, placeholder: 'https://script.google.com/macros/s/…/exec', ok: 'Далі', cancel: 'Скасувати' });
+  if (url == null) return;
+  const u = url.trim();
+  if (u && !GS_RE.test(u)) { await tbDialog({ title: 'Не те посилання', text: 'Потрібне посилання скрипта вигляду https://script.google.com/macros/s/…/exec (Розгорнути → Керувати розгортаннями → Вебдодаток), а не посилання на саму таблицю.', ok: 'Зрозуміло' }); return; }
+  const key = await tbDialog({ title: '🔗 Google-скрипт (2/2)', text: 'Ключ, вписаний у самому скрипті.', input: cur.key, placeholder: 'ключ зі скрипта', ok: 'Зберегти', cancel: 'Скасувати' });
+  if (key == null) return;
+  const val = { url: u, key: key.trim() };
+  try {
+    for (const ns of ['fahrtenbuch', 'ausgaben']) {
+      const { error } = await sb.from('docs').upsert({ user_id: USER.id, ns, id: 'settings', data: val, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    }
+    await tbDialog({ title: 'Збережено ✓', text: 'Поїздки й Витрати тепер пишуть у таблицю через цей скрипт.', ok: 'Добре' });
+    reloadAll();
+  } catch (e) { tbDialog({ title: 'Не вдалося зберегти', text: String((e && e.message) || e), ok: 'Зрозуміло' }); }
 }
 
 const isSheetUrl = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(String(u || '').trim());
@@ -1078,6 +1105,7 @@ const EARLY_CSS = `
 html{background:#f3f1ec}
 @view-transition{navigation:auto}
 #tbnav{view-transition-name:tbnav}
+#gsset{display:none!important}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 ::view-transition-group(tbnav){animation-duration:0s}
 /* "Як бачить логіст" as a small button, not an underlined link */

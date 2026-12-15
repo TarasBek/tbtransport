@@ -60466,7 +60466,7 @@ async function zapGet(href){
  throw {code:'unknown'};
 }
 function zapFail(h,e){
- var c=e&&e.code, msg= c==='key'?'Невірний ключ таблиці – перевір у «⚙️ Google-таблиця».'
+ var c=e&&e.code, msg= c==='key'?'Невірний ключ таблиці – перевір у Кабінеті → «🔗 Google-скрипт».'
   : c==='server_not_connected'?'Zapier не підключений (claude.ai → Settings → Connectors).'
   : c==='needs_reauth'?'Перепідключи Zapier (claude.ai → Settings → Connectors).'
   : (c==='not_in_manifest'||c==='approval_required')?'Потрібен дозвіл на Zapier для цієї сторінки.'

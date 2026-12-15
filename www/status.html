@@ -60499,11 +60499,11 @@ function calcCard(){
  function ci(k,label,ph,type){ return '<div><label>'+label+'</label><input data-c="'+k+'" type="'+(type||'text')+'" inputmode="'+(type==='num'?'decimal':'text')+'" value="'+esc(CALC[k])+'" placeholder="'+esc(ph||'')+'"></div>'; }
  return '<div class="card"><h2>🧮 Калькулятор рейсу – бачиш лише ти</h2>'+
   '<div class="g2">'+ci('from','Звідки (місто або адреса)','Linz, AT')+ci('to','Куди (місто або адреса)','München, DE')+'</div>'+
-  '<div class="g2" style="align-items:end"><a class="btn gsgo" id="gmap" target="_blank" rel="noopener">🗺 Маршрут у Google Maps</a>'+ci('km','Км з Google Maps','напр. 412','num')+'</div>'+
+  '<div class="g2" style="align-items:end"><button type="button" class="btn gsgo" id="calctt">🛣 Порахувати км (TomTom)</button>'+ci('km','Км (TomTom або вручну)','напр. 412','num')+'</div>'+
   '<div class="g2">'+ci('offer','Ціна від логіста, €','350','num')+ci('rate','Моя мін. ставка, €/км','1,00','num')+'</div>'+
   '<div class="g2">'+ci('cons','Витрата, л/100 км','7,0','num')+ci('diesel','Дизель, €/л','1,60','num')+'</div>'+
   '<div id="calcout" class="calcout"></div>'+
-  '<div class="hint">Тільки в один бік, без порожнього повернення. Натисни «Маршрут у Google Maps», подивись км і впиши їх – тоді розрахунок іде за точною відстанню. Без цього відстань приблизна (пряма × 1,25). Витрату, ціну дизелю і ставку пам\'ятає лише цей браузер – логісти їх не бачать.</div></div>';
+  '<div class="hint">Тільки в один бік, без порожнього повернення. Км рахує TomTom (як у Поїздках і Планері) – сам, коли обидва місця вибрані з підказок, або кнопкою «Порахувати км». Можна вписати км і вручну. Поки маршруту немає, відстань приблизна (пряма × 1,25). Витрату, ціну дизелю і ставку пам\'ятає лише цей браузер – логісти їх не бачать.</div></div>';
 }
 function coordLoose(label){ var c=coordOf(label); if(c||!label) return c; var s=String(label), m=s.match(/,\s*([A-Za-z]{2})\s*$/), cc=m?m[1]:'';
  var parts=s.replace(/,\s*[A-Za-z]{2}\s*$/,'').split(/[,;\n]/).map(function(x){return x.replace(/\b[A-Z]{1,2}[- ]?\d{3,5}\b/g,'').replace(/\d+[a-zA-Z]?(\/\d+)?/g,'').trim();}).filter(Boolean).reverse();
@@ -60511,16 +60511,42 @@ function coordLoose(label){ var c=coordOf(label); if(c||!label) return c; var s=
 function gmapUrl(a,b){ return 'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(a||'')+'&destination='+encodeURIComponent(b||'')+'&travelmode=driving'; }
 function num(v){ v=parseFloat(String(v||'').replace(',','.')); return isNaN(v)?null:v; }
 function eur(v){ return new Intl.NumberFormat('uk-UA',{maximumFractionDigits:0}).format(Math.round(v))+' €'; }
+var CALCBUSY=false, CALCSEQ=0, CALCT=null;
+function calcPay(r){ var p=(r&&r.payload!==undefined)?r.payload:r; if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){} } return p; }
+async function calcTT(d){
+ var from=CALC.from, to=CALC.to; if(!from||!to) return;
+ var my=++CALCSEQ, btn=document.getElementById('calctt');
+ CALCBUSY=true; CALC.ttErr=''; if(btn){ btn.disabled=true; btn.textContent='⏳ TomTom рахує…'; } calcRun(d);
+ try{
+  var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) throw {code:'no_mcp'};
+  async function geo(label){ var c=coordLoose(label); if(c) return [c[1],c[0]];
+   var cc=(String(label).match(/,\s*([A-Za-z]{2})\s*$/)||[])[1], inp={query:String(label).replace(/,\s*[A-Za-z]{2}\s*$/,''),limit:1}; if(cc) inp.countries=[cc.toUpperCase()];
+   var p=calcPay(await m.callTool('TomTom Maps','tomtom-geocode',inp,{cache:{staleTime:604800000,gcTime:604800000}})); var f=p&&p.features&&p.features[0]; return (f&&f.geometry&&f.geometry.coordinates)||null; }
+  var a=await geo(from), b=await geo(to); if(!a||!b) throw {code:'not_found',w:!a?'from':'to'};
+  var p=calcPay(await Promise.race([ m.callTool('TomTom Maps','tomtom-routing',{locations:[a,b],routeType:'fast'},{cache:false}), new Promise(function(_,rej){ setTimeout(function(){ rej({code:'timeout'}); },30000); }) ]));
+  var f=p&&p.features&&p.features[0], sm=f&&f.properties&&f.properties.summary; if(!sm||!sm.lengthInMeters) throw {code:'no_route'};
+  if(my!==CALCSEQ||CALC.from!==from||CALC.to!==to) return;
+  CALC.km=String(Math.round(sm.lengthInMeters/1000)); CALC.kmSrc='tt'; CALC.min=Math.round((sm.travelTimeInSeconds||0)/60);
+  var ke=document.querySelector('[data-c="km"]'); if(ke) ke.value=CALC.km;
+ }catch(e){
+  if(my===CALCSEQ) CALC.ttErr = (e&&e.code==='not_found') ? 'TomTom не знайшов «'+(e.w==='from'?from:to)+'» – перевір адресу або впиши км вручну.' : (e&&e.code==='no_mcp') ? 'TomTom тут недоступний – впиши км вручну.' : 'TomTom не відповів – спробуй ще раз або впиши км вручну.';
+ }finally{
+  if(my===CALCSEQ){ CALCBUSY=false; var b2=document.getElementById('calctt'); if(b2){ b2.disabled=false; b2.textContent='🛣 Порахувати км (TomTom)'; } calcRun(d); }
+ }
+}
+function calcAuto(d){ clearTimeout(CALCT); if(CALC.from&&CALC.to&&coordLoose(CALC.from)&&coordLoose(CALC.to)) CALCT=setTimeout(function(){ calcTT(d); },700); }
 function calcRun(d){
  var out=document.getElementById('calcout'); if(!out) return;
  try{ localStorage.setItem('tb_calc',JSON.stringify({cons:CALC.cons,diesel:CALC.diesel,rate:CALC.rate})); }catch(e){}
- var a=coordLoose(CALC.from), b=coordLoose(CALC.to), gm=document.getElementById('gmap');
- if(gm){ gm.href=(CALC.from&&CALC.to)?gmapUrl(CALC.from,CALC.to):'#'; gm.style.opacity=(CALC.from&&CALC.to)?'1':'.45'; }
+ var a=coordLoose(CALC.from), b=coordLoose(CALC.to), tb=document.getElementById('calctt');
+ if(tb&&!CALCBUSY) tb.style.opacity=(CALC.from&&CALC.to)?'1':'.45';
  if(!CALC.from||!CALC.to){ out.innerHTML='<div class="cl mute">Вибери «звідки» і «куди» з підказок.</div>'; return; }
  var mk=num(CALC.km);
- if(!mk&&(!a||!b)){ out.innerHTML='<div class="cl mute">Не знайшов '+(!a?'«'+esc(CALC.from)+'»':'«'+esc(CALC.to)+'»')+' у списку міст – відкрий маршрут у Google Maps і впиши км.</div>'; return; }
+ if(!mk&&(!a||!b)){ out.innerHTML='<div class="cl mute">'+(CALC.ttErr?esc(CALC.ttErr):(CALCBUSY?'TomTom рахує маршрут…':'Натисни «Порахувати км (TomTom)» або впиши км вручну.'))+'</div>'; return; }
  var km=mk?Math.round(mk):Math.round(hav(a,b)*1.25), cons=num(CALC.cons), dsl=num(CALC.diesel), offer=num(CALC.offer), rate=num(CALC.rate), L=[];
- L.push(mk?['Відстань (Google Maps)',km+' км']:['Відстань (приблизно – уточни в Google Maps)','~'+km+' км']);
+ L.push(mk?[CALC.kmSrc==='tt'?'Відстань (TomTom)':'Відстань (вписана вручну)',km+' км']:['Відстань (приблизно'+(CALCBUSY?' – TomTom рахує…':' – натисни «Порахувати км»')+')','~'+km+' км']);
+ if(mk&&CALC.kmSrc==='tt'&&CALC.min) L.push(['Час у дорозі (TomTom)','~'+Math.floor(CALC.min/60)+' год '+(CALC.min%60)+' хв']);
+ if(CALC.ttErr&&!mk) L.push(['⚠️',esc(CALC.ttErr)]);
  var here=d.status!=='free'&&d.freeCity?d.freeCity:d.currentLocation, hc=coordOf(here);
  if(hc&&a) L.push(['Подача від '+esc(String(here).replace(/,\s*[A-Z]{2}$/,'')),'~'+Math.round(hav(hc,a)*1.25)+' км (не входить у розрахунок)']);
  var fuel=null; if(cons){ var lit=km*cons/100; L.push(['Дизель',lit.toFixed(0)+' л'+(dsl?' ≈ '+eur(lit*dsl):'')]); if(dsl) fuel=lit*dsl; }
@@ -60564,7 +60590,7 @@ function renderEdit(){
  root.innerHTML =
  '<div class="wrap ed">'+
   '<div class="edhead"><div class="who">🚐 Мій статус<small>Тут редагуєш ти – логісти бачать готову сторінку</small></div><a href="#" class="tbx-pill">👁 Як бачить логіст</a></div>'+
-  '<div class="seg2 jlinks"><a class="btn jlink" href="fahrtenbuch.html">📒 Fahrtenbuch</a>'+(window.TB_SHEET_URL?'<a class="btn jlink" href="'+esc(window.TB_SHEET_URL)+'" target="_blank" rel="noopener">📊 Google-таблиця</a>':'<a class="btn jlink" href="#" data-tbsheet>📊 Google-таблиця</a>')+'<a class="btn jlink" href="ausgaben.html">💶 Витрати</a><a class="btn jlink" style="grid-column:1/-1" href="planer.html">🛣️ Планер дороги (мито й обʼїзди)</a></div>'+
+  
   unl+
   copyCard(d)+
   calcCard()+
@@ -60615,8 +60641,9 @@ function renderEdit(){
  root.querySelectorAll('[data-k]').forEach(function(el){el.oninput=function(){var k=el.getAttribute('data-k'); if(k.indexOf('v.')===0) d.vehicle[k.slice(2)]=el.value; else if(k.indexOf('c.')===0) d.firm[k.slice(2)]=el.value; else d[k]=el.value;};});
  root.querySelectorAll('[data-p]').forEach(function(el){el.oninput=function(){d.plan[+el.getAttribute('data-p')][el.getAttribute('data-pk')]=el.value;};});
  root.querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){d.status=b.getAttribute('data-st'); if(d.status==='free'&&!d.freeCity) d.freeCity=d.currentLocation; renderEdit();};});
- root.querySelectorAll('[data-c]').forEach(function(el){ el.addEventListener('input',function(){ var k=el.getAttribute('data-c'); CALC[k]=el.value; if(k==='from'||k==='to'){ CALC.km=''; var ke=document.querySelector('[data-c="km"]'); if(ke) ke.value=''; } calcRun(d); }); });
+ root.querySelectorAll('[data-c]').forEach(function(el){ el.addEventListener('input',function(){ var k=el.getAttribute('data-c'); CALC[k]=el.value; if(k==='from'||k==='to'){ CALC.km=''; CALC.kmSrc=''; CALC.min=0; CALC.ttErr=''; CALCSEQ++; CALCBUSY=false; var ke=document.querySelector('[data-c="km"]'); if(ke) ke.value=''; calcAuto(d); } if(k==='km'){ CALC.kmSrc=el.value?'manual':''; CALC.ttErr=''; } calcRun(d); }); if(el.getAttribute('data-c')==='from'||el.getAttribute('data-c')==='to') el.addEventListener('change',function(){ calcAuto(d); }); });
  root.querySelectorAll('[data-c="from"],[data-c="to"]').forEach(attachAC);
+ var cttb=document.getElementById('calctt'); if(cttb) cttb.onclick=function(){ if(!CALC.from||!CALC.to){ CALC.ttErr='Спершу впиши «звідки» і «куди».'; calcRun(d); return; } calcTT(d); };
  calcRun(d);
  var ct=document.getElementById('ctext'); if(ct) ct.value=statusText(d,'de');
  root.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){
