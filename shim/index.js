@@ -125,7 +125,7 @@ function cabinet() {
       </div>
       <button class="row" data-a="imp"><span class="i">📥</span><span class="t">Імпорт даних з Claude</span><span class="g">›</span></button>
       ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
-      <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">Моя Google-таблиця</span><span class="g">›</span></button>
+      <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">${window.TB_SHEET_URL ? 'Відкрити Google-таблицю' : 'Моя Google-таблиця'}</span>${window.TB_SHEET_URL ? '<span class="sm" data-a="sheet-edit" style="margin:0 4px 0 0;padding:6px 8px;text-decoration:underline">змінити</span>' : ''}<span class="g">›</span></button>
       ${isNative() ? '<button class="row" data-a="upd"><span class="i">🔄</span><span class="t">Перевірити оновлення</span><span class="g">›</span></button>' : ''}
       <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
     </div>
@@ -139,7 +139,8 @@ function cabinet() {
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
     if (a === 'theme') themeSheet();
     if (a === 'upd') updateCheckNow();
-    if (a === 'sheet') askSheetUrl();
+    if (a === 'sheet') { if (window.TB_SHEET_URL) window.open(window.TB_SHEET_URL, isNative() ? '_system' : '_blank'); else askSheetUrl(); }
+    if (a === 'sheet-edit') askSheetUrl();
   });
   ov.querySelector('#tbx-psave').onclick = async () => {
     const m = ov.querySelector('#tbx-pm'), p1 = ov.querySelector('#tbx-p1').value, p2 = ov.querySelector('#tbx-p2').value;
