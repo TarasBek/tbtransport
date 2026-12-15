@@ -431,7 +431,7 @@ async function detour(it){
   var big=(bx[2]-bx[0])>1.2||(bx[3]-bx[1])>1.6;   /* long km-tolls: a box would cover half a country */
   var inBx=function(g){ return g[0]>=bx[0]&&g[0]<=bx[2]&&g[1]>=bx[1]&&g[1]<=bx[3]; };
   var vigAv=S.avoid['v_'+it.cc]&&S.det['v_'+it.cc]&&S.det['v_'+it.cc].ok;
-  var segKm=cum[it.b]-cum[it.a], best=null, MARG=[2,8,20,45], tb=[];
+  var segKm=cum[it.b]-cum[it.a], best=null, lastErr=null, MARG=[2,8,20,45], tb=[];
   var isTun=it.kind==='sp'&&/tunnel|тунел/i.test(it.name||'');
   /* paid tunnel: box only the tunnel itself (TomTom gives its exact ends), not the whole stretch –
      the free way round often uses the same junctions (Gleinalm → St. Michael) */
@@ -446,16 +446,23 @@ async function detour(it){
   for(var mi=0;mi<MARG.length;mi++){
    var j0=it.a, j1=it.b; while(j0>0&&cum[it.a]-cum[j0]<MARG[mi]) j0--; while(j1<n-1&&cum[j1]-cum[it.b]<MARG[mi]) j1++;
    if(best&&best.i0===j0&&best.i1===j1) break;
-   var A=R.co[j0], B=R.co[j1], q={locations:[[A[1],A[0]],[B[1],B[0]]],routeType:'fast',response_detail:'full',sectionType:['country','tollRoad']};
-   if(tb.length){ q.avoidAreas=tb; if(vigAv||!VIG0[it.cc]) q.avoid=['tollRoads']; }   /* in a vignette country you still drive the vignette roads */
-   else q.avoid=['tollRoads'];
-   var pp=null; try{ pp=await call('tomtom-routing',q); }catch(e){ if(mi===MARG.length-1&&!best) throw e; continue; }
-   var ff=pp&&pp.features&&pp.features[0], ss=ff&&ff.properties&&ff.properties.summary; if(!ss||!ff.geometry) continue;
-   var gg=ff.geometry.coordinates.map(function(c){ return [c[1],c[0]]; });
-   var still=tb.length ? gg.some(function(g){ return inAny(g,tb); }) : tollIn(ff,gg)>(big?Math.max(3,segKm*0.25):1);
-   best={i0:j0,i1:j1,f:ff,s:ss,full:gg,still:still};
-   if(!still) break;
+   var A=R.co[j0], B=R.co[j1], base={locations:[[A[1],A[0]],[B[1],B[0]]],routeType:'fast',response_detail:'full',sectionType:['country','tollRoad']};
+   /* 1) stay out of the tunnel box only (keeps the vignette roads, shorter detour);
+      2) if that request isn't honoured or fails – no toll roads at all (always works with plain requests) */
+   var tries=[];
+   if(tb.length) tries.push(Object.assign({},base,{avoidAreas:tb},(vigAv||!VIG0[it.cc])?{avoid:['tollRoads']}:{}));
+   tries.push(Object.assign({},base,{avoid:['tollRoads']}));
+   for(var ti=0;ti<tries.length;ti++){
+    var pp=null; try{ pp=await call('tomtom-routing',tries[ti]); }catch(e){ lastErr=e; continue; }
+    var ff=pp&&pp.features&&pp.features[0], ss=ff&&ff.properties&&ff.properties.summary; if(!ss||!ff.geometry) continue;
+    var gg=ff.geometry.coordinates.map(function(c){ return [c[1],c[0]]; });
+    var still=tb.length ? gg.some(function(g){ return inAny(g,tb); }) : tollIn(ff,gg)>(big?Math.max(3,segKm*0.25):1);
+    if(!best||best.still||!still) best={i0:j0,i1:j1,f:ff,s:ss,full:gg,still:still};
+    if(!still) break;
+   }
+   if(best&&!best.still) break;
   }
+  if(!best&&lastErr) throw lastErr;
   if(!best||best.still) throw {code:'no_route'};
   i0=best.i0; i1=best.i1; f=best.f; s=best.s; full=best.full; if(i1>=n-1) toEnd=true;
  }
