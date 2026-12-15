@@ -647,16 +647,20 @@ const ISO3 = { AUT: 'AT', DEU: 'DE', CHE: 'CH', CZE: 'CZ', SVK: 'SK', HUN: 'HU',
   UKR: 'UA', MDA: 'MD', BLR: 'BY', RUS: 'RU', TUR: 'TR', GBR: 'GB', IRL: 'IE', LIE: 'LI', MCO: 'MC', AND: 'AD', SMR: 'SM', VAT: 'VA', CYP: 'CY', MLT: 'MT', ISL: 'IS', GEO: 'GE', ARM: 'AM', AZE: 'AZ' };
 const cc2 = (c) => (c && c.length === 3 ? ISO3[c] || c.slice(0, 2) : c);
 const camel = (t) => String(t || '').toLowerCase().replace(/_([a-z])/g, (m, x) => x.toUpperCase());
-async function ttGet(path, params) {
+async function ttGet(path, params, body) {
   const qs = new URLSearchParams(); qs.set('key', CFG.TOMTOM_KEY);
   Object.keys(params || {}).forEach((k) => { const v = params[k]; if (v === undefined || v === null || v === '') return; (Array.isArray(v) ? v : [v]).forEach((x) => qs.append(k, String(x))); });
   const url = 'https://api.tomtom.com' + path + '?' + qs.toString();
   let status = 0, txt = '';
   /* TomTom allows browser requests, so plain fetch first; the phone's own HTTP only if that fails */
-  try { const r = await fetch(url); status = r.status; txt = await r.text(); }
+  try {
+    const r = body ? await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) : await fetch(url);
+    status = r.status; txt = await r.text();
+  }
   catch (e) {
     if (!isNative()) throw { code: 'network' };
-    const r = await CapacitorHttp.get({ url, responseType: 'text', connectTimeout: 20000, readTimeout: 45000 });
+    const o = { url, responseType: 'text', connectTimeout: 20000, readTimeout: 45000 };
+    const r = body ? await CapacitorHttp.post(Object.assign(o, { headers: { 'Content-Type': 'application/json' }, data: body })) : await CapacitorHttp.get(o);
     status = r.status; txt = typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
   }
   let j = null; try { j = JSON.parse(txt); } catch (e) {}
@@ -669,7 +673,10 @@ function classicRouting(a) {
   const locs = (a.locations || []).map((p) => p[1] + ',' + p[0]).join(':');
   const q = { routeType: a.routeType || 'fast', travelMode: 'car', avoid: a.avoid, maxAlternatives: a.maxAlternatives, sectionType: a.sectionType,
     traffic: a.traffic ? 'true' : undefined, departAt: a.departAt, arriveAt: a.arriveAt, vehicleWeight: a.vehicleWeight, vehicleMaxSpeed: a.vehicleMaxSpeed, computeTravelTimeFor: 'all' };
-  return ttGet('/routing/1/calculateRoute/' + locs + '/json', q).then((j) => {
+  /* avoidAreas: [[south, west, north, east], …] – "do not drive through this box" (e.g. one paid tunnel) */
+  const body = a.avoidAreas && a.avoidAreas.length ? { avoidAreas: { rectangles: a.avoidAreas.slice(0, 10).map((b) => ({
+    southWestCorner: { latitude: b[0], longitude: b[1] }, northEastCorner: { latitude: b[2], longitude: b[3] } })) } } : null;
+  return ttGet('/routing/1/calculateRoute/' + locs + '/json', q, body).then((j) => {
     const features = (j.routes || []).map((r, idx) => {
       const coords = [], sections = { leg: [] }, progress = [];
       let dist = 0, time = 0;

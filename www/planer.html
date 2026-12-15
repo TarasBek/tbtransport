@@ -402,17 +402,63 @@ function dieselHTML(){ var rows=dieselByCountry(); if(!rows.length) return ''; v
   '<p class="mut">'+(dAuto()?'Середні ціни на заправках з податками, ЄС – бюлетень Єврокомісії за тиждень '+DP_DATE+'; ≈ – орієнтовно (країни поза ЄС). На автобанах зазвичай на 10–20 центів дорожче.':'Своя ціна для всіх країн: '+eur(CFG.diesel||0)+'/л.')+' Витрата '+String(CFG.l100).replace('.',',')+' л/100 км – змінити в «Авто, дизель і тарифи».</p></div>'; }
 
 /* detour for one item: from ~2 km before to ~2 km after, avoiding toll roads */
+async function refreshOldDet(){ /* saved before the detour fix: recalculate avoided paid stretches */
+ var old=(S.items||[]).filter(function(it){ return S.avoid[it.id]&&S.det[it.id]&&S.det[it.id].ok&&!detFresh(it); }); if(!old.length) return;
+ old.forEach(function(it){ S.det[it.id]={pending:true}; }); paintRes();
+ await Promise.all(old.map(async function(it){ try{ S.det[it.id]=await detour(it); }catch(e){ S.det[it.id]={err:e&&e.code==='no_route'?'Обʼїзду без платних доріг не знайдено.':ttErr(e)}; S.avoid[it.id]=false; } }));
+ SV.dirty=true; paintRes(); try{ autoWhole(); }catch(e){} }
+function detFresh(it){ var d=S.det[it.id]; return !!(d&&d.ok&&(it.kind==='vig'||d.v===2)); }
 async function detour(it){
  var R=S.route, cum=R.cum, n=R.co.length, i0=it.a, i1=it.b, isVig=it.kind==='vig', toEnd=false;
  if(isVig){ var cs=(R.countries||[]).filter(function(c){ return c.cc===it.cc; });
   if(cs.length){ var ca=Math.min.apply(null,cs.map(function(c){ return c.a; })), cb=Math.max.apply(null,cs.map(function(c){ return c.b; }));
    i0=ca; while(i0>0&&cum[ca]-cum[i0]<10) i0--; i1=cb; if(cb>=n-1) toEnd=true; else while(i1<n-1&&cum[i1]-cum[cb]<10) i1++; } }
- else { while(i0>0&&cum[it.a]-cum[i0]<2) i0--; while(i1<n-1&&cum[i1]-cum[it.b]<2) i1++; }
- if(i1>=n-1) toEnd=true;
- var P=R.co[i0], Q=R.co[i1];
- var p=await call('tomtom-routing',{locations:[[P[1],P[0]],[Q[1],Q[0]]],avoid:['tollRoads'],routeType:'fast',response_detail:'full',sectionType:['country']});
- var f=p&&p.features&&p.features[0], s=f&&f.properties&&f.properties.summary; if(!s||!f.geometry) throw {code:'no_route'};
- var full=f.geometry.coordinates.map(function(c){ return [c[1],c[0]]; });
+ var f, s, full;
+ if(isVig){
+  if(i1>=n-1) toEnd=true;
+  var P=R.co[i0], Q=R.co[i1];
+  var p=await call('tomtom-routing',{locations:[[P[1],P[0]],[Q[1],Q[0]]],avoid:['tollRoads'],routeType:'fast',response_detail:'full',sectionType:['country']});
+  f=p&&p.features&&p.features[0]; s=f&&f.properties&&f.properties.summary; if(!s||!f.geometry) throw {code:'no_route'};
+  full=f.geometry.coordinates.map(function(c){ return [c[1],c[0]]; });
+ } else {
+  /* A paid stretch between motorway exits (e.g. A9 Gleinalm-/Bosrucktunnel): points only 2 km before/after it lie on the
+     same motorway, so TomTom had no other way than the toll stretch itself and the "detour" was ~0 km.
+     Now: box the stretch, tell TomTom to stay out of that box, and move start/end further out (2 → 8 → 20 → 45 km)
+     until the route really leaves the paid stretch. */
+  var seg=R.co.slice(it.a,it.b+1), bx=[90,180,-90,-180];
+  seg.forEach(function(g){ bx[0]=Math.min(bx[0],g[0]); bx[1]=Math.min(bx[1],g[1]); bx[2]=Math.max(bx[2],g[0]); bx[3]=Math.max(bx[3],g[1]); });
+  var pad=0.004; bx=[bx[0]-pad,bx[1]-pad,bx[2]+pad,bx[3]+pad];
+  var big=(bx[2]-bx[0])>1.2||(bx[3]-bx[1])>1.6;   /* long km-tolls: a box would cover half a country */
+  var inBx=function(g){ return g[0]>=bx[0]&&g[0]<=bx[2]&&g[1]>=bx[1]&&g[1]<=bx[3]; };
+  var vigAv=S.avoid['v_'+it.cc]&&S.det['v_'+it.cc]&&S.det['v_'+it.cc].ok;
+  var segKm=cum[it.b]-cum[it.a], best=null, MARG=[2,8,20,45], tb=[];
+  var isTun=it.kind==='sp'&&/tunnel|тунел/i.test(it.name||'');
+  /* paid tunnel: box only the tunnel itself (TomTom gives its exact ends), not the whole stretch –
+     the free way round often uses the same junctions (Gleinalm → St. Michael) */
+  if(isTun){ try{ var A0=R.co[it.a], B0=R.co[it.b], tp=await call('tomtom-routing',{locations:[[A0[1],A0[0]],[B0[1],B0[0]]],routeType:'fast',response_detail:'full',sectionType:['tunnel']}), tf=tp&&tp.features&&tp.features[0];
+   if(tf&&tf.geometry){ var tg=tf.geometry.coordinates.map(function(c){ return [c[1],c[0]]; });
+    ((tf.properties.sections||{}).tunnel||[]).forEach(function(x){ var km=0, r=[90,180,-90,-180];
+     for(var k=x.startPointIndex;k<=x.endPointIndex&&k<tg.length;k++){ var g=tg[k]; if(k>x.startPointIndex) km+=hav(tg[k-1],g); r=[Math.min(r[0],g[0]),Math.min(r[1],g[1]),Math.max(r[2],g[0]),Math.max(r[3],g[1])]; }
+     if(km>=0.8&&tb.length<9) tb.push([r[0]-0.002,r[1]-0.002,r[2]+0.002,r[3]+0.002]); }); } }catch(e){} }
+  var inAny=function(g,L){ return L.some(function(q){ return g[0]>=q[0]&&g[0]<=q[2]&&g[1]>=q[1]&&g[1]<=q[3]; }); };
+  /* toll-road km of a detour that still lie on the paid stretch */
+  function tollIn(ff,gg){ var t=0; ((ff.properties.sections||{}).tollRoad||[]).forEach(function(x){ for(var k=x.startPointIndex+1;k<=x.endPointIndex&&k<gg.length;k++){ if(big||inBx(gg[k])) t+=hav(gg[k-1],gg[k]); } }); return t; }
+  for(var mi=0;mi<MARG.length;mi++){
+   var j0=it.a, j1=it.b; while(j0>0&&cum[it.a]-cum[j0]<MARG[mi]) j0--; while(j1<n-1&&cum[j1]-cum[it.b]<MARG[mi]) j1++;
+   if(best&&best.i0===j0&&best.i1===j1) break;
+   var A=R.co[j0], B=R.co[j1], q={locations:[[A[1],A[0]],[B[1],B[0]]],routeType:'fast',response_detail:'full',sectionType:['country','tollRoad']};
+   if(tb.length){ q.avoidAreas=tb; if(vigAv||!VIG0[it.cc]) q.avoid=['tollRoads']; }   /* in a vignette country you still drive the vignette roads */
+   else q.avoid=['tollRoads'];
+   var pp=null; try{ pp=await call('tomtom-routing',q); }catch(e){ if(mi===MARG.length-1&&!best) throw e; continue; }
+   var ff=pp&&pp.features&&pp.features[0], ss=ff&&ff.properties&&ff.properties.summary; if(!ss||!ff.geometry) continue;
+   var gg=ff.geometry.coordinates.map(function(c){ return [c[1],c[0]]; });
+   var still=tb.length ? gg.some(function(g){ return inAny(g,tb); }) : tollIn(ff,gg)>(big?Math.max(3,segKm*0.25):1);
+   best={i0:j0,i1:j1,f:ff,s:ss,full:gg,still:still};
+   if(!still) break;
+  }
+  if(!best||best.still) throw {code:'no_route'};
+  i0=best.i0; i1=best.i1; f=best.f; s=best.s; full=best.full; if(i1>=n-1) toEnd=true;
+ }
  var anch=[], bIn=null, bOut=null;
  if(isVig){ var dc=((f.properties.sections||{}).country||[]).filter(function(c){ return c.countryCodeISO2===it.cc; });
   if(dc.length){ var A=dc[0].startPointIndex, B=dc[dc.length-1].endPointIndex, acc=0, k;
@@ -420,7 +466,7 @@ async function detour(it){
    if(!toEnd){ acc=0; for(k=B-1;k>0&&acc<1.5;k--) acc+=hav(full[k],full[k+1]); anch.push({g:full[Math.max(k,0)],f:k/full.length}); }
    bIn=full[Math.max(0,A)]; if(!toEnd) bOut=full[Math.min(full.length-1,B)]; } }
  var origKm=cum[i1]-cum[i0], origMin=(R.tAt(i1)-R.tAt(i0))/60;
- return {ok:true,i0:i0,i1:i1,km:s.lengthInMeters/1000,min:s.travelTimeInSeconds/60,dKm:s.lengthInMeters/1000-origKm,dMin:s.travelTimeInSeconds/60-origMin,pts:thin(full,800),anch:anch,toEnd:toEnd,bIn:bIn,bOut:bOut};
+ return {ok:true,v:2,i0:i0,i1:i1,km:s.lengthInMeters/1000,min:s.travelTimeInSeconds/60,dKm:s.lengthInMeters/1000-origKm,dMin:s.travelTimeInSeconds/60-origMin,pts:thin(full,800),anch:anch,toEnd:toEnd,bIn:bIn,bOut:bOut};
 }
 
 /* ================= map ================= */
@@ -675,7 +721,7 @@ function packRoute(){
 function unpack(o){
  var r=o.route; S.from=o.from; S.to=o.to; S.via=o.via||null; S.days=o.days||''; S.rnote='';
  S.route={xwp:r.xwp||null,co:r.co,cum:r.cum,tAt:function(i){ return r.t[i]; },km:r.km,min:r.min,countries:r.countries||[],frx:r.frx||null,items:r.items.map(function(it){ var x={id:it.id,kind:it.kind,cc:it.cc,a:it.a,b:it.b,km:it.km,name:it.name,ff:it.ff==null?'':it.ff}; if(it.sp) x.sp=SP0.find(function(s){ return s.id===it.sp; })||{id:it.sp,n:it.name,cc:it.cc,p:0}; return x; })};
- S.items=S.route.items; S.avoid=o.avoid||{}; S.det=o.det||{};
+ S.items=S.route.items; S.avoid=o.avoid||{}; S.det=o.det||{}; setTimeout(refreshOldDet,0);
  lsSet('rp_from',S.from); lsSet('rp_to',S.to); lsSet('rp_via',S.via);
  WH={key:'',busy:false,url:'',leaks:0,n:0,err:''}; if(o.whole&&o.whole.url){ WH.key=whKey(); WH.url=o.whole.url; WH.leaks=o.whole.leaks||0; }
 }
@@ -744,7 +790,7 @@ function bindRes(){
  document.querySelectorAll('[data-av]').forEach(function(b){ b.onclick=async function(){ var id=b.getAttribute('data-av'), it=S.items.find(function(x){return x.id===id;}); if(!it) return;
   SV.dirty=true; SV.msg='';
   if(S.avoid[id]){ S.avoid[id]=false; paintRes(); autoWhole(); return; }
-  S.avoid[id]=true; if(S.det[id]&&S.det[id].ok){ paintRes(); autoWhole(); return; }
+  S.avoid[id]=true; if(detFresh(it)){ paintRes(); autoWhole(); return; }
   S.det[id]={pending:true}; paintRes();
   try{ S.det[id]=await detour(it); }catch(e){ S.det[id]={err:e&&e.code==='no_route'?'Обʼїзду без платних доріг не знайдено.':ttErr(e)}; S.avoid[id]=false; }
   paintRes(); autoWhole(); }; });
@@ -849,7 +895,7 @@ async function calc(){
 async function setPay(cc,on){
  var its=S.items.filter(function(it){ return cc==null||it.cc===cc; }); SV.dirty=true; SV.msg='';
  if(on){ its.forEach(function(it){ S.avoid[it.id]=false; }); paintRes(); autoWhole(); return; }
- var need=[]; its.forEach(function(it){ S.avoid[it.id]=true; if(!(S.det[it.id]&&S.det[it.id].ok)){ S.det[it.id]={pending:true}; need.push(it); } });
+ var need=[]; its.forEach(function(it){ S.avoid[it.id]=true; if(!detFresh(it)){ S.det[it.id]={pending:true}; need.push(it); } });
  paintRes();
  await Promise.all(need.map(async function(it){ try{ S.det[it.id]=await detour(it); }catch(e){ S.det[it.id]={err:e&&e.code==='no_route'?'Обʼїзду без платних доріг не знайдено.':ttErr(e)}; S.avoid[it.id]=false; } }));
  paintRes(); autoWhole();
