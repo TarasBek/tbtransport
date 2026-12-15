@@ -1213,14 +1213,17 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 async function apkCheck() {
   try {
     if (TOP && TOP.tbCur !== PAGE) return;
-    const last = +localStorage.getItem('tbx-apk-check') || 0; if (Date.now() - last < 12 * 3600e3) return;
-    localStorage.setItem('tbx-apk-check', String(Date.now()));
+    /* щоразу при відкритті додатка (і коли повертаєшся в нього через 15+ хв), один раз на всі вкладки */
+    const host = TOP || window, now = Date.now();
+    if (host.tbxApkLast && now - host.tbxApkLast < 15 * 60e3) return;
+    host.tbxApkLast = now;
     const { App } = await import('@capacitor/app'); const info = await App.getInfo();
     const r = await fetch('https://api.github.com/repos/TarasBek/tbtransport/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
     if (!r.ok) return; const rel = await r.json();
     const latest = parseInt(String(rel.tag_name || '').replace(/^v1\./, ''), 10), mine = parseInt(info.build, 10);
     if (!latest || !mine || latest <= mine) return;
-    const bar = document.createElement('div');
+    if (document.getElementById('tbx-apk-bar')) return;
+    const bar = document.createElement('div'); bar.id = 'tbx-apk-bar';
     bar.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:9500;background:#1c1d1f;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font:700 14px/1.3 Manrope,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
     bar.innerHTML = '<span style="flex:1">Є нова версія додатка (1.' + latest + ')</span><button data-u style="border:0;border-radius:10px;background:#178a4c;color:#fff;font:inherit;padding:9px 12px">Оновити</button><button data-x style="border:0;background:none;color:#aaa;font-size:18px;padding:4px">✕</button>';
     bar.querySelector('[data-u]').onclick = () => { window.open('https://github.com/TarasBek/tbtransport/releases/latest/download/TB-Transport.apk', '_system'); bar.remove(); };
@@ -1228,7 +1231,10 @@ async function apkCheck() {
     document.body.appendChild(bar);
   } catch (e) {}
 }
-if (isNative()) setTimeout(apkCheck, 3000);
+if (isNative()) {
+  setTimeout(apkCheck, 2500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(apkCheck, 1500); });
+}
 /* Кабінет → «Перевірити оновлення»: одразу, без 12-годинної паузи */
 const APK_URL = 'https://github.com/TarasBek/tbtransport/releases/latest/download/TB-Transport.apk';
 async function updateCheckNow() {
