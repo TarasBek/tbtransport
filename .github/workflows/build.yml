@@ -37,5 +37,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: www
+      - name: Wait until GitHub registers the upload (avoids "No artifacts named github-pages")
+        run: sleep 20
       - id: deploy
         uses: actions/deploy-pages@v4
