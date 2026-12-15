@@ -478,7 +478,7 @@ async function start(){
    '<label>Ключ</label><input id="gskey">'+
    '<button type="button" class="btn" id="gssave" style="width:100%;margin-top:12px;background:var(--ink);color:#fff">Зберегти</button><div class="msg" id="gsmsg"></div>'+
    '<div class="hint">Те саме посилання, що і в Fahrtenbuch. Витрати пишуться на окремий аркуш «Ausgaben» тієї ж таблиці, чеки – у папку «Fahrbuch Belege» на Google Диску.</div></details>'+
-  '<div class="hint" style="text-align:center">Netto і Vorsteuer рахуються з суми та ставки ПДВ. Для страховки в Австрії ставка 0 % (Vorsteuer не віднімається).</div></div>';
+  '<details class="tbhelp"><summary>ⓘ Як рахується</summary><div class="hint">Netto і Vorsteuer рахуються з суми та ставки ПДВ. Для страховки в Австрії ставка 0 % (Vorsteuer не віднімається).</div></details></div>';
  bindForm(); formCalc(); fillSet(); paint(); init();
  document.getElementById('gssave').onclick=async function(){ var m=document.getElementById('gsmsg'), su=document.getElementById('gsurl').value.trim(), sk=document.getElementById('gskey').value.trim();
   if(!LOGUID){ m.textContent='Журнал ще завантажується…'; return; }

@@ -179,6 +179,10 @@ html{background:#f3f1ec}
 @view-transition{navigation:auto}
 #tbnav{view-transition-name:tbnav}
 #gsset{display:none!important}
+.tbhelp{margin:10px 0 0;text-align:center}
+.tbhelp>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#8a8d92;padding:6px 10px}
+.tbhelp>summary::-webkit-details-marker{display:none}
+.tbhelp>.hint{margin-top:4px;text-align:left}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 ::view-transition-group(tbnav){animation-duration:0s}
 /* "\u042F\u043A \u0431\u0430\u0447\u0438\u0442\u044C \u043B\u043E\u0433\u0456\u0441\u0442" as a small button, not an underlined link */

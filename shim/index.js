@@ -1106,6 +1106,10 @@ html{background:#f3f1ec}
 @view-transition{navigation:auto}
 #tbnav{view-transition-name:tbnav}
 #gsset{display:none!important}
+.tbhelp{margin:10px 0 0;text-align:center}
+.tbhelp>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#8a8d92;padding:6px 10px}
+.tbhelp>summary::-webkit-details-marker{display:none}
+.tbhelp>.hint{margin-top:4px;text-align:left}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 ::view-transition-group(tbnav){animation-duration:0s}
 /* "Як бачить логіст" as a small button, not an underlined link */

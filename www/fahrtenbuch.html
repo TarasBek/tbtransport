@@ -60510,7 +60510,7 @@ async function start(){
  var ok=false; if(u){ try{ ok=!!(await Promise.resolve(u.isOwner&&u.isOwner())); }catch(e){} }
  if(!ok){ root.innerHTML='<div class="wrap"><div class="card" style="margin-top:40px;text-align:center">🔒 Приватна сторінка.</div></div>'; return; }
  root.innerHTML='<div class="wrap ed"><div class="homebar"><a class="homebtn" href="status.html#edit-xdb74p99pkx74x">🏠 Головна</a></div><div class="edhead"><div class="who">📒 Журнал поїздок<small>Бачиш лише ти</small></div><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><a href="ausgaben.html">💶 Витрати →</a><a href="status.html">Сторінка статусу →</a></span></div>'+logCard()+
-  '<div class="hint" style="text-align:center">Рахується тільки в один бік. Км рахує TomTom по дорогах від адреси до адреси (найшвидший маршрут). Можна звірити через «🗺 Маршрут» і змінити вручну.</div></div>';
+  '<details class="tbhelp"><summary>ⓘ Як рахується</summary><div class="hint">Рахується тільки в один бік. Км рахує TomTom по дорогах від адреси до адреси (найшвидший маршрут). Можна звірити через «🗺 Маршрут» і змінити вручну.</div></details></div>';
  logBind();
 }
 start();

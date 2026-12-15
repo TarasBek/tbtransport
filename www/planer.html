@@ -575,7 +575,7 @@ function render(){
  root.innerHTML='<div class="wrap ed"><div class="homebar"><a class="homebtn" href="status.html#edit-xdb74p99pkx74x">🏠 Головна</a></div>'+
   '<div class="edhead"><div class="who">🛣️ Планер дороги<small>Мито, віньєтки й обʼїзди · бачиш лише ти</small></div></div>'+
   savedHTML()+renderForm()+'<div id="res">'+renderResult()+'</div>'+renderSettings()+
-  '<div class="hint" style="text-align:center">Маршрут і обʼїзди рахує TomTom. Ціни орієнтовні – перед поїздкою звір з офіційними сайтами.</div></div>';
+  '<details class="tbhelp"><summary>ⓘ Як рахується</summary><div class="hint">Маршрут і обʼїзди рахує TomTom. Ціни орієнтовні – перед поїздкою звір з офіційними сайтами.</div></details></div>';
  bind(); bindSaved(); bindSaveBar(); window.scrollTo(0,y);
 }
 
