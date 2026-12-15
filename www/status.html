@@ -60473,7 +60473,7 @@ function gsAutoKm(){ if(GS.kmManual) return; var a=coordLoose(GS.from), b=coordL
 function gsFillFrom(src){ GS.date=src.date||today(); GS.from=src.from||''; GS.to=src.to||''; GS.kmManual=false; GS.km=''; gsAutoKm();
  ['date','from','to','km'].forEach(function(k){ var el=document.querySelector('[data-g="'+k+'"]'); if(el) el.value=GS[k]; }); gsUpd(); }
 function gsUpd(){ var gm=document.getElementById('gsmap'); if(gm){ gm.href=(GS.from&&GS.to)?gmapUrl(GS.from,GS.to):'#'; gm.style.opacity=(GS.from&&GS.to)?'1':'.45'; } var w=document.getElementById('gswarn'); if(w) w.style.display=(GSC.url&&GSC.key)?'none':''; var a=document.getElementById('gsgo'); if(a){ a.href=gsHref(); a.style.opacity=(GSC.url&&GSC.key&&GS.from&&GS.to)?'1':'.45'; } }
-function gsBind(d){
+function gsBind(d){ if(!document.getElementById('gscard')) return; /* картку «Рейс у Google-таблицю» прибрано: рейси – через «Поїздки» */
  root.querySelectorAll('[data-g]').forEach(function(el){ var k=el.getAttribute('data-g');
   el.addEventListener(k==='paid'?'change':'input',function(){ GS[k]=k==='paid'?el.checked:el.value; if(k==='km') GS.kmManual=!!el.value; if(k==='from'||k==='to'){ GS.kmManual=false; GS.km=''; var ke=document.querySelector('[data-g="km"]'); if(ke) ke.value=''; gsAutoKm(); } gsUpd(); }); });
  root.querySelectorAll('[data-g="from"],[data-g="to"]').forEach(attachAC);
@@ -60558,7 +60558,6 @@ function renderEdit(){
     : p.kind==='off' ? '' : '<label>Місто</label><input data-p="'+i+'" data-pk="from" value="'+esc(p.from)+'" placeholder="München, DE">')+
    '<div class="g2"><div><label>З дати</label><input type="date" data-p="'+i+'" data-pk="start" value="'+esc(p.start)+'"></div><div><label>По дату</label><input type="date" data-p="'+i+'" data-pk="end" value="'+esc(p.end)+'"></div></div>'+
    (p.kind==='trip'?'<div class="g2"><div><label>Час виїзду</label><input type="time" data-p="'+i+'" data-pk="startTime" value="'+esc(p.startTime)+'"></div><div><label>Час прибуття (приблизно)</label><input type="time" data-p="'+i+'" data-pk="endTime" value="'+esc(p.endTime)+'"></div></div>':'')+
-   (p.kind==='trip'?'<button type="button" class="gsbtn" data-gs="'+i+'">📊 У Google-таблицю</button>':'')+
    (p.kind==='trip'?addlBlock(p.addl,p.cap,'data-paddl="'+i+'" data-v','data-p="'+i+'" data-pk="cap"'):'')+
    '<label>Примітка (необовʼязково)</label><input data-p="'+i+'" data-pk="note" value="'+esc(p.note)+'" placeholder="z.B. Rückladung möglich">'+
   '</div>';}).join('');
@@ -60569,7 +60568,6 @@ function renderEdit(){
   unl+
   copyCard(d)+
   calcCard()+
-  gsCard()+
   auto+
   '<div class="card"><h2>Статус</h2><div class="seg">'+
    [['free','🟢 Вільний'],['soon','🟡 Скоро'],['busy','🔴 Зайнятий']].map(function(x){return '<button data-st="'+x[0]+'" class="'+x[0]+(d.status===x[0]?' on':'')+'">'+x[1]+'</button>';}).join('')+'</div>'+
