@@ -11,7 +11,8 @@ const PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.htm
 const QS = new URLSearchParams(location.search);
 const PUBLIC_UID = QS.get('u');
 const sb = createClient(CFG.SUPABASE_URL || 'https://invalid.supabase.co', CFG.SUPABASE_ANON_KEY || 'missing', {
-  auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, detectSessionInUrl: false }
+  auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, detectSessionInUrl: false },
+  global: { fetch: (...a) => window.fetch(...a) }   /* goes through the loader below */
 });
 if (CFG.TOMTOM_KEY) TomTomConfig.instance.put({ apiKey: CFG.TOMTOM_KEY });
 
@@ -431,6 +432,97 @@ async function scanFlow(inp) {
   inp.files = dt.files;
   inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
+
+/* ---------------- loader: any data request (Supabase, TomTom, Google script …) ---------------- */
+let LOADN = 0, loadT = null, pillT = null;
+function loadUI(on) {
+  let bar = document.getElementById('tbx-load'), pill = document.getElementById('tbx-loadpill');
+  if (!bar && document.body) {
+    bar = document.createElement('div'); bar.id = 'tbx-load'; document.body.appendChild(bar);
+    pill = document.createElement('div'); pill.id = 'tbx-loadpill'; pill.textContent = 'Завантажую дані…'; document.body.appendChild(pill);
+  }
+  if (!bar) return;
+  clearTimeout(loadT); clearTimeout(pillT);
+  if (on) {
+    loadT = setTimeout(() => bar.classList.add('on'), 250);          /* quick answers: no flicker */
+    pillT = setTimeout(() => pill.classList.add('on'), 1200);        /* slow ones: clear message */
+  } else { bar.classList.remove('on'); pill.classList.remove('on'); }
+}
+(function loadWatch() {
+  const of = window.fetch; if (!of || of._tbx) return;
+  const quiet = (u) => /api\.github\.com|\/realtime\/|google-analytics/.test(u);
+  const f = function (input, init) {
+    const u = String((input && input.url) || input || '');
+    if (quiet(u)) return of.apply(this, arguments);
+    if (LOADN++ === 0) loadUI(true);
+    const done = () => { if (--LOADN <= 0) { LOADN = 0; loadUI(false); } };
+    let p; try { p = of.apply(this, arguments); } catch (e) { done(); throw e; }
+    return Promise.resolve(p).then((r) => { done(); return r; }, (e) => { done(); throw e; });
+  };
+  f._tbx = true; window.fetch = f;
+})();
+/* «…» / «Завантажую…» placeholders get a spinner */
+const SPIN_RE = /^(…|\.\.\.|⏳.*|Завантаж[^.!?]{0,30}…|[^.!?]{0,40}(ще завантажується|рахує|будую|шукаю)[^.!?]{0,30}…)$/i;
+function spinScan(root) {
+  document.querySelectorAll('.tbx-spin').forEach((el) => {
+    const t = (el.textContent || '').trim();
+    if (el.children.length || !SPIN_RE.test(t)) el.classList.remove('tbx-spin');
+  });
+  (root || document.body).querySelectorAll('div,span,p,td,b,em,small').forEach((el) => {
+    if (el.children.length || el.classList.contains('tbx-spin') || el.closest('#tbx-loadpill')) return;
+    const t = (el.textContent || '').trim();
+    if (t && t.length < 90 && SPIN_RE.test(t)) el.classList.add('tbx-spin');
+  });
+}
+
+/* ---------------- ✕ in address fields: clear with one tap ---------------- */
+const ADDR_SEL = ['[data-c="from"]', '[data-c="to"]', '[data-o="from"]', '[data-o="to"]', '[data-g="from"]', '[data-g="to"]',
+  '[data-k="currentLocation"]', '[data-k="freeCity"]', '[data-pk="from"]', '[data-pk="to"]',
+  '[data-j="from"]', '[data-j="to"]', '[data-j="fromA"]', '[data-j="toA"]', '[data-f="vendor"]', '#pf', '#pt', '#pv']
+  .map((x) => 'input' + x).join(',');
+const CLR = new Set();
+function clrPlace(inp) {
+  const b = inp._tbxClr; if (!b) return;
+  if (!inp.isConnected) { CLR.delete(inp); b.remove(); return; }
+  b.hidden = !inp.value || inp.disabled || inp.readOnly || !inp.offsetWidth;
+  if (b.hidden) return;
+  b.style.top = (inp.offsetTop + inp.offsetHeight / 2) + 'px';
+  b.style.left = (inp.offsetLeft + inp.offsetWidth - 38) + 'px';
+}
+function clrInput(inp) {
+  inp.focus();
+  /* execCommand gives a real (trusted) input event, so the pages reset their saved place too */
+  try { inp.select(); document.execCommand('delete'); } catch (e) {}
+  if (inp.value) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
+  clrPlace(inp);
+}
+function clrAttach(inp) {
+  if (inp._tbxClr || !inp.parentElement) return;
+  const par = inp.parentElement;
+  if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'tbx-clr'; b.textContent = '✕'; b.setAttribute('aria-label', 'Очистити поле'); b.tabIndex = -1;
+  b.addEventListener('pointerdown', (e) => e.preventDefault());
+  b.addEventListener('mousedown', (e) => e.preventDefault());
+  b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); clrInput(inp); });
+  inp.insertAdjacentElement('afterend', b);
+  inp.style.paddingRight = '42px';
+  inp._tbxClr = b; CLR.add(inp);
+  ['input', 'change', 'focus', 'blur'].forEach((ev) => inp.addEventListener(ev, () => setTimeout(() => clrPlace(inp), 0)));
+  clrPlace(inp);
+}
+(function clrInit() {
+  let q = 0;
+  const scan = () => { q = 0; document.querySelectorAll(ADDR_SEL).forEach(clrAttach); CLR.forEach(clrPlace); spinScan(); };
+  const go = () => {
+    scan();
+    new MutationObserver(() => { if (!q) q = requestAnimationFrame(scan); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    setInterval(() => CLR.forEach(clrPlace), 700);   /* value set by a suggestion pick, layout changes */
+    window.addEventListener('resize', () => CLR.forEach(clrPlace));
+  };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
 
 /* ---------------- one place for the Google script (Поїздки + Витрати use the same one) ---------------- */
 const GS_RE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/;
@@ -1106,6 +1198,18 @@ html{background:#f3f1ec}
 @view-transition{navigation:auto}
 #tbnav{view-transition-name:tbnav}
 #gsset{display:none!important}
+.tbx-clr{position:absolute!important;transform:translateY(-50%);z-index:3;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:rgba(120,120,128,.18)!important;color:#6b6f76!important;font:600 15px/30px system-ui,sans-serif!important;text-align:center!important;box-shadow:none!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tbx-clr:active{background:rgba(120,120,128,.32)!important}
+.tbx-clr[hidden]{display:none!important}
+#tbx-load{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:2147483000;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .2s}
+#tbx-load.on{opacity:1}
+#tbx-load::before{content:'';position:absolute;top:0;bottom:0;width:45%;left:-45%;border-radius:3px;background:linear-gradient(90deg,rgba(42,107,242,0),#2a6bf2 30%,#6aa6ff 70%,rgba(42,107,242,0));animation:tbxbar 1.05s ease-in-out infinite}
+@keyframes tbxbar{to{left:100%}}
+#tbx-loadpill{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-8px);z-index:2147483000;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;background:rgba(28,30,36,.86);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:8px 13px 8px 11px;border-radius:999px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#tbx-loadpill.on{opacity:1;transform:translate(-50%,0)}
+#tbx-loadpill::before,.tbx-spin::before{content:'';display:inline-block;flex:none;width:15px;height:15px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:tbxspin .75s linear infinite;box-sizing:border-box}
+.tbx-spin::before{width:18px;height:18px;border-color:rgba(42,107,242,.22);border-top-color:#2a6bf2;margin-right:8px;vertical-align:-4px}
+@keyframes tbxspin{to{transform:rotate(360deg)}}
 .tbhelp{margin:10px 0 0;text-align:center}
 .tbhelp>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#8a8d92;padding:6px 10px}
 .tbhelp>summary::-webkit-details-marker{display:none}
