@@ -126,6 +126,7 @@ function cabinet() {
       <button class="row" data-a="imp"><span class="i">📥</span><span class="t">Імпорт даних з Claude</span><span class="g">›</span></button>
       ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
       <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">Моя Google-таблиця</span><span class="g">›</span></button>
+      ${isNative() ? '<button class="row" data-a="upd"><span class="i">🔄</span><span class="t">Перевірити оновлення</span><span class="g">›</span></button>' : ''}
       <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
     </div>
     <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row out" data-a="out"><span class="i">🚪</span><span class="t">Вийти з акаунта</span></button></div>
@@ -137,6 +138,7 @@ function cabinet() {
     if (a === 'imp') importFile();
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
     if (a === 'theme') themeSheet();
+    if (a === 'upd') updateCheckNow();
     if (a === 'sheet') askSheetUrl();
   });
   ov.querySelector('#tbx-psave').onclick = async () => {
@@ -1227,6 +1229,30 @@ async function apkCheck() {
   } catch (e) {}
 }
 if (isNative()) setTimeout(apkCheck, 3000);
+/* Кабінет → «Перевірити оновлення»: одразу, без 12-годинної паузи */
+const APK_URL = 'https://github.com/TarasBek/tbtransport/releases/latest/download/TB-Transport.apk';
+async function updateCheckNow() {
+  tbxToast('⏳ Перевіряю…', 0);
+  let latest = 0, mine = 0;
+  try {
+    const { App } = await import('@capacitor/app'); const info = await App.getInfo(); mine = parseInt(info.build, 10) || 0;
+    const r = await fetch('https://api.github.com/repos/TarasBek/tbtransport/releases/latest?t=' + Date.now(), { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    const rel = await r.json(); latest = parseInt(String(rel.tag_name || '').replace(/^v1\./, ''), 10) || 0;
+  } catch (e) {
+    tbxToast('', 1);
+    const go = await tbDialog({ title: 'Не вдалося перевірити', text: 'Немає зв\'язку з GitHub. Можна просто завантажити останню версію.', ok: 'Завантажити', cancel: 'Закрити' });
+    if (go) window.open(APK_URL, '_system');
+    return;
+  }
+  tbxToast('', 1);
+  if (latest && mine && latest <= mine) {
+    await tbDialog({ title: 'Остання версія ✓', text: 'У тебе версія 1.' + mine + ', це найновіша.', ok: 'Добре' });
+    return;
+  }
+  const go = await tbDialog({ title: 'Є нова версія 1.' + latest, text: 'Зараз у тебе 1.' + (mine || '?') + '. Завантаж файл і встанови поверх – дані залишаться, вони в хмарі.', ok: 'Встановити', cancel: 'Пізніше' });
+  if (go) window.open(APK_URL, '_system');
+}
 /* Android back button: go back a page, exit on the first one */
 if (isNative()) import('@capacitor/app').then(({ App }) => App.addListener('backButton', ({ canGoBack }) => {
   if (TOP) {
