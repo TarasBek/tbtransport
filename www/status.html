@@ -60748,7 +60748,7 @@ async function save(){
  var a=null;
  try{ a = (window.claude && claude.use) ? await claude.use('artifact') : null; }catch(e){}
  if(!a){ msg.textContent='Не вдалося зберегти: увійди в акаунт і перевір інтернет.'; btn.disabled=false; return; }
- try{ await a.publish(buildDoc(draft)); msg.textContent='Збережено ✓'+RTINFO; }
+ try{ await a.publish(buildDoc(draft)); state=JSON.parse(JSON.stringify(draft)); msg.textContent='Збережено ✓'+RTINFO; }
  catch(e){ var c=e&&(e.code||e.message)||String(e);
   msg.textContent = (c==='conflict') ? 'Сторінку щойно змінили в іншому вікні — внеси зміни ще раз.' : 'Помилка збереження: '+c;
   btn.disabled=false; }
