@@ -45,4 +45,6 @@
     <!-- "📷 Сфотографувати" for receipts and CMR -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- "🖨 Зі сканера": Canon LiDE 210 через USB-C (OTG) -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 </manifest>

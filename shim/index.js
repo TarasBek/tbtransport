@@ -375,11 +375,13 @@ function chooserSheet(inp, acc) {
     sh.innerHTML = '<div class="hd"></div><div class="tt">Додати фото чи скан</div>' +
       '<button type="button" data-k="cam"><span>📷 Сфотографувати</span></button>' +
       '<button type="button" data-k="gal"><span>🖼 З галереї</span></button>' +
-      '<button type="button" data-k="file"><span>📁 З файлів (фото, PDF)</span></button>';
+      '<button type="button" data-k="file"><span>📁 З файлів (фото, PDF)</span></button>' +
+      (hasScanner() ? '<button type="button" data-k="scan"><span>🖨 Зі сканера (Canon, USB-C)</span></button>' : '');
     const close = () => bg.remove();
     bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
     sh.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-k]'); if (!b) return; const k = b.getAttribute('data-k'); close();
+      if (k === 'scan') { scanFlow(inp); return; }
       if (k === 'cam') { inp.setAttribute('accept', 'image/*'); inp.setAttribute('capture', 'environment'); }
       else if (k === 'gal') { inp.setAttribute('accept', 'image/*'); inp.removeAttribute('capture'); }
       else { inp.setAttribute('accept', acc || 'image/*,application/pdf'); inp.removeAttribute('capture'); }
@@ -387,6 +389,43 @@ function chooserSheet(inp, acc) {
     });
     bg.appendChild(sh); document.body.appendChild(bg);
   }
+}
+
+/* ---------------- 🖨 scanner (Canon LiDE 210 over USB-C, native TbScanner plugin) ---------------- */
+/* only in an APK that has the plugin (older APKs get the option after updating) */
+const scanCap = () => { try { if (TOP && TOP.Capacitor && TOP.Capacitor.isPluginAvailable) return TOP.Capacitor; } catch (e) {} return window.Capacitor; };
+const hasScanner = () => { try { const C = scanCap(); return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable('TbScanner')); } catch (e) { return false; } };
+function b64File(b64, name, mime) {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new File([u], name, { type: mime || 'image/jpeg' });
+}
+async function scanFlow(inp) {
+  const files = [];
+  for (;;) {
+    tbxToast('⏳ Сканую… ' + (files.length ? 'сторінка ' + (files.length + 1) : 'перший скан до хвилини (калібрування)'), 0);
+    let r;
+    try { r = await scanCap().nativePromise('TbScanner', 'scan', { dpi: 200, color: true }); }
+    catch (e) {
+      tbxToast('', 1);
+      const code = e && e.code, msg = (e && (e.message || e.errorMessage)) || String(e);
+      const showLog = code === 'SCAN' || code === 'ERROR' || code === 'USB';
+      const copy = await tbDialog({ title: '🖨 Сканер', text: msg, ok: 'Зрозуміло', cancel: showLog ? 'Скопіювати журнал' : undefined });
+      if (showLog && copy === false) {
+        try { const l = await scanCap().nativePromise('TbScanner', 'log', {}); await navigator.clipboard.writeText(l.text || ''); tbxToast('Журнал скопійовано'); } catch (x) { tbxToast('Не вдалося скопіювати журнал'); }
+      }
+      break;
+    }
+    files.push(b64File(r.base64, r.name, r.mime));
+    tbxToast('', 1);
+    if (!inp.multiple) break;
+    const more = await tbDialog({ title: '✓ Скановано сторінок: ' + files.length, text: 'Поклади наступну сторінку і натисни «Ще сторінку», або «Готово», щоб надіслати.', ok: 'Ще сторінку', cancel: 'Готово' });
+    if (!more) break;
+  }
+  if (!files.length) return;
+  const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
+  inp.files = dt.files;
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 const isSheetUrl = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(String(u || '').trim());
