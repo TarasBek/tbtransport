@@ -1338,8 +1338,62 @@ async function start() {
   } else window.TB_PUBLIC_URL = location.href.split('#')[0];
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') reloadAll(); });
   readyResolve();
+  if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id);
+}
+/* ---------------- віньєтки: плашки «до якого числа діє» (Статус і Витрати) ---------------- */
+const VIG_CSS = `
+.tbx-vig{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.tbx-vig .v{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e6e2da;border-left:5px solid #178a4c;border-radius:14px;padding:10px 12px;font:600 14px/1.3 Manrope,system-ui,sans-serif;color:#1c1d1f}
+.tbx-vig .v.warn{border-left-color:#d69a00;background:#fff8e6}
+.tbx-vig .v.bad{border-left-color:#c93c3c;background:#fdeeee}
+.tbx-vig .v.soon{border-left-color:#2a6bf2}
+.tbx-vig .f{font-size:24px;line-height:1}
+.tbx-vig .t{flex:1;min-width:0}.tbx-vig .t b{display:block;font-weight:800}.tbx-vig .t small{color:#6b6e73;font-size:12px}
+.tbx-vig .d{font-weight:800;white-space:nowrap;font-size:13px;text-align:right}
+.tbx-vig .v.warn .d{color:#9a6b00}.tbx-vig .v.bad .d{color:#c93c3c}.tbx-vig .v:not(.warn):not(.bad):not(.soon) .d{color:#178a4c}`;
+const VIG_N = { AT: 'Австрія', CZ: 'Чехія', SK: 'Словаччина', HU: 'Угорщина', SI: 'Словенія', CH: 'Швейцарія', BG: 'Болгарія', RO: 'Румунія', MD: 'Молдова' };
+const vigFlag = (c) => String(c || '').toUpperCase().replace(/[A-Z]/g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)));
+const vigIso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const vigFmt = (iso) => String(iso || '').split('-').reverse().join('.');
+function vigHTML(items) {
+  const today = vigIso(new Date()), t0 = new Date(today + 'T12:00:00'), by = {};
+  (items || []).forEach((x) => { if (!x.c || !x.to) return; const cur = by[x.c]; if (!cur || x.to > cur.to) by[x.c] = x; });
+  const rows = Object.values(by).map((x) => Object.assign({}, x, { left: Math.round((new Date(x.to + 'T12:00:00') - t0) / 864e5) }))
+    .filter((x) => x.left >= -14).sort((a, b) => a.left - b.left);
+  if (!rows.length) return '';
+  return '<div class="tbx-vig">' + rows.map((x) => {
+    const later = x.from && x.from > today;
+    const cls = x.left <= 0 ? 'bad' : x.left <= 7 ? 'warn' : later ? 'soon' : '';
+    const d = x.left < 0 ? 'закінчилась' : x.left === 0 ? 'останній день' : later ? 'почне діяти<br>' + vigFmt(x.from) : 'ще ' + x.left + ' дн.';
+    return '<div class="v ' + cls + '"><span class="f">' + vigFlag(x.c) + '</span><span class="t"><b>Віньєтка · ' + esc(VIG_N[x.c] || x.c) + '</b><small>' + (x.left < 0 ? 'діяла' : 'діє') + ' до ' + vigFmt(x.to) + '</small></span><span class="d">' + d + '</span></div>';
+  }).join('') + '</div>';
+}
+let VIG = null;
+async function vigLoad() {
+  if (!USER || PUBLIC) return;
+  try {
+    const cut = vigIso(new Date(Date.now() - 15 * 864e5));
+    const { data, error } = await sb.from('docs').select('data').eq('ns', 'ausgaben').gte('data->>vigTo', cut);
+    if (error) return;
+    VIG = (data || []).map((r) => r.data || {}).filter((d) => d.vigC && d.vigTo).map((d) => ({ c: d.vigC, from: d.vigFrom || '', to: d.vigTo }));
+    vigPaint(true);
+  } catch (e) {}
+}
+function vigPaint(force) {
+  const el = document.getElementById('tbvig'); if (!el || VIG === null) return;
+  if (!force && el.dataset.done) return;
+  el.dataset.done = '1'; el.innerHTML = vigHTML(VIG);
+}
+function vigWatch() {
+  if (!document.getElementById('tbx-vig-css')) { const st = document.createElement('style'); st.id = 'tbx-vig-css'; st.textContent = VIG_CSS; document.head.appendChild(st); }
+  window.tbVigReload = vigLoad;
+  new MutationObserver(() => vigPaint(false)).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('storage', (e) => { if (e.key === 'tb_vig') vigLoad(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') vigLoad(); });
+  setInterval(() => vigPaint(true), 30 * 60e3); /* о півночі лічильник днів оновиться сам */
+  vigLoad();
 }
 /* Pages changed on the website? Reload once to get them (the phone may keep old copies for a few minutes) */
 const MY_VER = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch (e) { return ''; } })();
