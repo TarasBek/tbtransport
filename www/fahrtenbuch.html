@@ -228,6 +228,12 @@ button.gsrow{border:0;font:inherit;font-weight:800;font-size:13px;cursor:pointer
 .jmaps{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.jmaps:empty{display:none}.jmaps a{font-size:12px;font-weight:800;color:#1d4f9c;background:#eef3fb;border-radius:8px;padding:4px 8px;text-decoration:none}
 .jaddr{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 .homebar{position:sticky;top:0;z-index:40;padding:10px 0 8px;margin:-8px 0 8px;background:linear-gradient(var(--bg) 75%,transparent)}
+.vrow{border:1px dashed #cfc8bb;border-radius:14px;padding:2px 10px 10px;margin-top:10px;position:relative;background:#faf8f4}
+.vrow .vhd{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-weight:800;font-size:13px;color:var(--mute)}
+.vrow .vx{border:0;background:#f0ede7;border-radius:8px;width:30px;height:30px;font-size:14px;cursor:pointer}
+.vrow .g2 label{margin-top:6px}
+.vadd{display:block;width:100%;margin-top:10px;font:inherit;font-weight:800;font-size:14px;padding:11px;border-radius:12px;border:1px dashed #bdb7ab;background:transparent;cursor:pointer;color:var(--ink)}
+.jvia{color:#1d4f9c}
 .homebtn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:800;font-size:15px;padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 </style>
 </head>
@@ -60175,8 +60181,8 @@ function attachAC(inp){
 var GSET={url:'',key:''};
 var EDIT=null;
 function gsOk(){ return !!GSET.url && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(GSET.url) && !!GSET.key; }
-function gsLink(x,a,orig){ if(!gsOk()) return '#'; var o=orig||x; var q={t:GSET.key,a:a||'add',id:x.id,date:x.date,from:x.from,to:x.to,km:Math.round(num(x.km)||0)||'',price:x.price,client:x.client,paid:x.paid?'1':'0',note:x.note,o_date:o.date,o_from:o.from,o_to:o.to,o_price:o.price}; return GSET.url.split('?')[0]+'?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]==null?'':q[k]);}).join('&'); }
-var LOG=null, LOGERR='', LOGSUB=false, LOGUID=null, LOGMONTH='', JF={date:'',from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:''};
+function gsLink(x,a,orig){ if(!gsOk()) return '#'; var o=orig||x; var q={t:GSET.key,a:a||'add',id:x.id,date:x.date,from:x.from,to:x.to,km:Math.round(num(x.km)||0)||'',price:x.price,client:x.client,paid:x.paid?'1':'0',note:(viaClean(x.via).length?'über '+viaTxt(x.via)+(x.note?' · ':''):'')+(x.note||''),via:viaTxt(x.via),o_date:o.date,o_from:o.from,o_to:o.to,o_price:o.price}; return GSET.url.split('?')[0]+'?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]==null?'':q[k]);}).join('&'); }
+var LOG=null, LOGERR='', LOGSUB=false, LOGUID=null, LOGMONTH='', JF={date:'',from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
 async function logInit(){
  if(LOGSUB) return; LOGSUB=true;
  var db=null,u=null;
@@ -60188,7 +60194,7 @@ async function logInit(){
  db.collection('data/users/'+LOGUID).onSnapshot(function(snap){
   clearTimeout(timer); LOGERR='';
   snap.docs.forEach(function(dc){ if(dc.id==='settings'){ var s=dc.data()||{}; if(/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(s.url||'')) GSET.url=s.url; GSET.key=s.key||GSET.key; } });
-  LOG=snap.docs.map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',from:x.from||'',fromA:x.fromA||'',to:x.to||'',toA:x.toA||'',km:x.km||0,price:x.price||0,client:x.client||'',paid:!!x.paid,note:x.note||'',sent:!!x.sent,cmrOn:!!x.cmrOn,cmr:Array.isArray(x.cmr)?x.cmr:[]}; })
+  LOG=snap.docs.map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',from:x.from||'',fromA:x.fromA||'',to:x.to||'',toA:x.toA||'',km:x.km||0,price:x.price||0,client:x.client||'',paid:!!x.paid,note:x.note||'',sent:!!x.sent,cmrOn:!!x.cmrOn,cmr:Array.isArray(x.cmr)?x.cmr:[],via:Array.isArray(x.via)?x.via.filter(function(v){return v&&(v.c||v.a);}).map(function(v){return {c:v.c||'',a:v.a||''};}):[]}; })
    .filter(function(x){return x.date;}).sort(function(a,b){return b.date.localeCompare(a.date)||b.id.localeCompare(a.id);});
   logPaint();
  },function(e){ clearTimeout(timer); LOGERR='Помилка журналу: '+(e&&e.code||e); logPaint(); });
@@ -60206,6 +60212,7 @@ function logCard(){
   '<div class="g2">'+li('date','Дата','','date')+li('price','Ціна, €','350','num')+'</div>'+
   '<div class="g2">'+li('from','Звідки','Linz, AT')+li('to','Куди','München, DE')+'</div>'+
   '<div class="g2">'+li('fromA','Вулиця, № (звідки)','почни вводити вулицю')+li('toA','Вулиця, № (куди)','почни вводити вулицю')+'</div>'+
+  '<div id="jviabox">'+viaHtml()+'</div>'+
   '<div class="jmaps" id="jmaps"></div>'+
   '<div class="g2">'+li('km','Км (по дорогах, TomTom)','рахується само','num')+li('client','Клієнт / логіст','Spedition XY')+'</div>'+
   '<div class="hint" id="jkmst"></div>'+
@@ -60233,7 +60240,7 @@ function logPaint(){
  var list=rows.length?rows.map(function(x){
    var d=new Date(x.date+'T12:00:00'), pk=x.km?n2(x.price/x.km):'–';
    return '<div class="jrow"><div class="jd">'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit'}).format(d)+'</div>'+
-    '<div class="jm"><b>'+esc(String(x.from).replace(/,\s*[A-Z]{2}$/,''))+' → '+esc(String(x.to).replace(/,\s*[A-Z]{2}$/,''))+'</b><small>'+Math.round(x.km)+' км · '+pk+' €/км'+(x.client?' · '+esc(x.client):'')+(x.note?' · '+esc(x.note):'')+'</small>'+((x.fromA||x.toA)?'<small class="jaddr">'+esc(x.fromA||short(x.from))+' → '+esc(x.toA||short(x.to))+'</small>':'')+'<div class="jmaps">'+mapsLinks(x)+'</div></div>'+
+    '<div class="jm"><b>'+esc(String(x.from).replace(/,\s*[A-Z]{2}$/,''))+(x.via&&x.via.length?' → <span class="jvia">'+esc(viaTxt(x.via))+'</span>':'')+' → '+esc(String(x.to).replace(/,\s*[A-Z]{2}$/,''))+'</b><small>'+Math.round(x.km)+' км · '+pk+' €/км'+(x.client?' · '+esc(x.client):'')+(x.note?' · '+esc(x.note):'')+'</small>'+((x.fromA||x.toA||(x.via||[]).some(function(v){return v.a;}))?'<small class="jaddr">'+esc([x.fromA||short(x.from)].concat((x.via||[]).map(function(v){return v.a||short(v.c);}),[x.toA||short(x.to)]).join(' → '))+'</small>':'')+'<div class="jmaps">'+mapsLinks(x)+'</div></div>'+
     '<div class="jp"><b>'+eur0(x.price)+'</b>'+(x.sent&&gsOk()
       ? '<a data-jpaid="'+x.id+'" class="pbtn '+(x.paid?'paid':'unpaid')+'" href="'+esc(gsLink({id:x.id,date:x.date,from:x.from,to:x.to,price:x.price,paid:!x.paid},'paid'))+'" target="_blank" rel="noopener">'+(x.paid?'✓ оплачено':'не оплачено')+'</a>'
       : '<button type="button" data-jpaid="'+x.id+'" class="pbtn '+(x.paid?'paid':'unpaid')+'">'+(x.paid?'✓ оплачено':'не оплачено')+'</button>')+'</div>'+
@@ -60262,8 +60269,8 @@ function logPaint(){
 }
 function logTable(sep){
  var q=function(v){ v=String(v==null?'':v); return (v.indexOf(sep)>=0||v.indexOf('"')>=0||v.indexOf('\n')>=0)?'"'+v.replace(/"/g,'""')+'"':v; };
- var L=[['Datum','Von','Nach','km','Preis EUR','EUR/km','Kunde','Bezahlt','Notiz','Von Adresse','Nach Adresse'].join(sep)];
- logRows().slice().reverse().forEach(function(x){ L.push([x.date.split('-').reverse().join('.'),x.from,x.to,Math.round(x.km),String(x.price).replace('.',','),x.km?n2(x.price/x.km):'',x.client,x.paid?'ja':'nein',x.note,x.fromA||'',x.toA||''].map(q).join(sep)); });
+ var L=[['Datum','Von','Nach','km','Preis EUR','EUR/km','Kunde','Bezahlt','Notiz','Von Adresse','Nach Adresse','Über (Zwischenpunkte)'].join(sep)];
+ logRows().slice().reverse().forEach(function(x){ L.push([x.date.split('-').reverse().join('.'),x.from,x.to,Math.round(x.km),String(x.price).replace('.',','),x.km?n2(x.price/x.km):'',x.client,x.paid?'ja':'nein',x.note,x.fromA||'',x.toA||'',viaClean(x.via).map(function(v){return [v.a,v.c].filter(Boolean).join(', ');}).join(' → ')].map(q).join(sep)); });
  return L.join('\r\n');
 }
 var CMRFOR=null, CMRIN=null;
@@ -60331,20 +60338,30 @@ function askDelete(x){
 }
 function gmapQ(c,a){ return [String(a||'').trim(),String(c||'').trim()].filter(Boolean).join(', '); }
 function gmapPlace(c,a){ return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(gmapQ(c,a)); }
-function gmapRoute(x){ return 'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(gmapQ(x.from,x.fromA))+'&destination='+encodeURIComponent(gmapQ(x.to,x.toA))+'&travelmode=driving'; }
+function gmapRoute(x){ var w=viaClean(x.via).map(function(v){ return gmapQ(v.c,v.a); }); return 'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(gmapQ(x.from,x.fromA))+'&destination='+encodeURIComponent(gmapQ(x.to,x.toA))+(w.length?'&waypoints='+encodeURIComponent(w.join('|')):'')+'&travelmode=driving'; }
 function mapsLinks(x){ var h=[]; if(x.from||x.fromA) h.push('<a href="'+esc(gmapPlace(x.from,x.fromA))+'" target="_blank" rel="noopener">📍 Звідки</a>'); if(x.to||x.toA) h.push('<a href="'+esc(gmapPlace(x.to,x.toA))+'" target="_blank" rel="noopener">📍 Куди</a>'); if((x.from||x.fromA)&&(x.to||x.toA)) h.push('<a href="'+esc(gmapRoute(x))+'" target="_blank" rel="noopener">🗺 Маршрут</a>'); return h.join(''); }
 function jmapsUpd(){ var e=document.getElementById('jmaps'); if(e) e.innerHTML=(JF.from||JF.fromA||JF.to||JF.toA)?mapsLinks(JF):''; }
 function short(s){ return String(s||'').replace(/,\s*[A-Z]{2}$/,''); }
-function setForm(){ TTSEQ++; clearTimeout(TTT); kmStatus(''); ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=!!JF.paid; }
-function editUpd(){ if(!EDIT) return; var a=document.getElementById('jsave'); var x={id:EDIT.id,date:JF.date,from:JF.from,to:JF.to,km:JF.km,price:num(JF.price)||'',client:JF.client,paid:JF.paid,note:JF.note};
+/* intermediate points (e.g. empty run to the loading place): JF.via=[{c:city,a:street,g:coords}] */
+function viaClean(v){ return (v||[]).map(function(p){ return {c:String(p.c||'').trim(),a:String(p.a||'').trim()}; }).filter(function(p){ return p.c||p.a; }); }
+function viaTxt(v){ return viaClean(v).map(function(p){ return p.c?short(p.c):p.a; }).join(' → '); }
+function viaHtml(){ return (JF.via||[]).map(function(p,i){
+  return '<div class="vrow"><div class="vhd"><span>↳ Проміжна точка '+(i+1)+'</span><button type="button" class="vx" data-vdel="'+i+'" title="Прибрати точку">✕</button></div>'+
+   '<div class="g2"><div><label>Місто</label><input data-vi="'+i+'" data-vk="c" value="'+esc(p.c||'')+'" placeholder="Wels, AT"></div>'+
+   '<div><label>Вулиця, №</label><input data-vi="'+i+'" data-vk="a" value="'+esc(p.a||'')+'" placeholder="почни вводити вулицю"></div></div></div>'; }).join('')+
+  '<button type="button" class="vadd" id="jvadd">+ Проміжна точка (напр. завантаження)</button>'; }
+var VIABIND=null;
+function viaPaint(){ var box=document.getElementById('jviabox'); if(!box) return; box.innerHTML=viaHtml(); if(VIABIND) VIABIND(box); }
+function setForm(){ TTSEQ++; clearTimeout(TTT); kmStatus(''); ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); viaPaint(); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=!!JF.paid; }
+function editUpd(){ if(!EDIT) return; var a=document.getElementById('jsave'); var x={id:EDIT.id,date:JF.date,from:JF.from,to:JF.to,km:JF.km,price:num(JF.price)||'',client:JF.client,paid:JF.paid,note:JF.note,via:JF.via};
  a.href=(EDIT.orig.sent&&gsOk())?gsLink(x,'upsert',EDIT.orig):'#'; }
 function startEdit(x){
- EDIT={id:x.id,orig:x}; JF={date:x.date,from:x.from,fromA:x.fromA||'',to:x.to,toA:x.toA||'',km:String(Math.round(x.km)||''),price:String(x.price).replace('.',','),client:x.client,paid:x.paid,note:x.note}; setForm();
+ EDIT={id:x.id,orig:x}; JF={date:x.date,from:x.from,fromA:x.fromA||'',to:x.to,toA:x.toA||'',km:String(Math.round(x.km)||''),price:String(x.price).replace('.',','),client:x.client,paid:x.paid,note:x.note,via:(x.via||[]).map(function(v){return {c:v.c,a:v.a};})}; setForm();
  document.getElementById('jadd').style.display='none'; document.getElementById('jeditbar').style.display=''; document.getElementById('jtitle').textContent='✏️ Редагування запису';
  document.getElementById('jmsg').textContent=x.sent?'Після збереження рядок оновиться і в Google-таблиці.':''; editUpd();
  document.getElementById('jtitle').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function stopEdit(keepMsg){ EDIT=null; JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:''}; setForm();
+function stopEdit(keepMsg){ EDIT=null; JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]}; setForm();
  document.getElementById('jadd').style.display=''; document.getElementById('jeditbar').style.display='none'; document.getElementById('jtitle').textContent='Новий запис'; if(!keepMsg) document.getElementById('jmsg').textContent=''; }
 var TTSEQ=0, TTT=null;
 function ttSplit(c){ var m=String(c||'').match(/^(.*?),\s*([A-Za-z]{2})\s*$/); return m?{city:m[1].trim(),cc:m[2].toUpperCase()}:{city:String(c||'').trim(),cc:''}; }
@@ -60352,19 +60369,21 @@ function ttPay(r){ var p=(r&&r.payload!==undefined)?r.payload:r; if(typeof p==='
 async function ttGeo(m,city,addr){ var s=ttSplit(city), q=[String(addr||'').trim(),s.city].filter(Boolean).join(', '); if(!q) return null; var inp={query:q,limit:1}; if(s.cc) inp.countries=[s.cc];
  var p=ttPay(await m.callTool('TomTom Maps','tomtom-geocode',inp,{cache:{staleTime:604800000,gcTime:604800000}})); var f=p&&p.features&&p.features[0]; return (f&&f.geometry&&f.geometry.coordinates)||null; }
 function ttAddrAC(inp){
- var side=inp.getAttribute('data-j')==='fromA'?'from':'to', dd=null, items=[], sel=0, tmr=null, seq=0;
+ var vi=inp.getAttribute('data-vi'), side=vi!=null?null:(inp.getAttribute('data-j')==='fromA'?'from':'to'), dd=null, items=[], sel=0, tmr=null, seq=0;
  inp.setAttribute('autocomplete','off');
  function close(){ if(dd){ dd.remove(); dd=null; } }
+ function cityOf(){ return vi!=null?((JF.via[vi]||{}).c||''):JF[side]; }
+ function setG(g){ if(vi!=null){ if(JF.via[vi]) JF.via[vi].g=g; } else JF[side+'G']=g; }
  function line1(a){ return [a.streetName,a.streetNumber].filter(Boolean).join(' '); }
  function line2(a){ return [a.postalCode,a.municipality].filter(Boolean).join(' ')+(a.countryCode?', '+a.countryCode:''); }
  function pick(f){ if(!f) return; var a=(f.properties&&f.properties.address)||{}, isStr=!a.streetNumber&&!(f.properties&&f.properties.myPlace);
   close();
-  var cf=document.querySelector('[data-j="'+side+'"]');
-  if(a.municipality&&a.countryCode&&!String(JF[side]||'').trim()&&cf){ cf.value=a.municipality+', '+a.countryCode; cf.dispatchEvent(new Event('input')); }
+  var cf=vi!=null?document.querySelector('[data-vi="'+vi+'"][data-vk="c"]'):document.querySelector('[data-j="'+side+'"]');
+  if(a.municipality&&a.countryCode&&!String(cityOf()||'').trim()&&cf){ cf.value=a.municipality+', '+a.countryCode; cf.dispatchEvent(new Event('input')); }
   inp.value=isStr?(a.streetName||'')+' ':[line1(a),[a.postalCode,a.municipality].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   inp.dispatchEvent(new Event('input'));
-  if(!isStr&&f.geometry&&f.geometry.coordinates) JF[side+'G']=f.geometry.coordinates;
-  if(f.properties&&f.properties.myPlace&&a.municipality&&a.countryCode&&cf){ cf.value=a.municipality+', '+a.countryCode; cf.dispatchEvent(new Event('input')); JF[side+'G']=f.geometry.coordinates; }
+  if(!isStr&&f.geometry&&f.geometry.coordinates) setG(f.geometry.coordinates);
+  if(f.properties&&f.properties.myPlace&&a.municipality&&a.countryCode&&cf){ cf.value=a.municipality+', '+a.countryCode; cf.dispatchEvent(new Event('input')); setG(f.geometry.coordinates); }
   if(isStr){ inp.focus(); try{ inp.setSelectionRange(inp.value.length,inp.value.length); }catch(e){} }
  }
  function draw(){ close(); if(!items.length) return; dd=document.createElement('div'); dd.className='ac';
@@ -60379,7 +60398,7 @@ function ttAddrAC(inp){
   dd.appendChild(el); inp.insertAdjacentElement('afterend',dd); }
  inp.addEventListener('focus',function(){ if(inp.value.trim().length<3) here(); });
  async function run(q){ var s=++seq, m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) return;
-  var c=ttSplit(JF[side]), inp2={query:c.city?q+', '+c.city:q,typeahead:true,idxSet:'PAD,Addr,Str',limit:6}; if(c.cc) inp2.countries=[c.cc];
+  var c=ttSplit(cityOf()), inp2={query:c.city?q+', '+c.city:q,typeahead:true,idxSet:'PAD,Addr,Str',limit:6}; if(c.cc) inp2.countries=[c.cc];
   var p=null; try{ p=ttPay(await m.callTool('TomTom Maps','tomtom-fuzzy-search',inp2,{cache:{staleTime:86400000,gcTime:86400000}})); }catch(e){ return; }
   if(s!==seq||document.activeElement!==inp) return;
   var seen={}; items=((p&&p.features)||[]).filter(function(f){ var a=(f.properties&&f.properties.address)||{}; if(!a.streetName) return false; var k=line1(a)+'|'+line2(a); if(seen[k]) return false; seen[k]=1; return true; });
@@ -60393,28 +60412,30 @@ function ttAddrAC(inp){
  inp.addEventListener('blur',function(){ setTimeout(function(){ if(!(dd&&dd.querySelector('[data-busy]'))) close(); },150); });
 }
 async function ttRoute(x){ var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) throw {code:'no_mcp'};
- var a=x.fromG||await ttGeo(m,x.from,x.fromA); if(!a&&x.fromA) a=await ttGeo(m,x.from,''); var b=x.toG||await ttGeo(m,x.to,x.toA); if(!b&&x.toA) b=await ttGeo(m,x.to,'');
- if(!a||!b) throw {code:'not_found',w:!a?'from':'to'};
- var p=ttPay(await m.callTool('TomTom Maps','tomtom-routing',{locations:[a,b],routeType:'fast'})); var f=p&&p.features&&p.features[0], s=f&&f.properties&&f.properties.summary;
- if(!s||!s.lengthInMeters) throw {code:'no_route'}; return {km:Math.round(s.lengthInMeters/1000),min:Math.round((s.travelTimeInSeconds||0)/60)}; }
+ var pts=[{c:x.from,a:x.fromA,g:x.fromG,w:'from'}].concat((x.via||[]).filter(function(v){ return String(v.c||'').trim()||String(v.a||'').trim(); }).map(function(v,i){ return {c:v.c,a:v.a,g:v.g,w:'via',i:i+1}; }),[{c:x.to,a:x.toA,g:x.toG,w:'to'}]);
+ var gs=await Promise.all(pts.map(async function(p){ var g=p.g||await ttGeo(m,p.c,p.a); if(!g&&p.a&&p.c) g=await ttGeo(m,p.c,''); return g; }));
+ for(var i=0;i<gs.length;i++) if(!gs[i]) throw {code:'not_found',w:pts[i].w,i:pts[i].i};
+ var legs=await Promise.all(gs.slice(1).map(async function(b,i){ var p=ttPay(await m.callTool('TomTom Maps','tomtom-routing',{locations:[gs[i],b],routeType:'fast'})); var f=p&&p.features&&p.features[0], s=f&&f.properties&&f.properties.summary;
+  if(!s||!s.lengthInMeters) throw {code:'no_route'}; return {km:Math.round(s.lengthInMeters/1000),min:Math.round((s.travelTimeInSeconds||0)/60)}; }));
+ return {km:legs.reduce(function(t,l){return t+l.km;},0),min:legs.reduce(function(t,l){return t+l.min;},0),legs:legs}; }
 function ttErr(e){ var c=e&&e.code;
  if(c==='no_mcp'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed') return 'TomTom тут недоступний – відкрий сторінку в claude.ai або впиши км вручну.';
  if(c==='server_not_connected') return 'Підключи TomTom Maps у claude.ai → Settings → Connectors.';
  if(c==='needs_reauth') return 'Перепідключи TomTom Maps у claude.ai → Settings → Connectors.';
  if(c==='not_in_manifest'||c==='approval_required') return 'Потрібен дозвіл на TomTom – натисни «Порахувати ще раз» і дозволь.';
- if(c==='not_found') return 'TomTom не знайшов адресу «'+(e.w==='from'?'звідки':'куди')+'» – перевір її або впиши км вручну.';
+ if(c==='not_found') return 'TomTom не знайшов адресу «'+(e.w==='from'?'звідки':e.w==='via'?'проміжна точка '+e.i:'куди')+'» – перевір її або впиши км вручну.';
  if(c==='no_route') return 'TomTom не побудував маршрут – впиши км вручну.';
  return 'TomTom не відповів – спробуй ще раз або впиши км вручну.'; }
 function kmStatus(h){ var e=document.getElementById('jkmst'); if(e) e.innerHTML=h; }
 function logBind(){
- function autoKm(){ var a=coordOf(JF.from), b=coordOf(JF.to), k=document.querySelector('[data-j="km"]'); JF.kmEst=(a&&b)?Math.round(hav(a,b)*1.25):0; JF.km=''; if(k){ k.value=''; k.placeholder=JF.kmEst?'≈'+JF.kmEst+' – рахую…':'рахується само'; }
+ function autoKm(){ var cs=[coordOf(JF.from)].concat(viaClean(JF.via).filter(function(v){return v.c;}).map(function(v){return coordOf(v.c);}),[coordOf(JF.to)]), k=document.querySelector('[data-j="km"]'), est=0; for(var ci=1;ci<cs.length;ci++){ if(!cs[ci-1]||!cs[ci]){ est=0; break; } est+=hav(cs[ci-1],cs[ci]); } JF.kmEst=est?Math.round(est*1.25):0; JF.km=''; if(k){ k.value=''; k.placeholder=JF.kmEst?'≈'+JF.kmEst+' – рахую…':'рахується само'; }
   clearTimeout(TTT); var seq=++TTSEQ;
   if(String(JF.from||'').trim().length<3||String(JF.to||'').trim().length<3){ kmStatus(''); return; }
   kmStatus('⏳ Рахую маршрут через TomTom…');
   TTT=setTimeout(async function(){
-   try{ var r=await ttRoute({from:JF.from,fromA:JF.fromA,to:JF.to,toA:JF.toA,fromG:JF.fromG,toG:JF.toG}); if(seq!==TTSEQ) return;
+   try{ var r=await ttRoute({from:JF.from,fromA:JF.fromA,to:JF.to,toA:JF.toA,fromG:JF.fromG,toG:JF.toG,via:JF.via}); if(seq!==TTSEQ) return;
     JF.km=String(r.km); var k2=document.querySelector('[data-j="km"]'); if(k2) k2.value=JF.km; editUpd();
-    kmStatus('✓ TomTom: <b>'+r.km+' км</b>'+(r.min?' · ~'+Math.floor(r.min/60)+' год '+(r.min%60)+' хв':'')+' (найшвидший маршрут)');
+    kmStatus('✓ TomTom: '+(r.legs.length>1?r.legs.map(function(l){return l.km;}).join(' + ')+' = ':'')+'<b>'+r.km+' км</b>'+(r.min?' · ~'+Math.floor(r.min/60)+' год '+(r.min%60)+' хв':'')+' (найшвидший маршрут)');
    }catch(e){ if(seq!==TTSEQ) return;
     kmStatus('<span style="color:var(--soon);font-weight:700">'+esc(ttErr(e))+'</span><br><button type="button" class="gsbtn" id="jkmre" style="margin:6px 0 0">↻ Порахувати ще раз</button>');
     var rb=document.getElementById('jkmre'); if(rb) rb.onclick=function(){ autoKm(); }; }
@@ -60424,15 +60445,23 @@ function logBind(){
   el.addEventListener(k==='paid'?'change':'input',function(){ JF[k]= k==='paid'?el.checked:el.value; if(k==='from'||k==='to'||k==='fromA'||k==='toA'){ JF[(k==='from'||k==='fromA')?'fromG':'toG']=null; autoKm(); jmapsUpd(); } if(k==='km'){ TTSEQ++; clearTimeout(TTT); kmStatus(el.value?'✎ Вписано вручну':''); } editUpd(); }); });
  root.querySelectorAll('[data-j="from"],[data-j="to"]').forEach(attachAC);
  root.querySelectorAll('[data-j="fromA"],[data-j="toA"]').forEach(ttAddrAC);
+ VIABIND=function(box){
+  box.querySelectorAll('[data-vi]').forEach(function(el){ var i=+el.getAttribute('data-vi'), k=el.getAttribute('data-vk');
+   el.addEventListener('input',function(){ if(!JF.via[i]) return; JF.via[i][k]=el.value; JF.via[i].g=null; autoKm(); jmapsUpd(); editUpd(); });
+   if(k==='c') attachAC(el); else ttAddrAC(el); });
+  box.querySelectorAll('[data-vdel]').forEach(function(b){ b.onclick=function(){ JF.via.splice(+b.getAttribute('data-vdel'),1); viaPaint(); autoKm(); jmapsUpd(); editUpd(); }; });
+  var ad=document.getElementById('jvadd'); if(ad) ad.onclick=function(){ if(!JF.via) JF.via=[]; if(JF.via.length>=5) return; JF.via.push({c:'',a:''}); viaPaint(); var f=box.querySelector('[data-vi="'+(JF.via.length-1)+'"][data-vk="c"]'); if(f) f.focus(); };
+ };
+ viaPaint();
  document.getElementById('jadd').onclick=async function(){
   var m=document.getElementById('jmsg'), btn=this, price=num(JF.price), km=num(JF.km)||JF.kmEst||null;
   if(!JF.date||!JF.from||!JF.to){ m.textContent='Заповни дату, звідки і куди.'; return; }
   if(price===null){ m.textContent='Впиши ціну.'; return; }
   if(!LOGUID){ m.textContent=LOGERR||'Журнал ще завантажується…'; return; }
   btn.disabled=true; m.textContent='Зберігаю…';
-  try{ await (await logCol()).doc('t'+Date.now().toString(36)).set({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:km||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',created:new Date().toISOString()});
-   m.textContent='Додано в журнал ✓'; JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:''};
-   ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=false; var k0=document.querySelector('[data-j="km"]'); if(k0) k0.placeholder='рахується само'; TTSEQ++; clearTimeout(TTT); kmStatus('');
+  try{ await (await logCol()).doc('t'+Date.now().toString(36)).set({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:km||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via),created:new Date().toISOString()});
+   m.textContent='Додано в журнал ✓'; JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
+   ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); viaPaint(); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=false; var k0=document.querySelector('[data-j="km"]'); if(k0) k0.placeholder='рахується само'; TTSEQ++; clearTimeout(TTT); kmStatus('');
   }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
   btn.disabled=false;
  };
@@ -60442,7 +60471,7 @@ function logBind(){
   if(!EDIT){ ev.preventDefault(); return; }
   if(!JF.date||!JF.from||!JF.to||price===null){ ev.preventDefault(); m.textContent='Заповни дату, звідки, куди і ціну.'; return; }
   if(!(EDIT.orig.sent&&gsOk())) ev.preventDefault();
-  try{ await (await logCol()).doc(EDIT.id).update({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:num(JF.km)||JF.kmEst||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||''});
+  try{ await (await logCol()).doc(EDIT.id).update({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:num(JF.km)||JF.kmEst||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via)});
    m.textContent=(EDIT.orig.sent&&gsOk())?'Збережено ✓ Таблиця оновлюється…':'Збережено ✓'; stopEdit(true); }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
  });
  logPaint(); logInit();
@@ -60510,7 +60539,7 @@ async function start(){
  var ok=false; if(u){ try{ ok=!!(await Promise.resolve(u.isOwner&&u.isOwner())); }catch(e){} }
  if(!ok){ root.innerHTML='<div class="wrap"><div class="card" style="margin-top:40px;text-align:center">🔒 Приватна сторінка.</div></div>'; return; }
  root.innerHTML='<div class="wrap ed"><div class="homebar"><a class="homebtn" href="status.html#edit-xdb74p99pkx74x">🏠 Головна</a></div><div class="edhead"><div class="who">📒 Журнал поїздок<small>Бачиш лише ти</small></div><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><a href="ausgaben.html">💶 Витрати →</a><a href="status.html">Сторінка статусу →</a></span></div>'+logCard()+
-  '<details class="tbhelp"><summary>ⓘ Як рахується</summary><div class="hint">Рахується тільки в один бік. Км рахує TomTom по дорогах від адреси до адреси (найшвидший маршрут). Можна звірити через «🗺 Маршрут» і змінити вручну.</div></details></div>';
+  '<details class="tbhelp"><summary>ⓘ Як рахується</summary><div class="hint">Рахується тільки в один бік. Км рахує TomTom по дорогах від адреси до адреси (найшвидший маршрут) – з усіма проміжними точками, наприклад доїздом до місця завантаження. Можна звірити через «🗺 Маршрут» і змінити вручну.</div></details></div>';
  logBind();
 }
 start();
