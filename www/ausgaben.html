@@ -233,6 +233,19 @@ select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid
 .cats2{margin-top:10px}
 .vtools{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.vtools button,.vtools a{font:inherit;font-size:13px;font-weight:800;padding:7px 10px;border-radius:10px;border:0;background:#eef3fb;color:#1d4f9c;cursor:pointer;text-decoration:none}.vtools a.dis{display:none}
 .vwhere{display:flex;gap:6px;margin-top:8px}.vwhere input{flex:1;min-width:0}.vwhere button{font:inherit;font-weight:800;font-size:14px;border:0;border-radius:12px;padding:0 14px;background:var(--ink);color:#fff;cursor:pointer}
+.mpk{position:fixed;inset:0;z-index:150;background:#fff;display:flex;flex-direction:column}
+.mpk .mtop{display:flex;gap:6px;padding:10px 10px 8px;padding-top:calc(10px + env(safe-area-inset-top));background:#fff;box-shadow:0 1px 0 #e6e2da}
+.mpk .mtop input{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #e6e2da;border-radius:12px}
+.mpk .mtop button{font:inherit;font-weight:800;font-size:14px;border:0;border-radius:12px;padding:0 12px;background:#f0ede7;color:#1c1d1f;cursor:pointer}
+.mpk .mmap{flex:1;position:relative;background:#e8eef3}
+.mpk .mpin{position:absolute;left:50%;top:50%;width:36px;height:46px;margin:-46px 0 0 -18px;z-index:500;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
+.mpk .mgps{position:absolute;right:12px;bottom:12px;z-index:500;width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+.mpk .mbot{padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -1px 0 #e6e2da;max-height:46vh;overflow:auto}
+.mpk .maddr{font-weight:800;font-size:15px;min-height:22px}.mpk .maddr small{display:block;font-weight:600;font-size:12px;color:#6b6e73;margin-top:2px}
+.mpk .mpois{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.mpk .mpois button{font:inherit;font-size:13px;font-weight:700;padding:7px 10px;border-radius:10px;border:2px solid #e6e2da;background:#fff;color:#1c1d1f;cursor:pointer;text-align:left}
+.mpk .mpois button.on{border-color:#1d4f9c;background:#eef3fb;color:#1d4f9c}
+.mpk .mbtns{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px}.mpk .mbtns button{font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:12px;border:0;cursor:pointer}
+.mpk .mok{background:#1c1d1f;color:#fff}.mpk .mok:disabled{opacity:.4}.mpk .mno{background:#f0ede7;color:#1c1d1f}
 .vst{font-size:13px;color:var(--mute);margin-top:6px}.vmap{font-size:12px;font-weight:800;color:#1d4f9c;background:#eef3fb;border-radius:8px;padding:3px 7px;text-decoration:none;margin-left:6px;white-space:nowrap}
 .crow{display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;font-size:13px;padding:4px 0}
 .crow b{text-align:right}.cbar{height:8px;background:#f0ede7;border-radius:6px;overflow:hidden}.cbar i{display:block;height:100%;background:var(--ink);border-radius:6px}
@@ -340,6 +353,69 @@ function ttErrTxt(e){ var c=e&&e.code;
  return 'TomTom не відповів – впиши вручну.'; }
 function getPos(){ return new Promise(function(res,rej){ if(!navigator.geolocation) return rej({code:'nogeo'});
  navigator.geolocation.getCurrentPosition(function(p){ MYPOS=[p.coords.latitude,p.coords.longitude]; res(MYPOS); },function(e){ rej({code:'geo',e:e}); },{enableHighAccuracy:true,timeout:10000,maximumAge:120000}); }); }
+/* ---------- вибір точки на карті: рухаєш карту під шпилькою → адреса цієї точки + місця поруч ---------- */
+var LEAF=null;
+function leaflet(){ if(window.L&&L.map) return Promise.resolve(window.L); if(LEAF) return LEAF;
+ LEAF=new Promise(function(res,rej){ var c=document.createElement('link'); c.rel='stylesheet'; c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+  var j=document.createElement('script'); j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; j.onload=function(){ res(window.L); }; j.onerror=function(){ LEAF=null; rej({code:'leaflet'}); }; document.head.appendChild(j); });
+ return LEAF; }
+function ttKey(){ return (window.TB_CONFIG&&TB_CONFIG.TOMTOM_KEY)||''; }
+async function revGeo(lat,lon){
+ var k=ttKey();
+ if(k){ var r=await fetch('https://api.tomtom.com/search/2/reverseGeocode/'+lat+','+lon+'.json?language=de-DE&key='+encodeURIComponent(k)); var j=await r.json(); return (j.addresses&&j.addresses[0]&&j.addresses[0].address)||null; }
+ var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) return null;
+ var p=ttP(await m.callTool('TomTom Maps','tomtom-reverse-geocode',{position:[lon,lat]},{cache:{staleTime:86400000,gcTime:86400000}}));
+ var f=p&&p.features&&p.features[0]; return (f&&f.properties&&f.properties.address)||null; }
+async function poisNear(lat,lon){ var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) return [];
+ var p=ttP(await m.callTool('TomTom Maps','tomtom-nearby',{position:[lon,lat],radius:120,limit:8},{cache:{staleTime:86400000,gcTime:86400000}}));
+ return ((p&&p.features)||[]).filter(function(f){ return f.properties&&f.properties.poi&&f.properties.poi.name; })
+  .sort(function(a,b){ var ga=a.geometry.coordinates, gb=b.geometry.coordinates; return hav2([lat,lon],[ga[1],ga[0]])-hav2([lat,lon],[gb[1],gb[0]]); }).slice(0,6); }
+function addrLine(a){ if(!a) return ''; var st=a.streetName?(a.streetName+(a.streetNumber?' '+a.streetNumber:'')):''; return [st,[a.postalCode,a.municipality].filter(Boolean).join(' ')].filter(Boolean).join(', ')+(a.countryCode?', '+a.countryCode:''); }
+function mapPick(onPick){
+ var old=document.getElementById('mpk'); if(old) old.remove();
+ var w=document.createElement('div'); w.id='mpk'; w.className='mpk';
+ w.innerHTML='<div class="mtop"><input id="mpq" placeholder="Знайти місто або адресу…" autocomplete="off"><button type="button" id="mpgo">🔍</button><button type="button" id="mpx" aria-label="Закрити">✕</button></div>'+
+  '<div class="mmap"><div id="mpmap" style="position:absolute;inset:0"></div><svg class="mpin" viewBox="0 0 36 46"><path d="M18 45s15-15.6 15-27A15 15 0 0 0 3 18c0 11.4 15 27 15 27z" fill="#c93c3c" stroke="#fff" stroke-width="2"/><circle cx="18" cy="18" r="5.5" fill="#fff"/></svg><button type="button" class="mgps" id="mpgps" title="Де я">📍</button></div>'+
+  '<div class="mbot"><div class="maddr" id="mpaddr">Посунь карту так, щоб шпилька стояла на потрібному місці</div><div class="mpois" id="mppois"></div>'+
+  '<div class="mbtns"><button type="button" class="mno" id="mpno">Скасувати</button><button type="button" class="mok" id="mpok" disabled>✓ Вставити</button></div></div>';
+ document.body.appendChild(w);
+ var map=null, ADDR=null, POI=null, POIS=[], seq=0, tmr=null, back=null;
+ var gone=false, onPop=null;
+ function close(){ if(gone) return; gone=true; if(onPop) window.removeEventListener('popstate',onPop); try{ if(map) map.remove(); }catch(e){} w.remove(); }
+ try{ history.pushState({mpk:1},''); onPop=function(){ back=null; close(); }; back=onPop; window.addEventListener('popstate',onPop); }catch(e){}
+ function quit(){ if(back){ history.back(); } else close(); }
+ w.querySelector('#mpx').onclick=quit; w.querySelector('#mpno').onclick=quit;
+ var ae=w.querySelector('#mpaddr'), pe=w.querySelector('#mppois'), ok=w.querySelector('#mpok');
+ function paint(){ var t=POI?POI.properties.poi.name:'', a=addrLine(POI?POI.properties.address:ADDR);
+  ae.innerHTML=(t?esc(t)+'<small>'+esc(a)+'</small>':esc(a||'⏳ Шукаю адресу…'));
+  pe.innerHTML=POIS.map(function(f,i){ return '<button type="button" data-pi="'+i+'" class="'+(POI===f?'on':'')+'">'+esc(f.properties.poi.name)+'</button>'; }).join('');
+  pe.querySelectorAll('[data-pi]').forEach(function(b){ b.onclick=function(){ var f=POIS[+b.getAttribute('data-pi')]; POI=(POI===f)?null:f; paint(); }; });
+  ok.disabled=!(ADDR||POI); }
+ function lookup(){ var c=map.getCenter(), s=++seq; ADDR=null; POI=null; POIS=[]; ok.disabled=true; ae.textContent='⏳ Шукаю адресу…'; pe.innerHTML='';
+  clearTimeout(tmr); tmr=setTimeout(async function(){
+   var a=null, ps=[]; try{ a=await revGeo(c.lat,c.lng); }catch(e){} if(s!==seq) return;
+   ADDR=a||{freeformAddress:c.lat.toFixed(5)+', '+c.lng.toFixed(5)}; if(!a) ADDR.streetName=c.lat.toFixed(5)+', '+c.lng.toFixed(5); paint();
+   try{ ps=await poisNear(c.lat,c.lng); }catch(e){} if(s!==seq) return; POIS=ps; paint(); },450); }
+ ok.onclick=function(){ var c=map.getCenter(), g=POI?[POI.geometry.coordinates[1],POI.geometry.coordinates[0]]:[c.lat,c.lng];
+  var v=POI?[POI.properties.poi.name,addrLine(POI.properties.address)].filter(Boolean).join(', '):addrLine(ADDR);
+  quit(); onPick(v,[Math.round(g[0]*1e5)/1e5,Math.round(g[1]*1e5)/1e5]); };
+ var start=F.vendorG||MYPOS||[48.2082,16.3738], z=(F.vendorG||MYPOS)?16:12;
+ leaflet().then(function(L){
+  if(!document.body.contains(w)) return; map=L.map(w.querySelector('#mpmap'),{zoomControl:false,attributionControl:true}).setView(start,z);
+  var k=ttKey(), osm=function(){ return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}); };
+  var lay=k?L.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key='+encodeURIComponent(k),{maxZoom:22,tileSize:256,attribution:'© TomTom'}):osm(), bad=0;
+  lay.on('tileerror',function(){ if(++bad===3&&k){ map.removeLayer(lay); lay=osm().addTo(map); } }); lay.addTo(map);
+  map.on('moveend',lookup); lookup();
+  if(!F.vendorG&&!MYPOS) getPos().then(function(p){ map.setView(p,16); }).catch(function(){});
+ }).catch(function(){ ae.textContent='Карта не завантажилась – перевір інтернет.'; });
+ w.querySelector('#mpgps').onclick=function(){ var b=this; b.textContent='⏳'; getPos().then(function(p){ b.textContent='📍'; if(map) map.setView(p,17); }).catch(function(){ b.textContent='📍'; ae.textContent='Немає доступу до GPS – знайди місце пошуком угорі.'; }); };
+ var q=w.querySelector('#mpq');
+ async function find(){ var t=q.value.trim(); if(t.length<2||!map) return; var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) return;
+  var mm=t.match(/(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)/); if(mm){ map.setView([parseFloat(mm[1].replace(',','.')),parseFloat(mm[2].replace(',','.'))],17); q.blur(); return; }
+  try{ var c=map.getCenter(), p=ttP(await m.callTool('TomTom Maps','tomtom-fuzzy-search',{query:t,limit:1,position:[c.lng,c.lat]},{cache:{staleTime:604800000,gcTime:604800000}}));
+   var g=p&&p.features&&p.features[0]&&p.features[0].geometry&&p.features[0].geometry.coordinates; if(g){ map.setView([g[1],g[0]],16); q.blur(); } else ae.textContent='Не знайшов «'+t+'».'; }catch(e){ ae.textContent=ttErrTxt(e); } }
+ w.querySelector('#mpgo').onclick=find; q.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); find(); } });
+}
 function vendorPicker(){
  var inp=document.querySelector('[data-f="vendor"]'), st=document.getElementById('vst'); if(!inp) return;
  inp.setAttribute('autocomplete','off'); var dd=null, items=[], sel=0, tmr=null, seq=0;
@@ -392,6 +468,7 @@ function vendorPicker(){
   b.disabled=false; }
  document.getElementById('vwgo').onclick=whereGo;
  vq.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); whereGo(); } });
+ var mb=document.getElementById('vmapb'); if(mb) mb.onclick=function(){ close(); mapPick(function(v,g){ inp.value=v; F.vendor=v; F.vendorG=g; vgmUpd(); if(st) st.textContent='✓ Вставлено з карти. Можеш звірити в Google Maps.'; }); };
  document.getElementById('vwhereb').onclick=function(){ showWhere('Впиши, де ти: місто, адресу або координати (у Google Maps натисни на точку і скопіюй цифри).'); };
  document.getElementById('vnear').onclick=async function(){ var btn=this; btn.disabled=true; if(st) st.textContent='⏳ Визначаю, де ти…';
   var pos=null; try{ pos=await getPos(); }catch(e){}
@@ -408,7 +485,7 @@ function formHTML(){
   '<div class="g2">'+inp('date','Дата','','date')+inp('amount','Сума з ПДВ (Brutto), €','84,50','num')+'</div>'+
   '<div class="g2">'+sel('vat','ПДВ (USt), %',VATS,function(v){return v+' %';})+sel('pay','Оплата',PAYS)+'</div>'+
   '<div id="calcvat" class="hint" style="margin-top:6px"></div>'+
-  '<div class="vwrap">'+inp('vendor','Де / постачальник','почни вводити: OMV, Shell, ASFINAG …')+'<div class="vtools"><button type="button" id="vnear">📍 Поруч зі мною</button><button type="button" id="vwhereb">🏙 Поруч з містом / адресою</button><a id="vgm" class="dis" target="_blank" rel="noopener">🗺 Перевірити в Google Maps ↗</a></div><div class="vst" id="vst"></div><div id="vwhere" class="vwhere" style="display:none"><input id="vwq" placeholder="Місто, адреса або координати з Google Maps"><button type="button" id="vwgo">Шукати</button></div></div>'+
+  '<div class="vwrap">'+inp('vendor','Де / постачальник','почни вводити: OMV, Shell, ASFINAG …')+'<div class="vtools"><button type="button" id="vnear">📍 Поруч зі мною</button><button type="button" id="vwhereb">🏙 Поруч з містом / адресою</button><button type="button" id="vmapb">🗺 Вибрати на карті</button><a id="vgm" class="dis" target="_blank" rel="noopener">🗺 Перевірити в Google Maps ↗</a></div><div class="vst" id="vst"></div><div id="vwhere" class="vwhere" style="display:none"><input id="vwq" placeholder="Місто, адреса або координати з Google Maps"><button type="button" id="vwgo">Шукати</button></div></div>'+
   '<div class="g2">'+inp('odo','Пробіг, км (необовʼязково)','123456','num')+'<div></div></div>'+
   '<div id="fuelrow" class="g2"'+(FUEL[F.cat]?'':' style="display:none"')+'>'+inp('liters','Літри','52,3','num')+'<div><label>Ціна за літр</label><div class="lpr" id="lpr">–</div></div></div>'+
   inp('note','Примітка','Rechnung-Nr. …')+
