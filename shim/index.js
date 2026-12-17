@@ -127,6 +127,10 @@ html.tbx-lock,html.tbx-lock body{overflow:hidden!important;overscroll-behavior:n
 .tbx-cab .pk-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tbx-cab .pk-g2>div{min-width:0}
 .tbx-cab select,.tbx-cab textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f}
 .tbx-cab select{height:48px}.tbx-cab textarea{min-height:70px;resize:vertical}
+.tbx-cab .pk-sh{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed #bcd0f0;background:#eef3fb;color:#1d4f9c;font:inherit;font-weight:800;font-size:14px;text-align:left;cursor:pointer}
+.tbx-cab .pk-sh small{display:block;font-weight:600;font-size:12px;color:#4a6a9c;margin-top:2px;overflow-wrap:anywhere}
+.tbx-cab .pk-sh.on{border-style:solid;background:#e6effc}
+.tbx-cab .pk-by{font-size:12px;color:#8a8d92;margin-top:6px}
 .tbx-cab .pk-empty{color:#6b6e73;font-size:15px;text-align:center;padding:24px 8px}
 .tbx-cab .ver{text-align:center;color:#a19c93;font-size:12px;margin-top:6px}`;
 function cabinet() {
@@ -187,16 +191,105 @@ const PK_CATS = [['brakes', '🛑', 'Гальма'], ['oil', '🛢', 'Масло
   ['battery', '🔋', 'Акумулятор'], ['belt', '⚙️', 'Ремені'], ['susp', '🔩', 'Підвіска'], ['fluid', '🧪', 'Рідини'], ['other', '📦', 'Інше']];
 const pkCat = (k) => PK_CATS.find((c) => c[0] === k) || PK_CATS[PK_CATS.length - 1];
 let PK = null;
+/* shared list with a friend ("garage"): GAR = {id, code, emails:[…]} or null; GAR_OFF = the shared tables are not in Supabase yet */
+let GAR = null, GAR_OFF = false;
+const noTable = (e) => !!e && (e.code === '42P01' || e.code === 'PGRST205' || e.code === 'PGRST202' || /does not exist|Could not find/i.test(e.message || ''));
+async function garageLoad() {
+  GAR = null;
+  const { data, error } = await sb.from('garage_members').select('garage_id').eq('user_id', USER.id).limit(1);
+  if (error) { GAR_OFF = noTable(error); if (GAR_OFF) return null; throw error; }
+  GAR_OFF = false;
+  if (!data || !data.length) return null;
+  const gid = data[0].garage_id;
+  const [g, m] = await Promise.all([sb.from('garages').select('code').eq('id', gid).maybeSingle(), sb.from('garage_members').select('email,user_id').eq('garage_id', gid)]);
+  GAR = { id: gid, code: (g.data && g.data.code) || '', emails: ((m.data || []).filter((x) => x.user_id !== USER.id).map((x) => x.email || '?')) };
+  return GAR;
+}
+const pkSort = () => PK.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+async function personalParts() { const { data, error } = await sb.from('docs').select('id,data').eq('ns', 'parts'); if (error) throw error; return data || []; }
 async function partsLoad() {
   if (!USER) return [];
-  const { data, error } = await sb.from('docs').select('id,data').eq('ns', 'parts');
-  if (error) throw error;
-  PK = (data || []).map((r) => Object.assign({ id: r.id }, r.data || {}));
-  PK.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+  try { await garageLoad(); } catch (e) { GAR = null; }
+  let rows;
+  if (GAR) { const { data, error } = await sb.from('garage_parts').select('id,data').eq('garage_id', GAR.id); if (error) throw error; rows = data || []; }
+  else rows = await personalParts();
+  PK = rows.map((r) => Object.assign({ id: r.id }, r.data || {})); pkSort();
   return PK;
 }
-async function partSave(id, d) { const { error } = await sb.from('docs').upsert({ user_id: USER.id, ns: 'parts', id, data: d, updated_at: new Date().toISOString() }); if (error) throw error; }
-async function partDel(id) { const { error } = await sb.from('docs').delete().eq('ns', 'parts').eq('id', id); if (error) throw error; }
+async function partSave(id, d) {
+  const now = new Date().toISOString();
+  const { error } = GAR ? await sb.from('garage_parts').upsert({ garage_id: GAR.id, id, data: d, updated_by: USER.id, updated_at: now })
+    : await sb.from('docs').upsert({ user_id: USER.id, ns: 'parts', id, data: d, updated_at: now });
+  if (error) throw error;
+}
+async function partDel(id) {
+  const { error } = GAR ? await sb.from('garage_parts').delete().eq('garage_id', GAR.id).eq('id', id) : await sb.from('docs').delete().eq('ns', 'parts').eq('id', id);
+  if (error) throw error;
+}
+/* my own parts go into the shared list (and leave the personal one, so nothing is doubled) */
+async function movePersonalToGarage() {
+  const mine = await personalParts(); if (!mine.length) return 0;
+  const { error } = await sb.from('garage_parts').upsert(mine.map((r) => ({ garage_id: GAR.id, id: r.id, data: Object.assign({ by: USER.email }, r.data || {}), updated_by: USER.id })));
+  if (error) throw error;
+  await sb.from('docs').delete().eq('ns', 'parts').in('id', mine.map((r) => r.id));
+  return mine.length;
+}
+async function garageRpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return typeof data === 'string' ? JSON.parse(data) : data; }
+/* bottom sheet with several buttons → value of the pressed one, or null */
+function pkSheet(title, text, btns, input) {
+  return new Promise((res) => {
+    if (!document.getElementById('tbx-dlg-css')) { const st = document.createElement('style'); st.id = 'tbx-dlg-css'; st.textContent = DLG_CSS; document.head.appendChild(st); }
+    const bg = document.createElement('div'); bg.className = 'tbx-dlg';
+    bg.innerHTML = '<div class="bx" role="dialog" aria-modal="true"><div class="hd"></div><h3>' + esc(title) + '</h3>' + (text ? '<p>' + esc(text) + '</p>' : '') +
+      (input ? '<input placeholder="' + esc(input.placeholder || '') + '" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;font-weight:800;font-size:20px;text-align:center">' : '') +
+      '<div class="bt" style="flex-direction:column">' + btns.map((b) => '<button type="button" data-v="' + esc(b[0]) + '" class="' + (b[2] || '') + '">' + esc(b[1]) + '</button>').join('') + '</div></div>';
+    const inp = bg.querySelector('input');
+    const done = (v) => { bg.remove(); res(v == null ? null : (inp ? { v, text: inp.value } : v)); };
+    bg.addEventListener('click', (e) => { if (e.target === bg) done(null); const b = e.target.closest('button[data-v]'); if (b) done(b.getAttribute('data-v') || null); });
+    if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(btns[0][0]); });
+    document.body.appendChild(bg); if (inp) inp.focus();
+  });
+}
+async function garageFlow() {
+  const sqlMsg = 'Спільний список ще не ввімкнений у хмарі. Один раз відкрий Supabase → SQL Editor, встав файл supabase/schema.sql з репозиторію і натисни Run. Після цього спробуй знову.';
+  if (GAR_OFF) { await tbDialog({ title: '👥 Спільний список', text: sqlMsg, ok: 'Зрозуміло' }); return false; }
+  try {
+    if (GAR) {
+      const who = GAR.emails.length ? 'Разом з: ' + GAR.emails.join(', ') + '.' : 'Друг ще не приєднався.';
+      const a = await pkSheet('👥 Спільний список', who + ' Код для друга: ' + GAR.code + ' – він вводить його у себе: Кабінет → Запчастини → 👥.',
+        [['copy', '📋 Скопіювати код'], ['leave', 'Вийти зі спільного списку', 'red'], ['', 'Закрити', 'no']]);
+      if (a === 'copy') { try { await navigator.clipboard.writeText(GAR.code); tbxToast('Код ' + GAR.code + ' скопійовано', 2500); } catch (e) { tbDialog({ title: 'Код', value: GAR.code, ok: 'Готово' }); } }
+      if (a === 'leave') {
+        if (!(await tbDialog({ title: 'Вийти зі спільного списку?', text: 'Копія всіх запчастин залишиться в тебе в особистому списку. Друг і далі бачитиме спільний список.', ok: 'Вийти', cancel: 'Скасувати', danger: true }))) return false;
+        const shared = (PK || []).slice(), gid = GAR.id;
+        if (shared.length) { const { error } = await sb.from('docs').upsert(shared.map((x) => { const d = Object.assign({}, x); delete d.id; return { user_id: USER.id, ns: 'parts', id: x.id, data: d, updated_at: new Date().toISOString() }; })); if (error) throw error; }
+        const { error } = await sb.from('garage_members').delete().eq('garage_id', gid).eq('user_id', USER.id); if (error) throw error;
+        tbxToast('Ти вийшов зі спільного списку', 3000); return true;
+      }
+      return false;
+    }
+    const a = await pkSheet('👥 Спільний список з другом', 'Ви обидва бачите одні й ті самі запчастини і можете додавати, змінювати й видаляти. Твої вже записані запчастини перейдуть у спільний список.',
+      [['new', '➕ Створити і отримати код'], ['join', '🔑 У мене є код друга', 'no'], ['', 'Скасувати', 'no']]);
+    if (a === 'new') {
+      const g = await garageRpc('create_garage'); await garageLoad(); const n = await movePersonalToGarage();
+      await pkSheet('Готово ✓', 'Код для друга: ' + g.code + '. Він відкриває в додатку Кабінет → Запчастини → 👥 → «У мене є код друга» і вводить його.' + (n ? ' Твої запчастини (' + n + ') вже у спільному списку.' : ''),
+        [['copy', '📋 Скопіювати код']]).then(async (v) => { if (v === 'copy') { try { await navigator.clipboard.writeText(g.code); tbxToast('Код скопійовано', 2000); } catch (e) {} } });
+      return true;
+    }
+    if (a === 'join') {
+      const r = await pkSheet('🔑 Код друга', 'Шість знаків, які дав тобі друг.', [['ok', 'Приєднатися'], ['', 'Скасувати', 'no']], { placeholder: 'ABC234' });
+      if (!r || r.v !== 'ok') return false;
+      const code = String(r.text || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length < 4) { tbxToast('Впиши код друга', 2500); return false; }
+      try { await garageRpc('join_garage', { c: code }); } catch (e) { if (/garage_not_found/.test((e && e.message) || '')) { await tbDialog({ title: 'Код не знайдено', text: 'Перевір код «' + code + '» у друга і спробуй ще раз.', ok: 'Добре' }); return false; } throw e; }
+      await garageLoad(); const n = await movePersonalToGarage();
+      tbxToast('Ти у спільному списку ✓' + (n ? ' Твої ' + n + ' запч. додано' : ''), 3500); return true;
+    }
+  } catch (e) {
+    if (noTable(e)) { GAR_OFF = true; await tbDialog({ title: '👥 Спільний список', text: sqlMsg, ok: 'Зрозуміло' }); }
+    else tbDialog({ title: 'Не вдалося', text: (e && e.message) || String(e), ok: 'OK' });
+  }
+  return false;
+}
 function partsView(ov) {
   const main = ov.querySelector('.w'); main.style.display = 'none';
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
@@ -232,13 +325,15 @@ function partsView(ov) {
       ${d.length ? '<div class="pk-d">' + d.join(' · ') + '</div>' : ''}
       ${buy.length ? '<div class="pk-d">🛒 ' + buy.join(' · ') + '</div>' : ''}
       ${x.url ? `<div class="pk-d"><a href="${esc(x.url)}" data-pa="url" style="color:#1d4f9c;font-weight:800">🔗 Відкрити товар</a></div>` : ''}
-      ${x.note ? '<div class="pk-d">📝 ' + esc(x.note) + '</div>' : ''}</div>`;
+      ${x.note ? '<div class="pk-d">📝 ' + esc(x.note) + '</div>' : ''}
+      ${GAR && x.by && x.by !== USER.email ? '<div class="pk-by">додав ' + esc(String(x.by).split('@')[0]) + '</div>' : ''}</div>`;
   }
   function draw() {
     if (form) { v.innerHTML = `<div class="pk-top"><button class="pk-back" data-pa="cancel">‹ Назад</button><h1>🔧 Запчастини</h1></div>` + formHtml(); return; }
     const L = PK || [], rows = L.filter(match), used = {}; L.forEach((x) => { used[x.cat || 'other'] = 1; });
     v.innerHTML = `<div class="pk-top"><button class="pk-back" data-pa="back">‹ Кабінет</button><h1>🔧 Запчастини</h1><button class="pk-add" data-pa="new">+ Додати</button></div>
       <div class="card" style="padding:12px 14px"><input id="tbx-pk-q" type="search" placeholder="Пошук: колодки, масло, Bosch …" value="${esc(q)}" autocomplete="off">
+      <button class="pk-sh${GAR ? ' on' : ''}" data-pa="share"><span style="font-size:18px">👥</span><span>${GAR ? 'Спільний список' + (GAR.emails.length ? ' з ' + esc(GAR.emails.map((m) => m.split('@')[0]).join(', ')) : '') + '<small>Код для друга: ' + esc(GAR.code) + (GAR.emails.length ? '' : ' · друг ще не приєднався') + '</small>' : 'Поділитися з другом<small>Однакові машини? Ведіть один список разом</small>'}</span></button>
       ${L.length ? '<div class="pk-chips"><button data-pa="cat" data-c="" class="' + (cat ? '' : 'on') + '">Усі ' + L.length + '</button>' + PK_CATS.filter((c) => used[c[0]]).map((c) => `<button data-pa="cat" data-c="${c[0]}" class="${cat === c[0] ? 'on' : ''}">${c[1]} ${c[2]}</button>`).join('') + '</div>' : ''}</div>
       ${msg ? '<div class="msg" style="color:#178a4c;text-align:center;margin:0 0 8px">' + esc(msg) + '</div>' : ''}
       ${PK === null ? '<div class="pk-empty">⏳ Завантажую…</div>' : rows.length ? rows.map(itemHtml).join('') : L.length ? '<div class="pk-empty">Нічого не знайдено.</div>' : '<div class="pk-empty">Тут будуть запчастини, які ти купував для авто: точна модель, артикул, де купив і на якому пробігу. Наступного разу просто відкриєш і купиш те саме.<br><br><button class="pk-add" data-pa="new">+ Додати першу</button></div>'}`;
@@ -253,6 +348,7 @@ function partsView(ov) {
     if (a === 'new') { form = { cat: cat || 'brakes', date: today() }; msg = ''; draw(); ov.scrollTop = 0; return; }
     if (a === 'cancel') { form = null; draw(); return; }
     if (a === 'cat') { cat = b.getAttribute('data-c'); draw(); return; }
+    if (a === 'share') { if (await garageFlow()) { PK = null; msg = ''; draw(); try { await partsLoad(); } catch (er) { PK = PK || []; } } draw(); return; }
     if (a === 'url') { e.preventDefault(); window.open(b.getAttribute('href'), isNative() ? '_system' : '_blank'); return; }
     if (a === 'copy') { const t = b.getAttribute('data-v'); try { await navigator.clipboard.writeText(t); tbxToast('Скопійовано: ' + t, 2500); } catch (er) { tbDialog({ title: 'Артикул', value: t, ok: 'Готово' }); } return; }
     const x = (PK || []).find((r) => r.id === b.getAttribute('data-id'));
@@ -266,7 +362,7 @@ function partsView(ov) {
       const pr = String(f.price || '').trim().replace(',', '.'), price = pr === '' ? '' : (isNaN(parseFloat(pr)) ? '' : Math.round(parseFloat(pr) * 100) / 100);
       let url = String(f.url || '').trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
       const d = { cat: f.cat || 'other', name: String(f.name || '').trim(), model: String(f.model || '').trim(), oe: String(f.oe || '').trim(), spec: String(f.spec || '').trim(),
-        shop: String(f.shop || '').trim(), price, date: f.date || '', km: String(f.km || '').replace(/\D/g, ''), url, note: String(f.note || '').trim() };
+        shop: String(f.shop || '').trim(), price, date: f.date || '', km: String(f.km || '').replace(/\D/g, ''), url, note: String(f.note || '').trim(), by: f.by || USER.email };
       const id = f.id || 'p' + Date.now().toString(36);
       b.disabled = true; m.textContent = '⏳ Зберігаю…';
       try { await partSave(id, d); const nx = Object.assign({ id }, d); PK = (PK || []).filter((r) => r.id !== id).concat([nx]);
