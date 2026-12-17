@@ -109,6 +109,25 @@ summary,button,a,[role=button]{-webkit-user-select:none;user-select:none}
 summary:focus:not(:focus-visible),button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 button:active,summary:active,a.btn:active,a.gsrow:active,.tbnav a:active,[data-cat]:active{opacity:.6}
 html.tbx-lock,html.tbx-lock body{overflow:hidden!important;overscroll-behavior:none}
+.tbx-cab .pk-top{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.tbx-cab .pk-back{border:0;background:#fff;border:1px solid #e6e2da;border-radius:12px;height:40px;padding:0 12px;font:inherit;font-weight:800;font-size:14px;color:#1c1d1f;cursor:pointer}
+.tbx-cab .pk-top h1{margin:0;flex:1}
+.tbx-cab .pk-add{border:0;background:#1c1d1f;color:#fff;border-radius:12px;height:40px;padding:0 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.tbx-cab .pk-chips{display:flex;gap:6px;overflow-x:auto;margin:10px -2px 0;padding:0 2px 2px;scrollbar-width:none}.tbx-cab .pk-chips::-webkit-scrollbar{display:none}
+.tbx-cab .pk-chips button{flex:none;font:inherit;font-weight:800;font-size:13px;padding:8px 11px;border-radius:10px;border:2px solid #e6e2da;background:#fff;color:#6b6e73;cursor:pointer}
+.tbx-cab .pk-chips button.on{border-color:#1c1d1f;color:#1c1d1f;background:#f3f1ec}
+.tbx-cab .pk-it{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.tbx-cab .pk-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tbx-cab .pk-c{font-size:12px;font-weight:800;color:#6b6e73;text-transform:uppercase;letter-spacing:.05em}
+.tbx-cab .pk-n{font-size:16px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+.tbx-cab .pk-m{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:#eef3fb;color:#1d4f9c;font-weight:800;font-size:14px;padding:7px 10px;border-radius:10px;border:0;font-family:inherit;cursor:pointer;text-align:left;overflow-wrap:anywhere;max-width:100%}
+.tbx-cab .pk-d{font-size:13px;color:#6b6e73;margin-top:8px;line-height:1.5;overflow-wrap:anywhere}.tbx-cab .pk-d b{color:#1c1d1f}
+.tbx-cab .pk-act{display:flex;gap:6px;flex:none}.tbx-cab .pk-act button{width:36px;height:36px;border-radius:10px;border:0;background:#f3f1ec;font-size:15px;cursor:pointer}
+.tbx-cab .pk-act button.del{background:#fbe9e9;color:#c93c3c}
+.tbx-cab .pk-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tbx-cab .pk-g2>div{min-width:0}
+.tbx-cab select,.tbx-cab textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f}
+.tbx-cab select{height:48px}.tbx-cab textarea{min-height:70px;resize:vertical}
+.tbx-cab .pk-empty{color:#6b6e73;font-size:15px;text-align:center;padding:24px 8px}
 .tbx-cab .ver{text-align:center;color:#a19c93;font-size:12px;margin-top:6px}`;
 function cabinet() {
   let ov = document.querySelector('.tbx-cab');
@@ -118,6 +137,7 @@ function cabinet() {
   ov.innerHTML = `<div class="w"><h1>Кабінет</h1>
     <div class="card me"><div class="av">${ini}</div><div style="min-width:0"><div class="em">${esc(USER.email)}</div><div class="sm">Твій акаунт TB Transport</div></div></div>
     <div class="card" style="padding-top:6px;padding-bottom:6px">
+      <button class="row" data-a="parts"><span class="i">🔧</span><span class="t">Запчастини для авто</span><span class="sm" id="tbx-pk-n" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
       <button class="row" data-a="pw"><span class="i">🔑</span><span class="t">Змінити пароль</span><span class="g">›</span></button>
       <div class="pw" id="tbx-pw" style="display:none">
         <label>Новий пароль</label><input id="tbx-p1" type="password" autocomplete="new-password">
@@ -139,6 +159,7 @@ function cabinet() {
     if (a === 'gscript') gscriptDialog();
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
     if (a === 'theme') themeSheet();
+    if (a === 'parts') partsView(ov);
     if (a === 'upd') updateCheckNow();
     if (a === 'sheet') { if (window.TB_SHEET_URL) window.open(window.TB_SHEET_URL, isNative() ? '_system' : '_blank'); else askSheetUrl(); }
     if (a === 'sheet-edit') askSheetUrl();
@@ -156,8 +177,106 @@ function cabinet() {
   };
   document.body.appendChild(ov);
   showVersion(ov.querySelector('#tbx-ver'));
+  partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el) el.textContent = L.length ? String(L.length) : ''; }).catch(() => {});
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
+}
+/* ---------------- car parts: what was bought, exact model / part number, where, km ----------------
+   Cloud: docs, ns 'parts' – one row per part. */
+const PK_CATS = [['brakes', '🛑', 'Гальма'], ['oil', '🛢', 'Масло'], ['filter', '🧽', 'Фільтри'], ['tyres', '🛞', 'Шини'], ['wipers', '🌧', 'Двірники'], ['light', '💡', 'Лампи'],
+  ['battery', '🔋', 'Акумулятор'], ['belt', '⚙️', 'Ремені'], ['susp', '🔩', 'Підвіска'], ['fluid', '🧪', 'Рідини'], ['other', '📦', 'Інше']];
+const pkCat = (k) => PK_CATS.find((c) => c[0] === k) || PK_CATS[PK_CATS.length - 1];
+let PK = null;
+async function partsLoad() {
+  if (!USER) return [];
+  const { data, error } = await sb.from('docs').select('id,data').eq('ns', 'parts');
+  if (error) throw error;
+  PK = (data || []).map((r) => Object.assign({ id: r.id }, r.data || {}));
+  PK.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+  return PK;
+}
+async function partSave(id, d) { const { error } = await sb.from('docs').upsert({ user_id: USER.id, ns: 'parts', id, data: d, updated_at: new Date().toISOString() }); if (error) throw error; }
+async function partDel(id) { const { error } = await sb.from('docs').delete().eq('ns', 'parts').eq('id', id); if (error) throw error; }
+function partsView(ov) {
+  const main = ov.querySelector('.w'); main.style.display = 'none';
+  const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
+  let q = '', cat = '', form = null, msg = '';
+  const back = () => { v.remove(); main.style.display = ''; const el = ov.querySelector('#tbx-pk-n'); if (el && PK) el.textContent = PK.length ? String(PK.length) : ''; };
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const eur = (x) => (x || x === 0) && x !== '' && !isNaN(+x) ? (+x).toFixed(2).replace('.', ',') + ' €' : '';
+  const dmy = (d) => (d ? d.split('-').reverse().join('.') : '');
+  const match = (x) => { if (cat && x.cat !== cat) return false; if (!q) return true;
+    const t = [x.name, x.model, x.oe, x.spec, x.shop, x.note, pkCat(x.cat)[2]].join(' ').toLowerCase(); return q.toLowerCase().split(/\s+/).every((w) => t.indexOf(w) >= 0); };
+  function formHtml() {
+    const f = form, inp = (k, label, ph, extra) => `<div><label>${label}</label><input data-pk="${k}" value="${esc(f[k] || '')}" placeholder="${esc(ph || '')}"${extra || ''}></div>`;
+    return `<div class="card"><h1 style="font-size:18px;margin:0 0 4px">${f.id ? '✏️ Редагувати' : '➕ Нова запчастина'}</h1>
+      <label>Категорія</label><select data-pk="cat">${PK_CATS.map((c) => `<option value="${c[0]}"${f.cat === c[0] ? ' selected' : ''}>${c[1]} ${c[2]}</option>`).join('')}</select>
+      ${inp('name', 'Що це', 'Передні гальмівні колодки')}
+      ${inp('model', 'Виробник і модель / артикул', 'Bosch 0 986 494 xxx')}
+      <div class="pk-g2">${inp('oe', 'OE-номер (оригінал)', 'необовʼязково')}${inp('spec', 'Характеристики', '5W-30, 4,8 л …')}</div>
+      <div class="pk-g2">${inp('shop', 'Де купив', 'ATU, Autodoc …')}${inp('price', 'Ціна, €', '64,90', ' inputmode="decimal"')}</div>
+      <div class="pk-g2">${inp('date', 'Дата', '', ' type="date"')}${inp('km', 'Пробіг, км', '123456', ' inputmode="numeric"')}</div>
+      ${inp('url', 'Посилання на товар', 'https://…', ' type="url"')}
+      <label>Примітка</label><textarea data-pk="note" placeholder="Підійшло без проблем, наступного разу брати те саме …">${esc(f.note || '')}</textarea>
+      <button class="btn" data-pa="save">💾 Зберегти</button>
+      <button class="btn" data-pa="cancel" style="background:#f3f1ec;color:#1c1d1f;margin-top:8px">Скасувати</button>
+      <div class="msg" id="tbx-pk-m" style="color:#b87300"></div></div>`;
+  }
+  function itemHtml(x) {
+    const c = pkCat(x.cat), d = [];
+    if (x.spec) d.push(esc(x.spec)); if (x.oe) d.push('OE: <b>' + esc(x.oe) + '</b>');
+    const buy = [x.shop ? esc(x.shop) : '', x.price !== '' && x.price != null ? '<b>' + esc(eur(x.price)) + '</b>' : '', dmy(x.date), x.km ? esc(Number(x.km).toLocaleString('de-AT')) + ' км' : ''].filter(Boolean);
+    return `<div class="pk-it"><div class="pk-h"><div style="min-width:0"><div class="pk-c">${c[1]} ${esc(c[2])}</div><div class="pk-n">${esc(x.name || c[2])}</div></div>
+      <div class="pk-act"><button data-pa="edit" data-id="${esc(x.id)}" title="Редагувати">✏️</button><button class="del" data-pa="del" data-id="${esc(x.id)}" title="Видалити">✕</button></div></div>
+      ${x.model ? `<button class="pk-m" data-pa="copy" data-v="${esc(x.model)}" title="Скопіювати">📋 ${esc(x.model)}</button>` : ''}
+      ${d.length ? '<div class="pk-d">' + d.join(' · ') + '</div>' : ''}
+      ${buy.length ? '<div class="pk-d">🛒 ' + buy.join(' · ') + '</div>' : ''}
+      ${x.url ? `<div class="pk-d"><a href="${esc(x.url)}" data-pa="url" style="color:#1d4f9c;font-weight:800">🔗 Відкрити товар</a></div>` : ''}
+      ${x.note ? '<div class="pk-d">📝 ' + esc(x.note) + '</div>' : ''}</div>`;
+  }
+  function draw() {
+    if (form) { v.innerHTML = `<div class="pk-top"><button class="pk-back" data-pa="cancel">‹ Назад</button><h1>🔧 Запчастини</h1></div>` + formHtml(); return; }
+    const L = PK || [], rows = L.filter(match), used = {}; L.forEach((x) => { used[x.cat || 'other'] = 1; });
+    v.innerHTML = `<div class="pk-top"><button class="pk-back" data-pa="back">‹ Кабінет</button><h1>🔧 Запчастини</h1><button class="pk-add" data-pa="new">+ Додати</button></div>
+      <div class="card" style="padding:12px 14px"><input id="tbx-pk-q" type="search" placeholder="Пошук: колодки, масло, Bosch …" value="${esc(q)}" autocomplete="off">
+      ${L.length ? '<div class="pk-chips"><button data-pa="cat" data-c="" class="' + (cat ? '' : 'on') + '">Усі ' + L.length + '</button>' + PK_CATS.filter((c) => used[c[0]]).map((c) => `<button data-pa="cat" data-c="${c[0]}" class="${cat === c[0] ? 'on' : ''}">${c[1]} ${c[2]}</button>`).join('') + '</div>' : ''}</div>
+      ${msg ? '<div class="msg" style="color:#178a4c;text-align:center;margin:0 0 8px">' + esc(msg) + '</div>' : ''}
+      ${PK === null ? '<div class="pk-empty">⏳ Завантажую…</div>' : rows.length ? rows.map(itemHtml).join('') : L.length ? '<div class="pk-empty">Нічого не знайдено.</div>' : '<div class="pk-empty">Тут будуть запчастини, які ти купував для авто: точна модель, артикул, де купив і на якому пробігу. Наступного разу просто відкриєш і купиш те саме.<br><br><button class="pk-add" data-pa="new">+ Додати першу</button></div>'}`;
+    const qi = v.querySelector('#tbx-pk-q');
+    qi.addEventListener('input', () => { q = qi.value.trim(); const pos = qi.selectionStart; draw(); const n = v.querySelector('#tbx-pk-q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
+  }
+  v.addEventListener('input', (e) => { const k = e.target.getAttribute && e.target.getAttribute('data-pk'); if (k && form) form[k] = e.target.value; });
+  v.addEventListener('change', (e) => { const k = e.target.getAttribute && e.target.getAttribute('data-pk'); if (k && form) form[k] = e.target.value; });
+  v.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-pa]'); if (!b) return; const a = b.getAttribute('data-pa');
+    if (a === 'back') { back(); return; }
+    if (a === 'new') { form = { cat: cat || 'brakes', date: today() }; msg = ''; draw(); ov.scrollTop = 0; return; }
+    if (a === 'cancel') { form = null; draw(); return; }
+    if (a === 'cat') { cat = b.getAttribute('data-c'); draw(); return; }
+    if (a === 'url') { e.preventDefault(); window.open(b.getAttribute('href'), isNative() ? '_system' : '_blank'); return; }
+    if (a === 'copy') { const t = b.getAttribute('data-v'); try { await navigator.clipboard.writeText(t); tbxToast('Скопійовано: ' + t, 2500); } catch (er) { tbDialog({ title: 'Артикул', value: t, ok: 'Готово' }); } return; }
+    const x = (PK || []).find((r) => r.id === b.getAttribute('data-id'));
+    if (a === 'edit' && x) { form = Object.assign({}, x); if (form.price != null && form.price !== '') form.price = String(form.price).replace('.', ','); msg = ''; draw(); ov.scrollTop = 0; return; }
+    if (a === 'del' && x) {
+      if (!(await tbDialog({ title: 'Видалити запчастину?', text: (x.name || pkCat(x.cat)[2]) + (x.model ? ' – ' + x.model : ''), ok: 'Видалити', cancel: 'Скасувати', danger: true }))) return;
+      try { await partDel(x.id); PK = PK.filter((r) => r.id !== x.id); msg = 'Видалено'; } catch (er) { msg = ''; tbxToast('Не вдалося видалити', 3000); } draw(); return; }
+    if (a === 'save') {
+      const m = v.querySelector('#tbx-pk-m'), f = form;
+      if (!String(f.name || '').trim() && !String(f.model || '').trim()) { m.textContent = 'Впиши, що це, або модель / артикул.'; return; }
+      const pr = String(f.price || '').trim().replace(',', '.'), price = pr === '' ? '' : (isNaN(parseFloat(pr)) ? '' : Math.round(parseFloat(pr) * 100) / 100);
+      let url = String(f.url || '').trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+      const d = { cat: f.cat || 'other', name: String(f.name || '').trim(), model: String(f.model || '').trim(), oe: String(f.oe || '').trim(), spec: String(f.spec || '').trim(),
+        shop: String(f.shop || '').trim(), price, date: f.date || '', km: String(f.km || '').replace(/\D/g, ''), url, note: String(f.note || '').trim() };
+      const id = f.id || 'p' + Date.now().toString(36);
+      b.disabled = true; m.textContent = '⏳ Зберігаю…';
+      try { await partSave(id, d); const nx = Object.assign({ id }, d); PK = (PK || []).filter((r) => r.id !== id).concat([nx]);
+        PK.sort((a1, b1) => String(b1.date || '').localeCompare(String(a1.date || '')) || String(b1.id).localeCompare(String(a1.id)));
+        form = null; msg = 'Збережено ✓'; draw(); ov.scrollTop = 0; }
+      catch (er) { b.disabled = false; m.textContent = 'Не вдалося зберегти: ' + ((er && er.message) || er); }
+    }
+  });
+  draw();
+  partsLoad().then(() => { if (v.isConnected && !form) draw(); }).catch(() => { if (v.isConnected && !form) { PK = PK || []; msg = ''; v.querySelector('.pk-empty') && (v.querySelector('.pk-empty').textContent = 'Не вдалося завантажити – перевір інтернет.'); } });
 }
 /* "TB Transport · версія 1.123 · сторінки 8d685e8" – the app (APK) number and the pages' update */
 async function showVersion(el) {
