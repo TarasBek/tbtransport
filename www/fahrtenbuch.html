@@ -60150,10 +60150,30 @@ async function plzSearch(P){ var m=null; try{ m=(window.claude&&claude.use)?awai
   var n=canonPlace(a.municipality,a.countryCode), k=n+'|'+a.countryCode+'|'+pc; if(seen[k]) return; seen[k]=1;
   out.push({n:n,c:a.countryCode,a:pc+(a.municipalitySubdivision&&norm(a.municipalitySubdivision)!==norm(n)?' · '+a.municipalitySubdivision:''),pg:g}); });
  return out.slice(0,10); }
+/* a whole address typed into a city field ("1100 Laaer-Berg-Straße 47 wien", "Laaer-Berg-Straße 47, Wien") → TomTom addresses */
+function addrVariants(q){ q=String(q).trim().replace(/\s+/g,' '); var v=[q];
+ var m=q.match(/^(?:[A-Za-z]{1,3}[-\s]?)?(\d{4,5})\s+(.+?\s\d+[a-zA-Z]?(?:\/\d+)*)\s*,?\s+(.+)$/); if(m) v.push(m[2]+', '+m[1]+' '+m[3]);
+ var m2=q.match(/^(.+?\s\d+[a-zA-Z]?(?:\/\d+)*)(?:\s*,\s*|\s+)(?:(?:[A-Za-z]{1,3}[-\s]?)?(\d{4,5})(?:\s*,\s*|\s+))?([^\d,]{2,})$/); if(m2&&!m) v.push(m2[1]+', '+(m2[2]?m2[2]+' ':'')+m2[3]);
+ return v.filter(function(x,i){ return v.indexOf(x)===i; }); }
+async function addrSearch(q){ var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) return [];
+ var V=addrVariants(q), seen={}, out=[];
+ for(var i=0;i<V.length&&!out.length;i++){
+  var p=null; try{ p=ttPay(await m.callTool('TomTom Maps','tomtom-fuzzy-search',{query:V[i],typeahead:true,idxSet:'PAD,Addr,Str',limit:6},{cache:{staleTime:86400000,gcTime:86400000}})); }catch(e){ return out; }
+  ((p&&p.features)||[]).forEach(function(f){ var a=(f.properties&&f.properties.address)||{}, g=f.geometry&&f.geometry.coordinates; if(!a.streetName||!a.municipality||!a.countryCode||!g) return;
+   var st=a.streetName+(a.streetNumber?' '+a.streetNumber:''), k=st+'|'+a.postalCode+'|'+a.municipality; if(seen[k]) return; seen[k]=1;
+   out.push({addr:true,n:st,c:a.countryCode,a:'📍 '+[a.postalCode,a.municipality].filter(Boolean).join(' ')+(a.streetNumber?'':' · допиши №'),city:a.municipality,st:st,num:!!a.streetNumber,pg:g}); }); }
+ return out.slice(0,6); }
 function attachAC(inp){
- inp.setAttribute('autocomplete','off'); var dd=null, items=[], sel=0, pzT=null, pzSeq=0;
+ inp.setAttribute('autocomplete','off'); var dd=null, items=[], sel=0, pzT=null, pzSeq=0, adT=null, adSeq=0;
  function close(){ if(dd){dd.remove();dd=null;} }
- function pick(x){ if(!x) return; inp.value=x.n+', '+x.c; inp.dispatchEvent(new Event('input')); close();
+ function pick(x){ if(!x) return;
+  if(x.addr){ close(); inp.value=x.city+', '+x.c; inp.dispatchEvent(new Event('input'));
+   var j=inp.getAttribute('data-j'), vi=inp.getAttribute('data-vi'), sf=j?document.querySelector('[data-j="'+j+'A"]'):(vi!=null?document.querySelector('[data-vi="'+vi+'"][data-vk="a"]'):null);
+   if(sf){ sf.value=x.st+(x.num?'':' '); sf.dispatchEvent(new Event('input')); }
+   if(x.num){ if(j==='from'||j==='to') JF[j+'G']=x.pg; else if(vi!=null&&JF.via&&JF.via[vi]) JF.via[vi].g=x.pg; }
+   else if(sf){ sf.focus(); try{ sf.setSelectionRange(sf.value.length,sf.value.length); }catch(e){} }
+   return; }
+  inp.value=x.n+', '+x.c; inp.dispatchEvent(new Event('input')); close();
   /* exact point of the postal area → TomTom km go there (only while no street address is filled in) */
   var j=inp.getAttribute('data-j'); if(x.pg&&(j==='from'||j==='to')&&typeof JF!=='undefined'&&!String(JF[j+'A']||'').trim()) JF[j+'G']=x.pg; }
  function draw(){ close(); if(!items.length) return; dd=document.createElement('div'); dd.className='ac';
@@ -60167,7 +60187,9 @@ function attachAC(inp){
     if(!items.length){ dd=document.createElement('div'); dd.className='ac'; var n=document.createElement('div'); n.textContent=r===null?'Пошук за індексом недоступний – впиши назву міста.':'Нічого не знайдено за індексом '+PZ.q+'.'; dd.appendChild(n); inp.insertAdjacentElement('afterend',dd); } })
     .catch(function(){ if(s!==pzSeq) return; close(); dd=document.createElement('div'); dd.className='ac'; var n=document.createElement('div'); n.textContent='TomTom не відповів – спробуй ще раз або впиши назву міста.'; dd.appendChild(n); inp.insertAdjacentElement('afterend',dd); }); },350);
    return; }
-  items=search(inp.value); if(!items.length&&window.tbAddrParse){ var P=tbAddrParse(inp.value); if(P&&P.city){ items=search(P.city).filter(function(x){ return !P.cc||x.c===P.cc; }); if(!items.length&&P.cc) items=[{n:P.city,c:P.cc,a:P.postal}]; } } sel=0; draw(); });
+  items=search(inp.value); if(!items.length&&window.tbAddrParse){ var P=tbAddrParse(inp.value); if(P&&P.city){ items=search(P.city).filter(function(x){ return !P.cc||x.c===P.cc; }); if(!items.length&&P.cc) items=[{n:P.city,c:P.cc,a:P.postal}]; } } sel=0; draw();
+  clearTimeout(adT); var aq=inp.value.trim(), as=++adSeq;
+  if(items.length<3&&aq.length>=5&&/\s/.test(aq)){ adT=setTimeout(function(){ addrSearch(aq).then(function(r){ if(as!==adSeq||document.activeElement!==inp||!r.length) return; items=items.concat(r); draw(); }); },450); } });
  inp.addEventListener('keydown',function(e){ if(!dd) return;
   if(e.key==='ArrowDown'){sel=Math.min(sel+1,items.length-1);draw();e.preventDefault();}
   else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);draw();e.preventDefault();}

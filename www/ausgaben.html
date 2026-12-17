@@ -469,10 +469,10 @@ function vendorPicker(){
  document.getElementById('vwgo').onclick=whereGo;
  vq.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); whereGo(); } });
  var mb=document.getElementById('vmapb'); if(mb) mb.onclick=function(){ close(); mapPick(function(v,g){ inp.value=v; F.vendor=v; F.vendorG=g; vgmUpd(); if(st) st.textContent='✓ Вставлено з карти. Можеш звірити в Google Maps.'; }); };
- document.getElementById('vwhereb').onclick=function(){ showWhere('Впиши, де ти: місто, адресу або координати (у Google Maps натисни на точку і скопіюй цифри).'); };
+ var wb=document.getElementById('vwhereb'); if(wb) wb.onclick=function(){ showWhere('Впиши, де ти: місто, адресу або координати (у Google Maps натисни на точку і скопіюй цифри).'); };
  document.getElementById('vnear').onclick=async function(){ var btn=this; btn.disabled=true; if(st) st.textContent='⏳ Визначаю, де ти…';
   var pos=null; try{ pos=await getPos(); }catch(e){}
-  if(!pos){ btn.disabled=false; showWhere('Ця сторінка не має доступу до GPS телефону. Впиши, де ти: місто, адресу або координати з Google Maps.'+(MYPLACE?' Остання точка: «'+MYPLACE+'».':'')); return; }
+  if(!pos){ btn.disabled=false; if(st) st.textContent='GPS недоступний – вибери місце на карті.'; var mb2=document.getElementById('vmapb'); if(mb2) mb2.click(); return; }
   try{ await nearAt(pos,''); }catch(e){ if(st) st.textContent= e&&e.code==='no_mcp' ? 'Пошук місць тут недоступний – впиши вручну.' : ttErrTxt(e); }
   btn.disabled=false; };
 }
@@ -485,7 +485,7 @@ function formHTML(){
   '<div class="g2">'+inp('date','Дата','','date')+inp('amount','Сума з ПДВ (Brutto), €','84,50','num')+'</div>'+
   '<div class="g2">'+sel('vat','ПДВ (USt), %',VATS,function(v){return v+' %';})+sel('pay','Оплата',PAYS)+'</div>'+
   '<div id="calcvat" class="hint" style="margin-top:6px"></div>'+
-  '<div class="vwrap">'+inp('vendor','Де / постачальник','почни вводити: OMV, Shell, ASFINAG …')+'<div class="vtools"><button type="button" id="vnear">📍 Поруч зі мною</button><button type="button" id="vwhereb">🏙 Поруч з містом / адресою</button><button type="button" id="vmapb">🗺 Вибрати на карті</button><a id="vgm" class="dis" target="_blank" rel="noopener">🗺 Перевірити в Google Maps ↗</a></div><div class="vst" id="vst"></div><div id="vwhere" class="vwhere" style="display:none"><input id="vwq" placeholder="Місто, адреса або координати з Google Maps"><button type="button" id="vwgo">Шукати</button></div></div>'+
+  '<div class="vwrap">'+inp('vendor','Де / постачальник','почни вводити: OMV, Shell, ASFINAG …')+'<div class="vtools"><button type="button" id="vnear">📍 Поруч зі мною</button><button type="button" id="vmapb">🗺 Вибрати на карті</button><a id="vgm" class="dis" target="_blank" rel="noopener">🗺 Перевірити в Google Maps ↗</a></div><div class="vst" id="vst"></div><div id="vwhere" class="vwhere" style="display:none"><input id="vwq" placeholder="Місто, адреса або координати з Google Maps"><button type="button" id="vwgo">Шукати</button></div></div>'+
   '<div class="g2">'+inp('odo','Пробіг, км (необовʼязково)','123456','num')+'<div></div></div>'+
   '<div id="fuelrow" class="g2"'+(FUEL[F.cat]?'':' style="display:none"')+'>'+inp('liters','Літри','52,3','num')+'<div><label>Ціна за літр</label><div class="lpr" id="lpr">–</div></div></div>'+
   inp('note','Примітка','Rechnung-Nr. …')+
