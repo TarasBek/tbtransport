@@ -113,3 +113,8 @@ revoke all on function public.create_garage() from public, anon;
 revoke all on function public.join_garage(text) from public, anon;
 grant execute on function public.create_garage() to authenticated;
 grant execute on function public.join_garage(text) to authenticated;
+-- table rights for signed-in users (row rules above still decide which rows)
+grant select, delete on public.garage_members to authenticated;
+grant select on public.garages to authenticated;
+grant select, insert, update, delete on public.garage_parts to authenticated;
+grant execute on function public.is_garage_member(uuid) to authenticated;
