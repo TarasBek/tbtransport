@@ -60571,7 +60571,7 @@ function stripEdit(d){
  return '<details class="card fold" data-fold="days"'+(FOLD.days?' open':'')+'><summary><h2>Доступність на 30 днів</h2></summary><div class="strip">'+cells+'</div>'+
   '<div class="hint">Кожне натискання: авто → 🟢 вільний → 🔴 зайнятий → ⛔ недоступний → авто. Дні з крапкою виставлені вручну, решта рахується з плану і статусу. Не забудь зберегти.</div></details>';
 }
-var FOLD={firm:false,car:false,days:false,log:false,gs:false};
+var FOLD={firm:false,car:false,days:false,log:false,gs:false,plan:false};
 function f(label,key,val,type,ph){return '<label>'+label+'</label><input data-k="'+key+'" type="'+(type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(ph||'')+'">';}
 function renderEdit(){
  if(!draft) draft = JSON.parse(JSON.stringify(state));
@@ -60610,8 +60610,8 @@ function renderEdit(){
    f('Посилання на живу геолокацію (необовʼязково)','liveUrl',d.liveUrl,'url','https://maps.app.goo.gl/…')+
   '</div>'+
   stripEdit(d)+
-  '<div class="card"><h2>План (минулі пункти ховаються самі)</h2>'+plan+
-   '<div class="add"><button data-add="trip">+ Рейс</button><button data-add="free">+ Вільний у місті</button><button data-add="off">+ Недоступний</button></div></div>'+
+  '<details class="card fold" data-fold="plan"'+(FOLD.plan?' open':'')+'><summary><h2>План'+((d.plan||[]).length?' · '+(d.plan||[]).length:'')+'</h2></summary><div class="hint" style="margin:0 0 8px">Минулі пункти ховаються самі.</div>'+plan+
+   '<div class="add"><button data-add="trip">+ Рейс</button><button data-add="free">+ Вільний у місті</button><button data-add="off">+ Недоступний</button></div></details>'+
   '<div class="card"><h2>Фото (до 4)</h2><div class="hint" style="margin-top:0">Машина ззовні, порожній кузов, кузов з вантажем. Фото автоматично зменшуються.</div>'+
    '<div class="phedit">'+d.photos.map(function(src,i){return '<div><img src="'+src+'" alt=""><button data-pdel="'+i+'">✕</button></div>';}).join('')+'</div>'+
    (d.photos.length<4?'<label>Додати фото</label><input type="file" accept="image/*" multiple id="phin">':'')+
@@ -60659,7 +60659,7 @@ function renderEdit(){
  root.querySelectorAll('[data-gaddl]').forEach(function(b){b.onclick=function(){d.addl=b.getAttribute('data-gaddl'); renderEdit();};});
  root.querySelectorAll('[data-paddl]').forEach(function(b){b.onclick=function(){d.plan[+b.getAttribute('data-paddl')].addl=b.getAttribute('data-v'); renderEdit();};});
  root.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){d.plan.splice(+b.getAttribute('data-del'),1); renderEdit();};});
- root.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){d.plan=d.plan||[]; d.plan.push({kind:b.getAttribute('data-add'),from:'',to:'',start:today(),end:'',note:''}); renderEdit();};});
+ root.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){FOLD.plan=true; d.plan=d.plan||[]; d.plan.push({kind:b.getAttribute('data-add'),from:'',to:'',start:today(),end:'',note:''}); renderEdit();};});
  document.getElementById('save').onclick=save;
  root.querySelectorAll('[data-k="freeCity"],[data-k="currentLocation"]').forEach(function(el){ el.addEventListener('input',function(){ document.getElementById('unl').textContent='✅ Розвантажився — вільний у '+(unloadTarget(d).city||'…'); }); });
  document.getElementById('unl').onclick=function(){
