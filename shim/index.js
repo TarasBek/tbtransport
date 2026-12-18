@@ -1561,6 +1561,9 @@ async function start() {
 const VIG_CSS = `
 .tbx-vig{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
 .tbx-vig .v{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e6e2da;border-left:5px solid #178a4c;border-radius:14px;padding:10px 12px;font:600 14px/1.3 Manrope,system-ui,sans-serif;color:#1c1d1f}
+.tbx-vig .v{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;transition:transform .15s}
+.tbx-vig .v.press{transform:scale(.97)}
+.tbx-vig .hint2{font:600 11px/1.2 Manrope,system-ui,sans-serif;color:#9a9da2;text-align:center;margin-top:-2px}
 .tbx-vig .v.warn{border-left-color:#d69a00;background:#fff8e6}
 .tbx-vig .v.bad{border-left-color:#c93c3c;background:#fdeeee}
 .tbx-vig .v.soon{border-left-color:#2a6bf2}
@@ -1582,17 +1585,17 @@ function vigHTML(items) {
     const later = x.from && x.from > today;
     const cls = x.left <= 0 ? 'bad' : x.left <= 7 ? 'warn' : later ? 'soon' : '';
     const d = x.left < 0 ? 'закінчилась' : x.left === 0 ? 'останній день' : later ? 'почне діяти<br>' + vigFmt(x.from) : 'ще ' + x.left + ' дн.';
-    return '<div class="v ' + cls + '"><span class="f">' + vigFlag(x.c) + '</span><span class="t"><b>Віньєтка · ' + esc(VIG_N[x.c] || x.c) + '</b><small>' + (x.left < 0 ? 'діяла' : 'діє') + ' до ' + vigFmt(x.to) + '</small></span><span class="d">' + d + '</span></div>';
-  }).join('') + '</div>';
+    return '<div class="v ' + cls + '" data-vc="' + esc(x.c) + '"><span class="f">' + vigFlag(x.c) + '</span><span class="t"><b>Віньєтка · ' + esc(VIG_N[x.c] || x.c) + '</b><small>' + (x.left < 0 ? 'діяла' : 'діє') + ' до ' + vigFmt(x.to) + '</small></span><span class="d">' + d + '</span></div>';
+  }).join('') + '<div class="hint2">Затисни плашку, щоб прибрати віньєтку</div></div>';
 }
 let VIG = null;
 async function vigLoad() {
   if (!USER || PUBLIC) return;
   try {
     const cut = vigIso(new Date(Date.now() - 15 * 864e5));
-    const { data, error } = await sb.from('docs').select('data').eq('ns', 'ausgaben').gte('data->>vigTo', cut);
+    const { data, error } = await sb.from('docs').select('id,data').eq('ns', 'ausgaben').gte('data->>vigTo', cut);
     if (error) return;
-    VIG = (data || []).map((r) => r.data || {}).filter((d) => d.vigC && d.vigTo).map((d) => ({ c: d.vigC, from: d.vigFrom || '', to: d.vigTo }));
+    VIG = (data || []).filter((r) => r.data && r.data.vigC && r.data.vigTo).map((r) => ({ c: r.data.vigC, from: r.data.vigFrom || '', to: r.data.vigTo, id: r.id, data: r.data }));
     vigPaint(true);
   } catch (e) {}
 }
@@ -1600,6 +1603,34 @@ function vigPaint(force) {
   const el = document.getElementById('tbvig'); if (!el || VIG === null) return;
   if (!force && el.dataset.done) return;
   el.dataset.done = '1'; el.innerHTML = vigHTML(VIG);
+  el.querySelectorAll('.v[data-vc]').forEach(vigPress);
+}
+/* затиснути плашку ~0,6 с → питання → віньєтка зникає (сама витрата лишається) */
+function vigPress(card) {
+  let t = null, x0 = 0, y0 = 0;
+  const stop = () => { clearTimeout(t); t = null; card.classList.remove('press'); };
+  card.addEventListener('pointerdown', (e) => {
+    x0 = e.clientX; y0 = e.clientY; card.classList.add('press');
+    t = setTimeout(() => { stop(); try { navigator.vibrate && navigator.vibrate(30); } catch (er) {} vigDelete(card.getAttribute('data-vc')); }, 600);
+  });
+  card.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => card.addEventListener(ev, stop));
+  card.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+async function vigDelete(c) {
+  const list = (VIG || []).filter((x) => x.c === c); if (!list.length) return;
+  const last = list.reduce((a, b) => (b.to > a.to ? b : a));
+  const ok = await tbDialog({ title: 'Прибрати віньєтку?', text: (VIG_N[c] || c) + ', діє до ' + vigFmt(last.to) + '. Плашка зникне, а сама витрата залишиться у Витратах.', ok: 'Прибрати', cancel: 'Скасувати', danger: true });
+  if (!ok) return;
+  let bad = 0;
+  for (const x of list) {
+    const d = Object.assign({}, x.data, { vigC: '', vigT: '', vigFrom: '', vigTo: '' });
+    const { error } = await sb.from('docs').update({ data: d, updated_at: new Date().toISOString() }).eq('ns', 'ausgaben').eq('id', x.id).eq('user_id', USER.id);
+    if (error) bad++;
+  }
+  try { localStorage.setItem('tb_vig', String(Date.now())); } catch (e) {}
+  await vigLoad();
+  tbxToast(bad ? 'Не вдалося прибрати – перевір інтернет' : 'Віньєтку прибрано ✓', 2500);
 }
 function vigWatch() {
   if (!document.getElementById('tbx-vig-css')) { const st = document.createElement('style'); st.id = 'tbx-vig-css'; st.textContent = VIG_CSS; document.head.appendChild(st); }
