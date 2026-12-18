@@ -877,7 +877,7 @@ async function calc(){
  try{
   var loc=[[S.from.g[1],S.from.g[0]]]; if(S.via) loc.push([S.via.g[1],S.via.g[0]]); loc.push([S.to.g[1],S.to.g[0]]);
   var mode=S.mode||'auto';
-  var VOT=15; /* € per hour of driver time, for the balanced choice */
+  var VOT=40; /* € per hour of driver time, for the balanced choice */
   async function route1(locs,rt,noToll,alts){ var q={locations:locs,routeType:rt,response_detail:'full',sectionType:['tollRoad','tollVignette','country']}; if(noToll) q.avoid=['tollRoads']; if(alts) q.maxAlternatives=alts;
    var p=await call('tomtom-routing',q); var fs=((p&&p.features)||[]).filter(function(f){ return f&&f.geometry&&f.geometry.coordinates&&f.properties&&f.properties.summary; }); if(!fs.length) throw {code:'no_route'};
    return fs.map(function(f){ var R=analyse(f); try{ frExact(R); }catch(e){} return R; }); }
