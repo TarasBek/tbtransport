@@ -104,18 +104,18 @@ function call(tool,args){ return mcp().then(function(m){ if(!m) throw {code:'no_
 var CN={AT:'Австрія',DE:'Німеччина',CH:'Швейцарія',CZ:'Чехія',SK:'Словаччина',HU:'Угорщина',SI:'Словенія',HR:'Хорватія',IT:'Італія',FR:'Франція',ES:'Іспанія',PT:'Португалія',PL:'Польща',RO:'Румунія',BG:'Болгарія',RS:'Сербія',GR:'Греція',MK:'Пн. Македонія',BA:'Боснія',ME:'Чорногорія',AL:'Албанія',MD:'Молдова',UA:'Україна',NL:'Нідерланди',BE:'Бельгія',LU:'Люксембург',DK:'Данія',SE:'Швеція',NO:'Норвегія',LT:'Литва',LV:'Латвія',EE:'Естонія',IE:'Ірландія',GB:'Велика Британія',TR:'Туреччина',BY:'Білорусь',AD:'Андорра',XK:'Косово',CY:'Кіпр'};
 function flag(cc){ if(!cc||cc.length!==2) return '🏳️'; return String.fromCodePoint(127397+cc.charCodeAt(0),127397+cc.charCodeAt(1)); }
 /* vignettes: [days, price €] – shortest option that covers the trip is used */
-var VIG0={AT:[[1,9.60],[10,12.80],[60,32.00],[365,106.80]],CH:[[400,43.00]],CZ:[[1,9.40],[10,12.30],[30,19.70],[365,105.30]],SK:[[1,8.10],[10,10.80],[30,17.10],[365,90.00]],
- HU:[[1,15.60],[10,19.40],[30,31.50],[365,173.90]],SI:[[7,16.00],[30,32.00],[365,117.50]],RO:[[1,3.50],[10,6.00],[30,9.50],[365,50.00]],BG:[[1,5.30],[7,10.00],[30,19.90],[365,64.50]],MD:[[7,4.00],[30,16.00]]};
+var VIG0={AT:[[1,9.60],[10,12.80],[60,32.00],[365,106.80]],CH:[[400,43.00]],CZ:[[1,9.45],[10,12.35],[30,19.75],[365,105.80]],SK:[[1,8.10],[10,10.80],[30,17.10],[365,90.00]],
+ HU:[[1,15.60],[10,19.40],[30,31.50],[365,173.90]],SI:[[7,16.00],[30,32.00],[365,117.50]],RO:[[1,10.20],[10,13.55],[30,21.55],[365,113.55],[60,33.90]],BG:[[1,5.30],[7,10.00],[30,19.90],[365,64.50],[90,35.90]],MD:[[7,4.00],[30,16.00]]};
 /* distance tolls, € per km (class 1 / A, orientovně) */
-var KM0={FR:0.09,IT:0.075,ES:0.12,PT:0.09,HR:0.071,PL:0.08,GR:0.075,RS:0.045,MK:0.03,BA:0.05,NO:0.10,TR:0.04,BY:0.04,DK:0.0,SI:0.0,AL:0.0,IE:0.0,GB:0.0,ME:0.0};
+var KM0={FR:0.10,IT:0.075,ES:0.12,PT:0.09,HR:0.071,PL:0.08,GR:0.075,RS:0.045,MK:0.03,BA:0.05,NO:0.10,TR:0.04,BY:0.04,DK:0.0,SI:0.0,AL:0.0,IE:0.0,GB:0.0,ME:0.0};
 /* special fixed tolls on the route (box: lat0,lat1,lon0,lon1) */
 var SP0=[
- {id:'a13',n:'A13 Brenner Autobahn (Streckenmaut)',cc:'AT',p:12.00,b:[47.00,47.23,11.37,11.53]},
- {id:'a10',n:'A10 Tauern- & Katschbergtunnel',cc:'AT',p:14.50,b:[46.95,47.32,13.40,13.62]},
+ {id:'a13',n:'A13 Brenner Autobahn (Streckenmaut)',cc:'AT',p:12.50,b:[47.00,47.23,11.37,11.53]},
+ {id:'a10',n:'A10 Tauern- & Katschbergtunnel',cc:'AT',p:15.00,b:[46.95,47.32,13.40,13.62]},
  {id:'a9b',n:'A9 Bosrucktunnel',cc:'AT',p:7.00,b:[47.55,47.67,14.28,14.40]},
- {id:'a9g',n:'A9 Gleinalmtunnel',cc:'AT',p:11.50,b:[47.20,47.38,15.00,15.22]},
- {id:'a11',n:'A11 Karawankentunnel',cc:'AT',p:8.80,b:[46.44,46.57,13.95,14.12]},
- {id:'s16',n:'S16 Arlbergtunnel',cc:'AT',p:12.50,b:[47.10,47.16,10.15,10.32]},
+ {id:'a9g',n:'A9 Gleinalmtunnel',cc:'AT',p:12.00,b:[47.20,47.38,15.00,15.22]},
+ {id:'a11',n:'A11 Karawankentunnel',cc:'AT',p:9.00,b:[46.44,46.57,13.95,14.12]},
+ {id:'s16',n:'S16 Arlbergtunnel',cc:'AT',p:13.00,b:[47.10,47.16,10.15,10.32]},
  {id:'mb',n:'Тунель Монблан',cc:'FR',p:56.40,b:[45.80,45.93,6.84,6.99]},
  {id:'fr',n:'Тунель Фрежюс',cc:'FR',p:56.40,b:[45.06,45.17,6.60,6.74]},
  {id:'gsb',n:'Тунель Великий Сен-Бернар',cc:'CH',p:33.00,b:[45.82,45.90,7.12,7.22]},
@@ -149,11 +149,11 @@ var SP0=[
  {id:'klm',n:'A1 Milot – Morinë (тунель Kalimash)',cc:'AL',p:5.00,b:[41.95,42.12,19.95,20.25]},
  {id:'thk',n:'A1 Thumanë – Kashar',cc:'AL',p:2.60,b:[41.38,41.46,19.68,19.76]},
  {id:'soz',n:'Тунель Sozina',cc:'ME',p:2.50,b:[42.18,42.26,19.05,19.12]},
- {id:'vlv',n:'Тунелі Vallvidrera (C-16, Барселона)',cc:'ES',p:5.28,note:'година пік 5,28 €, поза піком 4,70 €',b:[41.415,41.47,2.055,2.10]},
- {id:'cdi',n:'Тунель Cadí (C-16)',cc:'ES',p:14.56,b:[42.26,42.32,1.79,1.88]},
+ {id:'vlv',n:'Тунелі Vallvidrera (C-16, Барселона)',cc:'ES',p:5.28,p27:5.54,note:'година пік; поза піком ≈ на 0,60 € дешевше',b:[41.415,41.47,2.055,2.10]},
+ {id:'cdi',n:'Тунель Cadí (C-16)',cc:'ES',p:14.56,p27:15.24,b:[42.26,42.32,1.79,1.88]},
  {id:'svc',n:'C-16 Sant Vicenç de Castellet',cc:'ES',p:9.76,note:'з Via-T у будні 5,81 €, інакше 9,76 €',b:[41.64,41.70,1.84,1.90]},
  {id:'env',n:'Тунель Envalira (Андорра)',cc:'AD',p:7.90,b:[42.52,42.56,1.68,1.75]},
- {id:'flb',n:'Felbertauernstraße',cc:'AT',p:13.00,b:[47.08,47.20,12.45,12.56]}
+ {id:'flb',n:'Felbertauernstraße',cc:'AT',p:13.50,b:[47.08,47.20,12.45,12.56]}
 ];
 /* official sales sites */
 var BUY={AT:['https://shop.asfinag.at','shop.asfinag.at'],CH:['https://www.e-vignette.ch','e-vignette.ch'],CZ:['https://edalnice.cz','edalnice.cz'],SK:['https://eznamka.sk','eznamka.sk'],
@@ -163,14 +163,14 @@ var FROP=[
  {n:'ATMB (A40 Монблан)',r:0.17,b:[45.90,46.25,5.90,6.95]},
  {n:'SFTRF (A43 Моріенн)',r:0.20,b:[45.15,45.60,6.05,6.75]},
  {n:'AREA (Альпи)',r:0.11,b:[45.00,45.90,5.00,6.30]},
- {n:'Escota (Лазурний берег)',r:0.11,b:[43.00,44.00,5.40,7.60]},
- {n:'A65 Langon–Pau',r:0.16,b:[43.30,44.50,-0.60,0.00]},
+ {n:'Escota (Лазурний берег)',r:0.125,b:[43.00,44.00,5.40,7.60]},
+ {n:'A65 Langon–Pau',r:0.20,b:[43.30,44.50,-0.60,0.00]},
  {n:'SAPN (Нормандія)',r:0.12,b:[48.80,49.50,-0.60,1.90]},
  {n:'Sanef (північ і схід)',r:0.103,b:[49.00,51.20,1.90,8.30]},
  {n:'Sanef (схід)',r:0.103,b:[48.30,49.60,5.50,8.30]},
- {n:'Cofiroute (захід)',r:0.105,b:[46.50,48.80,-2.00,2.40]},
- {n:'APRR (Бургундія, схід)',r:0.085,b:[45.80,48.60,2.40,7.00]},
- {n:'ASF (південь)',r:0.085,b:[42.30,45.90,-2.00,5.40]}
+ {n:'Cofiroute (захід)',r:0.115,b:[46.50,48.80,-2.00,2.40]},
+ {n:'APRR (Бургундія, схід)',r:0.095,b:[45.80,48.60,2.40,7.00]},
+ {n:'ASF (південь)',r:0.12,b:[42.30,45.90,-2.00,5.40]}
 ];
 function frOp(p){ for(var i=0;i<FROP.length;i++){ var b=FROP[i].b; if(p[0]>=b[0]&&p[0]<=b[1]&&p[1]>=b[2]&&p[1]<=b[3]) return i; } return -1; }
 /* French km toll priced by operator region along the route (unless the FR rate was changed by hand) */
@@ -242,7 +242,7 @@ function plEst(it){ if(it._pl) return it._pl; var R=S.route, km={};
  return (it._pl={zl:zl,parts:parts,rest:Math.max(0,rest)}); }
 function plPrice(it){ return plEst(it).zl*PLN; }
 
-var ESOP=[{n:'AP-66 Леон – Астурія',r:0.21,x:[42.55,43.05,-5.90,-5.50]},{n:'AP-68 Більбао – Сарагоса',r:0.136,x:[41.60,43.30,-3.00,-0.85]},{n:'AP-9 Галісія',r:0.128,x:[42.00,43.55,-8.95,-8.15]}];
+var ESOP=[{n:'AP-66 Леон – Астурія',r:0.21,x:[42.55,43.05,-5.90,-5.50]},{n:'AP-68 Країна Басків (Алава ≈0,06 €/км, Біскайя)',r:0.086,x:[42.70,43.30,-3.05,-2.70]},{n:'AP-15 Наварра (Тудела – Ірурцун)',r:0.12,x:[42.19,42.95,-1.95,-1.55]},{n:'AP-68 Ла-Ріоха / Наварра / Арагон – безкоштовно з 11.11.2026',r:0,x:[41.60,42.70,-2.95,-0.85]},{n:'AP-9 Галісія',r:0.128,x:[42.00,43.55,-8.95,-8.15]},{n:'C-32 тунелі Гарраф + Кубельєс',r:0.28,x:[41.18,41.31,1.62,2.00]},{n:'C-16 Сант-Кугат – Терраса (будні 1,43 €, вихідні 3,19 €)',r:0.25,x:[41.47,41.56,2.02,2.09]},{n:'C-16 Терраса – Манреса (оплата на барʼєрі Sant Vicenç)',r:0,x:[41.56,41.76,1.78,2.06]},{n:'Каталонія – безкоштовні автостради (AP-7, AP-2, C-25, C-33)',r:0,x:[40.50,42.90,0.15,3.35]}];
 function esEst(it){ if(it._es) return it._es; var R=S.route, by={}, s=0;
  for(var i=it.a+1;i<=it.b;i++){ var p=R.co[i], d=R.cum[i]-R.cum[i-1], o=null; for(var k=0;k<ESOP.length;k++){ var x=ESOP[k].x; if(p[0]>=x[0]&&p[0]<=x[1]&&p[1]>=x[2]&&p[1]<=x[3]){ o=ESOP[k]; break; } }
   var r=o?o.r:(CFG.km.ES!=null?CFG.km.ES:KM0.ES), n=o?o.n:'інші автопісти'; s+=d*r; by[n]=(by[n]||0)+d; }
@@ -273,12 +273,14 @@ function buyList(){
 var CFG=ls('rp_cfg',{l100:7.0,diesel:1.60,own:{},vig:{},km:{},sp:{}});
 CFG.own=CFG.own||{}; CFG.vig=CFG.vig||{}; CFG.km=CFG.km||{}; CFG.sp=CFG.sp||{};
 function saveCfg(){ lsSet('rp_cfg',CFG); }
-function vigOpts(cc){ var o=VIG0[cc]; if(!o) return null; return o.map(function(x,i){ var ov=CFG.vig[cc+'_'+i]; return [x[0],ov!=null?ov:x[1]]; }); }
+var VIG27={AT:[[1,9.80],[10,13.00],[60,32.60],[365,108.90]]};
+function vigOpts(cc){ var o=(y27()&&VIG27[cc])||VIG0[cc]; if(!o) return null; return o.map(function(x,i){ var ov=CFG.vig[cc+'_'+i]; return [x[0],ov!=null?ov:x[1]]; }); }
 function kmRate(cc){ var ov=CFG.km[cc]; return ov!=null?ov:(KM0[cc]||0); }
 function frMul(cc){ return cc==='FR'&&CFG.frcls===2?1.5:1; }
 function hrSummer(){ var m=new Date().getMonth()+1; return m>=6&&m<=9; }
 function summer(){ var d=new Date(), m=d.getMonth()+1, x=m*100+d.getDate(); return x>=615&&x<=915; }
-function spPrice(s){ var ov=CFG.sp[s.id]; return (ov!=null?ov:(s.ps&&(s.cc==='HR'?hrSummer():summer())?s.ps:s.p))*frMul(s.cc); }
+function y27(){ return new Date()>=new Date(2027,0,1); }
+function spPrice(s){ var ov=CFG.sp[s.id], p=(s.p27!=null&&y27())?s.p27:s.p; return (ov!=null?ov:(s.ps&&(s.cc==='HR'?hrSummer():summer())?s.ps:p))*frMul(s.cc); }
 function pickVig(cc,days){ var o=vigOpts(cc); if(!o) return null; var best=null; o.forEach(function(x){ if(x[0]>=days&&(!best||x[1]<best[1])) best=x; }); if(!best) best=o[o.length-1]; return {days:best[0],price:best[1]}; }
 function vigLabel(d){ return d>=365?'рік':d===60?'2 міс.':d===30?'30 днів':d===400?'рік (до 31.01)':d===1?'1 день':d+' днів'; }
 
