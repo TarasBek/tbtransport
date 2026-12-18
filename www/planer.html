@@ -170,7 +170,7 @@ var FROP=[
  {n:'Sanef (схід)',r:0.103,b:[48.30,49.60,5.50,8.30]},
  {n:'Cofiroute (захід)',r:0.115,b:[46.50,48.80,-2.00,2.40]},
  {n:'APRR (Бургундія, схід)',r:0.095,b:[45.80,48.60,2.40,7.00]},
- {n:'ASF (південь)',r:0.12,b:[42.30,45.90,-2.00,5.40]}
+ {n:'ASF (південь)',r:0.125,b:[42.30,45.90,-2.00,5.40]}
 ];
 function frOp(p){ for(var i=0;i<FROP.length;i++){ var b=FROP[i].b; if(p[0]>=b[0]&&p[0]<=b[1]&&p[1]>=b[2]&&p[1]<=b[3]) return i; } return -1; }
 /* French km toll priced by operator region along the route (unless the FR rate was changed by hand) */
