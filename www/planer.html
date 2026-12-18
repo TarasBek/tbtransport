@@ -251,7 +251,11 @@ function regionNote(by){ return Object.keys(by).sort(function(a,b){ return by[b]
 var FF=[{n:'A13/A14 Париж – Нормандія',b:[48.85,49.35,-0.45,2.15],u:['https://www.sanef.com','sanef.com']},{n:'A79 Montmarault – Digoin',b:[46.30,46.52,2.90,4.00],u:['https://www.aliae.com','aliae.com']},{n:'A4 Boulay',b:[49.14,49.22,6.42,6.56],u:['https://www.sanef.com','sanef.com']}];
 var KMPAY={FR:['https://www.autoroutes.fr','autoroutes.fr'],PL:['https://etoll.gov.pl','etoll.gov.pl – e-bilet (або на пункті оплати на приватних ділянках)'],PT:['https://www.portugaltolls.com','portugaltolls.com – частина доріг лише електронна оплата'],HR:null,FR:null,IT:null,ES:null};
 var TG='<div class="buy">🧮 Точна сума безкоштовно: <a href="https://tollguru.com/toll-calculator-europe" target="_blank" rel="noopener">TollGuru ↗</a> – введи звідки й куди, тип авто «Car» (2 осі).</div>';
-function buyLink(it){ if(it.kind==='km'&&it.cc==='FR') return '<div class="buy">💳 Оплата на шлагбаумі (картка). Ціна між виїздами: <a href="https://www.autoroutes.fr" target="_blank" rel="noopener">autoroutes.fr ↗</a></div>'+TG+(it.ff!==''&&it.ff!=null?ffNote(it.ff):'');
+/* one tap: this toll stretch (or tunnel) opened in ViaMichelin with start and end already filled in; shows the real toll there */
+function vmLink(it){ var R=S.route; if(!R||!R.co[it.a]||!R.co[it.b]) return ''; var a=R.co[it.a], b=R.co[it.b], f=function(p){ return p[0].toFixed(5)+','+p[1].toFixed(5); };
+ return '<div class="buy">🧮 Перевірити саме цю ділянку: <a href="https://www.viamichelin.com/routes?departure='+f(a)+'&arrival='+f(b)+'" target="_blank" rel="noopener">ViaMichelin ↗</a> – початок і кінець уже вписані</div>'; }
+function buyLink(it){ return buyLink0(it)+(it.kind==='km'||it.kind==='sp'?vmLink(it):''); }
+function buyLink0(it){ if(it.kind==='km'&&it.cc==='FR') return '<div class="buy">💳 Оплата на шлагбаумі (картка). Ціна між виїздами: <a href="https://www.autoroutes.fr" target="_blank" rel="noopener">autoroutes.fr ↗</a></div>'+TG+(it.ff!==''&&it.ff!=null?ffNote(it.ff):'');
  if(it.kind==='km'){ var bb=KMPAY[it.cc]; return (bb?'<div class="buy">🛒 Оплата: <a href="'+bb[0]+'" target="_blank" rel="noopener">'+esc(bb[1])+' ↗</a></div>':'<div class="buy">💳 Оплата на пункті оплати (картка або готівка)</div>')+TG; }
  var b=it.kind==='vig'?BUY[it.cc]:it.kind==='sp'?SPBUY[it.sp.id]:KMPAY[it.cc];
  if(it.kind==='km'&&!b) return '<div class="buy">💳 Оплата на пункті оплати (картка або готівка)</div>';
