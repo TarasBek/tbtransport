@@ -925,7 +925,7 @@ async function calc(){
     else note=pickB?'⚖️ Авто: вибрав без платних доріг – економія '+eur(dEur)+' вартує +'+fdur(Math.max(0,dMin))+'. '+cmp:'⚖️ Авто: вибрав з платними дорогами – обʼїзд '+(dEur>0?'зекономить лише '+eur(dEur)+', а забере +'+fdur(Math.max(0,dMin)):'не дешевший')+'. '+cmp;
    }
   }
-  S.route=R; S.rnote=note; S.items=S.route.items; S.avoid={}; S.det={}; msg(''); SV.cur=null; SV.curName=''; SV.msg=''; SV.naming=false; WH={key:'',busy:false,url:'',leaks:0,n:0,err:''};
+  S.route=R; S.rnote=note; /* drop Spanish stretches that are free now (price 0) */ R.items=R.items.filter(function(it){ return !(it.kind==='km'&&it.cc==='ES'&&price(it)<0.05); }); S.items=S.route.items; S.avoid={}; S.det={}; msg(''); SV.cur=null; SV.curName=''; SV.msg=''; SV.naming=false; WH={key:'',busy:false,url:'',leaks:0,n:0,err:''};
  }catch(e){ S.err=e&&e.code==='no_route'?'Маршрут не знайдено.':ttErr(e); msg(S.err); }
  S.busy=false; b.disabled=false; paintRes();
  var r=document.getElementById('res'); if(r&&S.route) r.scrollIntoView({behavior:'smooth',block:'start'});
