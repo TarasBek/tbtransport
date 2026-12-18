@@ -646,6 +646,42 @@ function renderResult(){
   '</div>'+
   (S.items.length?'<div class="card"><h2>💶 Віньєтки, платні дороги, тунелі · '+eur(tot)+'</h2><div class="hint" style="margin:-4px 0 8px">Натисни «Оминути» – порахую обʼїзд без платних доріг і скільки це зекономить.</div>'+payCCHTML()+rows+'</div>':'')+buyList()+dieselHTML();
 }
+/* all official vignette / toll payment sites in one foldable section */
+var VLINKS=[
+ ['🎫 Віньєтки (купити онлайн до вʼїзду)',[
+  ['AT',[['shop.asfinag.at','https://shop.asfinag.at']],'віньєтка + Digitale Streckenmaut (тунелі A9, A10, A11, A13, S16)'],
+  ['CH',[['e-vignette.ch','https://www.e-vignette.ch']],'лише річна, до 31.01 наступного року'],
+  ['CZ',[['edalnice.cz','https://edalnice.cz']],''],
+  ['SK',[['eznamka.sk','https://eznamka.sk']],''],
+  ['HU',[['ematrica.nemzetiutdij.hu','https://ematrica.nemzetiutdij.hu']],'категорія D1'],
+  ['SI',[['evinjeta.dars.si','https://evinjeta.dars.si']],''],
+  ['RO',[['erovinieta.ro','https://www.erovinieta.ro']],''],
+  ['BG',[['web.bgtoll.bg','https://web.bgtoll.bg']],''],
+  ['MD',[['evinieta.gov.md','https://evinieta.gov.md']],''],
+  ['LT',[['vialietuva.lt','https://vialietuva.lt/en/via-toll-en']],'для фургонів N1: віньєтка до 31.12.2026, з 2027 – Via Toll за кілометри']]],
+ ['📷 Електронна оплата (рамки без шлагбаумів)',[
+  ['PT',[['portugaltolls.com','https://www.portugaltolls.com'],['viaverde.pt','https://www.viaverde.pt']],'EasyToll / TollCard або Via Verde Visitors – прив’язка картки до номера'],
+  ['PL',[['etoll.gov.pl','https://etoll.gov.pl']],'e-bilet на державні ділянки A2/A4; приватні – на пункті оплати'],
+  ['FR',[['sanef.com','https://www.sanef.com'],['aliae.com','https://www.aliae.com']],'free-flow: A13/A14, A4 Boulay (Sanef), A79 (Aliae) – оплатити до 72 год'],
+  ['IE',[['eflow.ie','https://www.eflow.ie']],'M50 Дублін – до 20:00 наступного дня'],
+  ['GB',[['Dartford Crossing','https://www.gov.uk/pay-dartford-crossing-charge']],'до півночі наступного дня'],
+  ['NO',[['autopass.no','https://www.autopass.no']],'рахунок приходить за номером, можна зареєструватись заздалегідь']]],
+ ['💳 Пункти оплати (картка на місці)',[
+  ['FR',[['autoroutes.fr','https://www.autoroutes.fr']],'ціни між виїздами'],
+  ['ES',[],'частина AP-трас; більшість автострад безкоштовні'],
+  ['IT',[['autostrade.it','https://www.autostrade.it']],''],
+  ['HR',[['hac.hr','https://www.hac.hr']],''],
+  ['RS',[['putevi-srbije.rs','https://www.putevi-srbije.rs']],''],
+  ['GR',[],''],['MK',[],''],
+  ['DK',[['storebaelt.dk','https://www.storebaelt.dk'],['oresundsbron.com','https://www.oresundsbron.com']],'лише мости']]],
+ ['✅ Без оплати для твого Doblò (до 3,5 т)',[
+  ['DE',[],''],['BE',[],'крім тунелю Liefkenshoek'],['NL',[],''],['LU',[],''],['LV',[],'віньєтка лише від 3001 кг'],['EE',[],''],['SE',[],'крім мосту Øresund']]]
+];
+function renderVLinks(){
+ var b=VLINKS.map(function(g){ return '<div style="margin:6px 0 12px"><div style="font-weight:800;margin-bottom:4px">'+g[0]+'</div>'+g[1].map(function(r){
+   return '<div style="padding:6px 0;border-top:1px solid #eee">'+flag(r[0])+' <b>'+esc(CN[r[0]]||r[0])+'</b> '+r[1].map(function(l){ return '<a href="'+l[1]+'" target="_blank" rel="noopener" style="color:#1d4f9c;font-weight:800;margin-left:6px">'+esc(l[0])+' ↗</a>'; }).join('')+(r[2]?'<div class="hint" style="margin-top:2px">'+esc(r[2])+'</div>':'')+'</div>'; }).join('')+'</div>'; }).join('');
+ return foldCard('vlinks','🛒 Віньєтки й оплата доріг – офіційні сайти',b+'<div class="hint">Лише офіційні сайти. Посередники (сайти з «vignette» в назві) беруть комісію до +50%.</div>');
+}
 function renderSettings(){
  var v=Object.keys(VIG0).map(function(cc){ return '<div class="trow"><span>'+flag(cc)+' '+esc(CN[cc]||cc)+'</span><div class="tin">'+VIG0[cc].map(function(x,i){ var ov=CFG.vig[cc+'_'+i]; return '<label>'+vigLabel(x[0])+'<input data-vig="'+cc+'_'+i+'" inputmode="decimal" value="'+String(ov!=null?ov:x[1]).replace('.',',')+'"></label>'; }).join('')+'</div></div>'; }).join('');
  var k=Object.keys(KM0).filter(function(cc){ return KM0[cc]>0; }).map(function(cc){ var ov=CFG.km[cc]; return '<label class="kmi">'+flag(cc)+' '+esc(CN[cc]||cc)+'<input data-km="'+cc+'" inputmode="decimal" value="'+String(ov!=null?ov:KM0[cc]).replace('.',',')+'"></label>'; }).join('');
@@ -664,7 +700,7 @@ function render(){
  var y=window.scrollY;
  root.innerHTML='<div class="wrap ed"><div class="homebar"><a class="homebtn" href="status.html#edit-xdb74p99pkx74x">🏠 Головна</a></div>'+
   '<div class="edhead"><div class="who">🛣️ Планер дороги<small>Мито, віньєтки й обʼїзди · бачиш лише ти</small></div></div>'+
-  savedHTML()+renderForm()+'<div id="res">'+renderResult()+'</div>'+renderSettings()+
+  savedHTML()+renderForm()+'<div id="res">'+renderResult()+'</div>'+renderVLinks()+renderSettings()+
   '<details class="tbhelp"><summary>ⓘ Як рахується</summary><div class="hint">Маршрут і обʼїзди рахує TomTom. Ціни орієнтовні – перед поїздкою звір з офіційними сайтами.</div></details></div>';
  bind(); bindSaved(); bindSaveBar(); window.scrollTo(0,y);
 }
