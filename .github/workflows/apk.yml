@@ -32,9 +32,24 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
+      - name: Signing key from GitHub secrets (never stored in the repository)
+        env:
+          TB_KEYSTORE_B64: ${{ secrets.TB_KEYSTORE_B64 }}
+          TB_KEYSTORE_PASSWORD: ${{ secrets.TB_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$TB_KEYSTORE_B64" ] || [ -z "$TB_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the secrets TB_KEYSTORE_B64 and TB_KEYSTORE_PASSWORD (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          printf '%s' "$TB_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > android/app/release.jks
       - name: Build signed APK
         working-directory: android
+        env:
+          TB_KEYSTORE_PASSWORD: ${{ secrets.TB_KEYSTORE_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - name: Remove the signing key from the build machine
+        if: always()
+        run: rm -f android/app/release.jks
       - run: cp android/app/build/outputs/apk/release/app-release.apk TB-Transport.apk
       - name: Publish as a download (Releases)
         uses: softprops/action-gh-release@v2

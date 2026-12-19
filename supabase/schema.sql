@@ -15,7 +15,8 @@ create policy "own docs" on public.docs for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 alter table public.docs replica identity full;
 
--- 2) Status page for logists: anyone with the link can read it, only the owner can change it.
+-- 2) Status page for logists: anyone with the link can read THAT ONE status (via get_status),
+--    nobody can list everyone's statuses; only the owner can change it.
 create table if not exists public.status (
   user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
   state jsonb not null,
@@ -23,7 +24,13 @@ create table if not exists public.status (
 );
 alter table public.status enable row level security;
 drop policy if exists "status public read" on public.status;
-create policy "status public read" on public.status for select to anon, authenticated using (true);
+drop policy if exists "status own read" on public.status;
+create policy "status own read" on public.status for select to authenticated using (user_id = auth.uid());
+create or replace function public.get_status(u uuid) returns jsonb
+  language sql stable security definer set search_path = public as
+  $$ select state from public.status where user_id = u $$;
+revoke all on function public.get_status(uuid) from public;
+grant execute on function public.get_status(uuid) to anon, authenticated;
 drop policy if exists "status own write" on public.status;
 create policy "status own write" on public.status for insert to authenticated with check (user_id = auth.uid());
 drop policy if exists "status own update" on public.status;

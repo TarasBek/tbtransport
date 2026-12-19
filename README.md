@@ -8,7 +8,10 @@
 2. Supabase → Authentication → Sign In / Providers → Email → вимкни «Confirm email».
 3. GitHub: завантаж цю папку в новий публічний репозиторій (гілка `main`).
 4. GitHub → Settings → Pages → Source: **GitHub Actions**.
-5. GitHub → Actions → «Build APK and web page» → Run workflow (або просто push).
+5. GitHub → Settings → Secrets and variables → Actions → New repository secret:
+   `TB_KEYSTORE_B64` (ключ підпису у base64) і `TB_KEYSTORE_PASSWORD` (його пароль).
+   Ключ підпису ніколи не кладемо в репозиторій.
+6. GitHub → Actions → «Build APK and web page» → Run workflow (або просто push).
 
 ## Результат
 - APK: `https://github.com/<логін>/<репо>/releases/latest/download/TB-Transport.apk`

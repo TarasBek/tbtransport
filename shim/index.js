@@ -1236,8 +1236,18 @@ const artifact = {
 const BLANK_STATUS = { name: '', company: '', status: 'free', currentLocation: '', freeCity: '', freeFrom: '', note: '', liveUrl: '', plan: [],
   vehicle: { model: '', payload: '', length: '', width: '', height: '', between: '', volume: '', pallets: '', rearW: '', rearH: '', sideW: '', sideH: '', sill: '', equipment: '' },
   phone: '', updated: '', firm: { name: '', addr: '', uid: '', cmr: '', other: '' }, photos: [], departDate: '', departTime: '', freeTime: '', addl: '', addlCap: '', speaks: [], days: {}, routes: {} };
-async function bootStatus(uid) {
+/* Someone else's status (logist link): ask the database for that one page only (get_status).
+   Before supabase/fix-status-privacy.sql has been run, that function is missing – then read it the old way. */
+async function readStatus(uid) {
+  if (!USER || USER.id !== uid) {
+    const { data, error } = await sb.rpc('get_status', { u: uid });
+    if (!error) return data ? { state: data } : null;
+  }
   const { data } = await sb.from('status').select('state').eq('user_id', uid).maybeSingle();
+  return data;
+}
+async function bootStatus(uid) {
+  const data = await readStatus(uid);
   const state = (data && data.state) || Object.assign(JSON.parse(JSON.stringify(BLANK_STATUS)), { updated: new Date().toISOString() });
   if (!data && USER && uid === USER.id && USER.email) { /* nothing yet: start from an empty page */ }
   document.getElementById('state').textContent = JSON.stringify(state).replace(/</g, '\\u003c');
