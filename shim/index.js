@@ -3,18 +3,28 @@
    and the TomTom Maps SDK (same GeoJSON answers the TomTom connector gives). */
 import { createClient } from '@supabase/supabase-js';
 import { CapacitorHttp } from '@capacitor/core';
-import { TomTomConfig } from '@tomtom-org/maps-sdk/core';
-import { calculateRoute, discoverPlaces, geocode } from '@tomtom-org/maps-sdk/services';
 
 const CFG = window.TB_CONFIG || {};
 const PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
 const QS = new URLSearchParams(location.search);
 const PUBLIC_UID = QS.get('u');
+const PUBLIC_TOKEN = QS.get('s');   /* new-style logist link: a code that can be replaced (old links then stop) */
+const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
 const sb = createClient(CFG.SUPABASE_URL || 'https://invalid.supabase.co', CFG.SUPABASE_ANON_KEY || 'missing', {
   auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, detectSessionInUrl: false },
   global: { fetch: (...a) => window.fetch(...a) }   /* goes through the loader below */
 });
-if (CFG.TOMTOM_KEY) TomTomConfig.instance.put({ apiKey: CFG.TOMTOM_KEY });
+/* the TomTom SDK (fallback only) is loaded on first use from tomtom-sdk.js */
+let SDKP = null;
+function tomtomSdk() {
+  return SDKP || (SDKP = new Promise((res, rej) => {
+    const ready = () => { const k = window.TBTomTomSDK; if (!k) { SDKP = null; return rej(new Error('sdk_missing')); } if (CFG.TOMTOM_KEY) k.TomTomConfig.instance.put({ apiKey: CFG.TOMTOM_KEY }); res(k); };
+    if (window.TBTomTomSDK) return ready();
+    const v = (() => { try { return new URL(document.querySelector('script[src*="shim.js"]').src).searchParams.get('v') || ''; } catch (e) { return ''; } })();
+    const s = document.createElement('script'); s.src = 'tomtom-sdk.js' + (v ? '?v=' + v : ''); s.onload = ready; s.onerror = () => { SDKP = null; rej(new Error('sdk_load')); };
+    document.head.appendChild(s);
+  }));
+}
 
 /* The list of places (1.3 MB) is one shared file now instead of a copy inside two pages.
    Its address carries a content hash, so the phone keeps it cached until the list really changes. */
@@ -159,7 +169,9 @@ function cabinet() {
         <label>Повтори пароль</label><input id="tbx-p2" type="password" autocomplete="new-password">
         <button class="btn" id="tbx-psave">Зберегти пароль</button><div class="msg" id="tbx-pm"></div>
       </div>
-      ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
+      ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="sm" data-a="pub-new" style="margin:0 4px 0 0;padding:6px 8px;text-decoration:underline">нове</span><span class="g">›</span></button>' : ''}
+      <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія даних</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
+      <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
       <button class="row" data-a="gscript"><span class="i">🔗</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
       <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">${window.TB_SHEET_URL ? 'Відкрити Google-таблицю' : 'Моя Google-таблиця'}</span>${window.TB_SHEET_URL ? '<span class="sm" data-a="sheet-edit" style="margin:0 4px 0 0;padding:6px 8px;text-decoration:underline">змінити</span>' : ''}<span class="g">›</span></button>
       ${isNative() ? '<button class="row" data-a="upd"><span class="i">🔄</span><span class="t">Перевірити оновлення</span><span class="g">›</span></button>' : ''}
@@ -172,6 +184,9 @@ function cabinet() {
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
     if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await sb.auth.signOut(); reloadAll(); } }
     if (a === 'gscript') gscriptDialog();
+    if (a === 'pub-new') { ev.stopPropagation(); return newShareLink(); }
+    if (a === 'backup') return backupNow();
+    if (a === 'restore') return importFile();
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
     if (a === 'theme') themeSheet();
     if (a === 'parts') partsView(ov);
@@ -192,6 +207,7 @@ function cabinet() {
   };
   document.body.appendChild(ov);
   showVersion(ov.querySelector('#tbx-ver'));
+  { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? 'остання: ' + new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el) el.textContent = L.length ? String(L.length) : ''; }).catch(() => {});
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
@@ -1219,6 +1235,7 @@ async function tomtom(tool, a) {
     if (r) return r;
   } catch (e) { first = e; console.warn('TomTom (classic)', tool, e); }
   try {
+    const { calculateRoute, discoverPlaces, geocode } = await tomtomSdk();
     if (tool === 'tomtom-routing') {
       const p = { locations: a.locations };
       const cm = {}; if (a.routeType) cm.routeType = a.routeType; if (a.traffic) cm.traffic = a.traffic; if (a.avoid && a.avoid.length) cm.avoid = a.avoid;
@@ -1355,7 +1372,8 @@ const BLANK_STATUS = { name: '', company: '', status: 'free', currentLocation: '
   phone: '', updated: '', firm: { name: '', addr: '', uid: '', cmr: '', other: '' }, photos: [], departDate: '', departTime: '', freeTime: '', addl: '', addlCap: '', speaks: [], days: {}, routes: {} };
 /* Someone else's status (logist link): ask the database for that one page only (get_status).
    Before supabase/fix-status-privacy.sql has been run, that function is missing – then read it the old way. */
-async function readStatus(uid) {
+async function readStatus(uid, token) {
+  if (token) { const { data, error } = await sb.rpc('get_status_by_token', { t: token }); return !error && data ? { state: data } : null; }
   if (!USER || USER.id !== uid) {
     const { data, error } = await sb.rpc('get_status', { u: uid });
     if (!error) return data ? { state: data } : null;
@@ -1367,8 +1385,34 @@ async function readStatus(uid) {
   }
   return data;
 }
-async function bootStatus(uid) {
-  const data = await readStatus(uid);
+let TB_BASE = '';
+/* own logist link: with a code (?s=…) once one was created, otherwise the old ?u=… link */
+async function loadShareToken() {
+  let t = null;
+  const { data, error } = await sb.from('status').select('share_token').eq('user_id', USER.id).maybeSingle();
+  if (!error) { t = data && data.share_token; OFF.set('share_token', t || ''); }
+  else if (isNetErr(error)) t = await OFF.get('share_token');
+  if (t && TB_BASE) window.TB_PUBLIC_URL = TB_BASE + '/status.html?s=' + t;
+}
+async function newShareLink() {
+  const go = await tbDialog({ title: '🔄 Нове посилання для логістів?', text: 'Старе посилання (і всі, кому ти його надсилав) перестане працювати. Логістам, з якими працюєш зараз, доведеться надіслати нове.', ok: 'Створити нове', cancel: 'Скасувати', danger: true });
+  if (!go) return;
+  const { data, error } = await sb.rpc('new_share_token');
+  if (error) {
+    const m = String(error.message || '');
+    return tbDialog({ title: 'Не вдалося', ok: 'Зрозуміло', text: /no_status/.test(m) ? 'Спершу збережи свій статус хоча б раз – тоді можна створити посилання.' : /function|schema cache|does not exist/i.test(m) ? 'Базу даних ще не оновлено: потрібно один раз запустити SQL з файлу supabase/share-link-and-backup.sql у Supabase.' : 'Помилка: ' + m });
+  }
+  OFF.set('share_token', data);
+  window.TB_PUBLIC_URL = (TB_BASE || location.origin) + '/status.html?s=' + data;
+  let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; }
+  tbDialog({ title: 'Нове посилання готове ✓', text: (ok ? 'Скопійовано – встав логісту в чат. ' : '') + 'Старе вже не працює.', value: window.TB_PUBLIC_URL, ok: 'Готово' });
+}
+async function bootStatus(uid, token) {
+  const data = await readStatus(uid, token);
+  if (PUBLIC && !data) { /* link replaced or wrong: say so instead of an empty page */
+    document.body.innerHTML = '<div style="font:600 16px/1.5 Manrope,system-ui,sans-serif;max-width:420px;margin:60px auto;padding:24px;text-align:center;color:#1c1d1f">🔗 Це посилання більше не діє.<br><span style="color:#6b6e73;font-weight:500">Попроси в перевізника нове посилання на його статус.</span></div>';
+    return;
+  }
   const state = (data && data.state) || Object.assign(JSON.parse(JSON.stringify(BLANK_STATUS)), { updated: new Date().toISOString() });
   if (!data && USER && uid === USER.id && USER.email) { /* nothing yet: start from an empty page */ }
   document.getElementById('state').textContent = JSON.stringify(state).replace(/</g, '\\u003c');
@@ -1376,6 +1420,66 @@ async function bootStatus(uid) {
   const s = document.createElement('script'); s.textContent = src; document.body.appendChild(s);
 }
 
+
+/* ---------------- backup: everything in one file (JSON, for "Відновити з копії") + tables for Excel (CSV) ---------------- */
+const BK_KEY = () => 'tb_backup_' + (USER ? USER.id : '');
+const lastBackup = () => { try { return parseInt(localStorage.getItem(BK_KEY()) || '0', 10) || 0; } catch (e) { return 0; } };
+function toCsv(rows) {
+  const cols = []; rows.forEach((r) => Object.keys(r.data || {}).forEach((k) => { if (cols.indexOf(k) < 0) cols.push(k); }));
+  const cell = (v) => { if (v == null) return ''; if (typeof v === 'object') v = JSON.stringify(v); v = String(v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return '\ufeff' + ['id'].concat(cols).join(';') + '\n' + rows.map((r) => [cell(r.id)].concat(cols.map((c) => cell((r.data || {})[c]))).join(';')).join('\n');
+}
+async function backupNow() {
+  tbxToast('⏳ Збираю всі дані…', 0);
+  try {
+    const docs = {}; let from = 0;
+    for (;;) {
+      const { data, error } = await sb.from('docs').select('ns,id,data').order('ns').order('id').range(from, from + 999);
+      if (error) throw error;
+      data.forEach((r) => { (docs[r.ns] = docs[r.ns] || []).push({ id: r.id, data: r.data }); });
+      if (data.length < 1000) break; from += 1000;
+    }
+    const { data: st } = await sb.from('status').select('state').eq('user_id', USER.id).maybeSingle();
+    const day = new Date().toISOString().slice(0, 10);
+    const out = { app: 'TB Transport', version: 1, exportedAt: new Date().toISOString(), email: USER.email, docs, status: st ? st.state : null, sheetUrl: PROFILE.sheetUrl || '' };
+    const n = Object.keys(docs).reduce((a, k) => a + docs[k].length, 0);
+    const files = [{ name: 'TB-Transport-backup-' + day + '.json', data: JSON.stringify(out, null, 1) }];
+    [['fahrtenbuch', 'Poizdky'], ['ausgaben', 'Vytraty'], ['planer', 'Marshruty']].forEach(([ns, nm]) => { if (docs[ns] && docs[ns].length) files.push({ name: 'TB-' + nm + '-' + day + '.csv', data: toCsv(docs[ns].filter((r) => r.id !== 'settings')) }); });
+    tbxToast('', 1);
+    if (isNative()) {
+      const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+      const { Share } = await import('@capacitor/share');
+      const uris = [];
+      for (const f of files) uris.push((await Filesystem.writeFile({ path: f.name, data: f.data, directory: Directory.Cache, encoding: Encoding.UTF8 })).uri);
+      await tbDialog({ title: '💾 Копія готова', text: 'Записів: ' + n + '. Далі збережи файли туди, де вони не загубляться: Google Диск, пошта собі, MacBook. Файл .json потрібен для «Відновити з копії», файли .csv відкриваються в Excel. Фото CMR і чеків у копію не входять – вони лишаються на Google Диску / в хмарі.', ok: 'Зберегти файли' });
+      await Share.share({ title: 'TB Transport – резервна копія ' + day, files: uris });
+    } else {
+      files.forEach((f) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: f.name.endsWith('.json') ? 'application/json' : 'text/csv;charset=utf-8' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
+    }
+    try { localStorage.setItem(BK_KEY(), String(Date.now())); } catch (e) {}
+    const el = document.getElementById('tbx-bk-st'); if (el) el.textContent = 'остання: ' + new Date().toLocaleDateString('uk-UA');
+  } catch (e) {
+    tbxToast('', 1);
+    tbDialog({ title: 'Не вдалося зробити копію', text: isNetErr(e) ? 'Потрібен інтернет: копія збирається з хмари.' : String((e && e.message) || e), ok: 'Зрозуміло' });
+  }
+}
+/* once a month: a gentle reminder (only in the visible tab, at most every 3 days if postponed) */
+function backupReminder() {
+  try {
+    if (TOP && TOP.tbCur !== PAGE) return;
+    const now = Date.now(), last = lastBackup(), snooze = parseInt(localStorage.getItem(BK_KEY() + '_snooze') || '0', 10) || 0;
+    let first = parseInt(localStorage.getItem(BK_KEY() + '_first') || '0', 10);
+    if (!first) { first = now; localStorage.setItem(BK_KEY() + '_first', String(now)); }
+    const due = last ? now - last > 30 * 864e5 : now - first > 7 * 864e5;
+    if (!due || now < snooze || document.getElementById('tbx-bk-bar')) return;
+    const bar = document.createElement('div'); bar.id = 'tbx-bk-bar';
+    bar.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:9400;background:#1c1d1f;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font:700 14px/1.3 Manrope,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    bar.innerHTML = '<span style="flex:1">💾 ' + (last ? 'Минув місяць від останньої резервної копії' : 'Зроби першу резервну копію даних') + '</span><button data-b style="border:0;border-radius:10px;background:#178a4c;color:#fff;font:inherit;padding:9px 12px">Зробити</button><button data-x style="border:0;background:none;color:#aaa;font-size:18px;padding:4px">✕</button>';
+    bar.querySelector('[data-b]').onclick = () => { bar.remove(); backupNow(); };
+    bar.querySelector('[data-x]').onclick = () => { bar.remove(); try { localStorage.setItem(BK_KEY() + '_snooze', String(Date.now() + 3 * 864e5)); } catch (e) {} };
+    document.body.appendChild(bar);
+  } catch (e) {}
+}
 /* ---------------- import of the data exported from Claude ---------------- */
 function importFile() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
@@ -1383,8 +1487,10 @@ function importFile() {
     const f = inp.files[0]; if (!f) return;
     try {
       const j = JSON.parse(await f.text()); let n = 0;
-      for (const ns of ['fahrtenbuch', 'ausgaben', 'planer']) {
-        const list = j[ns] || [];
+      const all = Object.assign({}, j.docs || {}); ['fahrtenbuch', 'ausgaben', 'planer'].forEach((ns) => { if (j[ns] && !all[ns]) all[ns] = j[ns]; });
+      if (!(await tbDialog({ title: 'Відновити з копії?', text: 'Записи з файлу буде додано, а записи з тим самим ID – замінено версією з файлу. Нічого не видаляється.', ok: 'Відновити', cancel: 'Скасувати' }))) return;
+      for (const ns of Object.keys(all)) {
+        const list = all[ns] || [];
         for (let i = 0; i < list.length; i += 200) {
           const rows = list.slice(i, i + 200).map((d) => ({ user_id: USER.id, ns, id: d.id, data: d.data }));
           const { error } = await sb.from('docs').upsert(rows); if (error) throw error; n += rows.length;
@@ -1422,7 +1528,7 @@ window.claude = {
 const THEME_KEY = 'tb_theme';
 function themePref() { try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { return 'auto'; } }
 const DARK = (() => {
-  if (PAGE === 'status' && PUBLIC_UID) return false; /* the logists' page keeps its own look */
+  if (PAGE === 'status' && PUBLIC_LINK) return false; /* the logists' page keeps its own look */
   const p = themePref(); if (p === 'dark') return true; if (p === 'light') return false;
   try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
 })();
@@ -1603,7 +1709,7 @@ html{background:#f3f1ec}
     if (!a || a.closest('.edhead') || a.classList.contains('tbx-tab')) return;
     ev.preventDefault();
   }, true);
-  if (!(PAGE === 'status' && PUBLIC_UID)) accountButton();
+  if (!(PAGE === 'status' && PUBLIC_LINK)) accountButton();
   if (TOP) {
     /* a link to another tab: show that frame instead of loading the page again */
     document.addEventListener('click', (ev) => {
@@ -1680,20 +1786,23 @@ async function start() {
   const { data } = await sb.auth.getSession();
   USER = data && data.session ? data.session.user : null;
   if (!USER && navigator.onLine === false) USER = savedUser(); /* offline: sign-in can't be refreshed now, it will be later */
-  if (PAGE === 'status' && PUBLIC_UID && (!USER || USER.id !== PUBLIC_UID)) PUBLIC = true;
+  if (PAGE === 'status' && (PUBLIC_TOKEN || (PUBLIC_UID && (!USER || USER.id !== PUBLIC_UID)))) PUBLIC = true;
   if (!PUBLIC && !USER) USER = await loginScreen();
   if (USER && !PUBLIC) {
     const base = CFG.PUBLIC_BASE_URL || (!isNative() && /github\.io$/.test(location.hostname) ? location.origin + location.pathname.replace(/\/[^/]*$/, '') : '');
-    window.TB_PUBLIC_URL = base ? base.replace(/\/$/, '') + '/status.html?u=' + USER.id : '';
+    TB_BASE = base ? base.replace(/\/$/, '') : '';
+    window.TB_PUBLIC_URL = TB_BASE ? TB_BASE + '/status.html?u=' + USER.id : '';
+    try { await loadShareToken(); } catch (e) {}
     try { await loadProfile(); } catch (e) {}
   } else window.TB_PUBLIC_URL = location.href.split('#')[0];
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') reloadAll(); });
   await placesReady();
   readyResolve();
   if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
+  if (USER && !PUBLIC) { setTimeout(backupReminder, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(backupReminder, 2000); }); }
   if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
-  if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id);
+  if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id, PUBLIC ? PUBLIC_TOKEN : null);
 }
 /* ---------------- віньєтки: плашки «до якого числа діє» (Статус і Витрати) ---------------- */
 const VIG_CSS = `
