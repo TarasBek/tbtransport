@@ -42,6 +42,11 @@ jobs:
             exit 1
           fi
           printf '%s' "$TB_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > android/app/release.jks
+      - name: Firebase settings for push notifications (secret GOOGLE_SERVICES_JSON, optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; echo "push: on"; else echo "push: off (no GOOGLE_SERVICES_JSON secret)"; fi
       - name: Build signed APK
         working-directory: android
         env:
@@ -49,7 +54,7 @@ jobs:
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Remove the signing key from the build machine
         if: always()
-        run: rm -f android/app/release.jks
+        run: rm -f android/app/release.jks android/app/google-services.json
       - run: cp android/app/build/outputs/apk/release/app-release.apk TB-Transport.apk
       - name: Publish as a download (Releases)
         uses: softprops/action-gh-release@v2

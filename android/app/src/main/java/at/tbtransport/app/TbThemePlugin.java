@@ -1,5 +1,6 @@
 package at.tbtransport.app;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -18,5 +19,18 @@ public class TbThemePlugin extends Plugin {
             if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).applyBars(dark, top, bottom, true);
             call.resolve();
         });
+    }
+
+    /* Is Firebase set up in this APK (google-services.json was there at build)? Without it, asking for
+       push notifications would crash the app, so the page checks this first. Reflection: no compile-time Firebase dependency. */
+    @PluginMethod
+    public void pushReady(PluginCall call) {
+        boolean ok = false;
+        try {
+            Class<?> c = Class.forName("com.google.firebase.FirebaseApp");
+            java.util.List<?> apps = (java.util.List<?>) c.getMethod("getApps", android.content.Context.class).invoke(null, getContext());
+            ok = apps != null && !apps.isEmpty();
+        } catch (Throwable t) { ok = false; }
+        JSObject r = new JSObject(); r.put("ready", ok); call.resolve(r);
     }
 }

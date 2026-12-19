@@ -280,6 +280,38 @@ async function fbWatch() {
     }).subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(false); });
 }
+/* ---------------- push notifications (Firebase): the phone's address goes to push_tokens,
+   a Supabase function sends e.g. «💡 Нова ідея» to it. Tapping the notification opens the right place. ---------------- */
+async function pushSetup() {
+  if (!isNative() || !USER || PUBLIC) return;
+  const host = TOP || window; if (host.tbPushOwner) return; host.tbPushOwner = PAGE; /* once per app start */
+  try { const r = await window.Capacitor.nativePromise('TbTheme', 'pushReady', {}); if (!r || !r.ready) return; } catch (e) { return; } /* older APK or no Firebase in this build */
+  let PN; try { ({ PushNotifications: PN } = await import('@capacitor/push-notifications')); } catch (e) { return; }
+  try {
+    PN.addListener('pushNotificationActionPerformed', (a) => {
+      const d = (a && a.notification && a.notification.data) || {};
+      if (d.kind === 'feedback') { const w = fbVisible(); setTimeout(() => (w.tbOpenInbox || window.tbOpenInbox)(), 300); }
+    });
+    PN.addListener('registration', async (t) => {
+      try { await sb.from('push_tokens').upsert({ token: t.value, user_id: USER.id, platform: 'android', updated_at: new Date().toISOString() }, { onConflict: 'token' }); } catch (e) {}
+    });
+    PN.addListener('registrationError', (e) => console.warn('push registration', e));
+    let perm = await PN.checkPermissions();
+    if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+      let asked = false; try { asked = localStorage.getItem('tb_push_asked') === '1'; } catch (e) {}
+      if (asked) return;
+      try { localStorage.setItem('tb_push_asked', '1'); } catch (e) {}
+      const w = fbVisible();
+      const ok = await (w.tbDialogX || tbDialog)({ title: '🔔 Увімкнути сповіщення?', text: 'Додаток зможе повідомляти про важливе, навіть коли він закритий: нові ідеї, нагадування. Дозвіл можна змінити в налаштуваннях телефона.', ok: 'Увімкнути', cancel: 'Не зараз' });
+      if (!ok) return;
+      perm = await PN.requestPermissions();
+    }
+    if (perm.receive !== 'granted') return;
+    try { await PN.createChannel({ id: 'tb', name: 'TB Transport', description: 'Ідеї, нагадування', importance: 4 }); } catch (e) {}
+    await PN.register();
+  } catch (e) { console.warn('push setup', e); }
+}
+window.tbDialogX = (o) => tbDialog(o);
 /* ---------------- ideas from users: everyone can send, only the app owner (table app_admins) reads them ---------------- */
 async function inboxCount(ov) {
   try {
@@ -1923,6 +1955,7 @@ async function start() {
   readyResolve();
   if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
   if (USER && !PUBLIC) setTimeout(() => { fbWatch().catch(() => {}); }, 4000);
+  if (USER && !PUBLIC) setTimeout(() => { pushSetup().catch(() => {}); }, 5000);
   if (USER && !PUBLIC) { setTimeout(backupReminder, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(backupReminder, 2000); }); }
   if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
