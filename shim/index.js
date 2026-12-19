@@ -1797,11 +1797,12 @@ async function apkCheck() {
     if (TOP && TOP.tbCur !== PAGE) return;
     /* щоразу при відкритті додатка (і коли повертаєшся в нього через 15+ хв), один раз на всі вкладки */
     const host = TOP || window, now = Date.now();
-    if (host.tbxApkLast && now - host.tbxApkLast < 15 * 60e3) return;
-    host.tbxApkLast = now;
+    /* at most once per 2 minutes, and the pause starts only after a successful check –
+       before, one check that failed (or ran just before a release) hid the bar for 15 minutes */
+    if (host.tbxApkLast && now - host.tbxApkLast < 2 * 60e3) return;
     const { App } = await import('@capacitor/app'); const info = await App.getInfo();
-    const r = await fetch('https://api.github.com/repos/TarasBek/tbtransport/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) return; const rel = await r.json();
+    const r = await fetch('https://api.github.com/repos/TarasBek/tbtransport/releases/latest?t=' + now, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!r.ok) return; const rel = await r.json(); host.tbxApkLast = now;
     const latest = parseInt(String(rel.tag_name || '').replace(/^v1\./, ''), 10), mine = parseInt(info.build, 10);
     if (!latest || !mine || latest <= mine) return;
     if (document.getElementById('tbx-apk-bar')) return;
