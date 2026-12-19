@@ -18,10 +18,12 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file('tb-release.jks')
-            storePassword 'tbtransport2026'
-            keyAlias 'tb'
-            keyPassword 'tbtransport2026'
+            // The signing key is NOT in the repository. The GitHub workflow writes it from the
+            // secret TB_KEYSTORE_B64 to android/app/release.jks; the password comes from TB_KEYSTORE_PASSWORD.
+            storeFile file(System.getenv("TB_KEYSTORE_FILE") ?: 'release.jks')
+            storePassword System.getenv("TB_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("TB_KEY_ALIAS") ?: 'tb'
+            keyPassword System.getenv("TB_KEYSTORE_PASSWORD")
         }
     }
     buildTypes {
