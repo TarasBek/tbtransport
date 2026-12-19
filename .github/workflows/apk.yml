@@ -1,4 +1,5 @@
 name: Build APK
+# push notifications: android/app/google-services.json comes from the GOOGLE_SERVICES_JSON secret
 
 on:
   push:
