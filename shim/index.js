@@ -169,7 +169,7 @@ function cabinet() {
         <label>Повтори пароль</label><input id="tbx-p2" type="password" autocomplete="new-password">
         <button class="btn" id="tbx-psave">Зберегти пароль</button><div class="msg" id="tbx-pm"></div>
       </div>
-      ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="sm" data-a="pub-new" style="margin:0 4px 0 0;padding:6px 8px;text-decoration:underline">нове</span><span class="g">›</span></button>' : ''}
+      ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
       <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія даних</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
       <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
       <button class="row" data-a="gscript"><span class="i">🔗</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
