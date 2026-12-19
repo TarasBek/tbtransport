@@ -153,56 +153,73 @@ html.tbx-lock,html.tbx-lock body{overflow:hidden!important;overscroll-behavior:n
 .tbx-cab .pk-sh.on{border-style:solid;background:#e6effc}
 .tbx-cab .pk-by{font-size:12px;color:#8a8d92;margin-top:6px}
 .tbx-cab .pk-empty{color:#6b6e73;font-size:15px;text-align:center;padding:24px 8px}
-.tbx-cab .ver{text-align:center;color:#a19c93;font-size:12px;margin-top:6px}`;
+.tbx-cab .ver{text-align:center;color:#a19c93;font-size:12px;margin-top:6px}
+.tbx-cab .me .chip{flex:none;font-size:12px;font-weight:800;padding:6px 9px;border-radius:999px;background:#f3f1ec;color:#6b6e73;white-space:nowrap}
+.tbx-cab .chip.free{background:#e6f4ec;color:#178a4c}.tbx-cab .chip.busy{background:#fbe9e9;color:#c93c3c}
+.tbx-cab .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.tbx-cab .tiles.four{grid-template-columns:1fr 1fr}
+.tbx-cab .tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:96px;padding:14px 12px;background:#fff;border:1px solid #e6e2da;border-radius:16px;font:inherit;color:#1c1d1f;text-align:left;cursor:pointer}
+.tbx-cab .tile .ti{font-size:24px;line-height:1;margin-bottom:auto}.tbx-cab .tile b{font-size:15px;font-weight:800;margin-top:10px}.tbx-cab .tile small{font-size:12px;color:#6b6e73;font-weight:600}
+.tbx-cab .tile small.new{color:#e0412f;font-weight:800}
+.tbx-cab .seg{display:inline-flex;background:#f3f1ec;border-radius:10px;padding:3px;gap:2px}.tbx-cab .seg button{border:0;background:none;font:inherit;font-weight:800;font-size:13px;min-width:44px;height:32px;border-radius:8px;color:#6b6e73;cursor:pointer}
+.tbx-cab .seg button.on{background:#fff;color:#1c1d1f;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tbx-cab .idea{background:#eef3fb;border:1px solid #d8e3f5;border-radius:16px;padding:6px 14px;margin-bottom:12px}.tbx-cab .idea .row .i{background:#fff}
+.tbx-cab .idea .row .t small{display:block;font-size:12px;font-weight:600;color:#4a6a9c;margin-top:2px}.tbx-cab .idea textarea{margin-top:4px}
+.tbx-cab .foot{text-align:center;color:#a19c93;font-size:12px;margin-top:10px;line-height:2}.tbx-cab .foot button{border:0;background:none;font:inherit;color:#6b6e73;text-decoration:underline;cursor:pointer;padding:0}.tbx-cab .foot button.o{color:#c93c3c}`;
 function cabinet() {
   let ov = document.querySelector('.tbx-cab');
   if (ov) return ov;
   ov = document.createElement('div'); ov.className = 'tbx-cab';
   const ini = esc(((USER.email || '?')[0] || '?').toUpperCase());
+  const th = themePref();
   ov.innerHTML = `<div class="w"><h1>Кабінет</h1>
-    <div class="card me"><div class="av">${ini}</div><div style="min-width:0"><div class="em">${esc(USER.email)}</div><div class="sm">Твій акаунт TB Transport</div></div></div>
+    <div class="card me"><div class="av" id="tbx-av">${ini}</div><div style="min-width:0;flex:1"><div class="em" id="tbx-nm">${esc(USER.email)}</div><div class="sm" id="tbx-co">Твій акаунт TB Transport</div></div><span class="chip" id="tbx-chip" style="display:none"></span></div>
+    <div class="tiles" id="tbx-tiles">
+      <button class="tile" data-a="share"><span class="ti">🔗</span><b>Поділитися</b><small>статусом</small></button>
+      <button class="tile" data-a="sheet"><span class="ti">📊</span><b>Таблиця</b><small>${window.TB_SHEET_URL ? 'Google' : 'додати'}</small></button>
+      <button class="tile" data-a="parts"><span class="ti">🔧</span><b>Запчастини</b><small id="tbx-pk-n">для авто</small></button>
+      <button class="tile" data-a="inbox" id="tbx-inbox" style="display:none"><span class="ti">📬</span><b>Ідеї</b><small id="tbx-inbox-n">від користувачів</small></button>
+    </div>
     <div class="card" style="padding-top:6px;padding-bottom:6px">
-      <button class="row" data-a="parts"><span class="i">🔧</span><span class="t">Запчастини для авто</span><span class="sm" id="tbx-pk-n" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
-      <button class="row" data-a="pw"><span class="i">🔑</span><span class="t">Змінити пароль</span><span class="g">›</span></button>
-      <div class="pw" id="tbx-pw" style="display:none">
-        <label>Новий пароль</label><input id="tbx-p1" type="password" autocomplete="new-password">
-        <label>Повтори пароль</label><input id="tbx-p2" type="password" autocomplete="new-password">
-        <button class="btn" id="tbx-psave">Зберегти пароль</button><div class="msg" id="tbx-pm"></div>
-      </div>
-      ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
-      <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">${window.TB_SHEET_URL ? 'Відкрити Google-таблицю' : 'Моя Google-таблиця'}</span>${window.TB_SHEET_URL ? '<span class="sm" data-a="sheet-edit" style="margin:0 4px 0 0;padding:6px 8px;text-decoration:underline">змінити</span>' : ''}<span class="g">›</span></button>
-      ${isNative() ? '<button class="row" data-a="upd"><span class="i">🔄</span><span class="t">Перевірити оновлення</span><span class="g">›</span></button>' : ''}
-      <button class="row" data-a="more"><span class="i">🗂</span><span class="t">Дані й налаштування</span><span class="sm" id="tbx-more-h" style="margin:0 4px 0 0">копія, скрипт</span><span class="g" id="tbx-more-g">›</span></button>
-      <div id="tbx-more" style="display:none;margin-left:14px;border-left:2px solid rgba(128,128,128,.18);padding-left:4px">
+      <button class="row" data-a="more" style="border-bottom:0"><span class="i">⚙️</span><span class="t">Налаштування</span><span class="sm" id="tbx-more-h" style="margin:0 4px 0 0">пароль, тема, дані</span><span class="g" id="tbx-more-g">›</span></button>
+      <div id="tbx-more" style="display:none;border-top:1px solid #efebe4">
+        <button class="row" data-a="pw"><span class="i">🔑</span><span class="t">Пароль</span><span class="g">›</span></button>
+        <div class="pw" id="tbx-pw" style="display:none">
+          <label>Новий пароль</label><input id="tbx-p1" type="password" autocomplete="new-password">
+          <label>Повтори пароль</label><input id="tbx-p2" type="password" autocomplete="new-password">
+          <button class="btn" id="tbx-psave">Зберегти пароль</button><div class="msg" id="tbx-pm"></div>
+        </div>
+        <div class="row" style="cursor:default"><span class="i">🌙</span><span class="t">Тема</span>
+          <span class="seg">${[['light', '☀️'], ['auto', 'Авто'], ['dark', '🌙']].map((t) => `<button type="button" data-th="${t[0]}"${t[0] === th ? ' class="on"' : ''}>${t[1]}</button>`).join('')}</span></div>
+        <button class="row" data-a="notif"><span class="i">🔔</span><span class="t">Сповіщення</span><span class="sm" id="tbx-nf-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
-        <button class="row" data-a="gscript"><span class="i">🔗</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
+        <button class="row" data-a="gscript"><span class="i">🧩</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
+        ${window.TB_SHEET_URL ? '<button class="row" data-a="sheet-edit"><span class="i">📊</span><span class="t">Інша Google-таблиця</span><span class="g">›</span></button>' : ''}
+        ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">📋</span><span class="t">Копіювати посилання для логістів</span><span class="g">›</span></button>' : ''}
       </div>
-      <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
     </div>
-    <div class="card" style="padding-top:6px;padding-bottom:6px">
-      <button class="row" data-a="idea" style="border-bottom:0"><span class="i">💡</span><span class="t">Запропонувати ідею або зміну</span><span class="g">›</span></button>
-      <div class="pw" id="tbx-idea" style="display:none">
-        <label>Що покращити, додати або змінити?</label><textarea id="tbx-idea-t" maxlength="4000" placeholder="Наприклад: у Поїздках додати поле для номера CMR"></textarea>
+    <div class="idea">
+      <button class="row" data-a="idea" style="border-bottom:0"><span class="i">💬</span><span class="t">Є ідея, як покращити додаток?<small>Напиши – розробник побачить</small></span><span class="g">›</span></button>
+      <div class="pw" id="tbx-idea" style="display:none;border-bottom:0">
+        <textarea id="tbx-idea-t" maxlength="4000" placeholder="Наприклад: у Поїздках додати поле для номера CMR"></textarea>
         <button class="btn" id="tbx-idea-send">Надіслати</button><div class="msg" id="tbx-idea-m"></div>
       </div>
-      <button class="row" data-a="inbox" id="tbx-inbox" style="display:none"><span class="i">📬</span><span class="t">Ідеї від користувачів</span><span class="sm" id="tbx-inbox-n" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
     </div>
-    <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row out" data-a="out"><span class="i">🚪</span><span class="t">Вийти з акаунта</span></button></div>
-    <div class="ver" id="tbx-ver">TB Transport</div></div>`;
+    <div class="foot"><span id="tbx-ver">TB Transport</span>${isNative() ? ' · <button type="button" data-a="upd">Перевірити оновлення</button>' : ''} · <button type="button" data-a="out" class="o">Вийти</button></div></div>`;
   ov.addEventListener('click', async (ev) => {
+    const tb = ev.target.closest('[data-th]'); if (tb) { const t = tb.getAttribute('data-th'); if (t !== themePref()) setTheme(t); return; }
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
     if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await sb.auth.signOut(); reloadAll(); } }
     if (a === 'gscript') gscriptDialog();
-    if (a === 'pub-new') { ev.stopPropagation(); return newShareLink(); }
     if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
     if (a === 'inbox') return inboxView(ov);
+    if (a === 'share') return shareStatus();
+    if (a === 'notif') return pushEnable(ov.querySelector('#tbx-nf-st'));
     if (a === 'backup') return backupNow();
     if (a === 'restore') return importFile();
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
-    if (a === 'theme') themeSheet();
     if (a === 'parts') partsView(ov);
     if (a === 'upd') updateCheckNow();
     if (a === 'sheet') { if (window.TB_SHEET_URL) window.open(window.TB_SHEET_URL, isNative() ? '_system' : '_blank'); else askSheetUrl(); }
@@ -236,7 +253,8 @@ function cabinet() {
   showVersion(ov.querySelector('#tbx-ver'));
   inboxCount(ov);
   { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
-  partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el) el.textContent = L.length ? String(L.length) : ''; }).catch(() => {});
+  partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el && L.length) el.textContent = L.length + ' шт.'; }).catch(() => {});
+  cabHeader(ov); notifState(ov.querySelector('#tbx-nf-st'));
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
 }
@@ -350,14 +368,60 @@ async function pushTapListen() {
     });
   } catch (e) {}
 }
+/* cabinet header: name, company and today's status from the status page */
+async function cabHeader(ov) {
+  let st = null;
+  try { const r = await readStatus(USER.id); st = r && r.state; } catch (e) {}
+  if (!st) st = await OFF.get('status');
+  if (!st) return;
+  const nm = (st.name || '').trim(), co = (st.company || (st.firm && st.firm.name) || '').trim();
+  if (nm) { ov.querySelector('#tbx-nm').textContent = nm; ov.querySelector('#tbx-av').textContent = nm[0].toUpperCase(); }
+  ov.querySelector('#tbx-co').textContent = co || USER.email;
+  const S = { free: ['🟢 Вільний', 'free'], busy: ['🔴 В рейсі', 'busy'], off: ['⚪ Не працюю', 'off'] }[st.status];
+  const c = ov.querySelector('#tbx-chip'); if (S && c) { c.textContent = S[0]; c.className = 'chip ' + S[1]; c.style.display = ''; }
+}
+/* «Поділитися статусом»: the phone's own share menu (Telegram, WhatsApp, …), otherwise copy */
+async function shareStatus() {
+  const url = window.TB_PUBLIC_URL; if (!url) return tbDialog({ title: 'Посилання ще немає', text: 'Спершу збережи свій статус на вкладці «Статус».', ok: 'Добре' });
+  const text = 'Мій статус і вільні дати (оновлюється автоматично):';
+  try {
+    if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title: 'Мій статус – TB Transport', text, url, dialogTitle: 'Надіслати логісту' }); return; }
+    if (navigator.share) { await navigator.share({ title: 'Мій статус', text, url }); return; }
+  } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
+  let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { ok = false; }
+  tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: url, ok: 'Готово' });
+}
+async function pushPerm() {
+  if (!isNative()) return 'web';
+  try { const r = await window.Capacitor.nativePromise('TbTheme', 'pushReady', {}); if (!r || !r.ready) return 'old'; } catch (e) { return 'old'; }
+  try { const { PushNotifications: PN } = await import('@capacitor/push-notifications'); return (await PN.checkPermissions()).receive; } catch (e) { return 'old'; }
+}
+async function notifState(el) {
+  if (!el) return; const p = await pushPerm();
+  el.textContent = p === 'granted' ? 'увімкнено ✓' : p === 'web' ? 'лише в додатку' : p === 'old' ? 'онови додаток' : 'вимкнено';
+}
+async function pushEnable(el) {
+  const p = await pushPerm();
+  if (p === 'web') return tbDialog({ title: '🔔 Сповіщення', text: 'Сповіщення працюють у додатку на телефоні.', ok: 'Добре' });
+  if (p === 'old') return tbDialog({ title: '🔔 Сповіщення', text: 'У цій версії додатка ще немає сповіщень – встанови останню (Перевірити оновлення внизу Кабінету).', ok: 'Добре' });
+  const { PushNotifications: PN } = await import('@capacitor/push-notifications');
+  let r = p;
+  if (r !== 'granted') r = (await PN.requestPermissions()).receive;
+  if (r !== 'granted') { notifState(el); return tbDialog({ title: 'Сповіщення вимкнені', text: 'Телефон не дозволяє їх показувати. Увімкни в налаштуваннях: Налаштування → Програми → TB Transport → Сповіщення.', ok: 'Зрозуміло' }); }
+  try { await PN.createChannel({ id: 'tb', name: 'TB Transport', description: 'Ідеї, нагадування', importance: 4 }); } catch (e) {}
+  try { await PN.register(); } catch (e) {}
+  notifState(el);
+  if (p === 'granted') tbDialog({ title: 'Сповіщення увімкнені ✓', text: 'Ти отримуватимеш повідомлення про нові версії' + ((TOP || window).tbFbOwner ? ' і нові ідеї' : '') + '.', ok: 'Добре' });
+  else tbxToast('🔔 Сповіщення увімкнено', 3000);
+}
 /* ---------------- ideas from users: everyone can send, only the app owner (table app_admins) reads them ---------------- */
 async function inboxCount(ov) {
   try {
     const { data: adm, error } = await sb.rpc('is_app_admin'); if (error || !adm) return;
     const row = ov.querySelector('#tbx-inbox'); if (row) row.style.display = '';
-    const ir = ov.querySelector('[data-a=idea]'); if (ir) ir.style.borderBottom = '';
+    const tl = ov.querySelector('#tbx-tiles'); if (tl) tl.classList.add('four');
     const { count } = await sb.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false);
-    const el = ov.querySelector('#tbx-inbox-n'); if (el) el.textContent = count ? count + ' нов.' : '';
+    const el = ov.querySelector('#tbx-inbox-n'); if (el) { el.textContent = count ? count + ' нових' : 'від користувачів'; el.classList.toggle('new', !!count); }
   } catch (e) {}
 }
 function inboxView(ov) {
