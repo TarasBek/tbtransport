@@ -288,11 +288,6 @@ async function pushSetup() {
   try { const r = await window.Capacitor.nativePromise('TbTheme', 'pushReady', {}); if (!r || !r.ready) return; } catch (e) { return; } /* older APK or no Firebase in this build */
   let PN; try { ({ PushNotifications: PN } = await import('@capacitor/push-notifications')); } catch (e) { return; }
   try {
-    PN.addListener('pushNotificationActionPerformed', (a) => {
-      const d = (a && a.notification && a.notification.data) || {};
-      if (d.kind === 'feedback') { const w = fbVisible(); setTimeout(() => (w.tbOpenInbox || window.tbOpenInbox)(), 300); }
-      if (d.kind === 'update') { const w = fbVisible(); setTimeout(() => (w.tbUpdateNow || updateCheckNow)(), 600); }
-    });
     PN.addListener('registration', async (t) => {
       let build = null; try { const { App } = await import('@capacitor/app'); build = parseInt((await App.getInfo()).build, 10) || null; } catch (e) {}
       const row = { token: t.value, user_id: USER.id, platform: 'android', updated_at: new Date().toISOString() };
@@ -318,6 +313,43 @@ async function pushSetup() {
   } catch (e) { console.warn('push setup', e); }
 }
 window.tbDialogX = (o) => tbDialog(o);
+/* ---------------- tapping a push notification ----------------
+   The listener is added right at start (not after the permission check), and the tap is also written down,
+   so it still works if the app reloads its pages at that moment (e.g. right after an update was published). */
+const PUSH_PENDING = 'tb_push_pending';
+async function pushHandle(d) {
+  const done = () => { try { localStorage.removeItem(PUSH_PENDING); } catch (e) {} }; /* only once the person has seen it */
+  if (d.kind === 'feedback') { await window.tbOpenInbox(); return done(); }
+  if (d.kind === 'update') {
+    const v = parseInt(d.version, 10) || 0;
+    let mine = 0; try { const { App } = await import('@capacitor/app'); mine = parseInt((await App.getInfo()).build, 10) || 0; } catch (e) {}
+    if (v && mine && mine >= v) { done(); return tbDialog({ title: 'Остання версія ✓', text: 'У тебе вже версія 1.' + mine + '.', ok: 'Добре' }); }
+    const go = await tbDialog({ title: '🆕 Нова версія' + (v ? ' 1.' + v : ''), text: 'Завантаж файл і встанови поверх – усі дані залишаться, вони в хмарі.', ok: 'Встановити', cancel: 'Пізніше' });
+    done(); if (go) window.open(APK_URL, '_system');
+  }
+}
+window.tbPushHandle = (d) => pushHandle(d);
+function pushRunPending() {
+  try {
+    if (TOP && TOP.tbCur !== PAGE) return;
+    const p = JSON.parse(localStorage.getItem(PUSH_PENDING) || 'null');
+    if (!p || Date.now() - p.t > 3 * 60e3) { localStorage.removeItem(PUSH_PENDING); return; }
+    setTimeout(() => pushHandle(p.d), 500);
+  } catch (e) {}
+}
+async function pushTapListen() {
+  if (!isNative() || !USER || PUBLIC) return;
+  const host = TOP || window; if (host.tbPushTapOwner) return; host.tbPushTapOwner = PAGE;
+  try {
+    const { PushNotifications: PN } = await import('@capacitor/push-notifications');
+    PN.addListener('pushNotificationActionPerformed', (a) => {
+      const d = (a && a.notification && a.notification.data) || {};
+      if (!d.kind) return;
+      try { localStorage.setItem(PUSH_PENDING, JSON.stringify({ d, t: Date.now() })); } catch (e) {}
+      const w = fbVisible(); setTimeout(() => (w.tbPushHandle || pushHandle)(d), 400);
+    });
+  } catch (e) {}
+}
 /* ---------------- ideas from users: everyone can send, only the app owner (table app_admins) reads them ---------------- */
 async function inboxCount(ov) {
   try {
@@ -1959,6 +1991,7 @@ async function start() {
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') reloadAll(); });
   await placesReady();
   readyResolve();
+  if (USER && !PUBLIC) { pushTapListen(); pushRunPending(); }
   if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
   if (USER && !PUBLIC) setTimeout(() => { fbWatch().catch(() => {}); }, 4000);
   if (USER && !PUBLIC) setTimeout(() => { pushSetup().catch(() => {}); }, 5000);
