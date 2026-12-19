@@ -181,7 +181,7 @@ function cabinet() {
       <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
     </div>
     <div class="card" style="padding-top:6px;padding-bottom:6px">
-      <button class="row" data-a="idea"><span class="i">💡</span><span class="t">Запропонувати ідею або зміну</span><span class="g">›</span></button>
+      <button class="row" data-a="idea" style="border-bottom:0"><span class="i">💡</span><span class="t">Запропонувати ідею або зміну</span><span class="g">›</span></button>
       <div class="pw" id="tbx-idea" style="display:none">
         <label>Що покращити, додати або змінити?</label><textarea id="tbx-idea-t" maxlength="4000" placeholder="Наприклад: у Поїздках додати поле для номера CMR"></textarea>
         <button class="btn" id="tbx-idea-send">Надіслати</button><div class="msg" id="tbx-idea-m"></div>
@@ -240,16 +240,58 @@ function cabinet() {
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
 }
+/* ---------------- new ideas → a bar and a dot on «Кабінет» for the owner ----------------
+   One tab of the app listens (Supabase realtime); the bar is shown in the tab you are looking at. */
+const FB_SEEN = () => 'tb_fb_seen_' + (USER ? USER.id : '');
+const fbFrames = () => { try { return TOP ? Array.from(TOP.document.querySelectorAll('iframe')).map((f) => f.contentWindow).filter(Boolean) : [window]; } catch (e) { return [window]; } };
+const fbVisible = () => { try { if (!TOP) return window; const f = TOP.document.querySelector('iframe.on'); return (f && f.contentWindow) || window; } catch (e) { return window; } };
+window.tbFbBadge = (n) => { const t = document.querySelector('.tbx-tab'); if (!t) return; let d = t.querySelector('.tbx-dot'); if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'tbx-dot'; d.style.cssText = 'position:absolute;top:4px;right:calc(50% - 18px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#e0412f;color:#fff;font:800 10px/16px Manrope,system-ui,sans-serif;text-align:center'; if (getComputedStyle(t).position === 'static') t.style.position = 'relative'; t.appendChild(d); } d.textContent = n > 9 ? '9+' : String(n); };
+window.tbOpenInbox = async () => {
+  if (!document.querySelector('.tbx-cab')) { const t = document.querySelector('.tbx-tab'); if (t) t.click(); }
+  for (let i = 0; i < 20 && !document.querySelector('.tbx-cab'); i++) await new Promise((r) => setTimeout(r, 100));
+  const ov = document.querySelector('.tbx-cab'); if (ov) inboxView(ov);
+};
+window.tbFbBar = (n, who) => {
+  let bar = document.getElementById('tbx-fb-bar'); if (bar) bar.remove();
+  bar = document.createElement('div'); bar.id = 'tbx-fb-bar';
+  bar.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:9450;background:#1c1d1f;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font:700 14px/1.3 Manrope,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+  bar.innerHTML = '<span style="flex:1">💡 ' + (n > 1 ? 'Нові ідеї: ' + n : 'Нова ідея' + (who ? ' від ' + esc(who) : '')) + '</span><button data-o style="border:0;border-radius:10px;background:#178a4c;color:#fff;font:inherit;padding:9px 12px">Переглянути</button><button data-x style="border:0;background:none;color:#aaa;font-size:18px;padding:4px">✕</button>';
+  bar.querySelector('[data-o]').onclick = () => { bar.remove(); window.tbOpenInbox(); };
+  bar.querySelector('[data-x]').onclick = () => bar.remove();
+  document.body.appendChild(bar);
+};
+function fbMarkSeen() { try { localStorage.setItem(FB_SEEN(), new Date().toISOString()); (TOP || window).tbFbCount = 0; } catch (e) {} fbFrames().forEach((w) => { try { w.tbFbBadge && w.tbFbBadge(0); w.document.getElementById('tbx-fb-bar') && w.document.getElementById('tbx-fb-bar').remove(); } catch (e) {} }); }
+async function fbUnseen() {
+  let since = ''; try { since = localStorage.getItem(FB_SEEN()) || ''; } catch (e) {}
+  let q = sb.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false).neq('user_id', USER.id);
+  if (since) q = q.gt('created_at', since);
+  const { count, error } = await q; return error ? 0 : count || 0;
+}
+async function fbWatch() {
+  const host = TOP || window; if (host.tbFbOwner) { setTimeout(() => window.tbFbBadge(host.tbFbCount || 0), 1500); return; } host.tbFbOwner = PAGE; /* only one tab listens */
+  const { data: adm, error } = await sb.rpc('is_app_admin'); if (error || !adm) return;
+  const show = (n, who, bar) => { host.tbFbCount = n; fbFrames().forEach((w) => { try { w.tbFbBadge && w.tbFbBadge(n); } catch (e) {} }); if (bar && n) { const w = fbVisible(); try { (w.tbFbBar || window.tbFbBar)(n, who); } catch (e) { window.tbFbBar(n, who); } } };
+  const check = async (bar) => show(await fbUnseen(), '', bar);
+  check(true);
+  sb.channel('feedback-' + Math.random().toString(36).slice(2))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'feedback' }, async (p) => {
+      if (p.new && p.new.user_id === USER.id) return;
+      show(await fbUnseen(), p.new && p.new.email, true);
+    }).subscribe();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(false); });
+}
 /* ---------------- ideas from users: everyone can send, only the app owner (table app_admins) reads them ---------------- */
 async function inboxCount(ov) {
   try {
     const { data: adm, error } = await sb.rpc('is_app_admin'); if (error || !adm) return;
     const row = ov.querySelector('#tbx-inbox'); if (row) row.style.display = '';
+    const ir = ov.querySelector('[data-a=idea]'); if (ir) ir.style.borderBottom = '';
     const { count } = await sb.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false);
     const el = ov.querySelector('#tbx-inbox-n'); if (el) el.textContent = count ? count + ' нов.' : '';
   } catch (e) {}
 }
 function inboxView(ov) {
+  fbMarkSeen();
   const main = ov.querySelector('.w'); main.style.display = 'none';
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
   let list = [];
@@ -1880,6 +1922,7 @@ async function start() {
   await placesReady();
   readyResolve();
   if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
+  if (USER && !PUBLIC) setTimeout(() => { fbWatch().catch(() => {}); }, 4000);
   if (USER && !PUBLIC) { setTimeout(backupReminder, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(backupReminder, 2000); }); }
   if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }

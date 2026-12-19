@@ -38,3 +38,8 @@ grant select, insert, update, delete on public.feedback to authenticated;
 insert into public.app_admins (user_id)
   select id from auth.users where lower(email) = lower('ТВІЙ_EMAIL@приклад.com')
   on conflict do nothing;
+
+-- live notice in the app when a new idea arrives
+do $$ begin
+  alter publication supabase_realtime add table public.feedback;
+exception when duplicate_object then null; end $$;
