@@ -43,3 +43,7 @@ insert into public.app_admins (user_id)
 do $$ begin
   alter publication supabase_realtime add table public.feedback;
 exception when duplicate_object then null; end $$;
+
+-- the notify-feedback function reads these
+grant select on public.feedback to service_role;
+grant select on public.app_admins to service_role;

@@ -291,9 +291,15 @@ async function pushSetup() {
     PN.addListener('pushNotificationActionPerformed', (a) => {
       const d = (a && a.notification && a.notification.data) || {};
       if (d.kind === 'feedback') { const w = fbVisible(); setTimeout(() => (w.tbOpenInbox || window.tbOpenInbox)(), 300); }
+      if (d.kind === 'update') { const w = fbVisible(); setTimeout(() => (w.tbUpdateNow || updateCheckNow)(), 600); }
     });
     PN.addListener('registration', async (t) => {
-      try { await sb.from('push_tokens').upsert({ token: t.value, user_id: USER.id, platform: 'android', updated_at: new Date().toISOString() }, { onConflict: 'token' }); } catch (e) {}
+      let build = null; try { const { App } = await import('@capacitor/app'); build = parseInt((await App.getInfo()).build, 10) || null; } catch (e) {}
+      const row = { token: t.value, user_id: USER.id, platform: 'android', updated_at: new Date().toISOString() };
+      try {
+        const { error } = await sb.from('push_tokens').upsert(Object.assign({ app_build: build }, row), { onConflict: 'token' });
+        if (error) await sb.from('push_tokens').upsert(row, { onConflict: 'token' }); /* app_build column not added yet */
+      } catch (e) {}
     });
     PN.addListener('registrationError', (e) => console.warn('push registration', e));
     let perm = await PN.checkPermissions();
@@ -2086,6 +2092,7 @@ if (isNative()) {
 }
 /* Кабінет → «Перевірити оновлення»: одразу, без 12-годинної паузи */
 const APK_URL = 'https://github.com/TarasBek/tbtransport/releases/latest/download/TB-Transport.apk';
+window.tbUpdateNow = () => updateCheckNow();
 async function updateCheckNow() {
   tbxToast('⏳ Перевіряю…', 0);
   let latest = 0, mine = 0;
