@@ -170,11 +170,14 @@ function cabinet() {
         <button class="btn" id="tbx-psave">Зберегти пароль</button><div class="msg" id="tbx-pm"></div>
       </div>
       ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">🔗</span><span class="t">Посилання для логістів</span><span class="g">›</span></button>' : ''}
-      <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія даних</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
-      <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
-      <button class="row" data-a="gscript"><span class="i">🔗</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
       <button class="row" data-a="sheet"><span class="i">📊</span><span class="t">${window.TB_SHEET_URL ? 'Відкрити Google-таблицю' : 'Моя Google-таблиця'}</span>${window.TB_SHEET_URL ? '<span class="sm" data-a="sheet-edit" style="margin:0 4px 0 0;padding:6px 8px;text-decoration:underline">змінити</span>' : ''}<span class="g">›</span></button>
       ${isNative() ? '<button class="row" data-a="upd"><span class="i">🔄</span><span class="t">Перевірити оновлення</span><span class="g">›</span></button>' : ''}
+      <button class="row" data-a="more"><span class="i">🗂</span><span class="t">Дані й налаштування</span><span class="sm" id="tbx-more-h" style="margin:0 4px 0 0">копія, скрипт</span><span class="g" id="tbx-more-g">›</span></button>
+      <div id="tbx-more" style="display:none;margin-left:14px;border-left:2px solid rgba(128,128,128,.18);padding-left:4px">
+        <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
+        <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
+        <button class="row" data-a="gscript"><span class="i">🔗</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
+      </div>
       <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
     </div>
     <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row out" data-a="out"><span class="i">🚪</span><span class="t">Вийти з акаунта</span></button></div>
@@ -185,6 +188,7 @@ function cabinet() {
     if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await sb.auth.signOut(); reloadAll(); } }
     if (a === 'gscript') gscriptDialog();
     if (a === 'pub-new') { ev.stopPropagation(); return newShareLink(); }
+    if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
     if (a === 'backup') return backupNow();
     if (a === 'restore') return importFile();
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
@@ -207,7 +211,7 @@ function cabinet() {
   };
   document.body.appendChild(ov);
   showVersion(ov.querySelector('#tbx-ver'));
-  { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? 'остання: ' + new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
+  { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el) el.textContent = L.length ? String(L.length) : ''; }).catch(() => {});
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
@@ -1457,7 +1461,7 @@ async function backupNow() {
       files.forEach((f) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: f.name.endsWith('.json') ? 'application/json' : 'text/csv;charset=utf-8' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
     }
     try { localStorage.setItem(BK_KEY(), String(Date.now())); } catch (e) {}
-    const el = document.getElementById('tbx-bk-st'); if (el) el.textContent = 'остання: ' + new Date().toLocaleDateString('uk-UA');
+    const el = document.getElementById('tbx-bk-st'); if (el) el.textContent = new Date().toLocaleDateString('uk-UA');
   } catch (e) {
     tbxToast('', 1);
     tbDialog({ title: 'Не вдалося зробити копію', text: isNetErr(e) ? 'Потрібен інтернет: копія збирається з хмари.' : String((e && e.message) || e), ok: 'Зрозуміло' });
