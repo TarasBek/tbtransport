@@ -29,6 +29,16 @@ for page in ['status', 'fahrtenbuch', 'ausgaben', 'planer']:
     for aid, f in LINKS:
         s = s.replace('https://claude.ai/artifact/' + aid, f)
     s = re.sub(r'href="((?:status|fahrtenbuch|ausgaben|planer)\.html[^"]*)" target="_blank" rel="noopener"', r'href="\1"', s)
+    # the 1.3 MB list of places: one shared file (places.txt) instead of a copy in each page; shim.js loads it
+    m = re.search(r'<script id="places" type="text/plain">(.*?)</script>', s, re.S)
+    if m:
+        import hashlib
+        txt = m.group(1)
+        open(os.path.join(OUT, 'places.txt'), 'w', encoding='utf8').write(txt)
+        h = hashlib.sha1(txt.encode()).hexdigest()[:10]
+        s = s[:m.start()] + '<script id="places" type="text/plain" data-src="places.txt?h=' + h + '"></script>' + s[m.end():]
+        s = rep(s, "function places(){ if(PL) return PL; PL=document.getElementById('places').textContent.split",
+                "function places(){ if(PL) return PL; var PT=document.getElementById('places').textContent; if(!PT) return []; PL=PT.split", 1)
     if 'claude.ai/artifact/' in s: raise SystemExit(page + ': artifact link left')
     if re.search(r"AKfycb|xhvvJoyMHQvyzucKwxGK|1Jze35_X9Sk5", s): raise SystemExit(page + ': personal data left')
     open(os.path.join(OUT, page + '.html'), 'w', encoding='utf8').write(s)

@@ -16,6 +16,17 @@ const sb = createClient(CFG.SUPABASE_URL || 'https://invalid.supabase.co', CFG.S
 });
 if (CFG.TOMTOM_KEY) TomTomConfig.instance.put({ apiKey: CFG.TOMTOM_KEY });
 
+/* The list of places (1.3 MB) is one shared file now instead of a copy inside two pages.
+   Its address carries a content hash, so the phone keeps it cached until the list really changes. */
+let PLACES_TXT = null;
+const PLACES_P = (() => {
+  const el = () => document.getElementById('places');
+  const go = () => { const e = el(), src = e && e.getAttribute('data-src'); if (!src || e.textContent) return Promise.resolve(null);
+    return fetch(src).then((r) => (r.ok ? r.text() : null)).catch(() => null).then((t) => { PLACES_TXT = t; const x = el(); if (t && x && !x.textContent) x.textContent = t; return t; }); };
+  return document.readyState === 'loading' ? new Promise((res) => document.addEventListener('DOMContentLoaded', () => res(go()))) : go();
+})();
+const placesReady = () => Promise.race([PLACES_P, new Promise((r) => setTimeout(r, 8000))]);
+
 /* Running inside the app shell (index.html)? Then the four pages live side by side in frames. */
 const TOP = (() => { try { return window.parent !== window && window.parent.TB_SHELL ? window.parent : null; } catch (e) { return null; } })();
 const reloadAll = () => (TOP || window).location.reload();
@@ -779,8 +790,9 @@ async function askSheetUrl() {
 /* ---------------- profile (per-user settings outside the pages) ---------------- */
 let PROFILE = {};
 async function loadProfile() {
-  const { data } = await sb.from('docs').select('data').eq('ns', '_profile').eq('id', 'me').maybeSingle();
-  PROFILE = (data && data.data) || {};
+  const { data, error } = await sb.from('docs').select('data').eq('ns', '_profile').eq('id', 'me').maybeSingle();
+  if (error && isNetErr(error)) PROFILE = (await OFF.get('profile')) || {};
+  else { PROFILE = (data && data.data) || {}; OFF.set('profile', PROFILE); }
   /* only a link to the spreadsheet itself counts – a script link (…/exec) would just send an empty row */
   window.TB_SHEET_URL = isSheetUrl(PROFILE.sheetUrl) ? PROFILE.sheetUrl : '';
 }
@@ -789,63 +801,167 @@ async function saveProfile(patch) {
   await sb.from('docs').upsert({ user_id: USER.id, ns: '_profile', id: 'me', data: PROFILE });
 }
 
-/* ---------------- db: the pages' Firestore-like collection API ---------------- */
+/* ---------------- offline: copies on the phone + a queue of changes made without internet ----------------
+   Everything the pages show is also kept in IndexedDB. A change made without connection is saved there,
+   shown at once, and sent to the cloud as soon as the connection is back (all tabs share one queue). */
+const OFF = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('tb-offline', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('kv', mode); const st = t.objectStore('kv'); const out = fn(st); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); };
+  const get = (k) => tx('readonly', (s) => s.get(k)).catch(() => undefined);
+  const set = (k, v) => tx('readwrite', (s) => s.put(v, k)).catch(() => {});
+  const lock = (fn) => (navigator.locks && navigator.locks.request ? navigator.locks.request('tb-queue', fn) : fn());
+  const key = (k) => 'u:' + (USER ? USER.id : '-') + ':' + k;
+  return {
+    get: (k) => get(key(k)), set: (k, v) => set(key(k), v),
+    async queue() { return (await get(key('queue'))) || []; },
+    async push(op) { await lock(async () => { const q = (await get(key('queue'))) || []; q.push(Object.assign({ at: Date.now() }, op)); await set(key('queue'), q); }); },
+    async take(fn) { return lock(async () => { const q = (await get(key('queue'))) || []; if (!q.length) return 0; const left = await fn(q); await set(key('queue'), left); return q.length - left.length; }); }
+  };
+})();
+const isNetErr = (e) => navigator.onLine === false || /failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout|aborted|err_internet|err_name_not_resolved/i.test(String((e && (e.message || e.code || e.details)) || e || ''));
+let QTOAST = 0;
+function queuedToast() { if (Date.now() - QTOAST > 20000) { QTOAST = Date.now(); tbxToast('📴 Без інтернету – збережено на телефоні, відправлю, коли з\'явиться зв\'язок', 5000); } }
+/* apply waiting changes of one page on top of what the cloud returned, so nothing "disappears" before it is sent */
+async function withPending(ns, rows) {
+  const q = await OFF.queue(); if (!q.length) return rows;
+  const m = new Map(rows.map((r) => [r.id, r.data]));
+  q.forEach((op) => { if (op.ns !== ns) return; if (op.t === 'del') m.delete(op.id); else if (op.t === 'put') m.set(op.id, op.data); });
+  return Array.from(m, ([id, data]) => ({ id, data }));
+}
+async function flushQueue() {
+  if (!USER || navigator.onLine === false) return;
+  let sent = 0;
+  try {
+    await sb.auth.getSession(); /* refreshes the sign-in if it ran out while offline */
+    sent = await OFF.take(async (q) => {
+      for (let i = 0; i < q.length; i++) {
+        const op = q[i]; let error = null;
+        if (op.t === 'put') ({ error } = await sb.from('docs').upsert({ user_id: USER.id, ns: op.ns, id: op.id, data: op.data, updated_at: new Date(op.at).toISOString() }));
+        else if (op.t === 'del') ({ error } = await sb.from('docs').delete().eq('ns', op.ns).eq('id', op.id).eq('user_id', USER.id));
+        else if (op.t === 'status') ({ error } = await sb.from('status').upsert({ user_id: USER.id, state: op.state, updated_at: new Date(op.at).toISOString() }));
+        if (error) { if (isNetErr(error)) return q.slice(i); console.error('queue op dropped', op, error); }
+      }
+      return [];
+    });
+  } catch (e) { return; }
+  if (sent > 0) { tbxToast('✅ Зв\'язок є – збережене без інтернету відправлено (' + sent + ')', 3500); (window.tbRefresh || []).forEach((f) => { try { f(); } catch (e) {} }); }
+}
+window.addEventListener('online', () => setTimeout(flushQueue, 1500));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(flushQueue, 800); });
+setInterval(flushQueue, 45e3);
+
+/* ---------------- db: the pages' Firestore-like collection API ----------------
+   The list is loaded once; after that only changes travel (own saves are applied locally,
+   other phones' changes come through Supabase realtime). A full reload happens only after a long pause. */
+const COLS = {}; /* one shared list per page, however often the page asks for it */
 function makeDb() {
-  function collection() {
+  function collection() { return COLS[PAGE] || (COLS[PAGE] = makeCollection()); }
+  function makeCollection() {
     const ns = PAGE;
     const listeners = new Set();
-    let channel = null, timer = null;
+    let rows = null;               /* Map id -> data, what the page sees */
+    let channel = null, timer = null, loadedAt = 0, hiddenAt = 0;
+    const cacheKey = 'ns:' + ns;
+    const snap = () => { const list = Array.from(rows || new Map(), ([id, data]) => ({ id, data })); return { docs: list.map((r) => ({ id: r.id, exists: true, data: () => r.data })), size: list.length, empty: !list.length }; };
+    const notify = () => { const s = snap(); listeners.forEach((l) => { try { l.cb(s); } catch (e) { console.error(e); } }); };
+    const saveCache = () => OFF.set(cacheKey, Array.from(rows || new Map(), ([id, data]) => ({ id, data })));
     async function fetchAll() {
       const out = []; let from = 0;
       for (;;) {
         const { data, error } = await sb.from('docs').select('id,data').eq('ns', ns).range(from, from + 999);
-        if (error) throw { code: error.code || error.message };
+        if (error) throw { code: error.code || error.message, message: error.message };
         out.push(...data); if (data.length < 1000) break; from += 1000;
       }
       return out;
     }
-    async function emit() {
-      let rows;
-      try { rows = await fetchAll(); } catch (e) { listeners.forEach((l) => l.err && l.err(e)); return; }
-      const snap = { docs: rows.map((r) => ({ id: r.id, exists: true, data: () => r.data })), size: rows.length, empty: !rows.length };
-      listeners.forEach((l) => { try { l.cb(snap); } catch (e) { console.error(e); } });
+    /* full load from the cloud; without internet – the copy on the phone */
+    async function load() {
+      try {
+        const list = await withPending(ns, await fetchAll());
+        rows = new Map(list.map((r) => [r.id, r.data])); loadedAt = Date.now(); saveCache();
+      } catch (e) {
+        if (!isNetErr(e) && rows) throw e;
+        const cached = await OFF.get(cacheKey);
+        if (!cached && !rows) throw e;
+        if (cached) rows = new Map((await withPending(ns, cached)).map((r) => [r.id, r.data]));
+      }
+      return rows;
     }
+    async function emit() { try { await load(); } catch (e) { listeners.forEach((l) => l.err && l.err(e)); return; } notify(); }
     const later = () => { clearTimeout(timer); timer = setTimeout(emit, 250); };
+    (window.tbRefresh = window.tbRefresh || []).push(() => { if (listeners.size) later(); });
+    const ensure = async () => rows || load();
+    async function put(id, d) {
+      d = JSON.parse(JSON.stringify(d));
+      if (await ensure().then(() => true, () => false)) { rows.set(id, d); saveCache(); notify(); }
+      const { error } = await sb.from('docs').upsert({ user_id: USER.id, ns, id, data: d, updated_at: new Date().toISOString() });
+      if (error) { if (isNetErr(error)) { await OFF.push({ t: 'put', ns, id, data: d }); queuedToast(); return; } throw { code: error.message }; }
+    }
     function doc(id) {
       id = id || ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
       return {
         id,
-        async get() { const { data } = await sb.from('docs').select('data').eq('ns', ns).eq('id', id).maybeSingle(); return { id, exists: !!data, data: () => (data ? data.data : undefined) }; },
+        async get() {
+          try {
+            const { data, error } = await sb.from('docs').select('data').eq('ns', ns).eq('id', id).maybeSingle();
+            if (error) throw error;
+            const pend = (await withPending(ns, data ? [{ id, data: data.data }] : [])).find((r) => r.id === id);
+            return { id, exists: !!pend, data: () => (pend ? pend.data : undefined) };
+          } catch (e) {
+            if (!isNetErr(e)) throw e;
+            const m = await ensure(); const v = m.get(id);
+            return { id, exists: v !== undefined, data: () => v };
+          }
+        },
         async set(obj, opt) {
           let d = obj;
           if (opt && opt.merge) { const cur = await this.get(); d = Object.assign({}, cur.data() || {}, obj); }
-          const { error } = await sb.from('docs').upsert({ user_id: USER.id, ns, id, data: JSON.parse(JSON.stringify(d)), updated_at: new Date().toISOString() });
-          if (error) throw { code: error.message }; later();
+          await put(id, d);
         },
         async update(patch) {
           const cur = await this.get(); if (!cur.exists) throw { code: 'not_found' };
-          const d = Object.assign({}, cur.data());
+          const d = JSON.parse(JSON.stringify(cur.data()));
           Object.keys(patch).forEach((k) => {
             if (k.indexOf('.') < 0) { d[k] = patch[k]; return; }
             const ps = k.split('.'); let o = d; for (let i = 0; i < ps.length - 1; i++) { o[ps[i]] = Object.assign({}, o[ps[i]] || {}); o = o[ps[i]]; } o[ps[ps.length - 1]] = patch[k];
           });
-          const { error } = await sb.from('docs').update({ data: JSON.parse(JSON.stringify(d)), updated_at: new Date().toISOString() }).eq('ns', ns).eq('id', id).eq('user_id', USER.id);
-          if (error) throw { code: error.message }; later();
+          await put(id, d);
         },
-        async delete() { const { error } = await sb.from('docs').delete().eq('ns', ns).eq('id', id).eq('user_id', USER.id); if (error) throw { code: error.message }; later(); }
+        async delete() {
+          if (await ensure().then(() => true, () => false)) { rows.delete(id); saveCache(); notify(); }
+          const { error } = await sb.from('docs').delete().eq('ns', ns).eq('id', id).eq('user_id', USER.id);
+          if (error) { if (isNetErr(error)) { await OFF.push({ t: 'del', ns, id }); queuedToast(); return; } throw { code: error.message }; }
+        }
       };
+    }
+    /* a change from another phone (or another tab): apply just that row */
+    function onRealtime(p) {
+      const r = p.new && p.new.ns ? p.new : p.old;
+      if (!r || r.ns !== ns || !rows) { if (!rows) later(); return; }
+      if (p.eventType === 'DELETE') rows.delete(r.id); else rows.set(r.id, p.new.data);
+      saveCache(); clearTimeout(timer); timer = setTimeout(notify, 120);
     }
     return {
       doc,
       async add(obj) { const d = doc(); await d.set(obj); return d; },
-      async get() { const rows = await fetchAll(); return { docs: rows.map((r) => ({ id: r.id, exists: true, data: () => r.data })), size: rows.length, empty: !rows.length }; },
+      async get() { await load(); return snap(); },
       onSnapshot(cb, err) {
-        const l = { cb, err }; listeners.add(l); emit();
+        const l = { cb, err }; listeners.add(l);
+        if (rows) { setTimeout(() => { try { cb(snap()); } catch (e) { console.error(e); } }, 0); if (Date.now() - loadedAt > 10 * 60e3) later(); }
+        else emit();
         if (!channel) {
           channel = sb.channel('docs-' + ns + '-' + Math.random().toString(36).slice(2))
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'user_id=eq.' + USER.id }, later)
-            .subscribe();
-          document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'user_id=eq.' + USER.id }, onRealtime)
+            .subscribe((s) => { if (s === 'SUBSCRIBED' && loadedAt && Date.now() - loadedAt > 5e3) later(); /* reconnected: catch up once */ });
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { hiddenAt = Date.now(); return; }
+            if (hiddenAt && Date.now() - hiddenAt > 2 * 60e3) later(); /* back after a long pause: one full check */
+          });
         }
         return () => { listeners.delete(l); };
       }
@@ -1229,8 +1345,9 @@ const artifact = {
   async publish(html) {
     const m = STATE_RE.exec(html); if (!m) throw { code: 'no_state' };
     const state = JSON.parse(m[1]);
+    OFF.set('status', state);
     const { error } = await sb.from('status').upsert({ user_id: USER.id, state, updated_at: new Date().toISOString() });
-    if (error) throw { code: error.message };
+    if (error) { if (isNetErr(error)) { await OFF.push({ t: 'status', state }); queuedToast(); return; } throw { code: error.message }; }
   }
 };
 const BLANK_STATUS = { name: '', company: '', status: 'free', currentLocation: '', freeCity: '', freeFrom: '', note: '', liveUrl: '', plan: [],
@@ -1243,7 +1360,11 @@ async function readStatus(uid) {
     const { data, error } = await sb.rpc('get_status', { u: uid });
     if (!error) return data ? { state: data } : null;
   }
-  const { data } = await sb.from('status').select('state').eq('user_id', uid).maybeSingle();
+  const { data, error } = await sb.from('status').select('state').eq('user_id', uid).maybeSingle();
+  if (USER && USER.id === uid) {
+    if (!error) { if (data) OFF.set('status', data.state); }
+    else { const q = (await OFF.queue()).filter((o) => o.t === 'status').pop(); const st = q ? q.state : await OFF.get('status'); if (st) return { state: st }; }
+  }
   return data;
 }
 async function bootStatus(uid) {
@@ -1547,6 +1668,10 @@ async function resetFlow() {
   };
 }
 
+function savedUser() {
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (/^sb-.*-auth-token$/.test(k)) { const j = JSON.parse(localStorage.getItem(k)); const u = j && (j.user || (j.currentSession && j.currentSession.user)); if (u && u.id) return u; } } } catch (e) {}
+  return null;
+}
 async function start() {
   if (PAGE === 'reset') { readyResolve(); resetFlow(); return; }
   addCss();
@@ -1554,6 +1679,7 @@ async function start() {
   receiptsInApp();
   const { data } = await sb.auth.getSession();
   USER = data && data.session ? data.session.user : null;
+  if (!USER && navigator.onLine === false) USER = savedUser(); /* offline: sign-in can't be refreshed now, it will be later */
   if (PAGE === 'status' && PUBLIC_UID && (!USER || USER.id !== PUBLIC_UID)) PUBLIC = true;
   if (!PUBLIC && !USER) USER = await loginScreen();
   if (USER && !PUBLIC) {
@@ -1562,7 +1688,9 @@ async function start() {
     try { await loadProfile(); } catch (e) {}
   } else window.TB_PUBLIC_URL = location.href.split('#')[0];
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') reloadAll(); });
+  await placesReady();
   readyResolve();
+  if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
   if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id);
