@@ -5,7 +5,12 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { JWT } from 'npm:google-auth-library@9';
 
-const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+// works with both the old service_role key and the new sb_secret_… keys
+function serviceKey(): string {
+  const k = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'); if (k) return k;
+  try { const j = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'); return j.default || (Object.values(j)[0] as string) || ''; } catch { return ''; }
+}
+const sb = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey());
 
 Deno.serve(async (req) => {
   try {
