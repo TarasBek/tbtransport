@@ -180,6 +180,14 @@ function cabinet() {
       </div>
       <button class="row" data-a="theme"><span class="i">🌙</span><span class="t">Тема</span><span class="sm" style="margin:0 4px 0 0">${({ auto: 'Як у системі', dark: 'Темна', light: 'Світла' })[themePref()]}</span><span class="g">›</span></button>
     </div>
+    <div class="card" style="padding-top:6px;padding-bottom:6px">
+      <button class="row" data-a="idea"><span class="i">💡</span><span class="t">Запропонувати ідею або зміну</span><span class="g">›</span></button>
+      <div class="pw" id="tbx-idea" style="display:none">
+        <label>Що покращити, додати або змінити?</label><textarea id="tbx-idea-t" maxlength="4000" placeholder="Наприклад: у Поїздках додати поле для номера CMR"></textarea>
+        <button class="btn" id="tbx-idea-send">Надіслати</button><div class="msg" id="tbx-idea-m"></div>
+      </div>
+      <button class="row" data-a="inbox" id="tbx-inbox" style="display:none"><span class="i">📬</span><span class="t">Ідеї від користувачів</span><span class="sm" id="tbx-inbox-n" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
+    </div>
     <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row out" data-a="out"><span class="i">🚪</span><span class="t">Вийти з акаунта</span></button></div>
     <div class="ver" id="tbx-ver">TB Transport</div></div>`;
   ov.addEventListener('click', async (ev) => {
@@ -189,6 +197,8 @@ function cabinet() {
     if (a === 'gscript') gscriptDialog();
     if (a === 'pub-new') { ev.stopPropagation(); return newShareLink(); }
     if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
+    if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
+    if (a === 'inbox') return inboxView(ov);
     if (a === 'backup') return backupNow();
     if (a === 'restore') return importFile();
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
@@ -198,6 +208,19 @@ function cabinet() {
     if (a === 'sheet') { if (window.TB_SHEET_URL) window.open(window.TB_SHEET_URL, isNative() ? '_system' : '_blank'); else askSheetUrl(); }
     if (a === 'sheet-edit') askSheetUrl();
   });
+  ov.querySelector('#tbx-idea-send').onclick = async () => {
+    const t = ov.querySelector('#tbx-idea-t'), m = ov.querySelector('#tbx-idea-m'), text = t.value.trim();
+    m.style.color = '#b87300';
+    if (text.length < 3) { m.textContent = 'Напиши хоча б кілька слів.'; return; }
+    m.textContent = '⏳ Надсилаю…';
+    const ver = (() => { try { return MY_VER || ''; } catch (e) { return ''; } })();
+    const { error } = await sb.from('feedback').insert({ user_id: USER.id, email: USER.email, text, page: (TOP && TOP.tbCur) || PAGE, app_version: ver });
+    if (error) {
+      m.textContent = isNetErr(error) ? 'Немає інтернету – текст залишився, надішли пізніше.' : /relation|schema cache|does not exist/i.test(String(error.message)) ? 'Базу ще не оновлено (потрібен SQL feedback.sql у Supabase).' : 'Не вдалося: ' + error.message;
+      return;
+    }
+    t.value = ''; m.style.color = '#178a4c'; m.textContent = 'Дякую! Ідею надіслано ✓';
+  };
   ov.querySelector('#tbx-psave').onclick = async () => {
     const m = ov.querySelector('#tbx-pm'), p1 = ov.querySelector('#tbx-p1').value, p2 = ov.querySelector('#tbx-p2').value;
     m.style.color = '#b87300';
@@ -211,10 +234,64 @@ function cabinet() {
   };
   document.body.appendChild(ov);
   showVersion(ov.querySelector('#tbx-ver'));
+  inboxCount(ov);
   { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el) el.textContent = L.length ? String(L.length) : ''; }).catch(() => {});
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
+}
+/* ---------------- ideas from users: everyone can send, only the app owner (table app_admins) reads them ---------------- */
+async function inboxCount(ov) {
+  try {
+    const { data: adm, error } = await sb.rpc('is_app_admin'); if (error || !adm) return;
+    const row = ov.querySelector('#tbx-inbox'); if (row) row.style.display = '';
+    const { count } = await sb.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false);
+    const el = ov.querySelector('#tbx-inbox-n'); if (el) el.textContent = count ? count + ' нов.' : '';
+  } catch (e) {}
+}
+function inboxView(ov) {
+  const main = ov.querySelector('.w'); main.style.display = 'none';
+  const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
+  let list = [];
+  const back = () => { v.remove(); main.style.display = ''; inboxCount(ov); };
+  const dt = (x) => new Date(x).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const PG = { status: 'Статус', fahrtenbuch: 'Поїздки', ausgaben: 'Витрати', planer: 'Планер' };
+  function draw(msg) {
+    const open = list.filter((x) => !x.done), done = list.filter((x) => x.done);
+    const item = (x) => `<div class="card" style="${x.done ? 'opacity:.55' : ''}">
+        <div class="sm" style="margin:0 0 6px">${esc(x.email || '')} · ${esc(dt(x.created_at))}${x.page ? ' · ' + esc(PG[x.page] || x.page) : ''}</div>
+        <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600;font-size:15px;line-height:1.45">${esc(x.text)}</div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn" data-ia="done" data-id="${x.id}" style="height:40px;margin:0;flex:1;font-size:14px;${x.done ? 'background:#f3f1ec;color:#1c1d1f' : 'background:#178a4c'}">${x.done ? '↩ Повернути' : '✓ Зроблено'}</button>
+          <button class="btn" data-ia="del" data-id="${x.id}" style="height:40px;margin:0;width:56px;font-size:14px;background:#f3f1ec;color:#c93c3c">🗑</button>
+        </div></div>`;
+    v.innerHTML = `<button class="tbx-link" data-ia="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button>
+      <h1>📬 Ідеї${open.length ? ' (' + open.length + ' нов.)' : ''}</h1>
+      ${open.length ? '<button class="btn" data-ia="copy" style="margin:0 0 12px">📋 Копіювати нові для Claude</button>' : ''}
+      ${msg ? '<div class="msg" style="color:#178a4c;margin:0 0 10px">' + esc(msg) + '</div>' : ''}
+      ${list.length ? open.map(item).join('') + (done.length ? '<div class="sm" style="margin:16px 4px 8px">Зроблено</div>' + done.map(item).join('') : '') : '<div class="card pk-empty">Поки що ідей немає.</div>'}`;
+  }
+  async function load() {
+    v.innerHTML = '<div class="card pk-empty">⏳ Завантажую…</div>';
+    const { data, error } = await sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(300);
+    if (error) { v.innerHTML = '<button class="tbx-link" data-ia="back">‹ Кабінет</button><div class="card pk-empty">Не вдалося завантажити: ' + esc(error.message) + '</div>'; return; }
+    list = data || []; draw();
+  }
+  v.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-ia]'); if (!b) return; const a = b.getAttribute('data-ia'), id = +b.getAttribute('data-id');
+    if (a === 'back') return back();
+    if (a === 'copy') {
+      const open = list.filter((x) => !x.done);
+      const txt = 'Ідеї користувачів TB Transport:\n\n' + open.map((x, i) => (i + 1) + ') ' + x.text + '\n   — ' + (x.email || '') + ', ' + dt(x.created_at) + (x.page ? ', ' + (PG[x.page] || x.page) : '')).join('\n\n');
+      let ok = true; try { await navigator.clipboard.writeText(txt); } catch (e) { ok = false; }
+      if (ok) draw('Скопійовано ✓ Встав у чат з Claude.'); else tbDialog({ title: 'Скопіюй вручну', value: txt, ok: 'Готово' });
+      return;
+    }
+    const x = list.find((y) => y.id === id); if (!x) return;
+    if (a === 'done') { const { error } = await sb.from('feedback').update({ done: !x.done }).eq('id', id); if (!error) { x.done = !x.done; draw(); } else tbxToast('Не вдалося: ' + error.message, 5000); }
+    if (a === 'del') { if (!(await tbDialog({ title: 'Видалити цю ідею?', ok: 'Видалити', cancel: 'Скасувати', danger: true }))) return; const { error } = await sb.from('feedback').delete().eq('id', id); if (!error) { list = list.filter((y) => y.id !== id); draw(); } else tbxToast('Не вдалося: ' + error.message, 5000); }
+  });
+  load();
 }
 /* ---------------- car parts: what was bought, exact model / part number, where, km ----------------
    Cloud: docs, ns 'parts' – one row per part. */
