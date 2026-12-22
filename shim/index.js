@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'c8e03956'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '5c7c7cbd'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -533,7 +533,7 @@ function convoyView(ov) {
   }
   async function loadMembers() {
     if (!cur) { members = []; return; }
-    const { data, error } = await sb.from('tb_group_members').select('user_id,name').eq('group_id', cur.id); if (error) throw error;
+    const { data, error } = await sb.from('tb_group_members').select('user_id,name,joined_at').eq('group_id', cur.id); if (error) throw error;
     members = data || [];
     bans = cur.owner === USER.id ? (await sb.from('tb_bans').select('user_id,name').eq('group_id', cur.id)).data || [] : [];
     const ids = members.map((m) => m.user_id);
@@ -581,7 +581,7 @@ function convoyView(ov) {
       <div class="card" style="padding-top:2px;padding-bottom:2px">${rows.map(({ m, l, mine }) => {
         const old = !l || Date.now() - new Date(l.updated_at) > 3 * 36e5;
         const d = l && me && !mine ? cvKm(me, [l.lat, l.lng]) : null;
-        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : blind && !mine ? '🔒 приховано' : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}${cur.owner === USER.id && !mine ? `<span class="cv-ck" data-ck="${m.user_id}" role="button" aria-label="Прибрати з групи">✕</span>` : ''}</button>`;
+        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}${m.user_id === cur.owner ? ' 👑' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : blind && !mine ? '🔒 приховано' : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}${cur.owner === USER.id && !mine ? `<span class="cv-ck" data-ck="${m.user_id}" role="button" aria-label="Прибрати з групи">✕</span>` : ''}</button>`;
       }).join('')}</div>
       ${hid ? '' : isOpen(locs.get(USER.id)) ? '<button class="btn" data-cv="open0" style="background:#e5f5ec;color:#178a4c;border:1px solid #178a4c">🟢 Друзі бачать, що ти стоїш. Прибрати</button>' : '<button class="btn" data-cv="open1" style="background:#178a4c">🟢 Я стою, заїжджайте</button>'}
       ${cur.code ? `<button class="cv-cd" data-cv="copy" aria-label="Скопіювати код"><span>Код групи</span><b data-noi18n>${esc(cur.code)}</b><i>📋</i></button>` : ''}
@@ -678,7 +678,7 @@ function convoyView(ov) {
       if (!groups.length) { await nbStop(); bgOn = false; await sb.from('tb_locations').delete().eq('user_id', USER.id); localStorage.removeItem(CV_AT); }
     };
     if (a === 'leave') {
-      if (!(await tbDialog({ title: 'Вийти з групи «' + cur.name + '»?', text: 'Ти більше не бачитимеш учасників, а вони – тебе.', ok: 'Вийти', cancel: 'Скасувати', danger: true }))) return;
+      if (!(await tbDialog({ title: 'Вийти з групи «' + cur.name + '»?', text: leaveText(), ok: 'Вийти', cancel: 'Скасувати', danger: true }))) return;
       const { error } = await sb.from('tb_group_members').delete().eq('group_id', cur.id).eq('user_id', USER.id);
       if (error) { msg = fail(error); return draw(); }
       return left();
@@ -714,6 +714,12 @@ function convoyView(ov) {
     const id = await pick('Заблоковані', 'Натисни на людину, щоб розблокувати. Потім надішли їй новий код.', bans.map((x) => [x.user_id, x.name || '—'])); if (!id) return;
     const { error } = await sb.from('tb_bans').delete().eq('group_id', cur.id).eq('user_id', id);
     if (error) { msg = fail(error); return draw(); } await refresh(false); tbxToast('✓ Розблоковано', 2000);
+  }
+  /* the same rule as in owner.sql: the longest-standing member becomes the owner, an empty group is deleted */
+  function leaveText() {
+    const rest = members.filter((m) => m.user_id !== USER.id).sort((a, b) => String(a.joined_at || '').localeCompare(String(b.joined_at || '')) || a.user_id.localeCompare(b.user_id));
+    if (!rest.length) return 'Ти тут останній, тому групу буде видалено.';
+    return 'Ти більше не бачитимеш учасників, а вони – тебе.' + (cur.owner === USER.id ? '\n\nНовий власник групи' + ': ' + (rest[0].name || '—') : '');
   }
   async function copyCode() {
     let ok = true; try { await navigator.clipboard.writeText(cur.code); } catch (e) { ok = false; }
@@ -2408,6 +2414,8 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22m', title: 'Що нового в TB Transport', items: [
+    '👑 Якщо власник виходить з групи, власником стає той, хто в ній найдовше.'] },
   { id: '2026-12-22l', title: 'Що нового в TB Transport', items: [
     '📋 Код групи копіюється одним натиском, а при вступі можна вставити все запрошення цілком.',
     '🤝 «Свої на трасі» тепер взаємно: друзів бачить лише той, хто ділиться своїм місцем.',
