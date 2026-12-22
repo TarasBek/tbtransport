@@ -529,7 +529,7 @@ function convoyView(ov) {
     const ids = (mem || []).map((r) => r.group_id);
     groups = ids.length ? ((await sb.from('tb_groups').select('id,name,code,owner').in('id', ids)).data || []) : [];
     localStorage.setItem(CV_N, String(groups.length));
-    if (!groups.find((g) => cur && g.id === cur.id)) cur = groups[0] || null;
+    cur = groups.find((g) => cur && g.id === cur.id) || groups[0] || null; /* the fresh row: owner and code may have changed */
   }
   async function loadMembers() {
     if (!cur) { members = []; return; }
