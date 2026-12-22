@@ -28,6 +28,8 @@ revoke all on public.tb_near from anon, authenticated;
 alter table public.tb_locations add column if not exists still_lat double precision;
 alter table public.tb_locations add column if not exists still_lng double precision;
 alter table public.tb_locations add column if not exists still_since timestamptz;
+-- зелена точка «стою, заїжджай»: до якого часу; гасне сама, коли людина поїхала
+alter table public.tb_locations add column if not exists open_until timestamptz;
 create or replace function public.tb_km(a_lat double precision, a_lng double precision, b_lat double precision, b_lng double precision) returns double precision
 language sql immutable set search_path = public as $$
   select 12742 * asin(least(1, sqrt(power(sin(radians(b_lat - a_lat) / 2), 2) + cos(radians(a_lat)) * cos(radians(b_lat)) * power(sin(radians(b_lng - a_lng) / 2), 2))))
@@ -38,6 +40,7 @@ begin
     new.still_lat := new.lat; new.still_lng := new.lng; new.still_since := null; -- ще невідомо
   elsif tb_km(old.still_lat, old.still_lng, new.lat, new.lng) > 0.3 then
     new.still_lat := new.lat; new.still_lng := new.lng; new.still_since := new.updated_at; -- їде
+    if new.open_until is not distinct from old.open_until then new.open_until := null; end if;
   else
     new.still_lat := old.still_lat; new.still_lng := old.still_lng; new.still_since := coalesce(old.still_since, old.updated_at); -- стоїть
   end if;
