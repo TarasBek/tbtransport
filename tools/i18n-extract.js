@@ -22,7 +22,7 @@ function html(f){
   const s=fs.readFileSync(f,'utf8'), src=f.split('/').pop();
   // scripts
   const re=/<script(\b[^>]*)>([\s\S]*?)<\/script>/g; let m, rest=s;
-  while((m=re.exec(s))){ if(/type="text\/plain"/.test(m[1])||/src=/.test(m[1])) continue; js(m[2],src); }
+  while((m=re.exec(s))){ if(/id="places"/.test(m[1])||/src=/.test(m[1])||/application\/json/.test(m[1])) continue; js(m[2],src); }
   rest=s.replace(re,'').replace(/<style[\s\S]*?<\/style>/g,'').replace(/<!--[\s\S]*?-->/g,'');
   // attributes
   rest.replace(/\b(?:placeholder|title|aria-label|alt|value|content)="([^"]*)"/g,(_,v)=>{add(v,src);});
