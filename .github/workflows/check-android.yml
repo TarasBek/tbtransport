@@ -26,4 +26,5 @@ jobs:
       - working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug lintDebug --no-daemon
       - if: always()
-        run: grep -E "Error:|: Error" -A3 android/app/build/reports/lint-results-debug.txt || true
+        run: |
+          grep -A3 "Error" android/app/build/reports/lint-results-debug.txt || true

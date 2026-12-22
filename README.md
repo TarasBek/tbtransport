@@ -14,6 +14,9 @@ Google-скрипт (Apps Script) більше не використовуєть
 4. Supabase → Edge Functions → Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 Без підключеного Диска фото додати не можна. `supabase/no-photo-uploads.sql` забороняє завантаження в Supabase Storage.
 
+## Свої на трасі у фоні
+Один раз у Supabase: `supabase/convoy.sql`, потім `supabase/nearby.sql`. Android: `NearbyService.java` (раз на 5 хв, функція `tb_ping`), `NearbyPlugin.java`. Збірка без публікації: workflow `check-android.yml` на будь-якій гілці, крім `main`.
+
 ## Один раз
 1. Supabase → SQL Editor → встав `supabase/schema.sql` → Run.
 2. Supabase → Authentication → Sign In / Providers → Email → вимкни «Confirm email».

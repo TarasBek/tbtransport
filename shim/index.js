@@ -461,6 +461,37 @@ function cvLoop() {
   setTimeout(tick, 8000); setInterval(tick, CV_EVERY);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tick, 1500); });
 }
+/* ---------------- 📡 in the background (Android app, NearbyPlugin.java): position every 5 min while the app is closed,
+   and a notification when a friend is within 20 km. The phone gets its own key that can only send a position. ---------------- */
+const nbCap = () => { try { const C = scanCap(); return C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable('TbNearby') ? C : null; } catch (e) { return null; } };
+const nbCall = (m, o) => { const C = nbCap(); return C ? C.nativePromise('TbNearby', m, o || {}) : Promise.reject(new Error('no_plugin')); };
+async function nbOn() { try { const r = await nbCall('status'); return !!(r && r.on && r.user === USER.id); } catch (e) { return false; } }
+async function nbStart() {
+  const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('');
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))), (x) => x.toString(16).padStart(2, '0')).join('');
+  const { error } = await sb.from('tb_devices').insert({ key_hash: hash, user_id: USER.id }); if (error) throw error;
+  try {
+    await nbCall('start', { key, url: CFG.SUPABASE_URL, api: CFG.SUPABASE_ANON_KEY, user: USER.id, texts: {
+      title: tr('Свої на трасі'), body: tr('Твоє місце бачать учасники твоїх груп'), stop: tr('Вимкнути'), chBg: tr('Місце у фоні'), chNear: tr('Друг поруч'),
+      near: tr('Поруч друг') + ': {name}, ~{km} km', nearBody: tr('Може, пересічетеся?') } });
+  } catch (e) { await sb.from('tb_devices').delete().eq('key_hash', hash); throw e; }
+  const old = localStorage.getItem('tb_nb_hash'); localStorage.setItem('tb_nb_hash', hash);
+  if (old) await sb.from('tb_devices').delete().eq('key_hash', old);
+}
+async function nbStop() {
+  try { await nbCall('stop'); } catch (e) {}
+  const h = localStorage.getItem('tb_nb_hash'); if (h) { localStorage.removeItem('tb_nb_hash'); try { await sb.from('tb_devices').delete().eq('key_hash', h); } catch (e) {} }
+}
+async function nbAsk() {
+  const ok = await tbDialog({ title: '📡 Бачити одне одного, коли додаток закритий?', text: 'Додаток надсилатиме твоє місце раз на 5 хвилин, навіть коли він закритий або екран вимкнений. Його бачать лише учасники твоїх груп. Коли друг буде ближче ніж 20 км, прийде сповіщення.\n\nПоки це працює, угорі телефона видно значок. Вимкнути можна будь-коли.', ok: 'Увімкнути', cancel: 'Не зараз' });
+  if (!ok) return false;
+  try { await nbStart(); }
+  catch (e) {
+    const t = String((e && (e.message || e.code)) || e);
+    await tbDialog({ title: 'Не вдалося ввімкнути', ok: 'Зрозуміло', text: /no_location/.test(t) ? 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.' : noTable(e) ? 'Базу ще не оновлено: потрібно один раз запустити nearby.sql у Supabase.' : isNetErr(e) ? 'Немає інтернету.' : t }); return false;
+  }
+  tbxToast('✓ Працює у фоні', 3000); setTimeout(() => nbCall('keepAlive').catch(() => {}), 1200); return true;
+}
 let LEAFP = null;
 function cvLeaflet() {
   if (window.L && window.L.map) return Promise.resolve(window.L);
@@ -482,7 +513,7 @@ const cvCSS = `.tbx-cab .cv-map{height:52vh;min-height:300px;border-radius:16px;
 function convoyView(ov) {
   const main = ov.querySelector('.w'); main.style.display = 'none';
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
-  let groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
+  let bgOn = false, groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
   const back = () => { clearInterval(timer); try { if (map) map.remove(); } catch (e) {} v.remove(); main.style.display = ''; cvPreview(ov); };
   const ini = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
   const fail = (e) => { const t = String((e && e.message) || e); return /relation|schema cache|does not exist|function/i.test(t) ? 'Базу ще не оновлено: потрібно один раз запустити convoy.sql у Supabase.' : isNetErr(e) ? 'Немає інтернету.' : 'Помилка: ' + t; };
@@ -529,7 +560,10 @@ function convoyView(ov) {
       <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button>
         <button class="btn" data-cv="new" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">＋ Нова група</button><button class="btn" data-cv="join" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">🔑 Ввести код</button></div>
       <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button></div>
-      <div class="sm" style="margin:12px 4px 0;line-height:1.5">Поки що місце оновлюється, коли додаток відкритий. Фонове оновлення і сповіщення «хтось поруч» – наступним кроком.</div>`;
+      ${nbCap() ? `<div class="card" style="margin-top:14px"><div class="row" style="cursor:default;border-bottom:0"><span class="i">📡</span><span class="t">Коли додаток закритий</span><span class="seg"><button type="button" data-cv="bg1"${bgOn ? ' class="on"' : ''}>Так</button><button type="button" data-cv="bg0"${bgOn ? '' : ' class="on"'}>Ні</button></span></div>
+        <div class="sm" style="line-height:1.5">${bgOn ? 'Місце оновлюється раз на 5 хвилин. Коли друг ближче ніж 20 км, прийде сповіщення.' : 'Зараз місце оновлюється, лише поки додаток відкритий, і сповіщень про друзів поруч немає.'}</div></div>`
+        : isNative() ? '<div class="card" style="margin-top:14px"><div class="sm" style="line-height:1.5;margin:0 0 10px">Щоб бачити одне одного, коли додаток закритий, і отримувати сповіщення «друг поруч», встанови нову версію додатка.</div><button class="btn" data-cv="apk" style="margin:0">Встановити</button></div>'
+        : '<div class="sm" style="margin:12px 4px 0;line-height:1.5">У браузері місце оновлюється, лише поки сторінка відкрита.</div>'}`;
     paintMap();
   }
   async function paintMap() {
@@ -560,12 +594,15 @@ function convoyView(ov) {
     const cm = ev.target.closest('[data-cm]'); if (cm) { const l = locs.get(cm.getAttribute('data-cm')); if (l && map) { map.setView([l.lat, l.lng], 12); v.querySelector('#cv-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
     const b = ev.target.closest('[data-cv]'); if (!b) return; const a = b.getAttribute('data-cv');
     if (a === 'back') return back();
+    if (a === 'apk') return void window.open(APK_URL, '_system');
+    if (a === 'bg1' && !bgOn) { bgOn = await nbAsk(); return draw(); }
+    if (a === 'bg0' && bgOn) { await nbStop(); bgOn = false; return draw(); }
     if (a === 'new') {
       const n = await ask('Нова група', 'Як назвати? Наприклад: «Наші на трасі».', 'Наші'); if (n === null) return;
       const { data, error } = await sb.rpc('tb_create_group', { p_name: n || 'Наші', p_me: await cvMyName() });
       if (error) { msg = fail(error); return draw(); }
       cur = { id: data.id }; localStorage.setItem(CV_N, '1'); await refresh(true); cvSend(true).then((p) => { if (p) { me = p; refresh(false); } }).catch(() => {});
-      return invite();
+      await invite(); return offerBg();
     }
     if (a === 'join') {
       const c = await ask('Код групи', 'Введи 6 символів, які тобі надіслали.', 'AB12CD'); if (!c) return;
@@ -573,7 +610,7 @@ function convoyView(ov) {
       if (error) { msg = fail(error); return draw(); }
       if (!data) return tbDialog({ title: 'Групу не знайдено', text: 'Перевір код – 6 символів, без пробілів.', ok: 'Добре' });
       cur = { id: data.id }; localStorage.setItem(CV_N, '1'); fitted = -1; await refresh(true); cvSend(true).then((p) => { if (p) { me = p; refresh(false); } }).catch(() => {});
-      return tbxToast('✓ Ти в групі «' + data.name + '»', 3000);
+      tbxToast('✓ Ти в групі «' + data.name + '»', 3000); return offerBg();
     }
     if (a === 'invite') return invite();
     if (a === 'hide') {
@@ -583,17 +620,22 @@ function convoyView(ov) {
         setTimeout(() => document.querySelectorAll('.tbx-dlg [data-hd]').forEach((x) => { x.onclick = () => { pick = +x.getAttribute('data-hd'); const ok = document.querySelector('.tbx-dlg button[data-r]'); if (ok) ok.click(); }; }), 0);
       });
       if (!r) return;
-      localStorage.setItem(CV_HIDE, String(Date.now() + r * 36e5));
+      localStorage.setItem(CV_HIDE, String(Date.now() + r * 36e5)); try { await nbCall('pause', { until: Date.now() + r * 36e5 }); } catch (e) {}
       await sb.from('tb_locations').delete().eq('user_id', USER.id); localStorage.removeItem(CV_AT);
       return refresh(false);
     }
-    if (a === 'show') { localStorage.removeItem(CV_HIDE); try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.'; } return refresh(false); }
+    if (a === 'show') { localStorage.removeItem(CV_HIDE); nbCall('pause', { until: 0 }).catch(() => {}); try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.'; } return refresh(false); }
     if (a === 'leave') {
       if (!(await tbDialog({ title: 'Вийти з групи «' + cur.name + '»?', text: 'Ти більше не бачитимеш учасників, а вони – тебе.', ok: 'Вийти', cancel: 'Скасувати', danger: true }))) return;
       await sb.from('tb_group_members').delete().eq('group_id', cur.id).eq('user_id', USER.id); cur = null; fitted = -1;
-      await refresh(true); if (!groups.length) { await sb.from('tb_locations').delete().eq('user_id', USER.id); localStorage.removeItem(CV_AT); }
+      await refresh(true); if (!groups.length) { await nbStop(); bgOn = false; await sb.from('tb_locations').delete().eq('user_id', USER.id); localStorage.removeItem(CV_AT); }
     }
   });
+  /* asked once by itself, when there is a group; afterwards only the switch */
+  async function offerBg() {
+    if (!nbCap() || bgOn || !groups.length || cvHidden() || localStorage.getItem('tb_nb_asked')) return;
+    localStorage.setItem('tb_nb_asked', '1'); bgOn = await nbAsk(); if (v.isConnected) draw();
+  }
   async function invite() {
     if (!cur || !cur.code) return;
     /* everything that leaves the app (invitations, status) is in English */
@@ -604,6 +646,7 @@ function convoyView(ov) {
   v.innerHTML = '<div class="card pk-empty">⏳ Завантажую…</div>';
   (async () => {
     try { await loadGroups(); } catch (e) { msg = fail(e); draw(); return; }
+    bgOn = await nbOn(); offerBg();
     if (groups.length && !cvHidden()) { try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport, щоб інші тебе бачили.'; } }
     else { try { const c = await cvPos(); me = [c.latitude, c.longitude]; } catch (e) {} }
     await refresh(false);
@@ -669,7 +712,7 @@ function cabinet() {
     const tb = ev.target.closest('[data-th]'); if (tb) { const t = tb.getAttribute('data-th'); if (t !== themePref()) setTheme(t); return; }
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
-    if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await sb.auth.signOut(); reloadAll(); } }
+    if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await nbStop(); await sb.auth.signOut(); reloadAll(); } }
     if (a === 'gdrive') return driveRow(ov);
     if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
@@ -2041,7 +2084,7 @@ async function cloudFiles(id, title) {
     /* photos live only on the person's own Google Drive – the app's cloud has no room for everybody's pictures */
     let gd = null; try { gd = await drive.token(true); } catch (e) { busy = false; err(e); return; }
     busy = false;
-    if (!gd) { if (PROFILE.drive) saveProfile({ drive: false }).catch(() => {}); if (await driveConnect(() => { if (bg.isConnected) add(); })) tbxToast('Увійди в Google, а потім повернись сюди', 5000); return; }
+    if (!gd) { if (PROFILE.drive) saveProfile({ drive: false }).catch(() => {}); if (await driveConnect(() => { if (bg.isConnected || !L.length) add(); })) tbxToast('Увійди в Google, а потім повернись сюди', 5000); return; }
     const files = await pickFiles(); if (!files.length || busy) return; busy = true;
     const up = [];
     try {
@@ -2085,6 +2128,7 @@ async function cloudFiles(id, title) {
     }
   });
   { const d = await doc.get().catch(() => null); old = !!(d && (d.data() || {})[cmr ? 'cmrOn' : 'fileOn']); }
+  if (!L.length && !old) return add(); /* nothing to look at yet: straight to camera / gallery / file */
   draw(); document.body.appendChild(bg);
 }
 window.TB_FILES = cloudFiles;
@@ -2278,6 +2322,9 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22j', title: 'Що нового в TB Transport', items: [
+    '📡 «Свої на трасі» працює, навіть коли додаток закритий, і сповіщає, коли друг ближче ніж 20 км. Потрібна нова версія додатка: Кабінет → Свої на трасі.',
+    '📎 Фото чека чи CMR додається одразу, без зайвого вікна.'] },
   { id: '2026-12-22i', title: 'Що нового в TB Transport', items: [
     '💾 Резервна копія тепер робиться сама: раз на тиждень на твій Google Диск, без фото. Натискати нічого не треба.',
     '📈 Аналітика: торкнись графіка за 12 місяців, щоб побачити суми за кожен місяць.',
