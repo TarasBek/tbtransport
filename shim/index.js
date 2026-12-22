@@ -2019,6 +2019,8 @@ function pickFiles() {
     document.body.appendChild(inp); inp.click();
   });
 }
+/* names on Google Drive are always English, whatever language the app is in */
+const CAT_EN = { 'Diesel': 'Diesel', 'Maut/Vignette': 'Toll', 'Unterkunft': 'Accommodation', 'Parken': 'Parking', 'Service/Reparatur': 'Service', 'Reifen': 'Tyres', 'Versicherung': 'Insurance', 'Telefon/Internet': 'Phone', 'Software/Börse': 'Software', 'Buchhaltung': 'Accounting', 'Spesen/Essen': 'Meals', 'Waschen': 'Car wash', 'Sonstiges': 'Other' };
 const driveName = (d, title, n, pdf) => [String(d.date || '').slice(0, 10), String(title || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80), n].filter(Boolean).join(' ') + (pdf ? '.pdf' : '.jpg');
 async function cloudFiles(id, title) {
   const key = FILE_KEY[PAGE], doc = makeDb().collection().doc(id), cmr = key === 'cmr';
@@ -2050,7 +2052,7 @@ async function cloudFiles(id, title) {
         tbxToast('⏳ Завантажую… ' + (i + 1) + '/' + files.length, 0);
         const blob = pdf ? f : await shrinkPhoto(f);
         const type = pdf ? 'application/pdf' : (blob.type || 'image/jpeg');
-        const r = await drive.upload(blob, { type, kind: cmr ? 'cmr' : 'beleg', name: driveName(row, title, L.length + i + 1, pdf) });
+        const r = await drive.upload(blob, { type, kind: cmr ? 'cmr' : 'beleg', name: driveName(row, cmr ? title : [CAT_EN[row.cat] || 'Other', row.vendor, anaNum(row.amount).toFixed(2) + ' EUR'].filter(Boolean).join(' '), L.length + i + 1, pdf) });
         up.push({ id: r.id, type: r.contentType, name: f.name || what });
       }
     } catch (e) { err(e); }
