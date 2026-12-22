@@ -865,6 +865,10 @@ function accountButton() {
 /* ---------------- dialogs in the app's own style (instead of the grey Android boxes) ----------------
    tbDialog({title, text, ok, cancel, danger, input, placeholder, value}) → true/false, or the typed text / null */
 const DLG_CSS = `
+.tbx-dlg.c{align-items:center;padding:16px;box-sizing:border-box;overscroll-behavior:contain}
+.tbx-dlg.c .bx{border-radius:22px;max-height:82vh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}.tbx-dlg.c .hd{display:none}
+.tbx-dlg .nw{margin:0 0 12px}.tbx-dlg .nw b{display:block;font-size:12px;font-weight:800;color:#8a8d92;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px}
+.tbx-dlg .nw div{font-size:14px;line-height:1.45;color:#1c1d1f;padding:8px 0;border-bottom:1px solid #efebe4}.tbx-dlg .nw div:last-child{border-bottom:0}
 .tbx-dlg{position:fixed;inset:0;z-index:9800;background:rgba(20,20,22,.42);display:flex;align-items:flex-end;justify-content:center;animation:tbxf .15s ease-out}
 .tbx-dlg .bx{width:100%;max-width:560px;background:#fff;border-radius:22px 22px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Manrope,system-ui,-apple-system,Roboto,sans-serif;color:#1c1d1f;animation:tbxu .22s cubic-bezier(.2,.8,.2,1)}
 .tbx-dlg .hd{width:40px;height:4px;border-radius:4px;background:#dcd8d0;margin:4px auto 14px}
@@ -878,14 +882,18 @@ const DLG_CSS = `
 function tbDialog(o) {
   return new Promise((res) => {
     if (!document.getElementById('tbx-dlg-css')) { const st = document.createElement('style'); st.id = 'tbx-dlg-css'; st.textContent = DLG_CSS; document.head.appendChild(st); }
-    const bg = document.createElement('div'); bg.className = 'tbx-dlg';
+    const bg = document.createElement('div'); bg.className = 'tbx-dlg' + (o.center ? ' c' : '');
     const hasIn = o.input !== undefined || o.value !== undefined;
-    bg.innerHTML = '<div class="bx" role="dialog" aria-modal="true"><div class="hd"></div>' + (o.title ? '<h3>' + esc(o.title) + '</h3>' : '') + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
+    bg.innerHTML = '<div class="bx" role="dialog" aria-modal="true"><div class="hd"></div>' + (o.title ? '<h3>' + esc(o.title) + '</h3>' : '') + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html || '') +
       (hasIn ? '<input type="' + (o.value !== undefined ? 'text' : 'url') + '"' + (o.value !== undefined ? ' readonly' : '') + ' placeholder="' + esc(o.placeholder || '') + '">' : '') +
       '<div class="bt">' + (o.cancel ? '<button type="button" class="no" data-r="0">' + esc(o.cancel) + '</button>' : '') + '<button type="button" class="' + (o.danger ? 'red' : '') + '" data-r="1">' + esc(o.ok || 'OK') + '</button></div></div>';
     const inp = bg.querySelector('input'); if (inp) inp.value = o.value !== undefined ? o.value : o.input || '';
-    const done = (r) => { bg.remove(); res(o.input !== undefined ? (r ? inp.value : null) : r); };
-    bg.addEventListener('click', (e) => { if (e.target === bg) done(false); const b = e.target.closest('button[data-r]'); if (b) done(b.getAttribute('data-r') === '1'); });
+    /* the page behind must not scroll while a dialog is open */
+    const de = document.documentElement, bd = document.body, keep = [de.style.overflow, bd.style.overflow];
+    de.style.overflow = 'hidden'; bd.style.overflow = 'hidden';
+    const done = (r) => { bg.remove(); if (!document.querySelector('.tbx-dlg')) { de.style.overflow = keep[0]; bd.style.overflow = keep[1]; } res(o.input !== undefined ? (r ? inp.value : null) : r); };
+    bg.addEventListener('touchmove', (e) => { if (!e.target.closest('.bx')) e.preventDefault(); }, { passive: false });
+    bg.addEventListener('click', (e) => { if (e.target === bg) { if (!o.modal) done(false); return; } const b = e.target.closest('button[data-r]'); if (b) done(b.getAttribute('data-r') === '1'); });
     if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); });
     document.body.appendChild(bg);
     if (inp && o.value !== undefined) { inp.focus(); inp.select(); } else if (inp) inp.focus();
@@ -1890,11 +1898,14 @@ async function whatsNew() {
     const top = TOP || window; if (top.__tbNewsShown) return;
     const seen = localStorage.getItem(NEWS_KEY);
     let fresh = NEWS;
-    if (seen) { const i = NEWS.findIndex((n) => n.id === seen); fresh = i < 0 ? NEWS.slice(0, 1) : NEWS.slice(0, i); } else fresh = NEWS.slice(0, 1);
+    if (seen) { const i = NEWS.findIndex((n) => n.id === seen); fresh = i < 0 ? NEWS : NEWS.slice(0, i); }
     if (!fresh.length) return;
     top.__tbNewsShown = true;
     localStorage.setItem(NEWS_KEY, NEWS[0].id);
-    await tbDialog({ title: '🆕 ' + fresh[0].title, text: fresh.flatMap((n) => n.items).join('\n\n'), ok: 'Ок' });
+    const days = []; fresh.forEach((n) => { const d = n.id.slice(0, 10), g = days.find((x) => x.d === d); if (g) g.items.push(...n.items); else days.push({ d, items: n.items.slice() }); });
+    const fmt = (d) => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
+    const html = '<div class="nw">' + days.map((g) => (days.length > 1 ? '<b>' + fmt(g.d) + '</b>' : '') + g.items.map((t) => '<div>' + esc(t) + '</div>').join('')).join('') + '</div>';
+    await tbDialog({ title: '🆕 Що нового в TB Transport', html, ok: 'Ок', center: true, modal: true });
   } catch (e) {}
 }
 function backupReminder() {
