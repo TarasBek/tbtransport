@@ -327,7 +327,7 @@ async function init(){
  var timer=setTimeout(function(){ if(LOG===null){ LOGERR='Журнал поки не завантажився – перевір інтернет.'; paint(); } },10000);
  db.collection('data/users/'+LOGUID).onSnapshot(function(snap){
   clearTimeout(timer); LOGERR='';
-  LOG=snap.docs.filter(function(dc){return dc.id!=='settings';}).map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',cat:x.cat||'Sonstiges',vendor:x.vendor||'',vendorG:Array.isArray(x.vendorG)?x.vendorG:null,amount:+x.amount||0,vat:x.vat==null?20:+x.vat,liters:+x.liters||0,pay:x.pay||'',odo:+x.odo||0,note:x.note||'',vr:x.vr==null?vrDef(x.cat||'Sonstiges',x.vat==null?20:x.vat):!!x.vr,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',sent:!!x.sent,fileOn:!!x.fileOn,files:Array.isArray(x.files)?x.files:[],created:x.created||''}; })
+  LOG=snap.docs.filter(function(dc){return dc.id!=='settings';}).map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',cat:x.cat||'Sonstiges',vendor:x.vendor||'',vendorG:Array.isArray(x.vendorG)?x.vendorG:null,amount:+x.amount||0,vat:x.vat==null?20:+x.vat,liters:+x.liters||0,pay:x.pay||'',odo:+x.odo||0,note:x.note||'',vr:x.vr==null?vrDef(x.cat||'Sonstiges',x.vat==null?20:x.vat):!!x.vr,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',fileOn:!!x.fileOn,files:Array.isArray(x.files)?x.files:[],created:x.created||''}; })
    .filter(function(x){return x.date;}).sort(function(a,b){return b.date.localeCompare(a.date)||String(b.created).localeCompare(String(a.created));});
   paint();
  },function(e){ clearTimeout(timer); LOGERR='Помилка журналу: '+(e&&e.code||e); paint(); });
@@ -344,8 +344,6 @@ function vgmUpd(){ var a=document.getElementById('vgm'); if(!a) return; if(F.ven
 function hav2(a,b){ var r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2); return 12742*Math.asin(Math.sqrt(x)); }
 function ttP(r){ var p=(r&&r.payload!==undefined)?r.payload:r; if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){} } return p; }
 function ttErrTxt(e){ var c=e&&e.code;
- if(c==='server_not_connected') return 'Підключи TomTom Maps у claude.ai → Settings → Connectors.';
- if(c==='needs_reauth') return 'Перепідключи TomTom Maps у claude.ai → Settings → Connectors.';
  if(c==='not_in_manifest'||c==='approval_required'||c==='not_granted'||c==='declined') return 'Потрібен дозвіл на TomTom – спробуй ще раз і дозволь.';
  return 'TomTom не відповів – впиши вручну.'; }
 function getPos(){ return new Promise(function(res,rej){ if(!navigator.geolocation) return rej({code:'nogeo'});
@@ -599,7 +597,6 @@ body.has-tbnav{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 body.has-tbnav .homebar{display:none}
 body.has-tbnav .edhead a[href*=".html"]{display:none}
 body.has-tbnav .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
-body.has-tbnav #zapbar{bottom:calc(140px + env(safe-area-inset-bottom))!important}
 body.has-tbnav .savebar{bottom:calc(72px + env(safe-area-inset-bottom))}
 body{overflow-x:hidden}
 .bgfx{overflow:hidden}

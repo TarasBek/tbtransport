@@ -36,13 +36,16 @@ export function makeDrive(sb) {
     token, call,
     reset() { tok = null; till = 0; off = 0; Object.keys(folders).forEach((k) => delete folders[k]); },
     async upload(blob, o) { try { return await this.put(blob, o); } catch (e) { if (e.status !== 404) throw e; Object.keys(folders).forEach((k) => delete folders[k]); return this.put(blob, o); } }, /* 404: the folder was deleted meanwhile */
-    async put(blob, { type, name, kind }) {
-      const dir = await folder(kind, kind === 'cmr' ? 'CMR' : 'Belege', await folder('root', 'TB Transport'));
+    async put(blob, { type, name, kind, tag }) {
+      const dir = await folder(kind, kind === 'cmr' ? 'CMR' : kind === 'backup' ? 'Backup' : 'Belege', await folder('root', 'TB Transport'));
       const b = 'tb' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      const body = new Blob(['--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name, parents: [dir], appProperties: { tb: 'file' } }) + '\r\n--' + b + '\r\nContent-Type: ' + type + '\r\n\r\n', blob, '\r\n--' + b + '--']);
+      const body = new Blob(['--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name, parents: [dir], appProperties: { tb: tag || 'file' } }) + '\r\n--' + b + '\r\nContent-Type: ' + type + '\r\n\r\n', blob, '\r\n--' + b + '--']);
       const f = await (await req(UP + '?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).json();
       return { id: 'gd:' + f.id, contentType: type };
     },
+    /* newest first: [{id, createdTime}] */
+    async list(tag) { const q = `trashed=false and appProperties has { key='tb' and value='${tag}' }`; return (await (await req(API + '?pageSize=100&fields=files(id,createdTime)&orderBy=createdTime desc&q=' + encodeURIComponent(q))).json()).files.map((f) => ({ id: 'gd:' + f.id, at: f.createdTime })); },
+    async text(id) { return (await req(API + '/' + fid(id) + '?alt=media')).text(); },
     link: (id) => 'https://drive.google.com/file/d/' + fid(id) + '/view',
     async blobUrl(id) { return URL.createObjectURL(await (await req(API + '/' + fid(id) + '?alt=media')).blob()); },
     /* to the Drive trash, so a mistake can be undone for 30 days */

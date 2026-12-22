@@ -336,7 +336,7 @@ async function logInit(){
  db.collection('data/users/'+LOGUID).onSnapshot(function(snap){
   clearTimeout(timer); LOGERR='';
   snap.docs.forEach(function(dc){ if(dc.id==='logists'){ var lg=dc.data()||{}; LOGISTS=Array.isArray(lg.list)?lg.list.filter(function(x){return x&&typeof x==='string';}):[]; logistsPaint(); } });
-  LOG=snap.docs.map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',from:x.from||'',fromA:x.fromA||'',to:x.to||'',toA:x.toA||'',km:x.km||0,price:x.price||0,client:x.client||'',paid:!!x.paid,note:x.note||'',sent:!!x.sent,cmrOn:!!x.cmrOn,cmr:Array.isArray(x.cmr)?x.cmr:[],via:Array.isArray(x.via)?x.via.filter(function(v){return v&&(v.c||v.a);}).map(function(v){return {c:v.c||'',a:v.a||''};}):[]}; })
+  LOG=snap.docs.map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',from:x.from||'',fromA:x.fromA||'',to:x.to||'',toA:x.toA||'',km:x.km||0,price:x.price||0,client:x.client||'',paid:!!x.paid,note:x.note||'',cmrOn:!!x.cmrOn,cmr:Array.isArray(x.cmr)?x.cmr:[],via:Array.isArray(x.via)?x.via.filter(function(v){return v&&(v.c||v.a);}).map(function(v){return {c:v.c||'',a:v.a||''};}):[]}; })
    .filter(function(x){return x.date;}).sort(function(a,b){return b.date.localeCompare(a.date)||b.id.localeCompare(a.id);});
   logPaint();
  },function(e){ clearTimeout(timer); LOGERR='Помилка журналу: '+(e&&e.code||e); logPaint(); });
@@ -417,49 +417,9 @@ function logPaint(){
  box.querySelectorAll('[data-jpaid]').forEach(function(b){ b.addEventListener('click',async function(){ var id=b.getAttribute('data-jpaid'), x=LOG.find(function(r){return r.id===id;}); if(!x) return; try{ await (await logCol()).doc(id).update({paid:!x.paid}); }catch(e){} }); });
  box.querySelectorAll('[data-tbf]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-tbf');}); if(x&&window.TB_FILES) TB_FILES(x.id,short(x.from)+' → '+short(x.to)); }; });
  box.querySelectorAll('[data-jdel]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-jdel');}); if(x) askDelete(x); }; });
- box.querySelectorAll('[data-cadd]').forEach(function(b){ b.onclick=function(){ CMRFOR=b.getAttribute('data-cadd'); cmrInput().click(); }; });
- box.querySelectorAll('[data-cview]').forEach(function(im){ im.onclick=function(){ var o=document.createElement('div'); o.className='lb'; o.innerHTML='<img src="'+im.getAttribute('src')+'" alt="">'; o.onclick=function(){o.remove();}; document.body.appendChild(o); }; });
- box.querySelectorAll('[data-cdel]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-cdel').split('|'); askDelCmr(p[0],p[1]); }; });
  box.querySelectorAll('[data-jedit]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-jedit');}); if(!x) return; startEdit(x); }; });
- var c1=document.getElementById('jcsv'); if(c1) c1.onclick=async function(){ var m=document.getElementById('jmsg2'); try{ var dl=await claude.use('downloads'); if(!dl){ m.textContent='Завантаження недоступне тут – скористайся «Копіювати таблицю».'; return; } await dl.save({filename:'fahrtenbuch'+(LOGMONTH?'-'+LOGMONTH:'')+'.csv',data:'﻿'+logTable(';')}); m.textContent='Готово ✓'; }catch(e){ m.textContent=(e&&e.code==='declined')?'Скасовано.':'Не вдалося: '+(e&&e.code||e); } };
- var c2=document.getElementById('jcopy'); if(c2) c2.onclick=function(){ var m=document.getElementById('jmsg2'); try{ navigator.clipboard.writeText(logTable('\t')).then(function(){ m.textContent='Скопійовано ✓ Встав у Excel або Google Sheets.'; },function(){ m.textContent='Не вдалося скопіювати.'; }); }catch(e){ m.textContent='Не вдалося скопіювати.'; } };
 }
-function logTable(sep){
- var q=function(v){ v=String(v==null?'':v); return (v.indexOf(sep)>=0||v.indexOf('"')>=0||v.indexOf('\n')>=0)?'"'+v.replace(/"/g,'""')+'"':v; };
- var L=[['Datum','Von','Nach','km','Preis EUR','EUR/km','Kunde','Bezahlt','Notiz','Von Adresse','Nach Adresse','Über (Zwischenpunkte)'].join(sep)];
- logRows().slice().reverse().forEach(function(x){ L.push([x.date.split('-').reverse().join('.'),x.from,x.to,Math.round(x.km),String(x.price).replace('.',','),x.km?n2(x.price/x.km):'',x.client,x.paid?'ja':'nein',x.note,x.fromA||'',x.toA||'',viaClean(x.via).map(function(v){return [v.a,v.c].filter(Boolean).join(', ');}).join(' → ')].map(q).join(sep)); });
- return L.join('\r\n');
-}
-var CMRFOR=null, CMRIN=null;
-function cmrInput(){ if(CMRIN) return CMRIN; CMRIN=document.createElement('input'); CMRIN.type='file'; CMRIN.accept='image/*,application/pdf'; CMRIN.multiple=true; CMRIN.style.display='none'; document.body.appendChild(CMRIN);
- CMRIN.onchange=async function(){ var files=[].slice.call(CMRIN.files||[]), id=CMRFOR; CMRIN.value=''; if(!files.length||!id) return; await cmrUpload(id,files); }; return CMRIN; }
 function toast(t){ var e=document.getElementById('toast'); if(!e){ e=document.createElement('div'); e.id='toast'; e.className='toast'; document.body.appendChild(e); } e.textContent=t; e.style.opacity='1'; clearTimeout(e._t); e._t=setTimeout(function(){ e.style.opacity='0'; },3500); }
-function shrinkImg(file){ return new Promise(function(res,rej){ var url=URL.createObjectURL(file), img=new Image();
- img.onload=function(){ var M=2000, w=img.naturalWidth, h=img.naturalHeight, k=Math.min(1,M/Math.max(w,h)); var cv=document.createElement('canvas'); cv.width=Math.round(w*k); cv.height=Math.round(h*k);
-  var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0,cv.width,cv.height); URL.revokeObjectURL(url); cv.toBlob(function(b){ b?res(b):rej(new Error('blob')); },'image/jpeg',0.82); };
- img.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('img')); }; img.src=url; }); }
-async function cmrUpload(id,files){
- var as=null; try{ as=await claude.use('assets'); }catch(e){}
- if(!as){ toast('Завантаження сканів недоступне тут.'); return; }
- var x=LOG.find(function(r){return r.id===id;}); if(!x) return; var list=(x.cmr||[]).slice();
- for(var i=0;i<files.length;i++){ var f=files[i];
-  toast('Завантажую '+(i+1)+' з '+files.length+'…');
-  try{ var isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name), blob=isPdf?f:await shrinkImg(f);
-   var r=await as.upload(blob,{type:isPdf?'application/pdf':'image/jpeg'}); list.push({id:r.id,type:r.contentType,name:f.name||(isPdf?'CMR.pdf':'CMR.jpg')});
-  }catch(e){ toast('Не вдалося завантажити '+(f.name||'файл')+': '+(e&&e.code||e)); }
- }
- try{ await (await logCol()).doc(id).update({cmr:list}); toast('Скан додано ✓'); }catch(e){ toast('Не вдалося зберегти: '+(e&&e.code||e)); }
-}
-function askDelCmr(rid,aid){
- var old=document.getElementById('jmodal'); if(old) old.remove();
- var m=document.createElement('div'); m.id='jmodal'; m.className='jmodal';
- m.innerHTML='<div class="jbox" role="dialog" aria-modal="true"><div class="jicon">📎</div><h3>Видалити цей скан?</h3><p class="mute" style="font-size:14px">Скан буде видалено назавжди.</p><div class="jbtns"><button type="button" class="jcancel">Скасувати</button><button type="button" class="jok">Видалити</button></div></div>';
- document.body.appendChild(m);
- function close(){ m.remove(); }
- m.addEventListener('click',function(e){ if(e.target===m) close(); }); m.querySelector('.jcancel').onclick=close;
- m.querySelector('.jok').onclick=async function(){ close(); var x=LOG.find(function(r){return r.id===rid;}); if(!x) return;
-  try{ await (await logCol()).doc(rid).update({cmr:(x.cmr||[]).filter(function(c){return c.id!==aid;})}); var as=await claude.use('assets'); if(as) await as.delete(aid); toast('Скан видалено'); }catch(e){ toast('Не вдалося: '+(e&&e.code||e)); } };
-}
 function askDelete(x){
  var old=document.getElementById('jmodal'); if(old) old.remove();
  var d=new Date(x.date+'T12:00:00');
@@ -500,7 +460,7 @@ function editUpd(){ if(!EDIT) return; var a=document.getElementById('jsave'); va
 function startEdit(x){
  EDIT={id:x.id,orig:x}; JF={date:x.date,from:x.from,fromA:x.fromA||'',to:x.to,toA:x.toA||'',km:String(Math.round(x.km)||''),price:String(x.price).replace('.',','),client:x.client,paid:x.paid,note:x.note,via:(x.via||[]).map(function(v){return {c:v.c,a:v.a};})}; setForm();
  document.getElementById('jadd').style.display='none'; document.getElementById('jeditbar').style.display=''; document.getElementById('jtitle').textContent='✏️ Редагування запису';
- document.getElementById('jmsg').textContent=x.sent?'Після збереження рядок оновиться і в Google-таблиці.':''; editUpd();
+ document.getElementById('jmsg').textContent=''; editUpd();
  document.getElementById('jtitle').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function stopEdit(keepMsg){ EDIT=null; JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]}; setForm();
@@ -561,9 +521,7 @@ async function ttRoute(x){ var m=null; try{ m=(window.claude&&claude.use)?await 
   if(!s||!s.lengthInMeters) throw {code:'no_route'}; return {km:Math.round(s.lengthInMeters/1000),min:Math.round((s.travelTimeInSeconds||0)/60)}; }));
  return {km:legs.reduce(function(t,l){return t+l.km;},0),min:legs.reduce(function(t,l){return t+l.min;},0),legs:legs}; }
 function ttErr(e){ var c=e&&e.code;
- if(c==='no_mcp'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed') return 'TomTom тут недоступний – відкрий сторінку в claude.ai або впиши км вручну.';
- if(c==='server_not_connected') return 'Підключи TomTom Maps у claude.ai → Settings → Connectors.';
- if(c==='needs_reauth') return 'Перепідключи TomTom Maps у claude.ai → Settings → Connectors.';
+ if(c==='no_mcp'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed') return 'TomTom тут недоступний – впиши км вручну.';
  if(c==='not_in_manifest'||c==='approval_required') return 'Потрібен дозвіл на TomTom – натисни «Порахувати ще раз» і дозволь.';
  if(c==='not_found') return 'TomTom не знайшов адресу «'+(e.w==='from'?'звідки':e.w==='via'?'проміжна точка '+e.i:'куди')+'» – перевір її або впиши км вручну.';
  if(c==='no_route') return 'TomTom не побудував маршрут – впиши км вручну.';
@@ -650,7 +608,6 @@ body.has-tbnav{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 body.has-tbnav .homebar{display:none}
 body.has-tbnav .edhead a[href*=".html"]{display:none}
 body.has-tbnav .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
-body.has-tbnav #zapbar{bottom:calc(140px + env(safe-area-inset-bottom))!important}
 body.has-tbnav .savebar{bottom:calc(72px + env(safe-area-inset-bottom))}
 body{overflow-x:hidden}
 .bgfx{overflow:hidden}

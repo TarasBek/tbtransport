@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'f104dd7e'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '53623334'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -262,7 +262,7 @@ html.tbx-lock,html.tbx-lock body{overflow:hidden!important;overscroll-behavior:n
 .tbx-cab .tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:96px;padding:14px 12px;background:#fff;border:1px solid #e6e2da;border-radius:16px;font:inherit;color:#1c1d1f;text-align:left;cursor:pointer}
 .tbx-cab .tile .ti{font-size:24px;line-height:1;margin-bottom:auto}.tbx-cab .tile b{font-size:15px;font-weight:800;margin-top:10px}.tbx-cab .tile small{font-size:12px;color:#6b6e73;font-weight:600}
 .tbx-cab .tile small.new{color:#e0412f;font-weight:800}
-.tbx-cab .seg{display:inline-flex;background:#f3f1ec;border-radius:10px;padding:3px;gap:2px}.tbx-cab .seg button{border:0;background:none;font:inherit;font-weight:800;font-size:13px;min-width:44px;height:32px;border-radius:8px;color:#6b6e73;cursor:pointer}
+.tbx-cab .seg{display:inline-flex;background:#f3f1ec;border-radius:10px;padding:3px;gap:2px}.tbx-cab .seg button{border:0;background:none;font:inherit;font-weight:800;font-size:13px;line-height:1;padding:0 6px;min-width:44px;height:34px;border-radius:8px;color:#6b6e73;cursor:pointer}
 .tbx-cab .seg button.on{background:#fff;color:#1c1d1f;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .tbx-cab .idea{background:#eef3fb;border:1px solid #d8e3f5;border-radius:16px;padding:6px 14px;margin-bottom:12px}.tbx-cab .idea .row .i{background:#fff}
 .tbx-cab .idea .row .t small{display:block;font-size:12px;font-weight:600;color:#4a6a9c;margin-top:2px}.tbx-cab .idea textarea{margin-top:4px}
@@ -325,12 +325,16 @@ const anaCSS = `.tbx-cab .ana-hero{display:flex;align-items:center;gap:12px;widt
 .tbx-cab .ana-li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #efebe4;font-size:15px}.tbx-cab .ana-li:last-child{border-bottom:0}.tbx-cab .ana-li span{color:#6b6e73}.tbx-cab .ana-li b{font-weight:800;white-space:nowrap}
 .tbx-cab .ana-bar{margin:8px 0 12px}.tbx-cab .ana-bar .l{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:5px;gap:8px}.tbx-cab .ana-bar .l span{color:#6b6e73;font-weight:600;white-space:nowrap}
 .tbx-cab .ana-bar .t{height:8px;border-radius:4px;background:#f3f1ec;overflow:hidden}.tbx-cab .ana-bar .f{height:100%;border-radius:4px;background:#257de0}
-.tbx-cab .ana-ch{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:6px}.tbx-cab .ana-ch .c{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;cursor:pointer;border-radius:8px;min-width:0}
-.tbx-cab .ana-ch .c.sel{background:#f3f1ec}.tbx-cab .ana-ch .p{flex:1;display:flex;align-items:flex-end;gap:2px;width:100%;justify-content:center}
-.tbx-cab .ana-ch .p div{width:42%;max-width:12px;border-radius:4px 4px 0 0;min-height:2px}.tbx-cab .ana-ch .e{background:#257de0}.tbx-cab .ana-ch .x{background:#f47230}
-.tbx-cab .ana-ch .m{font-size:11px;font-weight:700;color:#6b6e73;margin-top:4px}
+.tbx-cab .ana-gw{position:relative;padding:78px 0 0 58px}.tbx-cab .ana-gr{position:absolute;left:0;right:0;top:78px;height:150px;pointer-events:none}
+.tbx-cab .ana-gr div{position:absolute;left:58px;right:0;border-top:1px solid #efebe4}.tbx-cab .ana-gr span{position:absolute;right:100%;margin-right:8px;top:-8px;font-size:11px;line-height:16px;font-weight:700;color:#6b6e73;white-space:nowrap}
+.tbx-cab .ana-ch{position:relative;display:flex;height:150px;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}.tbx-cab .ana-ch .c{flex:1;height:100%;min-width:0;border-radius:6px}
+.tbx-cab .ana-ch .c.sel{background:rgba(120,120,128,.14)}.tbx-cab .ana-ch .p{display:flex;align-items:flex-end;gap:2px;height:100%;justify-content:center}
+.tbx-cab .ana-ch .p div{width:36%;max-width:12px;border-radius:4px 4px 0 0}.tbx-cab .ana-ch .e{background:#257de0}.tbx-cab .ana-ch .x{background:#f47230}
+.tbx-cab .ana-mm{display:flex;margin-top:6px}.tbx-cab .ana-mm span{flex:1;min-width:0;text-align:center;font-size:10px;font-weight:700;color:#6b6e73}
+.tbx-cab .ana-pop{position:absolute;bottom:calc(100% + 6px);z-index:2;min-width:150px;background:#fff;border:1px solid #e6e2da;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.14);padding:7px 11px 8px;font-size:13px;line-height:1.35;pointer-events:none;white-space:nowrap}
+.tbx-cab .ana-pop b{display:block;font-weight:800}.tbx-cab .ana-pop div{display:flex;justify-content:space-between;gap:14px}.tbx-cab .ana-pop span{color:#6b6e73}.tbx-cab .ana-pop em{font-style:normal}.tbx-cab .ana-pop i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}.tbx-cab .ana-pop strong{font-weight:800}
 .tbx-cab .ana-lg{display:flex;gap:14px;font-size:13px;font-weight:700;color:#6b6e73;margin-top:10px}.tbx-cab .ana-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.tbx-cab .ana-tip{font-size:14px;margin-top:10px;line-height:1.5;min-height:42px}.tbx-cab .ana-tip b{font-weight:800}
+.tbx-cab .ana-tip{font-size:14px;margin-top:6px;line-height:1.5;color:#6b6e73;font-size:13px}.tbx-cab .ana-tip b{font-weight:800}
 .tbx-cab .ana-cu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.tbx-cab .ana-cu label{font-size:12px;font-weight:800;color:#6b6e73}.tbx-cab .ana-cu input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;height:46px;padding:0 10px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f}`;
 async function anaPreview(ov) {
   try {
@@ -341,7 +345,7 @@ async function anaPreview(ov) {
 function analyticsView(ov) {
   const main = ov.querySelector('.w'); main.style.display = 'none';
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
-  let D = null, mode = 'm', off = 0, cf = '', ct = '', sel = -1;
+  let D = null, mode = 'm', off = 0, cf = '', ct = '';
   const back = () => { v.remove(); main.style.display = ''; };
   const pct = (cur, old) => { if (!old) return ''; const p = Math.round((cur - old) / Math.abs(old) * 100); return p === 0 ? '<i>як і раніше</i>' : '<i class="' + (p > 0 ? 'up' : 'dn') + '">' + (p > 0 ? '↑ ' : '↓ ') + Math.abs(p) + ' % до попереднього</i>'; };
   const pctCost = (cur, old) => pct(cur, old).replace('class="up"', 'class="X"').replace('class="dn"', 'class="up"').replace('class="X"', 'class="dn"');
@@ -359,7 +363,8 @@ function analyticsView(ov) {
     /* графік: 12 місяців до кінця періоду */
     const end = new Date(R.b), MS = [];
     for (let i = 11; i >= 0; i--) { const a = new Date(end.getFullYear(), end.getMonth() - i, 1), b = new Date(end.getFullYear(), end.getMonth() - i + 1, 0), s = anaSum(D, anaIso(a), anaIso(b)); MS.push({ d: a, earn: s.earn, cost: s.cost }); }
-    const mx = Math.max(1, ...MS.map((x) => Math.max(x.earn, x.cost)));
+    const top = Math.max(1, ...MS.map((x) => Math.max(x.earn, x.cost))), p10 = 10 ** Math.floor(Math.log10(top));
+    const mx = [1, 2, 3, 4, 5, 6, 8, 10].find((k) => k * p10 >= top) * p10; /* round number for the top line */
     const MN = ['Січ', 'Лют', 'Бер', 'Кві', 'Тра', 'Чер', 'Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'];
     const kmCost = S.km ? S.cost / S.km : 0, kmEarn = S.km ? S.earn / S.km : 0;
     const empty = !S.trips && !S.E.length;
@@ -384,9 +389,11 @@ function analyticsView(ov) {
         <div class="ana-li"><span>ПДВ до повернення</span><b>${anaEur(S.back, 2)}</b></div>
       </div>`}
       <div class="ana-h">Останні 12 місяців</div>
-      <div class="card"><div class="ana-ch">${MS.map((x, i) => `<div class="c${i === sel ? ' sel' : ''}" data-mi="${i}"><div class="p"><div class="e" style="height:${x.earn / mx * 100}%"></div><div class="x" style="height:${x.cost / mx * 100}%"></div></div><div class="m">${MN[x.d.getMonth()]}</div></div>`).join('')}</div>
+      <div class="card"><div class="ana-gw"><div class="ana-gr">${[1, .5, 0].map((k) => `<div style="bottom:${k * 100}%"><span>${anaEur(mx * k)}</span></div>`).join('')}</div>
+        <div class="ana-ch">${MS.map((x, i) => `<div class="c" data-mi="${i}"><div class="p"><div class="e" style="height:${Math.max(0, x.earn) / mx * 100}%"></div><div class="x" style="height:${Math.max(0, x.cost) / mx * 100}%"></div></div></div>`).join('')}<div class="ana-pop" style="display:none"></div></div>
+        <div class="ana-mm">${MS.map((x) => `<span>${MN[x.d.getMonth()]}</span>`).join('')}</div></div>
         <div class="ana-lg"><span><i style="background:#257de0"></i>Заробив</span><span><i style="background:#f47230"></i>Витратив</span></div>
-        <div class="ana-tip" id="ana-tip">${(() => { const x = MS[sel < 0 ? 11 : sel]; return '<b>' + MN[x.d.getMonth()] + ' ' + x.d.getFullYear() + ':</b> заробив ' + anaEur(x.earn) + ', витратив ' + anaEur(x.cost) + ', прибуток <b>' + anaEur(x.earn - x.cost) + '</b>' + (sel < 0 ? '<br><span style="color:#6b6e73;font-size:13px">Натисни на місяць, щоб побачити суми</span>' : ''); })()}</div></div>
+        <div class="ana-tip">Торкнись графіка й веди пальцем, щоб побачити суми</div></div>
       ${CL.length ? `<div class="ana-h">Витрати по категоріях</div><div class="card">${CL.map(([c, n]) => `<div class="ana-bar"><div class="l">${esc(ANA_CN[c] || c)}<span>${anaEur(n)} · ${Math.round(n / (S.cost || 1) * 100)} %</span></div><div class="t"><div class="f" style="width:${n / cmax * 100}%"></div></div></div>`).join('')}</div>` : ''}
       ${CLI.length ? `<div class="ana-h">Клієнти за період</div><div class="card">${CLI.map(([c, a]) => `<div class="ana-bar"><div class="l">${esc(c)}<span>${anaEur(a[0])} · ${a[1]} рейс.</span></div><div class="t"><div class="f" style="width:${a[0] / clmax * 100}%"></div></div></div>`).join('')}</div>` : ''}
       <div class="ana-h">Неоплачені рейси (за весь час)</div>
@@ -396,16 +403,30 @@ function analyticsView(ov) {
     const f = v.querySelector('#ana-f'), t = v.querySelector('#ana-t');
     if (f) f.onchange = () => { cf = f.value; if (ct && cf > ct) ct = cf; draw(); };
     if (t) t.onchange = () => { ct = t.value; if (cf && ct < cf) cf = ct; draw(); };
-    v.__R = R;
+    v.__R = R; chart(MS, MN);
+  }
+  /* sums above the bars: mouse over, tap, or slide a finger along the chart */
+  function chart(MS, MN) {
+    const ch = v.querySelector('.ana-ch'), pop = v.querySelector('.ana-pop'); if (!ch) return; const cs = ch.querySelectorAll('.c'); let cur = -1;
+    const hide = () => { if (cur >= 0) cs[cur].classList.remove('sel'); cur = -1; pop.style.display = 'none'; };
+    const show = (e) => {
+      const r = ch.getBoundingClientRect(), i = Math.max(0, Math.min(11, Math.floor((e.clientX - r.left) / r.width * 12))); if (i === cur) return;
+      if (cur >= 0) cs[cur].classList.remove('sel'); cur = i; cs[i].classList.add('sel');
+      const x = MS[i], pr = x.earn - x.cost;
+      pop.innerHTML = '<b>' + MN[x.d.getMonth()] + ' ' + x.d.getFullYear() + '</b>' + [['#257de0', 'Заробив', x.earn], ['#f47230', 'Витратив', x.cost], ['', 'Прибуток', pr]].map((t) => '<div><span>' + (t[0] ? '<i style="background:' + t[0] + '"></i>' : '<i></i>') + '<em>' + t[1] + '</em></span><strong>' + anaEur(t[2]) + '</strong></div>').join('');
+      pop.style.display = ''; pop.style.left = Math.max(0, Math.min(r.width - pop.offsetWidth, (i + .5) * r.width / 12 - pop.offsetWidth / 2)) + 'px';
+    };
+    ch.addEventListener('pointerdown', show); ch.addEventListener('pointermove', show);
+    ch.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
+    v.addEventListener('pointerdown', (e) => { if (!e.target.closest('.ana-ch') && ch.isConnected) hide(); });
   }
   const csv = () => reportSave(v.__R.a, v.__R.b, true);
   v.addEventListener('click', (ev) => {
-    const md = ev.target.closest('[data-md]'); if (md) { mode = md.getAttribute('data-md'); off = 0; sel = -1; draw(); return; }
-    const mi = ev.target.closest('[data-mi]'); if (mi) { sel = +mi.getAttribute('data-mi'); draw(); return; }
+    const md = ev.target.closest('[data-md]'); if (md) { mode = md.getAttribute('data-md'); off = 0; draw(); return; }
     const b = ev.target.closest('[data-an]'); if (!b) return; const a = b.getAttribute('data-an');
     if (a === 'back') return back();
-    if (a === 'prev') { off--; sel = -1; draw(); }
-    if (a === 'next' && off < 0) { off++; sel = -1; draw(); }
+    if (a === 'prev') { off--; draw(); }
+    if (a === 'next' && off < 0) { off++; draw(); }
     if (a === 'csv') csv();
   });
   v.innerHTML = '<div class="card pk-empty">⏳ Рахую…</div>';
@@ -423,21 +444,21 @@ async function cvMyName() {
   return String(USER.email || 'Я').split('@')[0].slice(0, 40);
 }
 const cvPos = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('nogeo')); navigator.geolocation.getCurrentPosition((p) => res(p.coords), rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }); });
-let CV_LAST = null;
+const CV_EVERY = 5 * 6e4, CV_AT = 'tb_cv_at';
 async function cvSend(force) {
   if (!USER || cvHidden() || document.hidden) return null;
   if (!force && !(+localStorage.getItem(CV_N) > 0)) return null;
+  if (!force && Date.now() - (+localStorage.getItem(CV_AT) || 0) < CV_EVERY - 5e3) return null; /* at most once in 5 minutes, also after reopening the app: saves battery and the free plan */
   const c = await cvPos();
   const p = [c.latitude, c.longitude];
-  if (!force && CV_LAST && cvKm(CV_LAST.p, p) < 0.2 && Date.now() - CV_LAST.t < 5 * 6e4) return p;
   const { error } = await sb.from('tb_locations').upsert({ user_id: USER.id, name: await cvMyName(), lat: p[0], lng: p[1], speed: c.speed, heading: c.heading, acc: c.accuracy, updated_at: new Date().toISOString() });
-  if (!error) CV_LAST = { p, t: Date.now() };
+  if (!error) localStorage.setItem(CV_AT, String(Date.now()));
   return p;
 }
 function cvLoop() {
   const top = TOP || window; if (top.__tbCv) return; top.__tbCv = 1;
   const tick = () => { cvSend(false).catch(() => {}); };
-  setTimeout(tick, 8000); setInterval(tick, 60000);
+  setTimeout(tick, 8000); setInterval(tick, CV_EVERY);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tick, 1500); });
 }
 let LEAFP = null;
@@ -563,20 +584,21 @@ function convoyView(ov) {
       });
       if (!r) return;
       localStorage.setItem(CV_HIDE, String(Date.now() + r * 36e5));
-      await sb.from('tb_locations').delete().eq('user_id', USER.id); CV_LAST = null;
+      await sb.from('tb_locations').delete().eq('user_id', USER.id); localStorage.removeItem(CV_AT);
       return refresh(false);
     }
     if (a === 'show') { localStorage.removeItem(CV_HIDE); try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.'; } return refresh(false); }
     if (a === 'leave') {
       if (!(await tbDialog({ title: 'Вийти з групи «' + cur.name + '»?', text: 'Ти більше не бачитимеш учасників, а вони – тебе.', ok: 'Вийти', cancel: 'Скасувати', danger: true }))) return;
       await sb.from('tb_group_members').delete().eq('group_id', cur.id).eq('user_id', USER.id); cur = null; fitted = -1;
-      await refresh(true); if (!groups.length) { await sb.from('tb_locations').delete().eq('user_id', USER.id); CV_LAST = null; }
+      await refresh(true); if (!groups.length) { await sb.from('tb_locations').delete().eq('user_id', USER.id); localStorage.removeItem(CV_AT); }
     }
   });
   async function invite() {
     if (!cur || !cur.code) return;
-    const text = 'Приєднуйся до групи «' + cur.name + '» у TB Transport, щоб бачити одне одного на трасі.\nКабінет → 👥 Свої на трасі → Ввести код: ' + cur.code + '\nДодаток: ' + APK_URL;
-    try { if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title: tr('Група') + ' ' + cur.name, text: tr(text), dialogTitle: tr('Надіслати код') }); return; } if (navigator.share) { await navigator.share({ text: tr(text) }); return; } } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
+    /* everything that leaves the app (invitations, status) is in English */
+    const title = 'Group ' + cur.name + ' – TB Transport', text = 'Join the group “' + cur.name + '” in TB Transport, so we can see each other on the road.\nAccount → 👥 Friends on the road → Enter code: ' + cur.code + '\nApp: ' + APK_URL;
+    try { if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title, text, dialogTitle: tr('Надіслати код') }); return; } if (navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
     tbDialog({ title: 'Код групи «' + cur.name + '»', html: '<div class="cv-code">' + esc(cur.code) + '</div>', text: 'Надішли цей код другові. Він вводить його в Кабінет → 👥 Свої на трасі → Ввести код.', ok: 'Готово', center: true });
   }
   v.innerHTML = '<div class="card pk-empty">⏳ Завантажую…</div>';
@@ -585,7 +607,7 @@ function convoyView(ov) {
     if (groups.length && !cvHidden()) { try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport, щоб інші тебе бачили.'; } }
     else { try { const c = await cvPos(); me = [c.latitude, c.longitude]; } catch (e) {} }
     await refresh(false);
-    timer = setInterval(() => { if (!document.hidden && v.isConnected) loadMembers().then(() => { const k = v.querySelector('#cv-map'); if (k) { const keep = map && map.getCenter(), z = map && map.getZoom(), n = fitted; draw(); setTimeout(() => { if (map && keep && fitted === n) map.setView(keep, z); }, 400); } }).catch(() => {}); }, 30000);
+    timer = setInterval(() => { if (!document.hidden && v.isConnected) loadMembers().then(() => { const k = v.querySelector('#cv-map'); if (k) { const keep = map && map.getCenter(), z = map && map.getZoom(), n = fitted; draw(); setTimeout(() => { if (map && keep && fitted === n) map.setView(keep, z); }, 400); } }).catch(() => {}); }, 2 * 6e4);
   })();
 }
 async function cvPreview(ov) {
@@ -631,9 +653,7 @@ function cabinet() {
         <div class="row" style="cursor:default"><span class="i">🌐</span><span class="t">Мова</span><span style="flex:none;width:150px">${langSelect('tbx-lang')}</span></div>
         <button class="row" data-a="notif"><span class="i">🔔</span><span class="t">Сповіщення</span><span class="sm" id="tbx-nf-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
-        <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
         <button class="row" data-a="gdrive" id="tbx-gd-row" style="display:none"><span class="i">📁</span><span class="t">Google Диск</span><span class="sm" id="tbx-gd-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
-        ${window.TB_SHEET_URL ? '<button class="row" data-a="sheet-edit"><span class="i">📊</span><span class="t">Інша Google-таблиця</span><span class="g">›</span></button>' : ''}
         ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">📋</span><span class="t">Копіювати посилання для логістів</span><span class="g">›</span></button>' : ''}
       </div>
     </div>
@@ -658,13 +678,11 @@ function cabinet() {
     if (a === 'convoy') return convoyView(ov);
     if (a === 'share') return shareStatus();
     if (a === 'notif') return pushEnable(ov.querySelector('#tbx-nf-st'));
-    if (a === 'backup') return backupNow();
-    if (a === 'restore') return importFile();
+    if (a === 'backup') return backupSheet(ov);
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
     if (a === 'parts') partsView(ov);
     if (a === 'upd') updateCheckNow();
     if (a === 'sheet') return exportView(ov);
-    if (a === 'sheet-edit') askSheetUrl();
   });
   ov.querySelector('#tbx-idea-send').onclick = async () => {
     const t = ov.querySelector('#tbx-idea-t'), m = ov.querySelector('#tbx-idea-m'), text = t.value.trim();
@@ -694,11 +712,10 @@ function cabinet() {
   { const ls = ov.querySelector('#tbx-lang'); if (ls) ls.onchange = () => { if (ls.value !== LANG) setLang(ls.value); }; }
   showVersion(ov.querySelector('#tbx-ver'));
   inboxCount(ov);
-  { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el && L.length) el.textContent = L.length + ' шт.'; }).catch(() => {});
   anaPreview(ov); cvPreview(ov);
   cabHeader(ov); notifState(ov.querySelector('#tbx-nf-st'));
-  driveStatus(ov);
+  driveStatus(ov); backupStatus(ov);
   return ov;
 }
 /* ---------------- new ideas → a bar and a dot on «Кабінет» for the owner ----------------
@@ -826,12 +843,13 @@ async function cabHeader(ov) {
 /* «Поділитися статусом»: the phone's own share menu (Telegram, WhatsApp, …), otherwise copy */
 async function shareStatus() {
   const url = window.TB_PUBLIC_URL; if (!url) return tbDialog({ title: 'Посилання ще немає', text: 'Спершу збережи свій статус на вкладці «Статус».', ok: 'Добре' });
-  const text = 'Мій статус і вільні дати (оновлюється автоматично):';
+  /* what the logist receives is always English, whatever language the app is in */
+  const text = 'My status and available dates (updated automatically):', title = 'My status – TB Transport';
   try {
-    if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title: tr('Мій статус – TB Transport'), text: tr(text), url, dialogTitle: tr('Надіслати логісту') }); return; }
-    if (navigator.share) { await navigator.share({ title: tr('Мій статус'), text: tr(text), url }); return; }
+    if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title, text, url, dialogTitle: tr('Надіслати логісту') }); return; }
+    if (navigator.share) { await navigator.share({ title, text, url }); return; }
   } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
-  let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { ok = false; }
+  let ok = true; try { await navigator.clipboard.writeText(text + '\n' + url); } catch (e) { ok = false; }
   tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: url, ok: 'Готово' });
 }
 async function pushPerm() {
@@ -966,7 +984,7 @@ async function garageRpc(fn, args) { const { data, error } = await sb.rpc(fn, ar
 function pkSheet(title, text, btns, input) {
   return new Promise((res) => {
     if (!document.getElementById('tbx-dlg-css')) { const st = document.createElement('style'); st.id = 'tbx-dlg-css'; st.textContent = DLG_CSS; document.head.appendChild(st); }
-    const bg = document.createElement('div'); bg.className = 'tbx-dlg';
+    const bg = document.createElement('div'); bg.className = 'tbx-dlg' + (input ? ' kb' : '');
     bg.innerHTML = '<div class="bx" role="dialog" aria-modal="true"><div class="hd"></div><h3>' + esc(title) + '</h3>' + (text ? '<p>' + esc(text) + '</p>' : '') +
       (input ? '<input placeholder="' + esc(input.placeholder || '') + '" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;font-weight:800;font-size:20px;text-align:center">' : '') +
       '<div class="bt" style="flex-direction:column">' + btns.map((b) => '<button type="button" data-v="' + esc(b[0]) + '" class="' + (b[2] || '') + '">' + esc(b[1]) + '</button>').join('') + '</div></div>';
@@ -1156,6 +1174,9 @@ function accountButton() {
 /* ---------------- dialogs in the app's own style (instead of the grey Android boxes) ----------------
    tbDialog({title, text, ok, cancel, danger, input, placeholder, value}) → true/false, or the typed text / null */
 const DLG_CSS = `
+/* a dialog with a text field sits at the top, so the keyboard never covers it */
+.tbx-dlg.kb{align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;box-sizing:border-box}
+.tbx-dlg.kb .bx{border-radius:22px;max-height:55vh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}.tbx-dlg.kb .hd{display:none}.tbx-dlg.kb h3{margin-top:10px}
 .tbx-dlg.c{align-items:center;padding:16px;box-sizing:border-box;overscroll-behavior:contain}
 .tbx-dlg.c .bx{border-radius:22px;max-height:82vh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}.tbx-dlg.c .hd{display:none}
 .tbx-dlg .nw{margin:0 0 12px}.tbx-dlg .nw b{display:block;font-size:12px;font-weight:800;color:#8a8d92;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px}
@@ -1173,7 +1194,7 @@ const DLG_CSS = `
 function tbDialog(o) {
   return new Promise((res) => {
     if (!document.getElementById('tbx-dlg-css')) { const st = document.createElement('style'); st.id = 'tbx-dlg-css'; st.textContent = DLG_CSS; document.head.appendChild(st); }
-    const bg = document.createElement('div'); bg.className = 'tbx-dlg' + (o.center ? ' c' : '');
+    const bg = document.createElement('div'); bg.className = 'tbx-dlg' + (o.input !== undefined ? ' kb' : o.center ? ' c' : '');
     const hasIn = o.input !== undefined || o.value !== undefined;
     bg.innerHTML = '<div class="bx" role="dialog" aria-modal="true"><div class="hd"></div>' + (o.title ? '<h3>' + esc(o.title) + '</h3>' : '') + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html || '') +
       (hasIn ? '<input type="' + (o.value !== undefined ? 'text' : 'url') + '"' + (o.value !== undefined ? ' readonly' : '') + ' placeholder="' + esc(o.placeholder || '') + '">' : '') +
@@ -1191,6 +1212,29 @@ function tbDialog(o) {
   });
 }
 
+/* ---------------- typing: the field moves up, so the phone keyboard (about the lower half) never hides it ----------------
+   Works for every page and the Кабінет; extra space at the end lets even the last field move up. */
+(function keepFieldVisible() {
+  let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) {} if (!coarse) return;
+  const NO = /^(checkbox|radio|file|button|submit|reset|range|color|date|time|month|week|datetime-local|hidden)$/;
+  const typed = (el) => el && !el.readOnly && !el.disabled && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !NO.test(el.type)));
+  const st = document.createElement('style'); st.textContent = 'html.tbx-typing:not(.tbx-lock) body::after{content:"";display:block;height:55vh}html.tbx-typing .tbx-cab::after,html.tbx-typing .tbx-ov::after{content:"";display:block;height:55vh;flex:none}';
+  (document.head || document.documentElement).appendChild(st);
+  let full = 0, off = null, t = null;
+  document.addEventListener('focusin', (ev) => {
+    const el = ev.target; if (!typed(el) || el.closest('.tbx-dlg,.mpk')) return;
+    clearTimeout(off); clearTimeout(t);
+    const cl = document.documentElement.classList; if (!full || !cl.contains('tbx-typing')) full = window.innerHeight; /* the whole screen, measured before the keyboard opens */
+    cl.add('tbx-typing');
+    t = setTimeout(() => { /* after the keyboard is up */
+      if (document.activeElement !== el) return;
+      const r = el.getBoundingClientRect(); if (r.top >= 60 && r.bottom <= full * 0.42) return;
+      const box = el.closest('.tbx-cab,.tbx-ov'), by = r.top - Math.min(110, full * 0.15);
+      (box || window).scrollBy({ top: by, behavior: 'smooth' });
+    }, 320);
+  });
+  document.addEventListener('focusout', () => { clearTimeout(off); off = setTimeout(() => { if (!typed(document.activeElement)) document.documentElement.classList.remove('tbx-typing'); }, 250); });
+})();
 /* ---------------- dropdowns: app-style bottom sheet instead of the Android picker ---------------- */
 const SHEET_CSS = `
 *{-webkit-tap-highlight-color:transparent}
@@ -1356,12 +1400,13 @@ function loadUI(on) {
     pillT = setTimeout(() => pill.classList.add('on'), 1200);        /* slow ones: clear message */
   } else { bar.classList.remove('on'); pill.classList.remove('on'); }
 }
+var BG_QUIET = 0; /* >0: background work, no loading bar */
 (function loadWatch() {
   const of = window.fetch; if (!of || of._tbx) return;
   const quiet = (u) => /api\.github\.com|\/realtime\/|google-analytics/.test(u);
   const f = function (input, init) {
     const u = String((input && input.url) || input || '');
-    if (quiet(u)) return of.apply(this, arguments);
+    if (BG_QUIET > 0 || quiet(u)) return of.apply(this, arguments);
     if (LOADN++ === 0) loadUI(true);
     const done = () => { if (--LOADN <= 0) { LOADN = 0; loadUI(false); } };
     let p; try { p = of.apply(this, arguments); } catch (e) { done(); throw e; }
@@ -1432,25 +1477,12 @@ function clrAttach(inp) {
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
 
-const isSheetUrl = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(String(u || '').trim());
-async function askSheetUrl() {
-  const had = PROFILE.sheetUrl && !isSheetUrl(PROFILE.sheetUrl);
-  const v = await tbDialog({ title: '📊 Моя Google-таблиця', text: (had ? 'Зараз збережене посилання на скрипт, а не на таблицю. ' : '') +
-    'Відкрий таблицю в Google Sheets → «Поділитися» → «Копіювати посилання» і встав сюди. Воно починається з https://docs.google.com/spreadsheets/…', input: window.TB_SHEET_URL || '', placeholder: 'https://docs.google.com/spreadsheets/…', ok: 'Зберегти', cancel: 'Скасувати' });
-  if (v == null) return;
-  const t = v.trim();
-  if (t && !isSheetUrl(t)) { await tbDialog({ title: 'Не те посилання', ok: 'Зрозуміло', text: /script\.google\.com/.test(t) ? 'Це посилання на скрипт (для надсилання рядків), а тут потрібне посилання на саму таблицю: https://docs.google.com/spreadsheets/…' : 'Це не схоже на посилання Google-таблиці. Воно має починатися з https://docs.google.com/spreadsheets/…' }); return; }
-  await saveProfile({ sheetUrl: t }); reloadAll();
-}
-
 /* ---------------- profile (per-user settings outside the pages) ---------------- */
 let PROFILE = {};
 async function loadProfile() {
   const { data, error } = await sb.from('docs').select('data').eq('ns', '_profile').eq('id', 'me').maybeSingle();
   if (error && isNetErr(error)) PROFILE = (await OFF.get('profile')) || {};
   else { PROFILE = (data && data.data) || {}; OFF.set('profile', PROFILE); }
-  /* only a link to the spreadsheet itself counts – a script link (…/exec) would just send an empty row */
-  window.TB_SHEET_URL = isSheetUrl(PROFILE.sheetUrl) ? PROFILE.sheetUrl : '';
 }
 async function saveProfile(patch) {
   PROFILE = Object.assign({}, PROFILE, patch);
@@ -1913,8 +1945,6 @@ async function tomtom(tool, a) {
   } catch (e) { console.warn('TomTom (sdk)', tool, e); throw first || ttError(e); }
   throw first || { code: 'not_in_manifest' };
 }
-/* Google Apps Script web app (what the pages sent through Zapier) – a plain GET */
-/* Apps Script answers can be an HTML wrapper with the text escaped as \uXXXX – make it readable */
 const mcp = {
   async callTool(server, tool, args) {
     if (server === 'TomTom Maps') return tomtom(tool, args);
@@ -1964,7 +1994,7 @@ async function driveConnect(done) {
     const seen = async () => {
       if (document.hidden) return; let j = null; try { j = await drive.call('status'); } catch (e) { return; }
       if (!j.connected || GD_ON) return; GD_ON = true; stop(); drive.reset(); await saveProfile({ drive: true }).catch(() => {});
-      tbxToast('✓ Google Диск підключено'); if (done) done();
+      tbxToast('✓ Google Диск підключено'); if (done) done(); setTimeout(autoBackup, 3000);
     };
     const stop = () => document.removeEventListener('visibilitychange', seen);
     document.addEventListener('visibilitychange', seen); setTimeout(stop, 15 * 60e3); return true;
@@ -2001,7 +2031,7 @@ async function cloudFiles(id, title) {
   const draw = () => {
     sh.innerHTML = '<div class="hd"></div><div class="tt">📎 ' + what + (title ? ' · ' + esc(title) : '') + '</div>' +
       L.map((f, i) => '<div style="display:flex;gap:8px;align-items:center"><button type="button" data-v="' + i + '" style="flex:1;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (f.type === 'application/pdf' ? '📄 PDF ' : '🖼 Фото ') + (i + 1) + '</span></button><button type="button" data-d="' + i + '" aria-label="Видалити" style="flex:none;width:56px;justify-content:center">🗑</button></div>').join('') +
-      (old ? '<div style="padding:8px 12px;font-size:13px;line-height:1.45;color:#6b6e73">Старі фото лежать на твоєму Google Диску, їх видно в Google-таблиці.</div>' : '') +
+      (old ? '<div style="padding:8px 12px;font-size:13px;line-height:1.45;color:#6b6e73">Старі фото лежать на твоєму Google Диску.</div>' : '') +
       '<button type="button" data-add><span>➕ Додати фото чи PDF</span></button>';
   };
   async function add() {
@@ -2109,8 +2139,7 @@ function exportView(ov) {
       <div class="card"><div class="row" style="cursor:default"><span class="t">Посилання на CMR і чеки</span><span class="seg"><button type="button" data-xp="1"${photos ? ' class="on"' : ''}>Так</button><button type="button" data-xp="0"${photos ? '' : ' class="on"'}>Ні</button></span></div>
         <div class="sm" style="margin-top:8px;line-height:1.5">${photos ? PROFILE.drive ? 'Фото відкриє кожен, хто має цей файл. Закрити доступ можна на Google Диску.' : 'Фото відкриє кожен, хто має цей файл. Посилання діють рік.' : 'У файлі будуть лише записи, без посилань на фото.'}</div></div>
       <button class="btn" data-x="go">📤 Зробити файл і поділитися</button>
-      <div class="sm" style="margin:12px 4px 0;line-height:1.5">Один файл: підсумок, усі рейси й усі витрати за період. Назви колонок німецькою, для бухгалтерії.</div>
-      ${window.TB_SHEET_URL ? '<button class="tbx-link" data-x="gs" style="font-size:15px">📊 Відкрити мою Google-таблицю</button>' : ''}`;
+      <div class="sm" style="margin:12px 4px 0;line-height:1.5">Один файл: підсумок, усі рейси й усі витрати за період. Назви колонок німецькою, для бухгалтерії.</div>`;
     const f = v.querySelector('#xp-f'), t = v.querySelector('#xp-t');
     if (f) f.onchange = () => { cf = f.value; ct = t.value; if (ct && cf > ct) ct = cf; draw(); };
     if (t) t.onchange = () => { ct = t.value; cf = f.value; if (cf && ct < cf) cf = ct; draw(); };
@@ -2122,7 +2151,6 @@ function exportView(ov) {
     if (a === 'back') { v.remove(); main.style.display = ''; }
     if (a === 'prev') { off--; draw(); }
     if (a === 'next' && off < 0) { off++; draw(); }
-    if (a === 'gs') window.open(window.TB_SHEET_URL, isNative() ? '_system' : '_blank');
     if (a === 'go' && !busy) { busy = true; const R = anaRange(mode, off, cf, ct); try { await reportSave(R.a, R.b, photos); } finally { busy = false; } }
   });
   draw();
@@ -2193,51 +2221,66 @@ async function bootStatus(uid, token) {
 }
 
 
-/* ---------------- backup: everything in one file (JSON, for "Відновити з копії") + tables for Excel (CSV) ---------------- */
-const BK_KEY = () => 'tb_backup_' + (USER ? USER.id : '');
-const lastBackup = () => { try { return parseInt(localStorage.getItem(BK_KEY()) || '0', 10) || 0; } catch (e) { return 0; } };
-function toCsv(rows) {
-  const cols = []; rows.forEach((r) => Object.keys(r.data || {}).forEach((k) => { if (cols.indexOf(k) < 0) cols.push(k); }));
-  const cell = (v) => { if (v == null) return ''; if (typeof v === 'object') v = JSON.stringify(v); v = String(v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  return '\ufeff' + ['id'].concat(cols).join(';') + '\n' + rows.map((r) => [cell(r.id)].concat(cols.map((c) => cell((r.data || {})[c]))).join(';')).join('\n');
-}
-async function backupNow() {
-  tbxToast('⏳ Збираю всі дані…', 0);
-  try {
-    const docs = {}; let from = 0;
-    for (;;) {
-      const { data, error } = await sb.from('docs').select('ns,id,data').order('ns').order('id').range(from, from + 999);
-      if (error) throw error;
-      data.forEach((r) => { (docs[r.ns] = docs[r.ns] || []).push({ id: r.id, data: r.data }); });
-      if (data.length < 1000) break; from += 1000;
-    }
-    const { data: st } = await sb.from('status').select('state').eq('user_id', USER.id).maybeSingle();
-    const day = new Date().toISOString().slice(0, 10);
-    const out = { app: 'TB Transport', version: 1, exportedAt: new Date().toISOString(), email: USER.email, docs, status: st ? st.state : null, sheetUrl: PROFILE.sheetUrl || '' };
-    const n = Object.keys(docs).reduce((a, k) => a + docs[k].length, 0);
-    const files = [{ name: 'TB-Transport-backup-' + day + '.json', data: JSON.stringify(out, null, 1) }];
-    [['fahrtenbuch', 'Poizdky'], ['ausgaben', 'Vytraty'], ['planer', 'Marshruty']].forEach(([ns, nm]) => { if (docs[ns] && docs[ns].length) files.push({ name: 'TB-' + nm + '-' + day + '.csv', data: toCsv(docs[ns].filter((r) => r.id !== 'settings' && r.id !== 'logists')) }); });
-    tbxToast('', 1);
-    if (isNative()) {
-      const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
-      const { Share } = await import('@capacitor/share');
-      const uris = [];
-      for (const f of files) uris.push((await Filesystem.writeFile({ path: f.name, data: f.data, directory: Directory.Cache, encoding: Encoding.UTF8 })).uri);
-      await tbDialog({ title: '💾 Копія готова', text: 'Записів: ' + n + '. Далі збережи файли туди, де вони не загубляться: Google Диск, пошта собі, MacBook. Файл .json потрібен для «Відновити з копії», файли .csv відкриваються в Excel. Фото CMR і чеків у копію не входять – вони лишаються на Google Диску / в хмарі.', ok: 'Зберегти файли' });
-      await Share.share({ title: tr('TB Transport – резервна копія') + ' ' + day, files: uris });
-    } else {
-      files.forEach((f) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: f.name.endsWith('.json') ? 'application/json' : 'text/csv;charset=utf-8' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
-    }
-    try { localStorage.setItem(BK_KEY(), String(Date.now())); } catch (e) {}
-    const el = document.getElementById('tbx-bk-st'); if (el) el.textContent = new Date().toLocaleDateString('uk-UA');
-  } catch (e) {
-    tbxToast('', 1);
-    tbDialog({ title: 'Не вдалося зробити копію', text: isNetErr(e) ? 'Потрібен інтернет: копія збирається з хмари.' : String((e && e.message) || e), ok: 'Зрозуміло' });
+/* ---------------- 💾 backup: once a week, by itself, to the person's own Google Drive (TB Transport/Backup) ----------------
+   Only records (trips, expenses, routes, parts, settings, status) – no photos. The newest BK_KEEP copies stay. */
+const BK_EVERY = 7 * 864e5, BK_KEEP = 8, BK_TAG = 'backupfile';
+async function backupCollect() {
+  const docs = {}; let from = 0, n = 0;
+  for (;;) {
+    const { data, error } = await sb.from('docs').select('ns,id,data').order('ns').order('id').range(from, from + 999);
+    if (error) throw error;
+    data.forEach((r) => { if (r.ns === '_profile' && r.id === 'gdbackup') return; (docs[r.ns] = docs[r.ns] || []).push({ id: r.id, data: r.data }); if (r.ns[0] !== '_' && r.id !== 'settings') n++; });
+    if (data.length < 1000) break; from += 1000;
   }
+  const { data: st, error: e2 } = await sb.from('status').select('state').eq('user_id', USER.id).maybeSingle(); if (e2) throw e2;
+  return { n, out: { app: 'TB Transport', version: 1, exportedAt: new Date().toISOString(), email: USER.email, docs, status: st ? st.state : null } };
 }
-/* once a month: a gentle reminder (only in the visible tab, at most every 3 days if postponed) */
+async function backupAt() { const { data, error } = await sb.from('docs').select('data').eq('ns', '_profile').eq('id', 'gdbackup').maybeSingle(); if (error) throw error; return (data && data.data && +data.data.at) || 0; }
+async function autoBackup() {
+  if (!USER || PUBLIC || navigator.onLine === false || document.hidden || (TOP && TOP.tbCur && TOP.tbCur !== PAGE)) return;
+  const run = async () => {
+    BG_QUIET++;
+    try {
+      if (Date.now() - (await backupAt()) < BK_EVERY || !(await drive.token())) return;
+      const b = await backupCollect(); if (!b.n) return; /* nothing to save: never push good copies out with empty ones */
+      await drive.upload(new Blob([JSON.stringify(b.out)], { type: 'application/json' }), { type: 'application/json', kind: 'backup', tag: BK_TAG, name: 'TB-Transport ' + anaIso(new Date()) + '.json' });
+      const { error } = await sb.from('docs').upsert({ user_id: USER.id, ns: '_profile', id: 'gdbackup', data: { at: Date.now() } }); if (error) throw error;
+      for (const f of (await drive.list(BK_TAG)).slice(BK_KEEP)) await drive.trash(f.id);
+    } catch (e) { console.warn('auto backup', e); /* tried again next time the app opens */ } finally { BG_QUIET--; }
+  };
+  /* four pages may be open at once: only one of them does it */
+  if (navigator.locks && navigator.locks.request) await navigator.locks.request('tb-backup', { ifAvailable: true }, (l) => (l ? run() : null)); else await run();
+}
+async function backupStatus(ov) {
+  const el = ov.querySelector('#tbx-bk-st'); if (!el) return;
+  try { const at = await backupAt(); el.textContent = at ? 'сама, ' + new Date(at).toLocaleDateString('uk-UA') : PROFILE.drive ? 'сама, раз на тиждень' : 'потрібен Google Диск'; } catch (e) {}
+}
+/* one place for everything about copies: pick a date to restore */
+async function backupSheet(ov) {
+  let L = null; tbxToast('⏳ Завантажую…', 0);
+  try { L = (await drive.token(true)) ? await drive.list(BK_TAG) : null; } catch (e) { tbxToast(isNetErr(e) ? 'Немає інтернету.' : 'Не вдалося: ' + ((e && e.message) || e), 5000); return; }
+  tbxToast('', 1);
+  if (!L) { if (await driveConnect(() => { driveStatus(ov); autoBackup().then(() => backupStatus(ov)); })) tbxToast('Увійди в Google, а потім повернись сюди', 5000); return; }
+  const bg = document.createElement('div'); bg.className = 'tbx-sh-bg'; const sh = document.createElement('div'); sh.className = 'tbx-sh'; bg.appendChild(sh);
+  sh.innerHTML = '<div class="hd"></div><div class="tt">💾 Резервна копія</div><div style="padding:0 12px 8px;font-size:14px;line-height:1.45;color:#6b6e73">Раз на тиждень додаток сам кладе копію записів на твій Google Диск. Щоб відновити, вибери дату.</div>' +
+    (L.length ? L.slice(0, BK_KEEP).map((f, i) => '<button type="button" data-i="' + i + '"><span>📅 ' + new Date(f.at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></button>').join('') : '<div style="padding:8px 12px;font-weight:700">Копій ще немає.</div>') +
+    '<button type="button" data-file><span>📄 З файлу</span></button>';
+  bg.addEventListener('click', async (e) => {
+    if (e.target === bg) return bg.remove();
+    if (e.target.closest('[data-file]')) { bg.remove(); return importFile(); }
+    const b = e.target.closest('[data-i]'); if (!b) return; bg.remove();
+    try { tbxToast('⏳ Завантажую…', 0); const j = JSON.parse(await drive.text(L[+b.getAttribute('data-i')].id)); tbxToast('', 1); await restoreData(j); }
+    catch (x) { tbxToast('Не вдалося: ' + ((x && x.message) || x), 6000); }
+  });
+  document.body.appendChild(bg);
+}
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22i', title: 'Що нового в TB Transport', items: [
+    '💾 Резервна копія тепер робиться сама: раз на тиждень на твій Google Диск, без фото. Натискати нічого не треба.',
+    '📈 Аналітика: торкнись графіка за 12 місяців, щоб побачити суми за кожен місяць.',
+    '🔗 Статус для логістів і запрошення друзям тепер завжди англійською.',
+    '⌨️ Клавіатура більше не закриває поле, у якому ти пишеш.'] },
   { id: '2026-12-22h', title: 'Що нового в TB Transport', items: [
     '🧹 Google-скрипт прибрано: поїздки й витрати зберігаються в самому додатку. Таблиця для бухгалтерії: Кабінет → Експорт.',
     '📁 Фото CMR і чеків зберігаються на твоєму Google Диску: кнопка 📎 біля рейсу чи витрати. Підключити Диск: Кабінет → ⚙️ Налаштування → Google Диск.'] },
@@ -2250,8 +2293,7 @@ const NEWS = [
   { id: '2026-12-22d', title: 'Що нового в TB Transport', items: [
     '👥 «Свої на трасі» (Кабінет): створи групу, надішли код друзям – і бачте одне одного на карті. Поки місце оновлюється, коли додаток відкритий.',
     '🙈 Можна сховатися на годину, 12 годин або поки не ввімкнеш знову.'] },
-  { id: '2026-12-22c', title: 'Що нового в TB Transport', items: [
-    '📊 Google-таблиця оновлюється сама: коли додаєш або змінюєш поїздку чи витрату, запис одразу йде в таблицю – нічого додатково натискати не треба.'] },
+  { id: '2026-12-22c', title: 'Що нового в TB Transport', items: [] },
   { id: '2026-12-22b', title: 'Що нового в TB Transport', items: [
     '📈 Аналітика в Кабінеті: заробіток, витрати і прибуток за місяць, квартал, рік або свій період.',
     '↩️ У Витратах – перемикач «ПДВ повертаю»: прибуток рахується правильно.',
@@ -2275,41 +2317,28 @@ async function whatsNew() {
     await tbDialog({ title: '🆕 Що нового в TB Transport', html, ok: 'Ок', center: true, modal: true });
   } catch (e) {}
 }
-function backupReminder() {
-  try {
-    if (TOP && TOP.tbCur !== PAGE) return;
-    const now = Date.now(), last = lastBackup(), snooze = parseInt(localStorage.getItem(BK_KEY() + '_snooze') || '0', 10) || 0;
-    let first = parseInt(localStorage.getItem(BK_KEY() + '_first') || '0', 10);
-    if (!first) { first = now; localStorage.setItem(BK_KEY() + '_first', String(now)); }
-    const due = last ? now - last > 30 * 864e5 : now - first > 7 * 864e5;
-    if (!due || now < snooze || document.getElementById('tbx-bk-bar')) return;
-    const bar = document.createElement('div'); bar.id = 'tbx-bk-bar';
-    bar.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:9400;background:#1c1d1f;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font:700 14px/1.3 Manrope,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
-    bar.innerHTML = '<span style="flex:1">💾 ' + (last ? 'Минув місяць від останньої резервної копії' : 'Зроби першу резервну копію даних') + '</span><button data-b style="border:0;border-radius:10px;background:#178a4c;color:#fff;font:inherit;padding:9px 12px">Зробити</button><button data-x style="border:0;background:none;color:#aaa;font-size:18px;padding:4px">✕</button>';
-    bar.querySelector('[data-b]').onclick = () => { bar.remove(); backupNow(); };
-    bar.querySelector('[data-x]').onclick = () => { bar.remove(); try { localStorage.setItem(BK_KEY() + '_snooze', String(Date.now() + 3 * 864e5)); } catch (e) {} };
-    document.body.appendChild(bar);
-  } catch (e) {}
-}
 /* ---------------- import of the data exported from Claude ---------------- */
+async function restoreData(j) {
+  if (!j || j.app !== 'TB Transport' && !j.docs && !j.fahrtenbuch && !j.ausgaben && !j.planer) throw new Error('Це не копія TB Transport.');
+  let n = 0;
+  const all = Object.assign({}, j.docs || {}); ['fahrtenbuch', 'ausgaben', 'planer'].forEach((ns) => { if (j[ns] && !all[ns]) all[ns] = j[ns]; });
+  if (!(await tbDialog({ title: 'Відновити з копії?', text: 'Видалене повернеться, а змінені записи стануть такими, як у копії. Нові записи залишаться.', ok: 'Відновити', cancel: 'Скасувати' }))) return;
+  for (const ns of Object.keys(all)) {
+    const list = all[ns] || [];
+    for (let i = 0; i < list.length; i += 200) {
+      const rows = list.slice(i, i + 200).map((d) => ({ user_id: USER.id, ns, id: d.id, data: d.data }));
+      const { error } = await sb.from('docs').upsert(rows); if (error) throw error; n += rows.length;
+    }
+  }
+  if (j.status) { const { error } = await sb.from('status').upsert({ user_id: USER.id, state: j.status }); if (error) throw error; n++; }
+  await tbDialog({ title: 'Імпорт готовий ✓', text: 'Імпортовано записів: ' + n, ok: 'Добре' }); reloadAll();
+}
 function importFile() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
   inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
     try {
-      const j = JSON.parse(await f.text()); let n = 0;
-      const all = Object.assign({}, j.docs || {}); ['fahrtenbuch', 'ausgaben', 'planer'].forEach((ns) => { if (j[ns] && !all[ns]) all[ns] = j[ns]; });
-      if (!(await tbDialog({ title: 'Відновити з копії?', text: 'Записи з файлу буде додано, а записи з тим самим ID – замінено версією з файлу. Нічого не видаляється.', ok: 'Відновити', cancel: 'Скасувати' }))) return;
-      for (const ns of Object.keys(all)) {
-        const list = all[ns] || [];
-        for (let i = 0; i < list.length; i += 200) {
-          const rows = list.slice(i, i + 200).map((d) => ({ user_id: USER.id, ns, id: d.id, data: d.data }));
-          const { error } = await sb.from('docs').upsert(rows); if (error) throw error; n += rows.length;
-        }
-      }
-      if (j.status) { const { error } = await sb.from('status').upsert({ user_id: USER.id, state: j.status }); if (error) throw error; n++; }
-      if (j.sheetUrl) await saveProfile({ sheetUrl: j.sheetUrl });
-      await tbDialog({ title: 'Імпорт готовий ✓', text: 'Імпортовано записів: ' + n, ok: 'Добре' }); reloadAll();
+      await restoreData(JSON.parse(await f.text()));
     } catch (e) { tbDialog({ title: 'Не вдалося імпортувати', text: String(e.message || e), ok: 'Зрозуміло' }); }
   };
   inp.click();
@@ -2531,12 +2560,12 @@ html{background:#f3f1ec}
       if (p === 'status' && (u.hash || '').indexOf('#edit') !== 0) return;
       ev.preventDefault(); TOP.tbShow(p);
     }, true);
-    /* links to other sites (Google Sheets, Google Maps, phone…): open outside the app, never inside a frame */
+    /* links to other sites (Google Maps, phone…): open outside the app, never inside a frame */
     document.addEventListener('click', (ev) => {
       if (ev.defaultPrevented) return;
       const a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null; if (!a) return;
       let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return; }
-      if (u.origin === location.origin || /(^|\.)script\.google\.com$/.test(u.hostname) || u.protocol === 'javascript:' || u.protocol === 'blob:' || u.protocol === 'data:') return;
+      if (u.origin === location.origin || u.protocol === 'javascript:' || u.protocol === 'blob:' || u.protocol === 'data:') return;
       ev.preventDefault();
       if (isNative()) TOP.location.href = u.href; else window.open(u.href, '_blank', 'noopener');
     });
@@ -2615,7 +2644,7 @@ async function start() {
   if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
   if (USER && !PUBLIC) setTimeout(() => { fbWatch().catch(() => {}); }, 4000);
   if (USER && !PUBLIC) setTimeout(() => { pushSetup().catch(() => {}); }, 5000);
-  if (USER && !PUBLIC) { cvLoop(); setTimeout(whatsNew, 2500); setTimeout(backupReminder, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(backupReminder, 2000); }); }
+  if (USER && !PUBLIC) { cvLoop(); setTimeout(whatsNew, 2500); setTimeout(autoBackup, 9000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(autoBackup, 4000); }); }
   if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id, PUBLIC ? PUBLIC_TOKEN : null);

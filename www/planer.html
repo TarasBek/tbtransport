@@ -90,9 +90,7 @@ function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){}
 function ttP(r){ var p=(r&&r.payload!==undefined)?r.payload:r; if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){} } return p; }
 async function mcp(){ try{ return (window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){ return null; } }
 function ttErr(e){ var c=e&&e.code;
- if(c==='no_mcp') return 'TomTom тут недоступний – відкрий сторінку в claude.ai.';
- if(c==='server_not_connected') return 'Підключи TomTom Maps у claude.ai → Settings → Connectors.';
- if(c==='needs_reauth') return 'Перепідключи TomTom Maps у claude.ai → Settings → Connectors.';
+ if(c==='no_mcp') return 'TomTom зараз недоступний – спробуй пізніше.';
  if(c==='not_in_manifest'||c==='approval_required'||c==='not_granted'||c==='declined') return 'Потрібен дозвіл на TomTom – спробуй ще раз і дозволь.';
  if(c==='timeout') return 'TomTom довго не відповідає – спробуй ще раз.';
  if(c==='tt_key') return 'TomTom не приймає ключ – перевір TOMTOM_KEY.'; if(c==='busy') return 'TomTom зайнятий – спробуй за хвилину.';
@@ -1008,7 +1006,6 @@ body.has-tbnav{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 body.has-tbnav .homebar{display:none}
 body.has-tbnav .edhead a[href*=".html"]{display:none}
 body.has-tbnav .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
-body.has-tbnav #zapbar{bottom:calc(140px + env(safe-area-inset-bottom))!important}
 body.has-tbnav .savebar{bottom:calc(72px + env(safe-area-inset-bottom))}
 body{overflow-x:hidden}
 .bgfx{overflow:hidden}

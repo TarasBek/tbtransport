@@ -564,61 +564,6 @@ function statusText(d,lg){
 }
 var CALC={from:'',to:'',km:'',offer:'',cons:'7.0',diesel:'',rate:''};
 try{ var cs=JSON.parse(localStorage.getItem('tb_calc')||'{}'); ['cons','diesel','rate'].forEach(function(k){ if(cs[k]) CALC[k]=cs[k]; }); }catch(e){}
-var GS={date:'',from:'',to:'',km:'',kmManual:false,price:'',client:'',paid:false,note:''}, GSID='', GSC={url:'',key:''};
-try{ var g0=JSON.parse(localStorage.getItem('tb_gs')||'{}'); GSC.url=g0.url||''; GSC.key=g0.key||''; }catch(e){}
-function gsNewId(){ GSID='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-gsNewId();
-function gsCard(){
- if(!GS.date) GS.date=today();
- function gi(k,label,ph,type){ return '<div><label>'+label+'</label><input data-g="'+k+'" type="'+(type||'text')+'" value="'+esc(GS[k])+'" placeholder="'+esc(ph||'')+'"'+(type==='num'?' inputmode="decimal"':'')+'></div>'; }
- var ready=GSC.url&&GSC.key;
- return '<details class="card fold" id="gscard" data-fold="gs"'+(FOLD.gs?' open':'')+'><summary><h2>📊 Рейс у Google-таблицю</h2></summary>'+
-  '<div class="verd bad" id="gswarn" style="margin:4px 0 8px'+(ready?';display:none':'')+'">Спершу налаштуй звʼязок з таблицею – розділ «Налаштування» нижче.</div>'+
-  '<div class="g2">'+gi('date','Дата','','date')+gi('price','Ціна, €','350','num')+'</div>'+
-  '<div class="g2">'+gi('from','Звідки','Linz, AT')+gi('to','Куди','München, DE')+'</div>'+
-  '<div class="g2">'+gi('km','Км (з Google Maps)','','num')+gi('client','Клієнт / логіст','Spedition XY')+'</div>'+
-  '<a class="gsbtn" id="gsmap" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin:4px 0 0">🗺 Перевірити км у Google Maps</a>'+
-  gi('note','Примітка','CMR-Nr. …')+
-  '<label class="chk"><input type="checkbox" data-g="paid"'+(GS.paid?' checked':'')+'> Оплачено</label>'+
-  '<div class="seg2" style="margin-top:12px"><a class="btn gsgo" id="gsgo" target="_blank" rel="noopener">➕ Додати рядок</a><button type="button" id="gsfill" class="no">↺ З плану</button></div>'+
-  '<div class="msg" id="gsmsg"></div>'+
-  '<details class="sub"><summary>⚙️ Налаштування</summary>'+
-   '<label>Посилання Google-скрипта (Web-App URL)</label><input data-gc="url" type="url" value="'+esc(GSC.url)+'" placeholder="https://script.google.com/macros/s/…/exec">'+
-   '<label>Ключ</label><input data-gc="key" value="'+esc(GSC.key)+'" placeholder="ключ зі скрипта">'+
-   '<div class="hint">Зберігається лише в цьому браузері – на сторінці для логістів цього немає. На іншому телефоні чи компʼютері впиши ще раз.</div></details>'+
- '</details>';
-}
-function gsHref(){
- if(!(GSC.url&&GSC.key)) return '#';
- var q={t:GSC.key,id:GSID,date:GS.date,from:GS.from,to:GS.to,km:GS.km,price:GS.price,client:GS.client,paid:GS.paid?'1':'0',note:GS.note};
- return GSC.url.split('?')[0]+'?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]==null?'':q[k]);}).join('&');
-}
-function gsAutoKm(){ if(GS.kmManual) return; var a=coordLoose(GS.from), b=coordLoose(GS.to); if(a&&b){ GS.km=String(Math.round(hav(a,b)*1.25)); var k=document.querySelector('[data-g="km"]'); if(k) k.value=GS.km; } }
-function gsFillFrom(src){ GS.date=src.date||today(); GS.from=src.from||''; GS.to=src.to||''; GS.kmManual=false; GS.km=''; gsAutoKm();
- ['date','from','to','km'].forEach(function(k){ var el=document.querySelector('[data-g="'+k+'"]'); if(el) el.value=GS[k]; }); gsUpd(); }
-function gsUpd(){ var gm=document.getElementById('gsmap'); if(gm){ gm.href=(GS.from&&GS.to)?gmapUrl(GS.from,GS.to):'#'; gm.style.opacity=(GS.from&&GS.to)?'1':'.45'; } var w=document.getElementById('gswarn'); if(w) w.style.display=(GSC.url&&GSC.key)?'none':''; var a=document.getElementById('gsgo'); if(a){ a.href=gsHref(); a.style.opacity=(GSC.url&&GSC.key&&GS.from&&GS.to)?'1':'.45'; } }
-function gsBind(d){ if(!document.getElementById('gscard')) return; /* картку «Рейс у Google-таблицю» прибрано: рейси – через «Поїздки» */
- root.querySelectorAll('[data-g]').forEach(function(el){ var k=el.getAttribute('data-g');
-  el.addEventListener(k==='paid'?'change':'input',function(){ GS[k]=k==='paid'?el.checked:el.value; if(k==='km') GS.kmManual=!!el.value; if(k==='from'||k==='to'){ GS.kmManual=false; GS.km=''; var ke=document.querySelector('[data-g="km"]'); if(ke) ke.value=''; gsAutoKm(); } gsUpd(); }); });
- root.querySelectorAll('[data-g="from"],[data-g="to"]').forEach(attachAC);
- root.querySelectorAll('[data-gc]').forEach(function(el){ el.addEventListener('input',function(){ GSC[el.getAttribute('data-gc')]=el.value.trim(); try{ localStorage.setItem('tb_gs',JSON.stringify(GSC)); }catch(e){} gsUpd(); }); });
- document.getElementById('gsfill').onclick=function(){
-  var td=today(), best=null; (d.plan||[]).forEach(function(p){ if(p.kind==='trip'&&p.start&&p.start<=td&&(!best||p.start>best.start)) best=p; });
-  var src=best?{date:best.end||best.start,from:best.from,to:best.to}:(d.currentLocation&&d.freeCity&&d.status!=='free'?{date:d.freeFrom||td,from:d.currentLocation,to:d.freeCity}:null);
-  var m=document.getElementById('gsmsg'); if(!src){ m.textContent='У плані немає рейсу.'; return; } gsFillFrom(src); m.textContent='Заповнено з плану – додай ціну.';
- };
- document.getElementById('gsgo').addEventListener('click',function(ev){
-  var m=document.getElementById('gsmsg');
-  if(!(GSC.url&&GSC.key)){ ev.preventDefault(); m.textContent='Спершу впиши посилання скрипта і ключ у «Налаштування».'; return; }
-  if(!GS.from||!GS.to){ ev.preventDefault(); m.textContent='Заповни «звідки» і «куди».'; return; }
-  m.textContent='Відкрилась вкладка Google – там має бути «✓ Додано в таблицю». Потім її можна закрити.';
-  setTimeout(function(){ gsNewId(); GS.price=''; GS.client=''; GS.note=''; GS.paid=false; ['price','client','note'].forEach(function(k){ var el=document.querySelector('[data-g="'+k+'"]'); if(el) el.value=''; }); var pc=document.querySelector('[data-g="paid"]'); if(pc) pc.checked=false; gsUpd(); },300);
- });
- root.querySelectorAll('[data-gs]').forEach(function(b){ b.onclick=function(){ var p=d.plan[+b.getAttribute('data-gs')]; if(!p) return;
-  FOLD.gs=true; var c=document.getElementById('gscard'); c.open=true; gsFillFrom({date:p.end||p.start,from:p.from,to:p.to});
-  document.getElementById('gsmsg').textContent='Заповнено з рейсу – додай ціну і натисни «Додати рядок».'; c.scrollIntoView({behavior:'smooth',block:'start'}); }; });
- gsUpd();
-}
 function calcCard(){
  function ci(k,label,ph,type){ return '<div><label>'+label+'</label><input data-c="'+k+'" type="'+(type||'text')+'" inputmode="'+(type==='num'?'decimal':'text')+'" value="'+esc(CALC[k])+'" placeholder="'+esc(ph||'')+'"></div>'; }
  return '<div class="card"><h2>🧮 Калькулятор рейсу – бачиш лише ти</h2>'+
@@ -682,7 +627,7 @@ function calcRun(d){
 }
 function copyCard(d){
  return '<div class="card"><h2>Скопіювати статус для WhatsApp / Timocom</h2>'+
-  '<div class="seg2" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-copy="de" class="yes on">📋 DE</button><button type="button" data-copy="pl" class="yes">📋 PL</button><button type="button" data-copy="en" class="yes">📋 EN</button></div>'+
+  '<button type="button" data-copy="en" class="btn" style="width:100%;margin:0;background:var(--ink);color:#fff">📋 Скопіювати англійською</button>'+
   '<textarea id="ctext" readonly style="margin-top:10px;min-height:150px;font-size:14px"></textarea>'+
   '<div class="msg" id="cmsg"></div></div>';
 }
@@ -693,7 +638,7 @@ function stripEdit(d){
  return '<details class="card fold" data-fold="days"'+(FOLD.days?' open':'')+'><summary><h2>Доступність на 30 днів</h2></summary><div class="strip">'+cells+'</div>'+
   '<div class="hint">Кожне натискання: авто → 🟢 вільний → 🔴 зайнятий → ⛔ недоступний → авто. Дні з крапкою виставлені вручну, решта рахується з плану і статусу. Не забудь зберегти.</div></details>';
 }
-var FOLD={firm:false,car:false,days:false,log:false,gs:false,plan:false};
+var FOLD={firm:false,car:false,days:false,log:false,plan:false};
 function f(label,key,val,type,ph){return '<label>'+label+'</label><input data-k="'+key+'" type="'+(type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(ph||'')+'">';}
 function renderEdit(){
  if(!draft) draft = JSON.parse(JSON.stringify(state));
@@ -760,7 +705,6 @@ function renderEdit(){
   '</details>'+
   '<div class="savebar"><button class="btn" id="save">Зберегти й оновити для логістів</button><div class="msg" id="msg"></div></div>'+
  '</div>';
- gsBind(d);
  root.querySelectorAll('[data-fold]').forEach(function(el){ el.addEventListener('toggle',function(){ FOLD[el.getAttribute('data-fold')]=el.open; }); });
  root.querySelectorAll('[data-k]').forEach(function(el){el.oninput=function(){var k=el.getAttribute('data-k'); if(k.indexOf('v.')===0) d.vehicle[k.slice(2)]=el.value; else if(k.indexOf('c.')===0) d.firm[k.slice(2)]=el.value; else d[k]=el.value;};});
  root.querySelectorAll('[data-p]').forEach(function(el){el.oninput=function(){d.plan[+el.getAttribute('data-p')][el.getAttribute('data-pk')]=el.value;};});
@@ -769,10 +713,9 @@ function renderEdit(){
  root.querySelectorAll('[data-c="from"],[data-c="to"]').forEach(attachAC);
  var cttb=document.getElementById('calctt'); if(cttb) cttb.onclick=function(){ if(!CALC.from||!CALC.to){ CALC.ttErr='Спершу впиши «звідки» і «куди».'; calcRun(d); return; } calcTT(d); };
  calcRun(d);
- var ct=document.getElementById('ctext'); if(ct) ct.value=statusText(d,'de');
+ var ct=document.getElementById('ctext'); if(ct) ct.value=statusText(d,'en');
  root.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){
   var lg=b.getAttribute('data-copy'), txt=statusText(d,lg), cm=document.getElementById('cmsg'); ct.value=txt;
-  root.querySelectorAll('[data-copy]').forEach(function(x){x.classList.toggle('on',x===b);});
   function manual(){ ct.focus(); ct.select(); cm.textContent='Не вдалося скопіювати автоматично – текст виділено, скопіюй вручну.'; }
   try{ navigator.clipboard.writeText(txt).then(function(){ cm.textContent='Скопійовано ✓ Встав у WhatsApp чи Timocom.'; },manual); }catch(e){ manual(); }
  };});
@@ -968,7 +911,6 @@ body.has-tbnav{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 body.has-tbnav .homebar{display:none}
 body.has-tbnav .edhead a[href*=".html"]{display:none}
 body.has-tbnav .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
-body.has-tbnav #zapbar{bottom:calc(140px + env(safe-area-inset-bottom))!important}
 body.has-tbnav .savebar{bottom:calc(72px + env(safe-area-inset-bottom))}
 body{overflow-x:hidden}
 .bgfx{overflow:hidden}
