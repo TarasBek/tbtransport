@@ -235,6 +235,7 @@ button.gsrow{border:0;font:inherit;font-weight:800;font-size:13px;cursor:pointer
 .vadd{display:block;width:100%;margin-top:10px;font:inherit;font-weight:800;font-size:14px;padding:11px;border-radius:12px;border:1px dashed #bdb7ab;background:transparent;cursor:pointer;color:var(--ink)}
 .jvia{color:#1d4f9c}
 .homebtn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:800;font-size:15px;padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.cliw{position:relative;display:flex;gap:6px}.cliw input{flex:1;min-width:0}.cliw select{flex:none;width:48px!important;min-width:48px;padding:0!important;color:transparent!important;background-position:center!important;cursor:pointer}.logoff{margin-top:10px;padding:10px 12px;border-radius:12px;background:#eef3fb;color:#1c1d1f;font-size:14px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -337,7 +338,7 @@ async function logInit(){
  var timer=setTimeout(function(){ if(LOG===null){ LOGERR='Журнал поки не завантажився – перевір інтернет.'; logPaint(); } },10000);
  db.collection('data/users/'+LOGUID).onSnapshot(function(snap){
   clearTimeout(timer); LOGERR='';
-  snap.docs.forEach(function(dc){ if(dc.id==='settings'){ var s=dc.data()||{}; if(/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(s.url||'')) GSET.url=s.url; GSET.key=s.key||GSET.key; } });
+  snap.docs.forEach(function(dc){ if(dc.id==='logists'){ var lg=dc.data()||{}; LOGISTS=Array.isArray(lg.list)?lg.list.filter(function(x){return x&&typeof x==='string';}):[]; logistsPaint(); } if(dc.id==='settings'){ var s=dc.data()||{}; if(/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(s.url||'')) GSET.url=s.url; GSET.key=s.key||GSET.key; } });
   LOG=snap.docs.map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',from:x.from||'',fromA:x.fromA||'',to:x.to||'',toA:x.toA||'',km:x.km||0,price:x.price||0,client:x.client||'',paid:!!x.paid,note:x.note||'',sent:!!x.sent,cmrOn:!!x.cmrOn,cmr:Array.isArray(x.cmr)?x.cmr:[],via:Array.isArray(x.via)?x.via.filter(function(v){return v&&(v.c||v.a);}).map(function(v){return {c:v.c||'',a:v.a||''};}):[]}; })
    .filter(function(x){return x.date;}).sort(function(a,b){return b.date.localeCompare(a.date)||b.id.localeCompare(a.id);});
   logPaint();
@@ -348,6 +349,34 @@ function n2(v){ return (Math.round(v*100)/100).toFixed(2).replace('.',','); }
 function eur0(v){ return new Intl.NumberFormat('de-AT',{maximumFractionDigits:0}).format(Math.round(v))+' €'; }
 function logRows(){ return (LOG||[]).filter(function(x){ return !LOGMONTH || x.date.slice(0,7)===LOGMONTH; }); }
 function logSum(rows){ var km=0,eur=0,open=0; rows.forEach(function(x){ km+=+x.km||0; eur+=+x.price||0; if(!x.paid) open+=+x.price||0; }); return {n:rows.length,km:km,eur:eur,open:open}; }
+var LOGISTS=[];
+function logistHas(n){ n=String(n||'').trim().toLowerCase(); return LOGISTS.some(function(x){ return x.toLowerCase()===n; }); }
+async function logistsSave(list){ LOGISTS=list; logistsPaint(); await (await logCol()).doc('logists').set({list:list}); }
+function logistsPaint(){
+ var s=document.getElementById('jlogsel'); if(!s) return;
+ s.innerHTML='<option value="" selected hidden>Мої логісти</option>'+(LOGISTS.length?LOGISTS.map(function(x){ return '<option value="'+esc(x)+'">'+esc(x)+'</option>'; }).join('')+'<option value="__del">🗑 Прибрати когось зі списку…</option>':'<option value="__none" disabled>Список порожній – впиши логіста й збережи рейс</option>');
+ s.onchange=async function(){ var v=s.value; s.value='';
+  if(v==='__del'){ logistDel(); return; }
+  if(!v||v==='__none') return;
+  var el=document.querySelector('[data-j="client"]'); if(el){ el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); } JF.client=v; };
+}
+function logistDel(){
+ var m=document.getElementById('jmsg'); if(!m) return;
+ var w=document.createElement('div'); w.className='logoff';
+ w.innerHTML='Кого прибрати зі списку?<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+LOGISTS.map(function(x,i){ return '<button type="button" class="no" data-ld="'+i+'">🗑 '+esc(x)+'</button>'; }).join('')+'<button type="button" class="no" data-ld="x">Готово</button></div>';
+ m.innerHTML=''; m.appendChild(w);
+ w.onclick=async function(e){ var b=e.target.closest('[data-ld]'); if(!b) return; var i=b.getAttribute('data-ld'); if(i==='x'){ w.remove(); return; }
+  var n=LOGISTS[+i]; try{ await logistsSave(LOGISTS.filter(function(x){ return x!==n; })); }catch(err){} if(LOGISTS.length) logistDel(); else m.textContent='Список логістів порожній.'; };
+}
+function logistOffer(m,n){
+ if(!n||logistHas(n)) return;
+ var w=document.createElement('div'); w.className='logoff';
+ w.innerHTML='Додати «<b></b>» у список логістів? Наступного разу вибереш його кнопкою ▾ біля поля.<div class="seg2" style="margin-top:8px"><button type="button" class="btn" data-lo="y" style="background:var(--ink);color:#fff">+ Додати</button><button type="button" class="no" data-lo="n">Ні</button></div>';
+ w.querySelector('b').textContent=n; m.appendChild(w);
+ w.onclick=async function(e){ var b=e.target.closest('[data-lo]'); if(!b) return;
+  if(b.getAttribute('data-lo')==='y'){ try{ await logistsSave(LOGISTS.concat([n])); w.textContent='«'+n+'» додано в список ✓'; }catch(err){ w.textContent='Не вдалося: '+(err&&err.code||err); } }
+  else w.remove(); };
+}
 function logCard(){
  if(!JF.date) JF.date=today();
  function li(k,label,ph,type){ return '<div><label>'+label+'</label><input data-j="'+k+'" type="'+(type||'text')+'" value="'+esc(JF[k])+'" placeholder="'+esc(ph||'')+'"'+(type==='num'?' inputmode="decimal"':'')+'></div>'; }
@@ -358,7 +387,7 @@ function logCard(){
   '<div class="g2">'+li('fromA','Вулиця, № (звідки)','почни вводити вулицю')+li('toA','Вулиця, № (куди)','почни вводити вулицю')+'</div>'+
   '<div id="jviabox">'+viaHtml()+'</div>'+
   '<div class="jmaps" id="jmaps"></div>'+
-  '<div class="g2">'+li('km','Км (по дорогах, TomTom)','рахується само','num')+li('client','Клієнт / логіст','Spedition XY')+'</div>'+
+  '<div class="g2">'+li('km','Км (по дорогах, TomTom)','рахується само','num')+'<div><label for=\"jlogsel\">Клієнт / логіст</label><div class="cliw"><input data-j="client" type="text" value="'+esc(JF.client)+'" placeholder="Spedition XY"><select id="jlogsel" aria-label="Мої логісти"></select></div></div>'+'</div>'+
   '<div class="hint" id="jkmst"></div>'+
   li('note','Примітка','CMR-Nr., Rechnung-Nr. …')+
   '<label class="chk"><input type="checkbox" data-j="paid"'+(JF.paid?' checked':'')+'> Оплачено</label>'+
@@ -585,6 +614,7 @@ function logBind(){
     var rb=document.getElementById('jkmre'); if(rb) rb.onclick=function(){ autoKm(); }; }
   },800);
  }
+ logistsPaint();
  root.querySelectorAll('[data-j]').forEach(function(el){ var k=el.getAttribute('data-j');
   el.addEventListener(k==='paid'?'change':'input',function(){ JF[k]= k==='paid'?el.checked:el.value; if(k==='from'||k==='to'||k==='fromA'||k==='toA'){ JF[(k==='from'||k==='fromA')?'fromG':'toG']=null; autoKm(); jmapsUpd(); } if(k==='km'){ TTSEQ++; clearTimeout(TTT); kmStatus(el.value?'✎ Вписано вручну':''); } editUpd(); }); });
  root.querySelectorAll('[data-j="from"],[data-j="to"]').forEach(attachAC);
@@ -604,7 +634,7 @@ function logBind(){
   if(!LOGUID){ m.textContent=LOGERR||'Журнал ще завантажується…'; return; }
   btn.disabled=true; m.textContent='Зберігаю…';
   try{ await (await logCol()).doc('t'+Date.now().toString(36)).set({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:km||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via),created:new Date().toISOString()});
-   m.textContent='Додано в журнал ✓'; JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
+   var newCl=(JF.client||'').trim(); m.textContent='Додано в журнал ✓'; logistOffer(m,newCl); JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
    ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); viaPaint(); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=false; var k0=document.querySelector('[data-j="km"]'); if(k0) k0.placeholder='рахується само'; TTSEQ++; clearTimeout(TTT); kmStatus('');
   }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
   btn.disabled=false;

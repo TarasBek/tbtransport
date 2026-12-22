@@ -869,7 +869,7 @@ const DLG_CSS = `
 .tbx-dlg .bx{width:100%;max-width:560px;background:#fff;border-radius:22px 22px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Manrope,system-ui,-apple-system,Roboto,sans-serif;color:#1c1d1f;animation:tbxu .22s cubic-bezier(.2,.8,.2,1)}
 .tbx-dlg .hd{width:40px;height:4px;border-radius:4px;background:#dcd8d0;margin:4px auto 14px}
 .tbx-dlg h3{margin:0 0 6px;font-size:18px;font-weight:800}
-.tbx-dlg p{margin:0 0 12px;color:#6b6e73;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.tbx-dlg p{margin:0 0 12px;color:#6b6e73;font-size:14px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
 .tbx-dlg input{width:100%;box-sizing:border-box;height:48px;font:inherit;font-size:15px;padding:0 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f;margin-bottom:4px}
 .tbx-dlg .bt{display:flex;gap:10px;margin-top:12px}
 .tbx-dlg button{flex:1;height:50px;border-radius:14px;border:0;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:#1c1d1f;color:#fff}
@@ -1853,7 +1853,7 @@ async function backupNow() {
     const out = { app: 'TB Transport', version: 1, exportedAt: new Date().toISOString(), email: USER.email, docs, status: st ? st.state : null, sheetUrl: PROFILE.sheetUrl || '' };
     const n = Object.keys(docs).reduce((a, k) => a + docs[k].length, 0);
     const files = [{ name: 'TB-Transport-backup-' + day + '.json', data: JSON.stringify(out, null, 1) }];
-    [['fahrtenbuch', 'Poizdky'], ['ausgaben', 'Vytraty'], ['planer', 'Marshruty']].forEach(([ns, nm]) => { if (docs[ns] && docs[ns].length) files.push({ name: 'TB-' + nm + '-' + day + '.csv', data: toCsv(docs[ns].filter((r) => r.id !== 'settings')) }); });
+    [['fahrtenbuch', 'Poizdky'], ['ausgaben', 'Vytraty'], ['planer', 'Marshruty']].forEach(([ns, nm]) => { if (docs[ns] && docs[ns].length) files.push({ name: 'TB-' + nm + '-' + day + '.csv', data: toCsv(docs[ns].filter((r) => r.id !== 'settings' && r.id !== 'logists')) }); });
     tbxToast('', 1);
     if (isNative()) {
       const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
@@ -1873,6 +1873,28 @@ async function backupNow() {
   }
 }
 /* once a month: a gentle reminder (only in the visible tab, at most every 3 days if postponed) */
+/* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
+const NEWS = [
+  { id: '2026-12-22b', title: 'Що нового в TB Transport', items: [
+    '📈 Аналітика в Кабінеті: заробіток, витрати і прибуток за місяць, квартал, рік або свій період.',
+    '↩️ У Витратах – перемикач «ПДВ повертаю»: прибуток рахується правильно.',
+    '🛏️ Нова категорія витрат «Житло».',
+    '👤 У Поїздках – список твоїх логістів: після рейсу додаєш логіста одним натиском, наступного разу вибираєш кнопкою ▾ біля поля.'] },
+];
+const NEWS_KEY = 'tb_news_seen';
+async function whatsNew() {
+  try {
+    if (!NEWS.length || (TOP && TOP.tbCur !== PAGE) || document.querySelector('.tbx-dlg')) return;
+    const top = TOP || window; if (top.__tbNewsShown) return;
+    const seen = localStorage.getItem(NEWS_KEY);
+    let fresh = NEWS;
+    if (seen) { const i = NEWS.findIndex((n) => n.id === seen); fresh = i < 0 ? NEWS.slice(0, 1) : NEWS.slice(0, i); } else fresh = NEWS.slice(0, 1);
+    if (!fresh.length) return;
+    top.__tbNewsShown = true;
+    localStorage.setItem(NEWS_KEY, NEWS[0].id);
+    await tbDialog({ title: '🆕 ' + fresh[0].title, text: fresh.flatMap((n) => n.items).join('\n\n'), ok: 'Ок' });
+  } catch (e) {}
+}
 function backupReminder() {
   try {
     if (TOP && TOP.tbCur !== PAGE) return;
@@ -2211,7 +2233,7 @@ async function start() {
   if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
   if (USER && !PUBLIC) setTimeout(() => { fbWatch().catch(() => {}); }, 4000);
   if (USER && !PUBLIC) setTimeout(() => { pushSetup().catch(() => {}); }, 5000);
-  if (USER && !PUBLIC) { setTimeout(backupReminder, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(backupReminder, 2000); }); }
+  if (USER && !PUBLIC) { setTimeout(whatsNew, 2500); setTimeout(backupReminder, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(backupReminder, 2000); }); }
   if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id, PUBLIC ? PUBLIC_TOKEN : null);
