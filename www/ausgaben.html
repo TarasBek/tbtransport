@@ -263,7 +263,7 @@ function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)
 function num(v){ v=parseFloat(String(v==null?'':v).replace(',','.')); return isNaN(v)?null:v; }
 function eur(v){ return new Intl.NumberFormat('de-AT',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v||0)+' €'; }
 function eur0(v){ return new Intl.NumberFormat('de-AT',{maximumFractionDigits:0}).format(Math.round(v||0))+' €'; }
-var CATS=[['Diesel','⛽',20],['Maut/Vignette','🛣️',20],['Unterkunft','🏨',10],['Parken','🅿️',20],['Service/Reparatur','🔧',20],['Reifen','🛞',20],['Versicherung','🛡️',0],['Telefon/Internet','📱',20],['Software/Börse','💻',20],['Buchhaltung','📒',20],['Spesen/Essen','🍽️',10],['Waschen','🧽',20],['Sonstiges','📦',20]];
+var CATS=[['Diesel','⛽',20],['Maut/Vignette','🛣️',20],['Unterkunft','🛏️',10],['Parken','🅿️',20],['Service/Reparatur','🔧',20],['Reifen','🛞',20],['Versicherung','🛡️',0],['Telefon/Internet','📱',20],['Software/Börse','💻',20],['Buchhaltung','📒',20],['Spesen/Essen','🍽️',10],['Waschen','🧽',20],['Sonstiges','📦',20]];
 var CATUA={'Diesel':'Дизель','Maut/Vignette':'Мито/віньєтка','Parken':'Паркування','Service/Reparatur':'Сервіс/ремонт','Reifen':'Шини','Versicherung':'Страховка','Telefon/Internet':'Телефон/інтернет','Software/Börse':'Програми/біржа','Buchhaltung':'Бухгалтерія','Spesen/Essen':'Харчування/добові','Unterkunft':'Житло','Waschen':'Мийка','Sonstiges':'Інше'};
 function catName(c){ return CATUA[c]||c; }
 var CATMAP={}; CATS.forEach(function(c){ CATMAP[c[0]]={icon:c[1],vat:c[2]}; });
