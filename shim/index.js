@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '9c45631c'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '288bc625'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -503,7 +503,7 @@ function cvLeaflet() {
   }));
 }
 const cvCSS = `
-.tbx-cab .cv-set{border-top:1px solid #efebe4;padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.tbx-cab .cv-set label{margin:0;font-size:14px;color:#1c1d1f}.tbx-cab .cv-set select{width:140px;height:44px}
+.tbx-cab .cv-set{border-top:1px solid #efebe4;padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.tbx-cab .cv-set label{margin:0;font-size:14px;color:#1c1d1f}.tbx-cab .cv-set select{width:164px;height:44px}
 .cv-pp{font-family:Manrope,system-ui,sans-serif;font-size:13px;line-height:1.5;color:#1c1d1f;min-width:150px}.cv-pp b{font-size:15px;font-weight:800}.cv-pp .mo{font-weight:800;font-size:14px}.cv-pp .g{color:#6b6e73}.tbx-cab .cv-map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-bottom:12px;background:#e9e6df;position:relative;z-index:0}
 .tbx-cab .cv-g{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px}.tbx-cab .cv-g button{flex:none;border:1px solid #e6e2da;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;font-size:14px;color:#1c1d1f}.tbx-cab .cv-g button.on{background:#1c1d1f;color:#fff;border-color:#1c1d1f}
 .tbx-cab .cv-m{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #efebe4;width:100%;background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:#1c1d1f;text-align:left;cursor:pointer}.tbx-cab .cv-m:last-child{border-bottom:0}
@@ -518,7 +518,7 @@ function convoyView(ov) {
   const main = ov.querySelector('.w'); main.style.display = 'none';
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
   let bgOn = false, sel = null, pins = new Map(), groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
-  const back = () => { clearInterval(timer); try { if (map) map.remove(); } catch (e) {} v.remove(); main.style.display = ''; cvPreview(ov); };
+  const back = () => { clearInterval(timer); try { if (map) { map.stop(); map.remove(); map = null; } } catch (e) {} v.remove(); main.style.display = ''; cvPreview(ov); };
   const ini = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
   const fail = (e) => { const t = String((e && e.message) || e); return /relation|schema cache|does not exist|function/i.test(t) ? 'Базу ще не оновлено: потрібно один раз запустити convoy.sql у Supabase.' : isNetErr(e) ? 'Немає інтернету.' : 'Помилка: ' + t; };
   async function loadGroups() {
@@ -589,8 +589,8 @@ function convoyView(ov) {
     const el = v.querySelector('#cv-map'); if (!el) return;
     let L; try { L = await cvLeaflet(); } catch (e) { el.innerHTML = '<div class="card pk-empty" style="margin:0">Карта не завантажилась – перевір інтернет.</div>'; return; }
     if (!v.contains(el)) return;
-    try { if (map) map.remove(); } catch (e) {}
-    map = L.map(el, { zoomControl: false, attributionControl: true }).setView(me || [48.2082, 16.3738], me ? 8 : 5);
+    try { if (map) { map.stop(); map.remove(); map = null; } } catch (e) {}
+    map = L.map(el, { zoomControl: false, attributionControl: true, zoomAnimation: false }).setView(me || [48.2082, 16.3738], me ? 8 : 5);
     const k = CFG.TOMTOM_KEY;
     (k ? L.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(k), { maxZoom: 22, attribution: '© TomTom' }) : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' })).addTo(map);
     layer = L.layerGroup().addTo(map);
@@ -598,7 +598,7 @@ function convoyView(ov) {
     list().forEach(({ m, l, mine }) => {
       if (!l) return; const old = Date.now() - new Date(l.updated_at) > 3 * 36e5;
       const ic = L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="cv-pin${mine ? ' me' : old ? ' old' : ''}"><i>${esc(ini(m.name))}</i><span>${esc((m.name || '').split(' ')[0])} · ${esc(cvAgo(l.updated_at))}</span></div>` });
-      const mk = L.marker([l.lat, l.lng], { icon: ic }).addTo(layer).bindPopup(card(m, l), { offset: [0, -34], closeButton: false, autoPanPadding: [20, 20] });
+      const mk = L.marker([l.lat, l.lng], { icon: ic }).addTo(layer).bindPopup(card(m, l), { offset: [0, -12], closeButton: false, autoPanPadding: [20, 20] });
       mk.on('popupopen', () => { sel = m.user_id; }); mk.on('popupclose', () => { if (sel === m.user_id && mk._map) sel = null; }); pins.set(m.user_id, mk); pts.push([l.lat, l.lng]);
     });
     if (fitted !== pts.length) { if (pts.length > 1) map.fitBounds(pts, { padding: [50, 50], maxZoom: 11 }); else if (pts.length === 1) map.setView(pts[0], 9); }
