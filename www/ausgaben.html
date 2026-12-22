@@ -267,6 +267,8 @@ var CATS=[['Diesel','⛽',20],['Maut/Vignette','🛣️',20],['Unterkunft','🛏
 var CATUA={'Diesel':'Дизель','Maut/Vignette':'Мито/віньєтка','Parken':'Паркування','Service/Reparatur':'Сервіс/ремонт','Reifen':'Шини','Versicherung':'Страховка','Telefon/Internet':'Телефон/інтернет','Software/Börse':'Програми/біржа','Buchhaltung':'Бухгалтерія','Spesen/Essen':'Харчування/добові','Unterkunft':'Житло','Waschen':'Мийка','Sonstiges':'Інше'};
 function catName(c){ return CATUA[c]||c; }
 var CATMAP={}; CATS.forEach(function(c){ CATMAP[c[0]]={icon:c[1],vat:c[2]}; });
+/* ПДВ повертаю (Vorsteuerabzug): за замовчуванням так, крім 0 %, харчування і житла */
+function vrDef(cat,vat){ return (+String(vat).replace(',','.')||0)>0 && cat!=='Spesen/Essen' && cat!=='Unterkunft'; }
 var FUEL={'Diesel':1};
 /* віньєтки: країна → типи [код, назва, спосіб, к-сть]; d = днів підряд, m = до того ж числа через N місяців, cal = до 31.01 наступного року */
 var VIGC={AT:['Австрія',[['d1','1 день','d',1],['d10','10 днів','d',10],['m2','2 місяці','m',2],['y','Рік (до 31.01)','cal']]],
@@ -313,7 +315,7 @@ function vigBox(){ var b=document.getElementById('vigbox'); if(!b) return; if(F.
 var PAYS=['Karte','Bar','UTA','Überweisung'];
 var VATS=['20','19','13','10','7','0'];
 var GSET={url:'',key:''}, LOG=null, LOGERR='', LOGUID=null, LOGMONTH='', EDIT=null;
-function blank(){ return {date:today(),cat:'Diesel',vendor:'',amount:'',vat:'20',liters:'',pay:'Karte',odo:'',note:'',vigC:'',vigT:'',vigFrom:'',vigTo:'',vigMan:false,vigFromSet:false}; }
+function blank(){ return {date:today(),cat:'Diesel',vendor:'',amount:'',vat:'20',liters:'',pay:'Karte',odo:'',note:'',vigC:'',vigT:'',vigFrom:'',vigTo:'',vigMan:false,vigFromSet:false,vr:true,vrMan:false}; }
 var F=blank();
 function gsOk(){ return !!GSET.url && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(GSET.url) && !!GSET.key; }
 function gsLink(x,a){ if(!gsOk()) return '#'; var q={t:GSET.key,k:'exp',a:a||'add',id:x.id,date:x.date,cat:x.cat,vendor:x.vendor,amount:x.amount,vat:x.vat,liters:x.liters||'',pay:x.pay,odo:x.odo||'',note:x.note};
@@ -329,7 +331,7 @@ async function init(){
  db.collection('data/users/'+LOGUID).onSnapshot(function(snap){
   clearTimeout(timer); LOGERR='';
   snap.docs.forEach(function(dc){ if(dc.id==='settings'){ var s=dc.data()||{}; if(gsUrlOk(s.url)) GSET.url=s.url; if(s.key) GSET.key=s.key; fillSet(); } });
-  LOG=snap.docs.filter(function(dc){return dc.id!=='settings';}).map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',cat:x.cat||'Sonstiges',vendor:x.vendor||'',vendorG:Array.isArray(x.vendorG)?x.vendorG:null,amount:+x.amount||0,vat:x.vat==null?20:+x.vat,liters:+x.liters||0,pay:x.pay||'',odo:+x.odo||0,note:x.note||'',vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',sent:!!x.sent,fileOn:!!x.fileOn,created:x.created||''}; })
+  LOG=snap.docs.filter(function(dc){return dc.id!=='settings';}).map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',cat:x.cat||'Sonstiges',vendor:x.vendor||'',vendorG:Array.isArray(x.vendorG)?x.vendorG:null,amount:+x.amount||0,vat:x.vat==null?20:+x.vat,liters:+x.liters||0,pay:x.pay||'',odo:+x.odo||0,note:x.note||'',vr:x.vr==null?vrDef(x.cat||'Sonstiges',x.vat==null?20:x.vat):!!x.vr,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',sent:!!x.sent,fileOn:!!x.fileOn,created:x.created||''}; })
    .filter(function(x){return x.date;}).sort(function(a,b){return b.date.localeCompare(a.date)||String(b.created).localeCompare(String(a.created));});
   paint();
  },function(e){ clearTimeout(timer); LOGERR='Помилка журналу: '+(e&&e.code||e); paint(); });
@@ -484,6 +486,7 @@ function formHTML(){
   '<label>Категорія</label><div class="cats">'+CATS.map(function(c){ return '<button type="button" data-cat="'+esc(c[0])+'" class="'+(F.cat===c[0]?'on':'')+'">'+c[1]+' '+esc(catName(c[0]))+'</button>'; }).join('')+'</div><div id="vigbox"></div>'+
   '<div class="g2">'+inp('date','Дата','','date')+inp('amount','Сума з ПДВ (Brutto), €','84,50','num')+'</div>'+
   '<div class="g2">'+sel('vat','ПДВ (USt), %',VATS,function(v){return v+' %';})+sel('pay','Оплата',PAYS)+'</div>'+
+  '<label class="chk" id="vrrow" style="margin-top:10px"><input type="checkbox" id="fvr"'+(F.vr?' checked':'')+'> ↩️ ПДВ повертаю (Vorsteuer)</label>'+
   '<div id="calcvat" class="hint" style="margin-top:6px"></div>'+
   '<div class="vwrap">'+inp('vendor','Де / постачальник','почни вводити: OMV, Shell, ASFINAG …')+'<div class="vtools"><button type="button" id="vnear">📍 Поруч зі мною</button><button type="button" id="vmapb">🗺 Вибрати на карті</button><a id="vgm" class="dis" target="_blank" rel="noopener">🗺 Перевірити в Google Maps ↗</a></div><div class="vst" id="vst"></div><div id="vwhere" class="vwhere" style="display:none"><input id="vwq" placeholder="Місто, адреса або координати з Google Maps"><button type="button" id="vwgo">Шукати</button></div></div>'+
   '<div class="g2">'+inp('odo','Пробіг, км (необовʼязково)','123456','num')+'<div></div></div>'+
@@ -495,7 +498,8 @@ function formHTML(){
 }
 function formCalc(){
  var a=num(F.amount), v=num(F.vat)||0, el=document.getElementById('calcvat');
- if(el) el.textContent = a ? 'Netto '+eur(a/(1+v/100))+' · USt (Vorsteuer) '+eur(a-a/(1+v/100)) : '';
+ var vrr=document.getElementById('vrrow'), vrc=document.getElementById('fvr'); if(vrr) vrr.style.setProperty('display',v>0?'flex':'none','important'); if(vrc) vrc.checked=!!F.vr;
+ if(el) el.textContent = !a ? '' : v<=0 ? 'Без ПДВ · у витрати йде '+eur(a) : F.vr ? 'Netto '+eur(a/(1+v/100))+' · ПДВ до повернення '+eur(a-a/(1+v/100)) : 'ПДВ '+eur(a-a/(1+v/100))+' не повертається · у витрати йде вся сума '+eur(a);
  var l=num(F.liters), lp=document.getElementById('lpr'); if(lp) lp.textContent = a&&l ? (a/l).toFixed(3).replace('.',',')+' €/л' : '–';
  var fr=document.getElementById('fuelrow'); if(fr) fr.style.display=FUEL[F.cat]?'':'none';
 }
@@ -503,14 +507,15 @@ function setForm(){ ['date','amount','vendor','odo','liters','note'].forEach(fun
  ['vat','pay'].forEach(function(k){ var el=document.querySelector('[data-f="'+k+'"]'); if(el) el.value=String(F[k]); }); vgmUpd(); var vs=document.getElementById('vst'); if(vs) vs.textContent='';
  document.querySelectorAll('[data-cat]').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-cat')===F.cat); }); vigBox(); formCalc(); }
 function bindForm(){
- document.querySelectorAll('[data-f]').forEach(function(el){ el.addEventListener(el.tagName==='SELECT'?'change':'input',function(e){ var k=el.getAttribute('data-f'); F[k]=el.value; if(k==='vendor'&&e.isTrusted){ F.vendorG=null; vgmUpd(); } if(k==='date'&&F.vigC&&!F.vigFromSet){ F.vigFrom=F.date; vigRecalc(); var vf=document.getElementById('vfrom'); if(vf) vf.value=F.vigFrom; } formCalc(); }); });
+ document.querySelectorAll('[data-f]').forEach(function(el){ el.addEventListener(el.tagName==='SELECT'?'change':'input',function(e){ var k=el.getAttribute('data-f'); F[k]=el.value; if(k==='vat'&&!F.vrMan) F.vr=vrDef(F.cat,F.vat); if(k==='vendor'&&e.isTrusted){ F.vendorG=null; vgmUpd(); } if(k==='date'&&F.vigC&&!F.vigFromSet){ F.vigFrom=F.date; vigRecalc(); var vf=document.getElementById('vfrom'); if(vf) vf.value=F.vigFrom; } formCalc(); }); });
  vendorPicker();
- document.querySelectorAll('[data-cat]').forEach(function(b){ b.onclick=function(){ F.cat=b.getAttribute('data-cat'); if(!EDIT){ F.vat=String(CATMAP[F.cat].vat); } if(!FUEL[F.cat]) F.liters=''; setForm(); }; });
+ document.querySelectorAll('[data-cat]').forEach(function(b){ b.onclick=function(){ F.cat=b.getAttribute('data-cat'); if(!EDIT){ F.vat=String(CATMAP[F.cat].vat); } if(!F.vrMan) F.vr=vrDef(F.cat,F.vat); if(!FUEL[F.cat]) F.liters=''; setForm(); }; });
+ var vrc=document.getElementById('fvr'); if(vrc) vrc.onchange=function(){ F.vr=vrc.checked; F.vrMan=true; formCalc(); };
  document.getElementById('fadd').onclick=function(){ saveForm(false); };
  document.getElementById('fsave').onclick=function(){ saveForm(true); };
  document.getElementById('fcancel').onclick=stopEdit;
 }
-function formData(){ return {date:F.date,cat:F.cat,vendor:F.vendor||'',vendorG:F.vendorG||null,amount:num(F.amount),vat:num(F.vat)||0,liters:FUEL[F.cat]?(num(F.liters)||0):0,pay:F.pay||'',odo:num(F.odo)||0,note:F.note||'',vigC:(F.cat==='Maut/Vignette'&&F.vigC)?F.vigC:'',vigT:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigT||''):'',vigFrom:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigFrom||''):'',vigTo:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigTo||''):''}; }
+function formData(){ return {date:F.date,cat:F.cat,vendor:F.vendor||'',vendorG:F.vendorG||null,amount:num(F.amount),vat:num(F.vat)||0,liters:FUEL[F.cat]?(num(F.liters)||0):0,pay:F.pay||'',odo:num(F.odo)||0,note:F.note||'',vr:(num(F.vat)||0)>0&&!!F.vr,vigC:(F.cat==='Maut/Vignette'&&F.vigC)?F.vigC:'',vigT:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigT||''):'',vigFrom:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigFrom||''):'',vigTo:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigTo||''):''}; }
 async function saveForm(isEdit){
  var m=document.getElementById('fmsg'), d=formData();
  if(!d.date){ m.textContent='Вкажи дату.'; return; }
@@ -522,13 +527,13 @@ async function saveForm(isEdit){
    if(orig.sent&&gsOk()){ m.innerHTML='Збережено ✓ <a class="gsrow" href="'+esc(gsLink(Object.assign({id:orig.id},d),'upsert'))+'" target="_blank" rel="noopener">🔄 Оновити в таблиці</a>'; }
    else m.textContent='Збережено ✓';
    stopEdit(true); vigReload();
-  } else { d.created=new Date().toISOString(); await (await col()).doc('e'+Date.now().toString(36)).set(d); m.textContent='Додано ✓'; vigReload(); var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); setForm(); }
+  } else { d.created=new Date().toISOString(); await (await col()).doc('e'+Date.now().toString(36)).set(d); m.textContent='Додано ✓'; vigReload(); var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); F.vr=vrDef(keep,F.vat); setForm(); }
  }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
 }
-function startEdit(x){ EDIT=x; F={date:x.date,cat:x.cat,vendor:x.vendor,vendorG:x.vendorG||null,amount:String(x.amount).replace('.',','),vat:String(x.vat),liters:x.liters?String(x.liters).replace('.',','):'',pay:x.pay,odo:x.odo?String(x.odo):'',note:x.note,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',vigMan:!!x.vigTo&&x.vigTo!==vigEnd(x.vigC,x.vigT,x.vigFrom),vigFromSet:!!x.vigFrom}; setForm();
+function startEdit(x){ EDIT=x; F={date:x.date,cat:x.cat,vendor:x.vendor,vendorG:x.vendorG||null,amount:String(x.amount).replace('.',','),vat:String(x.vat),liters:x.liters?String(x.liters).replace('.',','):'',pay:x.pay,odo:x.odo?String(x.odo):'',note:x.note,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',vigMan:!!x.vigTo&&x.vigTo!==vigEnd(x.vigC,x.vigT,x.vigFrom),vigFromSet:!!x.vigFrom,vr:x.vr,vrMan:true}; setForm();
  document.getElementById('fadd').style.display='none'; document.getElementById('feditbar').style.display=''; document.getElementById('ftitle').textContent='✏️ Редагування витрати'; document.getElementById('fmsg').textContent='';
  document.getElementById('ftitle').scrollIntoView({behavior:'smooth',block:'start'}); }
-function stopEdit(keep){ EDIT=null; var c=F.cat; F=blank(); F.cat=c; F.vat=String(CATMAP[c].vat); setForm(); document.getElementById('fadd').style.display=''; document.getElementById('feditbar').style.display='none'; document.getElementById('ftitle').textContent='Нова витрата'; if(keep!==true) document.getElementById('fmsg').textContent=''; }
+function stopEdit(keep){ EDIT=null; var c=F.cat; F=blank(); F.cat=c; F.vat=String(CATMAP[c].vat); F.vr=vrDef(c,F.vat); setForm(); document.getElementById('fadd').style.display=''; document.getElementById('feditbar').style.display='none'; document.getElementById('ftitle').textContent='Нова витрата'; if(keep!==true) document.getElementById('fmsg').textContent=''; }
 
 function paint(){
  var box=document.getElementById('list'); if(!box) return;
@@ -545,7 +550,7 @@ function paint(){
  var list=R.length?R.map(function(x){
   var d=new Date(x.date+'T12:00:00'), sync=x.sent&&gsOk();
   return '<div class="jrow"><div class="jd">'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit'}).format(d)+'</div>'+
-   '<div class="jm"><b>'+(CATMAP[x.cat]?CATMAP[x.cat].icon:'📦')+' '+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+(x.vendor?'<a class="vmap" href="'+esc(gmUrl(x))+'" target="_blank" rel="noopener">📍 карта</a>':'')+'</b><small>Netto '+eur(netOf(x))+' · USt '+x.vat+' %'+(x.liters?' · '+String(x.liters).replace('.',',')+' л · '+(x.amount/x.liters).toFixed(3).replace('.',',')+' €/л':'')+(x.vigC&&x.vigTo?' · '+vflag(x.vigC)+' віньєтка до '+x.vigTo.split('-').reverse().join('.'):'')+(x.pay?' · '+esc(x.pay):'')+(x.note?' · '+esc(x.note):'')+'</small></div>'+
+   '<div class="jm"><b>'+(CATMAP[x.cat]?CATMAP[x.cat].icon:'📦')+' '+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+(x.vendor?'<a class="vmap" href="'+esc(gmUrl(x))+'" target="_blank" rel="noopener">📍 карта</a>':'')+'</b><small>Netto '+eur(netOf(x))+' · USt '+x.vat+' %'+(x.vat>0&&!x.vr?' (не повертаю)':'')+(x.liters?' · '+String(x.liters).replace('.',',')+' л · '+(x.amount/x.liters).toFixed(3).replace('.',',')+' €/л':'')+(x.vigC&&x.vigTo?' · '+vflag(x.vigC)+' віньєтка до '+x.vigTo.split('-').reverse().join('.'):'')+(x.pay?' · '+esc(x.pay):'')+(x.note?' · '+esc(x.note):'')+'</small></div>'+
    '<div class="jp"><b>'+eur(x.amount)+'</b></div>'+
    '<div class="jact"><button type="button" class="jx" data-edit="'+x.id+'">✏️</button><button type="button" class="jx" data-del="'+x.id+'">✕</button></div>'+
    '<div class="jgs">'+(x.sent?'<span class="sentok" title="Є в Google-таблиці">✓</span>':'')+

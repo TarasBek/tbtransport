@@ -165,6 +165,155 @@ html.tbx-lock,html.tbx-lock body{overflow:hidden!important;overscroll-behavior:n
 .tbx-cab .idea{background:#eef3fb;border:1px solid #d8e3f5;border-radius:16px;padding:6px 14px;margin-bottom:12px}.tbx-cab .idea .row .i{background:#fff}
 .tbx-cab .idea .row .t small{display:block;font-size:12px;font-weight:600;color:#4a6a9c;margin-top:2px}.tbx-cab .idea textarea{margin-top:4px}
 .tbx-cab .foot{text-align:center;color:#a19c93;font-size:12px;margin-top:10px;line-height:2}.tbx-cab .foot button{border:0;background:none;font:inherit;color:#6b6e73;text-decoration:underline;cursor:pointer;padding:0}.tbx-cab .foot button.o{color:#c93c3c}`;
+/* ---------------- 📈 аналітика: заробіток (рейси, netto) мінус витрати (netto, якщо ПДВ повертаю, інакше brutto) ---------------- */
+const ANA_CN = { 'Diesel': 'Дизель', 'Maut/Vignette': 'Мито/віньєтка', 'Unterkunft': 'Житло', 'Parken': 'Паркування', 'Service/Reparatur': 'Сервіс/ремонт', 'Spesen/Essen': 'Харчування/добові' };
+const anaNum = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const anaVr = (cat, vat) => vat > 0 && cat !== 'Spesen/Essen' && cat !== 'Unterkunft';
+async function anaRows(ns) {
+  try {
+    const out = []; let from = 0;
+    for (;;) {
+      const { data, error } = await sb.from('docs').select('id,data').eq('ns', ns).range(from, from + 999);
+      if (error) throw error; out.push(...data); if (data.length < 1000) break; from += 1000;
+    }
+    return await withPending(ns, out);
+  } catch (e) { return await withPending(ns, (await OFF.get('ns:' + ns)) || []); }
+}
+async function anaLoad() {
+  const [t, x] = await Promise.all([anaRows('fahrtenbuch'), anaRows('ausgaben')]);
+  const ok = (r) => r.id !== 'settings' && r.data && /^\d{4}-\d\d-\d\d/.test(r.data.date || '');
+  const trips = t.filter(ok).map((r) => ({ date: r.data.date.slice(0, 10), price: anaNum(r.data.price), km: anaNum(r.data.km), client: String(r.data.client || '').trim(), paid: !!r.data.paid, from: r.data.from || '', to: r.data.to || '' }));
+  const exps = x.filter(ok).map((r) => {
+    const d = r.data, amount = anaNum(d.amount), vat = d.vat == null ? 20 : anaNum(d.vat), cat = d.cat || 'Sonstiges';
+    const net = amount / (1 + vat / 100), vr = d.vr == null ? anaVr(cat, vat) : (!!d.vr && vat > 0);
+    return { date: d.date.slice(0, 10), cat, amount, net, cost: vr ? net : amount, back: vr ? amount - net : 0, liters: anaNum(d.liters) };
+  });
+  return { trips, exps };
+}
+const anaIso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function anaRange(mode, off, cf, ct) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const MN = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+  if (mode === 'm') { const a = new Date(y, m + off, 1), b = new Date(y, m + off + 1, 0); return { a: anaIso(a), b: anaIso(b), label: MN[a.getMonth()][0].toUpperCase() + MN[a.getMonth()].slice(1) + ' ' + a.getFullYear(), prev: () => anaRange('m', off - 1) }; }
+  if (mode === 'q') { const q0 = Math.floor(m / 3) + off, a = new Date(y, q0 * 3, 1), b = new Date(y, q0 * 3 + 3, 0); return { a: anaIso(a), b: anaIso(b), label: (Math.floor(a.getMonth() / 3) + 1) + '-й квартал ' + a.getFullYear(), prev: () => anaRange('q', off - 1) }; }
+  if (mode === 'y') { return { a: (y + off) + '-01-01', b: (y + off) + '-12-31', label: String(y + off) + ' рік', prev: () => anaRange('y', off - 1) }; }
+  const a = cf || anaIso(new Date(y, m, 1)), b = ct || anaIso(now);
+  const days = Math.round((new Date(b) - new Date(a)) / 864e5) + 1;
+  const fmt = (s) => s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4);
+  return { a, b, label: fmt(a) + ' – ' + fmt(b), prev: () => { const pb = new Date(a); pb.setDate(pb.getDate() - 1); const pa = new Date(pb); pa.setDate(pa.getDate() - days + 1); return { a: anaIso(pa), b: anaIso(pb) }; } };
+}
+function anaSum(D, a, b) {
+  const T = D.trips.filter((r) => r.date >= a && r.date <= b), E = D.exps.filter((r) => r.date >= a && r.date <= b);
+  const s = (L, k) => L.reduce((x, r) => x + r[k], 0);
+  const earn = s(T, 'price'), cost = s(E, 'cost'), km = s(T, 'km');
+  const dz = E.filter((r) => r.cat === 'Diesel'), lit = s(dz, 'liters');
+  return { T, E, earn, cost, profit: earn - cost, km, trips: T.length, back: s(E, 'back'), dieselEur: s(dz, 'cost'), lit };
+}
+const anaEur = (n, d) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('uk-UA', { minimumFractionDigits: d == null ? 0 : d, maximumFractionDigits: d == null ? 0 : d }) + ' €';
+const anaCSS = `.tbx-cab .ana-hero{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:12px;padding:14px 16px;background:#fff;border:1px solid #e6e2da;border-radius:16px;font:inherit;color:#1c1d1f;text-align:left;cursor:pointer}
+.tbx-cab .ana-hero .ti{font-size:26px}.tbx-cab .ana-hero b{display:block;font-size:16px;font-weight:800}.tbx-cab .ana-hero small{display:block;font-size:13px;color:#6b6e73;font-weight:600;margin-top:2px}
+.tbx-cab .ana-per{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 12px}.tbx-cab .ana-per b{font-size:17px;font-weight:800;text-align:center;flex:1}
+.tbx-cab .ana-per button{width:42px;height:42px;border-radius:12px;border:1px solid #e6e2da;background:#fff;font-size:20px;font-weight:800;color:#1c1d1f;cursor:pointer}.tbx-cab .ana-per button:disabled{opacity:.3}
+.tbx-cab .ana-k{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.tbx-cab .ana-k>div{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:12px 14px;min-width:0}
+.tbx-cab .ana-k .big{grid-column:1/3}.tbx-cab .ana-k small{display:block;font-size:12px;font-weight:800;color:#6b6e73;text-transform:uppercase;letter-spacing:.04em}
+.tbx-cab .ana-k b{display:block;font-size:22px;font-weight:800;margin-top:4px;overflow-wrap:anywhere}.tbx-cab .ana-k .big b{font-size:30px}
+.tbx-cab .ana-k i{display:block;font-style:normal;font-size:12px;font-weight:700;color:#6b6e73;margin-top:4px}.tbx-cab .ana-k i.up{color:#178a4c}.tbx-cab .ana-k i.dn{color:#c93c3c}
+.tbx-cab .ana-h{font-size:13px;font-weight:800;color:#6b6e73;text-transform:uppercase;letter-spacing:.05em;margin:18px 4px 8px}
+.tbx-cab .ana-li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #efebe4;font-size:15px}.tbx-cab .ana-li:last-child{border-bottom:0}.tbx-cab .ana-li span{color:#6b6e73}.tbx-cab .ana-li b{font-weight:800;white-space:nowrap}
+.tbx-cab .ana-bar{margin:8px 0 12px}.tbx-cab .ana-bar .l{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:5px;gap:8px}.tbx-cab .ana-bar .l span{color:#6b6e73;font-weight:600;white-space:nowrap}
+.tbx-cab .ana-bar .t{height:8px;border-radius:4px;background:#f3f1ec;overflow:hidden}.tbx-cab .ana-bar .f{height:100%;border-radius:4px;background:#257de0}
+.tbx-cab .ana-ch{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:6px}.tbx-cab .ana-ch .c{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;cursor:pointer;border-radius:8px;min-width:0}
+.tbx-cab .ana-ch .c.sel{background:#f3f1ec}.tbx-cab .ana-ch .p{flex:1;display:flex;align-items:flex-end;gap:2px;width:100%;justify-content:center}
+.tbx-cab .ana-ch .p div{width:42%;max-width:12px;border-radius:4px 4px 0 0;min-height:2px}.tbx-cab .ana-ch .e{background:#257de0}.tbx-cab .ana-ch .x{background:#f47230}
+.tbx-cab .ana-ch .m{font-size:11px;font-weight:700;color:#6b6e73;margin-top:4px}
+.tbx-cab .ana-lg{display:flex;gap:14px;font-size:13px;font-weight:700;color:#6b6e73;margin-top:10px}.tbx-cab .ana-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tbx-cab .ana-tip{font-size:14px;margin-top:10px;line-height:1.5;min-height:42px}.tbx-cab .ana-tip b{font-weight:800}
+.tbx-cab .ana-cu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.tbx-cab .ana-cu label{font-size:12px;font-weight:800;color:#6b6e73}.tbx-cab .ana-cu input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;height:46px;padding:0 10px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f}`;
+async function anaPreview(ov) {
+  try {
+    const D = await anaLoad(), r = anaRange('m', 0), S = anaSum(D, r.a, r.b), el = ov.querySelector('#tbx-ana-s'); if (!el) return;
+    el.textContent = (S.trips || S.E.length) ? r.label + ': прибуток ' + anaEur(S.profit) : 'Заробіток, витрати і прибуток';
+  } catch (e) {}
+}
+function analyticsView(ov) {
+  const main = ov.querySelector('.w'); main.style.display = 'none';
+  const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
+  let D = null, mode = 'm', off = 0, cf = '', ct = '', sel = -1;
+  const back = () => { v.remove(); main.style.display = ''; };
+  const pct = (cur, old) => { if (!old) return ''; const p = Math.round((cur - old) / Math.abs(old) * 100); return p === 0 ? '<i>як і раніше</i>' : '<i class="' + (p > 0 ? 'up' : 'dn') + '">' + (p > 0 ? '↑ ' : '↓ ') + Math.abs(p) + ' % до попереднього</i>'; };
+  const pctCost = (cur, old) => pct(cur, old).replace('class="up"', 'class="X"').replace('class="dn"', 'class="up"').replace('class="X"', 'class="dn"');
+  function draw() {
+    const R = anaRange(mode, off, cf, ct), S = anaSum(D, R.a, R.b), P0 = R.prev(), P = anaSum(D, P0.a, P0.b);
+    const marg = S.earn > 0 ? Math.round(S.profit / S.earn * 100) : null;
+    /* категорії */
+    const cats = {}; S.E.forEach((r) => { cats[r.cat] = (cats[r.cat] || 0) + r.cost; });
+    const CL = Object.entries(cats).sort((a, b) => b[1] - a[1]), cmax = CL.length ? CL[0][1] : 1;
+    /* клієнти */
+    const cl = {}; S.T.forEach((r) => { const k = r.client || 'Без клієнта'; (cl[k] = cl[k] || [0, 0])[0] += r.price; cl[k][1]++; });
+    const CLI = Object.entries(cl).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6), clmax = CLI.length ? CLI[0][1][0] || 1 : 1;
+    /* неоплачено – за весь час */
+    const un = {}; let unS = 0, unN = 0; D.trips.forEach((r) => { if (r.paid || !r.price) return; const k = r.client || 'Без клієнта'; (un[k] = un[k] || [0, 0])[0] += r.price; un[k][1]++; unS += r.price; unN++; });
+    /* графік: 12 місяців до кінця періоду */
+    const end = new Date(R.b), MS = [];
+    for (let i = 11; i >= 0; i--) { const a = new Date(end.getFullYear(), end.getMonth() - i, 1), b = new Date(end.getFullYear(), end.getMonth() - i + 1, 0), s = anaSum(D, anaIso(a), anaIso(b)); MS.push({ d: a, earn: s.earn, cost: s.cost }); }
+    const mx = Math.max(1, ...MS.map((x) => Math.max(x.earn, x.cost)));
+    const MN = ['Січ', 'Лют', 'Бер', 'Кві', 'Тра', 'Чер', 'Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'];
+    const kmCost = S.km ? S.cost / S.km : 0, kmEarn = S.km ? S.earn / S.km : 0;
+    const empty = !S.trips && !S.E.length;
+    v.innerHTML = `<button class="tbx-link" data-an="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button>
+      <h1>📈 Аналітика</h1>
+      <div class="seg" style="display:flex;width:100%;box-sizing:border-box">${[['m', 'Місяць'], ['q', 'Квартал'], ['y', 'Рік'], ['c', 'Свій']].map((t) => `<button type="button" data-md="${t[0]}" style="flex:1"${t[0] === mode ? ' class="on"' : ''}>${t[1]}</button>`).join('')}</div>
+      ${mode === 'c' ? `<div class="ana-cu" style="margin-top:12px"><div><label>З</label><input type="date" id="ana-f" value="${R.a}"></div><div><label>По</label><input type="date" id="ana-t" value="${R.b}"></div></div>`
+        : `<div class="ana-per"><button data-an="prev" aria-label="Попередній">‹</button><b>${esc(R.label)}</b><button data-an="next" aria-label="Наступний"${off >= 0 ? ' disabled' : ''}>›</button></div>`}
+      ${empty ? '<div class="card pk-empty">За цей період немає ні рейсів, ні витрат.</div>' : `
+      <div class="ana-k">
+        <div class="big"><small>✅ Прибуток</small><b style="color:${S.profit >= 0 ? '#178a4c' : '#c93c3c'}">${anaEur(S.profit)}</b><i>${marg == null ? '' : 'маржа ' + marg + ' %'}</i>${pct(S.profit, P.profit)}</div>
+        <div><small>💶 Заробив</small><b>${anaEur(S.earn)}</b>${pct(S.earn, P.earn)}</div>
+        <div><small>💸 Витратив</small><b>${anaEur(S.cost)}</b>${pctCost(S.cost, P.cost)}</div>
+      </div>
+      <div class="card" style="padding-top:4px;padding-bottom:4px">
+        <div class="ana-li"><span>Рейсів</span><b>${S.trips}</b></div>
+        <div class="ana-li"><span>Кілометрів</span><b>${Math.round(S.km).toLocaleString('uk-UA')} км</b></div>
+        ${S.trips ? `<div class="ana-li"><span>Середня ціна рейсу</span><b>${anaEur(S.earn / S.trips)}</b></div>` : ''}
+        ${S.km ? `<div class="ana-li"><span>Заробіток на 1 км</span><b>${anaEur(kmEarn, 2)}</b></div><div class="ana-li"><span>Витрати на 1 км</span><b>${anaEur(kmCost, 2)}</b></div><div class="ana-li"><span>Прибуток на 1 км</span><b>${anaEur(kmEarn - kmCost, 2)}</b></div>` : ''}
+        ${S.dieselEur ? `<div class="ana-li"><span>Дизель</span><b>${anaEur(S.dieselEur)}${S.lit ? ' · ' + Math.round(S.lit) + ' л' : ''}</b></div>` : ''}
+        ${S.lit && S.km ? `<div class="ana-li"><span>Витрата пального</span><b>${(S.lit / S.km * 100).toFixed(1).replace('.', ',')} л/100 км</b></div>` : ''}
+        <div class="ana-li"><span>ПДВ до повернення</span><b>${anaEur(S.back, 2)}</b></div>
+      </div>`}
+      <div class="ana-h">Останні 12 місяців</div>
+      <div class="card"><div class="ana-ch">${MS.map((x, i) => `<div class="c${i === sel ? ' sel' : ''}" data-mi="${i}"><div class="p"><div class="e" style="height:${x.earn / mx * 100}%"></div><div class="x" style="height:${x.cost / mx * 100}%"></div></div><div class="m">${MN[x.d.getMonth()]}</div></div>`).join('')}</div>
+        <div class="ana-lg"><span><i style="background:#257de0"></i>Заробив</span><span><i style="background:#f47230"></i>Витратив</span></div>
+        <div class="ana-tip" id="ana-tip">${(() => { const x = MS[sel < 0 ? 11 : sel]; return '<b>' + MN[x.d.getMonth()] + ' ' + x.d.getFullYear() + ':</b> заробив ' + anaEur(x.earn) + ', витратив ' + anaEur(x.cost) + ', прибуток <b>' + anaEur(x.earn - x.cost) + '</b>' + (sel < 0 ? '<br><span style="color:#6b6e73;font-size:13px">Натисни на місяць, щоб побачити суми</span>' : ''); })()}</div></div>
+      ${CL.length ? `<div class="ana-h">Витрати по категоріях</div><div class="card">${CL.map(([c, n]) => `<div class="ana-bar"><div class="l">${esc(ANA_CN[c] || c)}<span>${anaEur(n)} · ${Math.round(n / (S.cost || 1) * 100)} %</span></div><div class="t"><div class="f" style="width:${n / cmax * 100}%"></div></div></div>`).join('')}</div>` : ''}
+      ${CLI.length ? `<div class="ana-h">Клієнти за період</div><div class="card">${CLI.map(([c, a]) => `<div class="ana-bar"><div class="l">${esc(c)}<span>${anaEur(a[0])} · ${a[1]} рейс.</span></div><div class="t"><div class="f" style="width:${a[0] / clmax * 100}%"></div></div></div>`).join('')}</div>` : ''}
+      <div class="ana-h">Неоплачені рейси (за весь час)</div>
+      <div class="card" style="padding-top:4px;padding-bottom:4px">${unN ? `<div class="ana-li"><span>Тобі винні</span><b style="color:#c93c3c">${anaEur(unS)} · ${unN} рейс.</b></div>` + Object.entries(un).sort((a, b) => b[1][0] - a[1][0]).map(([c, a]) => `<div class="ana-li"><span>${esc(c)}</span><b>${anaEur(a[0])} · ${a[1]}</b></div>`).join('') : '<div class="ana-li"><span>Усі рейси оплачені</span><b>✓</b></div>'}</div>
+      ${empty ? '' : '<button class="btn" data-an="csv" style="margin-top:14px">📤 Звіт за період (Excel)</button>'}
+      <div class="sm" style="margin:12px 4px 0;line-height:1.5">Заробіток – ціни рейсів без ПДВ з «Поїздок». Витрати – без ПДВ, якщо ПДВ повертаєш, інакше повна сума (перемикач у формі витрати).</div>`;
+    const f = v.querySelector('#ana-f'), t = v.querySelector('#ana-t');
+    if (f) f.onchange = () => { cf = f.value; if (ct && cf > ct) ct = cf; draw(); };
+    if (t) t.onchange = () => { ct = t.value; if (cf && ct < cf) cf = ct; draw(); };
+    v.__S = S; v.__R = R;
+  }
+  function csv() {
+    const S = v.__S, R = v.__R, q = (x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"', n = (x) => x.toFixed(2).replace('.', ',');
+    const L = ['TB Transport – звіт;' + R.a + ';' + R.b, '', 'Заробив (netto);' + n(S.earn), 'Витратив;' + n(S.cost), 'Прибуток;' + n(S.profit), 'Рейсів;' + S.trips, 'Км;' + Math.round(S.km), 'ПДВ до повернення;' + n(S.back), '',
+      'РЕЙСИ', 'Дата;Звідки;Куди;Клієнт;Км;Ціна netto;Оплачено'].concat(S.T.slice().sort((a, b) => a.date.localeCompare(b.date)).map((r) => [r.date, q(r.from), q(r.to), q(r.client), Math.round(r.km), n(r.price), r.paid ? 'так' : 'ні'].join(';')),
+      ['', 'ВИТРАТИ', 'Дата;Категорія;Brutto;Netto;У витрати;ПДВ до повернення'], S.E.slice().sort((a, b) => a.date.localeCompare(b.date)).map((r) => [r.date, q(ANA_CN[r.cat] || r.cat), n(r.amount), n(r.net), n(r.cost), n(r.back)].join(';')));
+    downloads.save({ filename: 'TB-Zvit-' + R.a + '_' + R.b + '.csv', data: '\ufeff' + L.join('\r\n') }).catch((e) => tbxToast('Не вдалося: ' + ((e && e.message) || e), 5000));
+  }
+  v.addEventListener('click', (ev) => {
+    const md = ev.target.closest('[data-md]'); if (md) { mode = md.getAttribute('data-md'); off = 0; sel = -1; draw(); return; }
+    const mi = ev.target.closest('[data-mi]'); if (mi) { sel = +mi.getAttribute('data-mi'); draw(); return; }
+    const b = ev.target.closest('[data-an]'); if (!b) return; const a = b.getAttribute('data-an');
+    if (a === 'back') return back();
+    if (a === 'prev') { off--; sel = -1; draw(); }
+    if (a === 'next' && off < 0) { off++; sel = -1; draw(); }
+    if (a === 'csv') csv();
+  });
+  v.innerHTML = '<div class="card pk-empty">⏳ Рахую…</div>';
+  anaLoad().then((d) => { D = d; draw(); }).catch((e) => { v.innerHTML = '<button class="tbx-link" data-an="back">‹ Кабінет</button><div class="card pk-empty">Не вдалося завантажити: ' + esc(String((e && e.message) || e)) + '</div>'; });
+}
 function cabinet() {
   let ov = document.querySelector('.tbx-cab');
   if (ov) return ov;
@@ -173,6 +322,7 @@ function cabinet() {
   const th = themePref();
   ov.innerHTML = `<div class="w"><h1>Кабінет</h1>
     <div class="card me"><div class="av" id="tbx-av">${ini}</div><div style="min-width:0;flex:1"><div class="em" id="tbx-nm">${esc(USER.email)}</div><div class="sm" id="tbx-co">Твій акаунт TB Transport</div></div><span class="chip" id="tbx-chip" style="display:none"></span></div>
+    <button class="ana-hero" data-a="ana"><span class="ti">📈</span><span style="flex:1;min-width:0"><b>Аналітика</b><small id="tbx-ana-s">Заробіток, витрати і прибуток</small></span><span class="g" style="color:#a19c93;font-size:20px">›</span></button>
     <div class="tiles" id="tbx-tiles">
       <button class="tile" data-a="share"><span class="ti">🔗</span><b>Поділитися</b><small>статусом</small></button>
       <button class="tile" data-a="sheet"><span class="ti">📊</span><b>Таблиця</b><small>${window.TB_SHEET_URL ? 'Google' : 'додати'}</small></button>
@@ -215,6 +365,7 @@ function cabinet() {
     if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
     if (a === 'inbox') return inboxView(ov);
+    if (a === 'ana') return analyticsView(ov);
     if (a === 'share') return shareStatus();
     if (a === 'notif') return pushEnable(ov.querySelector('#tbx-nf-st'));
     if (a === 'backup') return backupNow();
@@ -254,6 +405,7 @@ function cabinet() {
   inboxCount(ov);
   { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el && L.length) el.textContent = L.length + ' шт.'; }).catch(() => {});
+  anaPreview(ov);
   cabHeader(ov); notifState(ov.querySelector('#tbx-nf-st'));
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
@@ -1942,7 +2094,7 @@ html{background:#f3f1ec}
 .savebar>*{pointer-events:auto}
 .savebar .btn{box-shadow:0 6px 18px rgba(28,29,31,.22)}`;
 (function early() {
-  const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
+  const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + anaCSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
   if (DARK) startDark();
   setTimeout(nativeBars, 300);
   gsLinksInApp();
