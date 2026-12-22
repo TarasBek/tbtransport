@@ -6,6 +6,13 @@
 CMR і чеки – у приватній папці кожного акаунта (Supabase Storage, bucket `assets`). Звіт для бухгалтерії – Кабінет → Експорт (`shim/report.js`, `shim/xlsx.js`).
 Google-скрипт потрібен лише тим, у кого він уже був налаштований.
 
+## Google Диск (фото CMR і чеків на Диску користувача)
+1. Google Cloud: увімкнути Google Drive API, OAuth client типу Web application, redirect URI `https://uftcnjfqkazlertwsrfx.supabase.co/functions/v1/google-drive`, scope лише `drive.file`.
+2. Supabase → SQL Editor → `supabase/google-drive.sql` → Run.
+3. Supabase → Edge Functions → функція `google-drive` з `supabase/functions/google-drive/index.ts`, **Verify JWT вимкнено**.
+4. Supabase → Edge Functions → Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+Поки цього немає, рядок «Google Диск» у Кабінеті прихований, а фото йдуть у Supabase Storage.
+
 ## Один раз
 1. Supabase → SQL Editor → встав `supabase/schema.sql` → Run.
 2. Supabase → Authentication → Sign In / Providers → Email → вимкни «Confirm email».

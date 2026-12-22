@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>TB Transport – Google Drive</title>
+<script src="config.js"></script>
+<style>body{margin:0;background:#f3f1ec;color:#1c1d1f;font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif}main{max-width:420px;margin:48px auto;padding:24px;background:#fff;border:1px solid #e6e2da;border-radius:18px;box-sizing:border-box}@media(max-width:460px){main{margin:32px 14px}}h1{font-size:21px;margin:0 0 10px}p{margin:0 0 14px;color:#55585d;overflow-wrap:anywhere}p b{color:#1c1d1f}a.b{display:block;text-align:center;background:#1c1d1f;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:14px;margin:18px 0 14px}small a{color:#1d4f9c}</style></head>
+<body><main><h1>Google Drive</h1><p id="m">…</p><div id="x"></div><small><a href="privacy.html">Privacy policy</a></small></main>
+<script>
+(function(){
+ /* [question, only if yours, continue, connected, back to app, expired, not allowed, error] */
+ var T={
+ en:['Google Drive will be connected to this TB Transport account:','Continue only if this is your account.','Continue with Google','Google Drive is connected ✓','You can close this page and return to the app.','This link has expired. Tap “Google Drive” in the app again.','Access was not granted. Try again in the app and tick the Google Drive box.','Something went wrong. Try again in the app.'],
+ de:['Google Drive wird mit diesem TB-Transport-Konto verbunden:','Nur weiter, wenn das dein Konto ist.','Weiter mit Google','Google Drive ist verbunden ✓','Du kannst diese Seite schließen und zur App zurückkehren.','Dieser Link ist abgelaufen. Tippe in der App noch einmal auf „Google Drive“.','Kein Zugriff erlaubt. Versuche es in der App noch einmal und setze das Häkchen bei Google Drive.','Etwas ist schiefgelaufen. Versuche es in der App noch einmal.'],
+ fr:['Google Drive sera connecté à ce compte TB Transport :','Continue seulement si c’est ton compte.','Continuer avec Google','Google Drive est connecté ✓','Tu peux fermer cette page et revenir à l’application.','Ce lien a expiré. Touche de nouveau « Google Drive » dans l’application.','Accès non accordé. Réessaie dans l’application et coche la case Google Drive.','Un problème est survenu. Réessaie dans l’application.'],
+ pl:['Dysk Google zostanie połączony z tym kontem TB Transport:','Kontynuuj tylko, jeśli to twoje konto.','Kontynuuj z Google','Dysk Google jest połączony ✓','Możesz zamknąć tę stronę i wrócić do aplikacji.','Link wygasł. Dotknij ponownie „Dysk Google” w aplikacji.','Nie udzielono dostępu. Spróbuj ponownie w aplikacji i zaznacz pole Dysku Google.','Coś poszło nie tak. Spróbuj ponownie w aplikacji.'],
+ es:['Google Drive se conectará a esta cuenta de TB Transport:','Continúa solo si es tu cuenta.','Continuar con Google','Google Drive está conectado ✓','Puedes cerrar esta página y volver a la app.','El enlace ha caducado. Toca otra vez «Google Drive» en la app.','No se concedió el acceso. Inténtalo de nuevo en la app y marca la casilla de Google Drive.','Algo ha fallado. Inténtalo de nuevo en la app.'],
+ cs:['Disk Google bude připojen k tomuto účtu TB Transport:','Pokračuj jen tehdy, je-li to tvůj účet.','Pokračovat s Googlem','Disk Google je připojen ✓','Stránku můžeš zavřít a vrátit se do aplikace.','Odkaz vypršel. Klepni v aplikaci znovu na „Disk Google“.','Přístup nebyl povolen. Zkus to v aplikaci znovu a zaškrtni Disk Google.','Něco se nepovedlo. Zkus to v aplikaci znovu.'],
+ sk:['Disk Google bude pripojený k tomuto účtu TB Transport:','Pokračuj, len ak je to tvoj účet.','Pokračovať s Googlom','Disk Google je pripojený ✓','Stránku môžeš zavrieť a vrátiť sa do aplikácie.','Odkaz vypršal. Ťukni v aplikácii znova na „Disk Google“.','Prístup nebol povolený. Skús to v aplikácii znova a zaškrtni Disk Google.','Niečo sa nepodarilo. Skús to v aplikácii znova.'],
+ uk:['Google Диск буде підключено до цього акаунта TB Transport:','Продовжуй, лише якщо це твій акаунт.','Продовжити з Google','Google Диск підключено ✓','Можеш закрити цю сторінку й повернутися в додаток.','Посилання застаріло. Натисни в додатку «Google Диск» ще раз.','Доступ не надано. Спробуй у додатку ще раз і постав галочку біля Google Диска.','Щось пішло не так. Спробуй у додатку ще раз.']};
+ var h=location.hash.slice(1), q=new URLSearchParams(h), l=q.get('l'); try{ if(T[l]) localStorage.setItem('tb_drive_lang',l); else l=localStorage.getItem('tb_drive_lang'); }catch(e){}
+ if(!T[l]){ l=(navigator.language||'en').slice(0,2); if(!T[l]) l='en'; } var t=T[l]; document.documentElement.lang=l;
+ var m=document.getElementById('m'), x=document.getElementById('x'), s=q.get('s');
+ if(!s){ m.textContent=h==='done'?t[3]:h==='expired'?t[5]:h==='denied'?t[6]:t[7]; if(h==='done'){ var p=document.createElement('p'); p.textContent=t[4]; x.appendChild(p); } return; }
+ var C=window.TB_CONFIG;
+ fetch(C.SUPABASE_URL+'/functions/v1/google-drive',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.SUPABASE_ANON_KEY},body:JSON.stringify({action:'start',state:s})}).then(function(r){return r.json();}).then(function(j){
+  if(j.error==='expired'){ m.textContent=t[5]; return; }
+  if(!j.url||j.url.indexOf('https://accounts.google.com/')!==0||!j.email) throw 0;
+  m.textContent=t[0]; var b=document.createElement('b'); b.textContent=j.email; var p1=document.createElement('p'); p1.appendChild(b); var p2=document.createElement('p'); p2.textContent=t[1];
+  var a=document.createElement('a'); a.className='b'; a.href=j.url; a.textContent=t[2]; x.appendChild(p1); x.appendChild(p2); x.appendChild(a);
+ }).catch(function(){ m.textContent=t[7]; });
+})();
+</script></body></html>

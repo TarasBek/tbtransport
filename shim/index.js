@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { CapacitorHttp } from '@capacitor/core';
 import { reportFile } from './report.js';
+import { makeDrive, isDrive } from './drive.js';
 
 const CFG = window.TB_CONFIG || {};
 const PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
@@ -15,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '5763a7f9'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '9607f881'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -619,6 +620,7 @@ function cabinet() {
         <button class="row" data-a="notif"><span class="i">🔔</span><span class="t">Сповіщення</span><span class="sm" id="tbx-nf-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
+        <button class="row" data-a="gdrive" id="tbx-gd-row" style="display:none"><span class="i">📁</span><span class="t">Google Диск</span><span class="sm" id="tbx-gd-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="gscript" id="tbx-gs-row" style="display:none"><span class="i">🧩</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         ${window.TB_SHEET_URL ? '<button class="row" data-a="sheet-edit"><span class="i">📊</span><span class="t">Інша Google-таблиця</span><span class="g">›</span></button>' : ''}
         ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">📋</span><span class="t">Копіювати посилання для логістів</span><span class="g">›</span></button>' : ''}
@@ -638,6 +640,7 @@ function cabinet() {
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
     if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await sb.auth.signOut(); reloadAll(); } }
     if (a === 'gscript') gscriptDialog();
+    if (a === 'gdrive') return driveRow(ov);
     if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
     if (a === 'inbox') return inboxView(ov);
@@ -685,6 +688,7 @@ function cabinet() {
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el && L.length) el.textContent = L.length + ' шт.'; }).catch(() => {});
   anaPreview(ov); cvPreview(ov);
   cabHeader(ov); notifState(ov.querySelector('#tbx-nf-st'));
+  driveStatus(ov);
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); const row = ov.querySelector('#tbx-gs-row'); if (row && c.url) row.style.display = ''; if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
 }
@@ -2040,6 +2044,7 @@ const downloads = {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' })); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   }
 };
+const drive = makeDrive(sb);
 const assets = {
   async upload(blob, opt) {
     const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type = (opt && opt.type) || blob.type || 'application/octet-stream';
@@ -2047,10 +2052,36 @@ const assets = {
     if (error) throw { code: error.message };
     return { id, contentType: type };
   },
-  async delete(id) { await sb.storage.from('assets').remove([USER.id + '/' + id]); },
-  async url(id) { const { data } = await sb.storage.from('assets').createSignedUrl(USER.id + '/' + id, 3600); return data && data.signedUrl; }
+  async delete(id) { if (isDrive(id)) return drive.trash(id); await sb.storage.from('assets').remove([USER.id + '/' + id]); },
+  async url(id) { if (isDrive(id)) return drive.blobUrl(id); const { data } = await sb.storage.from('assets').createSignedUrl(USER.id + '/' + id, 3600); return data && data.signedUrl; }
 };
 
+
+/* ---------------- 📁 own Google Drive: connect / disconnect (Кабінет → Налаштування) ---------------- */
+let GD_ON = false;
+async function driveStatus(ov) {
+  try {
+    const j = await drive.call('status'); GD_ON = !!j.connected;
+    if (!j.configured) return;
+    if (GD_ON !== !!PROFILE.drive) { drive.reset(); await saveProfile({ drive: GD_ON }); }
+    const row = ov.querySelector('#tbx-gd-row'), st = ov.querySelector('#tbx-gd-st'); if (row) row.style.display = ''; if (st) st.textContent = GD_ON ? 'підключено ✓' : 'підключити';
+  } catch (e) {} /* the function is not set up yet, or no internet: the row stays hidden */
+}
+async function driveRow(ov) {
+  if (GD_ON) {
+    if (!(await tbDialog({ title: 'Google Диск підключено ✓', text: 'Нові CMR і чеки йдуть у папку «TB Transport» на твоєму Диску. Якщо відʼєднати, нові фото зберігатимуться в хмарі додатка, а старі залишаться на Диску.', ok: 'Відʼєднати', cancel: 'Закрити', danger: true }))) return;
+    try { await drive.call('disconnect'); drive.reset(); await driveStatus(ov); tbxToast('Google Диск відʼєднано'); } catch (e) { tbxToast('Не вдалося: ' + ((e && e.message) || e), 5000); }
+    return;
+  }
+  if (!(await tbDialog({ title: '📁 Підключити Google Диск', text: 'CMR і чеки зберігатимуться на твоєму Google Диску, у папці «TB Transport». Додаток бачить лише файли, які створив сам. Зараз відкриється браузер для входу в Google.', ok: 'Підключити', cancel: 'Скасувати' }))) return;
+  const w = isNative() ? null : window.open('about:blank', '_blank'); /* opened at once, or the browser blocks it */
+  try {
+    const { url } = await drive.call('connect'), u = url + '&l=' + LANG;
+    if (isNative()) window.open(u, '_system'); else if (w) w.location.href = u; else location.href = u;
+    const seen = () => { if (document.hidden) return; driveStatus(ov).then(() => { if (GD_ON) { document.removeEventListener('visibilitychange', seen); tbxToast('✓ Google Диск підключено'); } }); };
+    document.addEventListener('visibilitychange', seen); setTimeout(() => document.removeEventListener('visibilitychange', seen), 15 * 60e3);
+  } catch (e) { if (w) w.close(); tbxToast('Не вдалося: ' + ((e && e.message) || e), 5000); }
+}
 
 /* ---------------- 📎 CMR and receipts in the cloud (private folder per person in Supabase Storage) ----------------
    Trips keep the list in "cmr", expenses in "files": [{id, type, name}]. Pages call window.TB_FILES(rowId, title). */
@@ -2062,6 +2093,7 @@ function pickFiles() {
     document.body.appendChild(inp); inp.click();
   });
 }
+const driveName = (d, title, n, pdf) => [String(d.date || '').slice(0, 10), String(title || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80), n].filter(Boolean).join(' ') + (pdf ? '.pdf' : '.jpg');
 async function cloudFiles(id, title) {
   const key = FILE_KEY[PAGE], doc = makeDb().collection().doc(id), cmr = key === 'cmr';
   const what = cmr ? 'CMR' : 'Чеки';
@@ -2079,11 +2111,17 @@ async function cloudFiles(id, title) {
     const files = await pickFiles(); if (!files.length || busy) return; busy = true;
     const up = [];
     try {
+      tbxToast('⏳ Завантажую…', 0);
+      /* own Google Drive if connected, otherwise the app's cloud */
+      const was = PROFILE.drive, gd = await drive.token().catch((e) => { if (was) throw e; return null; });
+      if (was && !gd) { saveProfile({ drive: false }).catch(() => {}); await tbDialog({ title: 'Google Диск відʼєднано', text: 'Доступ до Диска більше не діє. Фото збережу в хмарі додатка. Підключити знову: Кабінет → Налаштування → Google Диск.', ok: 'Зрозуміло' }); }
+      const row = gd ? ((await doc.get()).data() || {}) : {};
       for (let i = 0; i < files.length; i++) {
         const f = files[i], pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
         tbxToast('⏳ Завантажую… ' + (i + 1) + '/' + files.length, 0);
         const blob = pdf ? f : await shrinkPhoto(f);
-        const r = await assets.upload(blob, { type: pdf ? 'application/pdf' : (blob.type || 'image/jpeg') });
+        const type = pdf ? 'application/pdf' : (blob.type || 'image/jpeg');
+        const r = gd ? await drive.upload(blob, { type, kind: cmr ? 'cmr' : 'beleg', name: driveName(row, title, L.length + i + 1, pdf) }) : await assets.upload(blob, { type });
         up.push({ id: r.id, type: r.contentType, name: f.name || what });
       }
     } catch (e) { err(e); }
@@ -2094,14 +2132,15 @@ async function cloudFiles(id, title) {
     busy = false; draw();
   }
   async function view(f) {
+    if (isDrive(f.id) && f.type === 'application/pdf') { window.open(drive.link(f.id), isNative() ? '_system' : '_blank'); return; }
     tbxToast('⏳ Відкриваю…', 0);
-    const u = await assets.url(f.id).catch(() => null);
-    if (!u) { err(navigator.onLine === false ? new Error('failed to fetch') : new Error('файл не знайдено')); return; }
+    let gone = null; const u = await assets.url(f.id).catch((e) => { gone = e; return null; });
+    if (!u) { err(navigator.onLine === false ? new Error('failed to fetch') : gone && /drive_not_connected/.test(gone.message) ? new Error('спершу підключи Google Диск у Налаштуваннях') : new Error('файл не знайдено')); return; }
     tbxToast('', 1);
-    if (f.type === 'application/pdf') { window.open(u, isNative() ? '_system' : '_blank'); return; }
+    if (f.type === 'application/pdf' && !isDrive(f.id)) { window.open(u, isNative() ? '_system' : '_blank'); return; }
     const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9900;background:rgba(0,0,0,.92);overflow:auto;display:flex;align-items:center;justify-content:center';
     o.innerHTML = '<img alt="" style="max-width:100%;max-height:100%;object-fit:contain"><button type="button" aria-label="Закрити" style="position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:20px">✕</button>';
-    o.querySelector('img').src = u; o.onclick = () => o.remove(); document.body.appendChild(o);
+    o.querySelector('img').src = u; o.onclick = () => { o.remove(); if (/^blob:/.test(u)) URL.revokeObjectURL(u); }; document.body.appendChild(o);
   }
   bg.addEventListener('click', async (e) => {
     if (e.target === bg) return close(); if (busy) return;
@@ -2110,7 +2149,7 @@ async function cloudFiles(id, title) {
     if (v) return view(L[+v.getAttribute('data-v')]);
     if (d) {
       const f = L[+d.getAttribute('data-d')];
-      if (!(await tbDialog({ title: 'Видалити цей файл?', text: 'Його буде видалено назавжди.', ok: 'Видалити', cancel: 'Скасувати', danger: true }))) return;
+      if (!(await tbDialog({ title: 'Видалити цей файл?', text: isDrive(f.id) ? 'Він піде в кошик твого Google Диска.' : 'Його буде видалено назавжди.', ok: 'Видалити', cancel: 'Скасувати', danger: true }))) return;
       try { L = (await list()).filter((x) => x.id !== f.id); await doc.update({ [key]: L }); assets.delete(f.id).catch(() => {}); draw(); } catch (e2) { err(e2); }
     }
   });
@@ -2137,8 +2176,17 @@ async function reportSave(a, b, photos) {
     const [trips, exps] = await Promise.all([anaRows('fahrtenbuch'), anaRows('ausgaben')]);
     const urls = new Map(), ids = [];
     if (photos) [[trips, 'cmr'], [exps, 'files']].forEach(([L, k]) => L.forEach((r) => { const d = r.data || {}, day = String(d.date || '').slice(0, 10); if (day >= a && day <= b && Array.isArray(d[k])) d[k].forEach((f) => ids.push(f.id)); }));
-    for (let i = 0; i < ids.length; i += 100) {
-      const part = ids.slice(i, i + 100);
+    const gd = ids.filter(isDrive), own = ids.filter((x) => !isDrive(x));
+    if (gd.length) {
+      /* the accountant must be able to open them: "anyone with the link can view", once per file */
+      const shared = new Set((await OFF.get('gdshared')) || []), todo = gd.filter((x) => !shared.has(x)); let stop = null;
+      const work = async () => { while (todo.length && !stop) { const x = todo.pop(); try { await drive.share(x); shared.add(x); } catch (e) { if (e.status !== 404) stop = e; } } };
+      await Promise.all([work(), work(), work(), work()]); await OFF.set('gdshared', Array.from(shared));
+      if (stop) throw /drive_not_connected/.test(stop.message) ? new Error('Спершу підключи Google Диск у Налаштуваннях або вимкни посилання на фото.') : stop;
+      gd.forEach((x) => { if (shared.has(x)) urls.set(x, drive.link(x)); });
+    }
+    for (let i = 0; i < own.length; i += 100) {
+      const part = own.slice(i, i + 100);
       const { data, error } = await sb.storage.from('assets').createSignedUrls(part.map((x) => USER.id + '/' + x), LINK_DAYS * 86400);
       if (error) throw error; data.forEach((r, j) => { if (r && r.signedUrl) urls.set(part[j], r.signedUrl); });
     }
@@ -2159,7 +2207,7 @@ function exportView(ov) {
       ${mode === 'c' ? `<div class="ana-cu" style="margin-top:12px"><div><label>З</label><input type="date" id="xp-f" value="${R.a}"></div><div><label>По</label><input type="date" id="xp-t" value="${R.b}"></div></div>`
         : `<div class="ana-per"><button data-x="prev" aria-label="Попередній">‹</button><b>${esc(R.label)}</b><button data-x="next" aria-label="Наступний"${off >= 0 ? ' disabled' : ''}>›</button></div>`}
       <div class="card"><div class="row" style="cursor:default"><span class="t">Посилання на CMR і чеки</span><span class="seg"><button type="button" data-xp="1"${photos ? ' class="on"' : ''}>Так</button><button type="button" data-xp="0"${photos ? '' : ' class="on"'}>Ні</button></span></div>
-        <div class="sm" style="margin-top:8px;line-height:1.5">${photos ? 'Фото відкриє кожен, хто має цей файл. Посилання діють рік.' : 'У файлі будуть лише записи, без посилань на фото.'}</div></div>
+        <div class="sm" style="margin-top:8px;line-height:1.5">${photos ? PROFILE.drive ? 'Фото відкриє кожен, хто має цей файл. Закрити доступ можна на Google Диску.' : 'Фото відкриє кожен, хто має цей файл. Посилання діють рік.' : 'У файлі будуть лише записи, без посилань на фото.'}</div></div>
       <button class="btn" data-x="go">📤 Зробити файл і поділитися</button>
       <div class="sm" style="margin:12px 4px 0;line-height:1.5">Один файл: підсумок, усі рейси й усі витрати за період. Назви колонок німецькою, для бухгалтерії.</div>
       ${window.TB_SHEET_URL ? '<button class="tbx-link" data-x="gs" style="font-size:15px">📊 Відкрити мою Google-таблицю</button>' : ''}`;
@@ -2290,6 +2338,8 @@ async function backupNow() {
 /* once a month: a gentle reminder (only in the visible tab, at most every 3 days if postponed) */
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22g', title: 'Що нового в TB Transport', items: [
+    '📁 CMR і чеки можна зберігати на своєму Google Диску: Кабінет → ⚙️ Налаштування → Google Диск.'] },
   { id: '2026-12-22f', title: 'Що нового в TB Transport', items: [
     '☁️ CMR і чеки тепер зберігаються прямо в додатку: кнопка 📎 біля рейсу чи витрати. Google-скрипт більше не потрібен.',
     '📤 Експорт в Excel (Кабінет): один файл за місяць, квартал, рік або свій період, з посиланнями на фото.'] },
