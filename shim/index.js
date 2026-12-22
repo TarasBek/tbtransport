@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '5c7c7cbd'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'cc9aa42a'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -504,7 +504,6 @@ function cvLeaflet() {
 }
 const cvCSS = `
 .tbx-cab .cv-ck{flex:none;width:36px;height:36px;margin-left:8px;border-radius:10px;background:#fbe9e9;color:#c93c3c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
-.tbx-cab .cv-cd{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;height:52px;padding:0 14px;background:#fff;border:1px dashed #b9b5ad;border-radius:14px;font:inherit;color:#1c1d1f;cursor:pointer}.tbx-cab .cv-cd span{color:#6b6e73;font-size:14px;font-weight:700}.tbx-cab .cv-cd b{flex:1;text-align:right;font-size:18px;font-weight:800;letter-spacing:.14em}.tbx-cab .cv-cd i{font-style:normal;font-size:18px}
 .tbx-cab .cv-av.open,.cv-pin.open i{background:#178a4c!important;color:#fff!important}.cv-pin.open i{box-shadow:0 0 0 6px rgba(23,138,76,.28)!important}.cv-pp a{display:inline-block;margin:4px 0;font-weight:800;color:#1d4f9c!important;text-decoration:none}
 .tbx-cab .cv-set{border-top:1px solid #efebe4;padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.tbx-cab .cv-set label{margin:0;font-size:14px;color:#1c1d1f}.tbx-cab .cv-set select{width:164px;height:44px}
 .cv-pp{font-family:Manrope,system-ui,sans-serif;font-size:13px;line-height:1.5;color:#1c1d1f;min-width:150px}.cv-pp b{font-size:15px;font-weight:800}.cv-pp .mo{font-weight:800;font-size:14px}.cv-pp .g{color:#6b6e73}.tbx-cab .cv-map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-bottom:12px;background:#e9e6df;position:relative;z-index:0}
@@ -584,7 +583,6 @@ function convoyView(ov) {
         return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}${m.user_id === cur.owner ? ' 👑' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : blind && !mine ? '🔒 приховано' : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}${cur.owner === USER.id && !mine ? `<span class="cv-ck" data-ck="${m.user_id}" role="button" aria-label="Прибрати з групи">✕</span>` : ''}</button>`;
       }).join('')}</div>
       ${hid ? '' : isOpen(locs.get(USER.id)) ? '<button class="btn" data-cv="open0" style="background:#e5f5ec;color:#178a4c;border:1px solid #178a4c">🟢 Друзі бачать, що ти стоїш. Прибрати</button>' : '<button class="btn" data-cv="open1" style="background:#178a4c">🟢 Я стою, заїжджайте</button>'}
-      ${cur.code ? `<button class="cv-cd" data-cv="copy" aria-label="Скопіювати код"><span>Код групи</span><b data-noi18n>${esc(cur.code)}</b><i>📋</i></button>` : ''}
       <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button>
         <button class="btn" data-cv="new" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">＋ Нова група</button><button class="btn" data-cv="join" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">🔑 Ввести код</button></div>
       <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button>${cur.owner === USER.id ? (bans.length ? `<br><button class="tbx-link" data-cv="bans" style="font-size:14px">🚫 Заблоковані: ${bans.length}</button>` : '') + '<br><button class="tbx-link" data-cv="del" style="color:#c93c3c;font-size:14px">🗑 Видалити групу для всіх</button>' : ''}</div>
@@ -658,7 +656,6 @@ function convoyView(ov) {
       else if (a === 'open1') tbxToast('🟢 Твоя точка зелена, поки не поїдеш', 3500);
       return;
     }
-    if (a === 'copy') return copyCode();
     if (a === 'bans') return unban();
     if (a === 'invite') return invite();
     if (a === 'hide') {
@@ -2414,10 +2411,12 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22n', title: 'Що нового в TB Transport', items: [
+    '🔗 Код групи більше не показується на екрані: він є в запрошенні, кнопка «Запросити».'] },
   { id: '2026-12-22m', title: 'Що нового в TB Transport', items: [
     '👑 Якщо власник виходить з групи, власником стає той, хто в ній найдовше.'] },
   { id: '2026-12-22l', title: 'Що нового в TB Transport', items: [
-    '📋 Код групи копіюється одним натиском, а при вступі можна вставити все запрошення цілком.',
+    '📋 При вступі в групу можна вставити все запрошення цілком.',
     '🤝 «Свої на трасі» тепер взаємно: друзів бачить лише той, хто ділиться своїм місцем.',
     '👑 Хто створив групу, може прибрати чи заблокувати людину і видалити групу.',
     '↩️ Витрати: «ПДВ повертаю» пам’ятає твій останній вибір.'] },
