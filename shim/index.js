@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'cc9aa42a'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'fb4f08e1'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -572,7 +572,7 @@ function convoyView(ov) {
     }
     const hid = cvHidden(), rows = list();
     v.innerHTML = `<button class="tbx-link" data-cv="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button><h1>👥 Свої на трасі</h1>
-      ${groups.length > 1 ? '<div class="cv-g">' + groups.map((g) => `<button data-cg="${g.id}"${g.id === cur.id ? ' class="on"' : ''}>${esc(g.name)}</button>`).join('') + '</div>' : ''}
+      <div class="cv-g">${groups.map((g) => `<button data-noi18n data-cg="${g.id}"${g.id === cur.id ? ' class="on"' : ''}>${esc(g.name)}</button>`).join('')}</div>
       <div class="cv-map" id="cv-map"></div>
       ${hid ? '<div class="card" style="background:#fff7e6;border-color:#f3dca8;font-weight:700;font-size:14px">🙈 Тебе не видно іншим, і ти не бачиш їх. <button class="tbx-link" data-cv="show" style="font-size:14px">Показувати мене</button></div>' : ''}
       ${blind && !hid ? '<div class="card" style="background:#fff7e6;border-color:#f3dca8;font-weight:700;font-size:14px">🔒 Ви бачите одне одного взаємно. Увімкни місцезнаходження для TB Transport, щоб бачити друзів.</div>' : ''}
@@ -2412,7 +2412,8 @@ async function backupSheet(ov) {
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
   { id: '2026-12-22n', title: 'Що нового в TB Transport', items: [
-    '🔗 Код групи більше не показується на екрані: він є в запрошенні, кнопка «Запросити».'] },
+    '🔗 Код групи більше не показується на екрані: він є в запрошенні, кнопка «Запросити».',
+    '👥 Назву групи тепер видно завжди, навіть якщо група одна.'] },
   { id: '2026-12-22m', title: 'Що нового в TB Transport', items: [
     '👑 Якщо власник виходить з групи, власником стає той, хто в ній найдовше.'] },
   { id: '2026-12-22l', title: 'Що нового в TB Transport', items: [
