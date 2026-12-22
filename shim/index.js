@@ -16,18 +16,24 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '9607f881'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '9baa0b72'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
 const CYRX = /[А-ЯҐЄІЇа-яґєії]/;
-let DICT = null, I18N_RX = null, I18N_OBS = null;
+let DICT = null, I18N_RX = null, I18N_RX1 = null, I18N_OBS = null;
 const i18nCore = (t) => t.match(/^([^\p{L}\d«"(„]*)([\s\S]*?)([^\p{L}\d.!?…)»"%]*)$/u);
 function tr(s) {
   if (!DICT || !s || !CYRX.test(s)) return s;
   const m = i18nCore(s);
   if (m && DICT[m[2]] !== undefined) return m[1] + DICT[m[2]] + m[3];
-  return I18N_RX ? s.replace(I18N_RX, (all, pre, k) => pre + (DICT[k] !== undefined ? DICT[k] : k)) : s;
+  let r = I18N_RX ? s.replace(I18N_RX, (all, pre, k) => pre + (DICT[k] !== undefined ? DICT[k] : k)) : s;
+  if (I18N_RX1 && CYRX.test(r)) r = r.replace(I18N_RX1, (all, pre, k) => pre + (DICT[k] !== undefined ? DICT[k] : k));
+  /* units and a few words that sit next to numbers */
+  r = r.replace(/(\d)\s?км(?![\p{L}])/gu, '$1 km').replace(/(^|[^\p{L}])км(?![\p{L}])/gu, '$1km').replace(/(\d)\s?л(?![\p{L}])/gu, '$1 l').replace(/\/л(?![\p{L}])/gu, '/l')
+    .replace(/(\d)\s?хв(?![\p{L}])/gu, '$1 ' + (DICT['хв'] || 'min')).replace(/(\d)\s?год(?![\p{L}])/gu, '$1 ' + (DICT['год'] || 'h'))
+    .replace(/(\d)\s?шт\.?(?![\p{L}])/gu, '$1 ' + (DICT['шт.'] || 'pcs')).replace(/(\d)\s?дн\.?(?![\p{L}])/gu, '$1 ' + (DICT['дн.'] || 'd.')).replace(/(^|[^\p{L}])ще(?=\s\d)/gu, '$1' + (DICT['ще'] || '+'));
+  return r;
 }
 window.tbTr = tr;
 const I18N_SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1, CODE: 1 };
@@ -71,9 +77,14 @@ function i18nPatchLocale() {
 }
 function i18nSetDict(d) {
   DICT = d;
-  const keys = Object.keys(d).filter((k) => k.length >= 3).sort((a, b) => b.length - a.length);
+  /* inside longer text only phrases (2+ words) are swapped – single words only when they are the whole text,
+     so names and notes people typed stay as they are */
+  const keys = Object.keys(d).filter((k) => /\s/.test(k.trim()) && k.length >= 4).sort((a, b) => b.length - a.length);
   const e = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   try { I18N_RX = new RegExp('(^|[^\\p{L}])(' + keys.map(e).join('|') + ')(?=$|[^\\p{L}])', 'gu'); } catch (err) { I18N_RX = null; }
+  /* single words: only where an app label stands next to a number, a separator or the end – not in the middle of a sentence someone typed */
+  const one = Object.keys(d).filter((k) => !/\s/.test(k.trim()) && k.length >= 2 && CYRX.test(k)).sort((a, b) => b.length - a.length);
+  try { I18N_RX1 = new RegExp('(^|[^\\p{L}])(' + one.map(e).join('|') + ')(?=\\s?(?:[\\d:·,€()%/–-]|$))', 'gu'); } catch (err) { I18N_RX1 = null; }
 }
 const I18N_READY = (() => {
   try { document.documentElement.lang = LANG; } catch (e) {}
@@ -284,9 +295,10 @@ async function anaLoad() {
 const anaIso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function anaRange(mode, off, cf, ct) {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
-  const MN = (d) => d.toLocaleDateString(LOCALE, { month: 'long' });
-  if (mode === 'm') { const a = new Date(y, m + off, 1), b = new Date(y, m + off + 1, 0); return { a: anaIso(a), b: anaIso(b), label: MN(a)[0].toUpperCase() + MN(a).slice(1) + ' ' + a.getFullYear(), prev: () => anaRange('m', off - 1) }; }
-  if (mode === 'q') { const q0 = Math.floor(m / 3) + off, a = new Date(y, q0 * 3, 1), b = new Date(y, q0 * 3 + 3, 0); return { a: anaIso(a), b: anaIso(b), label: (Math.floor(a.getMonth() / 3) + 1) + '-й квартал ' + a.getFullYear(), prev: () => anaRange('q', off - 1) }; }
+  const MN = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+  const mName = (a) => { if (LANG === 'uk') return MN[a.getMonth()][0].toUpperCase() + MN[a.getMonth()].slice(1) + ' ' + a.getFullYear(); const t = a.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
+  if (mode === 'm') { const a = new Date(y, m + off, 1), b = new Date(y, m + off + 1, 0); return { a: anaIso(a), b: anaIso(b), label: mName(a), prev: () => anaRange('m', off - 1) }; }
+  if (mode === 'q') { const q0 = Math.floor(m / 3) + off, a = new Date(y, q0 * 3, 1), b = new Date(y, q0 * 3 + 3, 0), qn = Math.floor(a.getMonth() / 3) + 1; return { a: anaIso(a), b: anaIso(b), label: LANG === 'uk' ? qn + '-й квартал ' + a.getFullYear() : 'Q' + qn + ' ' + a.getFullYear(), prev: () => anaRange('q', off - 1) }; }
   if (mode === 'y') { return { a: (y + off) + '-01-01', b: (y + off) + '-12-31', label: String(y + off) + ' рік', prev: () => anaRange('y', off - 1) }; }
   const a = cf || anaIso(new Date(y, m, 1)), b = ct || anaIso(now);
   const days = Math.round((new Date(b) - new Date(a)) / 864e5) + 1;
@@ -870,7 +882,7 @@ function inboxView(ov) {
     const open = list.filter((x) => !x.done), done = list.filter((x) => x.done);
     const item = (x) => `<div class="card" style="${x.done ? 'opacity:.55' : ''}">
         <div class="sm" style="margin:0 0 6px">${esc(x.email || '')} · ${esc(dt(x.created_at))}${x.page ? ' · ' + esc(PG[x.page] || x.page) : ''}</div>
-        <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600;font-size:15px;line-height:1.45">${esc(x.text)}</div>
+        <div data-noi18n style="white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600;font-size:15px;line-height:1.45">${esc(x.text)}</div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <button class="btn" data-ia="done" data-id="${x.id}" style="height:40px;margin:0;flex:1;font-size:14px;${x.done ? 'background:#f3f1ec;color:#1c1d1f' : 'background:#178a4c'}">${x.done ? '↩ Повернути' : '✓ Зроблено'}</button>
           <button class="btn" data-ia="del" data-id="${x.id}" style="height:40px;margin:0;width:56px;font-size:14px;background:#f3f1ec;color:#c93c3c">🗑</button>
