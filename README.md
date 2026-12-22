@@ -15,7 +15,7 @@ Google-скрипт (Apps Script) більше не використовуєть
 Без підключеного Диска фото додати не можна. `supabase/no-photo-uploads.sql` забороняє завантаження в Supabase Storage.
 
 ## Свої на трасі у фоні
-Один раз у Supabase: `supabase/convoy.sql`, потім `nearby.sql`, `mutual.sql` і `owner.sql`. Android: `NearbyService.java` (раз на 5 хв, функція `tb_ping`), `NearbyPlugin.java`. Збірка без публікації: workflow `check-android.yml` на будь-якій гілці, крім `main`.
+Один раз у Supabase: `supabase/convoy.sql`, потім `nearby.sql`, `mutual.sql`, `owner.sql` і `live-group.sql` (саме в такому порядку). Android: `NearbyService.java` (раз на 5 хв, функція `tb_ping`), `NearbyPlugin.java`. Збірка без публікації: workflow `check-android.yml` на будь-якій гілці, крім `main`.
 
 ## Один раз
 1. Supabase → SQL Editor → встав `supabase/schema.sql` → Run.
