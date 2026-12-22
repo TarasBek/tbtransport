@@ -112,3 +112,6 @@ drop policy if exists "contacts own write" on public.tb_contacts;
 create policy "contacts own write" on public.tb_contacts for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 revoke all on public.tb_contacts from anon;
 grant select, insert, update, delete on public.tb_contacts to authenticated;
+
+-- перемикач «Стою / В дорозі»: людина сама вибрала «В дорозі» (діє 2 години, далі вирішує GPS)
+alter table public.tb_locations add column if not exists road_until timestamptz;

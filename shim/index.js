@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'aa2c8a73'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'f73d70a9'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -33,6 +33,8 @@ function tr(s) {
   r = r.replace(/(\d)\s?км(?![\p{L}])/gu, '$1 km').replace(/(^|[^\p{L}])км(?![\p{L}])/gu, '$1km').replace(/(\d)\s?л(?![\p{L}])/gu, '$1 l').replace(/\/л(?![\p{L}])/gu, '/l')
     .replace(/(\d)\s?хв(?![\p{L}])/gu, '$1 ' + (DICT['хв'] || 'min')).replace(/(\d)\s?год(?![\p{L}])/gu, '$1 ' + (DICT['год'] || 'h'))
     .replace(/(\d)\s?шт\.?(?![\p{L}])/gu, '$1 ' + (DICT['шт.'] || 'pcs')).replace(/(\d)\s?дн\.?(?![\p{L}])/gu, '$1 ' + (DICT['дн.'] || 'd.')).replace(/(^|[^\p{L}])ще(?=\s\d)/gu, '$1' + (DICT['ще'] || '+'));
+  /* two single words side by side («оновлено щойно»): fine when every word left is ours, so it is not something a person typed */
+  const left = r.match(/[А-ЯҐЄІЇа-яґєії’']+/g); if (left && left.every((w) => DICT[w] !== undefined)) r = r.replace(/[А-ЯҐЄІЇа-яґєії’']+/g, (w) => DICT[w]);
   return r;
 }
 window.tbTr = tr;
@@ -74,6 +76,7 @@ function i18nPatchLocale() {
   const n = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function (l, opt) { return n.call(this, map(l), opt); };
   const D = Intl.DateTimeFormat; Intl.DateTimeFormat = function (l, opt) { return new D(map(l), opt); }; Intl.DateTimeFormat.prototype = D.prototype; Intl.DateTimeFormat.supportedLocalesOf = D.supportedLocalesOf;
   const N = Intl.NumberFormat; Intl.NumberFormat = function (l, opt) { return new N(map(l), opt); }; Intl.NumberFormat.prototype = N.prototype; Intl.NumberFormat.supportedLocalesOf = N.supportedLocalesOf;
+  const R = Intl.RelativeTimeFormat; if (R) { Intl.RelativeTimeFormat = function (l, opt) { return new R(map(l), opt); }; Intl.RelativeTimeFormat.prototype = R.prototype; Intl.RelativeTimeFormat.supportedLocalesOf = R.supportedLocalesOf; }
 }
 function i18nSetDict(d) {
   DICT = d;
@@ -504,6 +507,7 @@ function cvLeaflet() {
 }
 const cvCSS = `
 .tbx-cab .cv-g .add{background:#fff;color:#1c1d1f;border:1px dashed #b9b5ad;min-width:44px;font-weight:800}
+.cv-pin u{text-decoration:none}.tbx-cab .cv-mo{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f3f1ec;border-radius:14px;padding:4px}.tbx-cab .cv-mo button{border:0;background:none;font:inherit;font-weight:800;font-size:15px;height:46px;border-radius:11px;color:#6b6e73;cursor:pointer}.tbx-cab .cv-mo button.on{background:#178a4c;color:#fff}.tbx-cab .cv-mo button.on.r{background:#257de0}.tbx-cab .cv-mo button.on.n{background:#1c1d1f}
 .tbx-cab .cv-wa{flex:none;width:36px;height:36px;border-radius:10px;background:#e5f5ec;display:flex;align-items:center;justify-content:center;font-size:17px}.tbx-cab .cv-wa.r{margin-left:auto}
 .tbx-cab .cv-ck{flex:none;width:36px;height:36px;border-radius:10px;background:#fbe9e9;color:#c93c3c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
 .tbx-cab .cv-av.open,.cv-pin.open i{background:#178a4c!important;color:#fff!important}.cv-pin.open i{box-shadow:0 0 0 6px rgba(23,138,76,.28)!important}.cv-pp a{display:inline-block;margin:4px 0;font-weight:800;color:#1d4f9c!important;text-decoration:none}
@@ -550,19 +554,23 @@ function convoyView(ov, inv) {
     return rows;
   }
   /* in motion or standing: by GPS speed, otherwise by whether the point moved since the last time (nearby.sql) */
-  const isOpen = (l) => !!(l && l.open_until && +new Date(l.open_until) > Date.now());
+  const till = (t) => !!t && +new Date(t) > Date.now();
+  /* → [icon, text, 'stand' | 'road' | '']. What the person picked (open_until: standing, road_until: driving) comes first, then GPS */
   function motion(l) {
-    if (isOpen(l)) return ['🟢', 'Стоїть тут, можна заїхати'];
-    const at = +new Date(l.updated_at); if (Date.now() - at > 90 * 6e4) return ['❔', 'Невідомо: давно не оновлювалося'];
+    const at = +new Date(l.updated_at), stand = ['🅿️', 'Стоїть', 'stand'], road = ['🚐', 'В дорозі', 'road'];
+    if (till(l.open_until)) return stand;
+    if (till(l.road_until)) return road;
+    if (Date.now() - at > 90 * 6e4) return ['❔', 'Невідомо: давно не оновлювалося', ''];
     const kmh = Math.round((+l.speed || 0) * 3.6), since = l.still_since ? +new Date(l.still_since) : 0;
-    if (kmh >= 10) return ['🚐', 'В дорозі, ~' + kmh + ' км/год'];
-    if (since && since >= at - 1000) return ['🚐', 'В дорозі'];
-    if (since) { const m = Math.max(1, Math.round((Date.now() - since) / 6e4)); return ['🅿️', 'Стоїть: ' + (m < 60 ? m + ' хв' : Math.floor(m / 60) + ' год ' + (m % 60) + ' хв')]; }
-    return ['🅿️', 'Стоїть'];
+    if (kmh >= 10) return ['🚐', 'В дорозі, ~' + kmh + ' км/год', 'road'];
+    if (since && since >= at - 1000) return road;
+    if (since) { const m = Math.max(1, Math.round((Date.now() - since) / 6e4)); return ['🅿️', 'Стоїть: ' + (m < 60 ? m + ' хв' : Math.floor(m / 60) + ' год ' + (m % 60) + ' хв'), 'stand']; }
+    return stand;
   }
+  const isOpen = (l) => !!l && motion(l)[2] === 'stand'; /* green on the map */
   function card(m, l) {
     const mo = motion(l), d = me && m.user_id !== USER.id ? cvKm(me, [l.lat, l.lng]) : null;
-    return `<div class="cv-pp"><b>${esc(m.name || '—')}</b><div class="mo">${mo[0]} <span>${mo[1]}</span></div>${d != null ? `<div>Відстань до тебе: ${d < 1 ? '< 1' : Math.round(d)} км</div>` : ''}${isOpen(l) && m.user_id !== USER.id ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}" target="_blank" rel="noopener">🗺 Маршрут</a><br>` : ''}${m.user_id !== USER.id && wa.get(m.user_id) ? `<a href="https://wa.me/${wa.get(m.user_id)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}<div class="g">оновлено ${cvAgo(l.updated_at)}</div></div>`;
+    return `<div class="cv-pp"><b data-noi18n>${esc(m.name || '—')}</b><div class="mo">${mo[0]} <span>${mo[1]}</span></div>${d != null ? `<div>Відстань до тебе: ${d < 1 ? '< 1' : Math.round(d)} км</div>` : ''}${isOpen(l) && m.user_id !== USER.id ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}" target="_blank" rel="noopener">🗺 Маршрут</a><br>` : ''}${m.user_id !== USER.id && wa.get(m.user_id) ? `<a href="https://wa.me/${wa.get(m.user_id)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}<div class="g">оновлено ${cvAgo(l.updated_at)}</div></div>`;
   }
   function draw() {
     if (!groups.length) {
@@ -583,15 +591,16 @@ function convoyView(ov, inv) {
       <div class="card" style="padding-top:2px;padding-bottom:2px">${rows.map(({ m, l, mine }) => {
         const old = !l || Date.now() - new Date(l.updated_at) > 3 * 36e5;
         const d = l && me && !mine ? cvKm(me, [l.lat, l.lng]) : null;
-        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}${m.user_id === cur.owner ? ' 👑' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : blind && !mine ? '🔒 приховано' : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}${!mine && wa.get(m.user_id) ? `<span class="cv-wa${d != null ? '' : ' r'}" data-wa="${m.user_id}" role="button" aria-label="WhatsApp">💬</span>` : ''}${cur.owner === USER.id && !mine ? `<span class="cv-ck" data-ck="${m.user_id}" role="button" aria-label="Прибрати з групи">✕</span>` : ''}</button>`;
+        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b><span data-noi18n>${esc(m.name || '—')}${mine ? ' (' + tr('я') + ')' : ''}</span>${m.user_id === cur.owner ? ' 👑' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : blind && !mine ? '🔒 приховано' : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}${!mine && wa.get(m.user_id) ? `<span class="cv-wa${d != null ? '' : ' r'}" data-wa="${m.user_id}" role="button" aria-label="WhatsApp">💬</span>` : ''}${cur.owner === USER.id && !mine ? `<span class="cv-ck" data-ck="${m.user_id}" role="button" aria-label="Прибрати з групи">✕</span>` : ''}</button>`;
       }).join('')}</div>
-      ${hid ? '' : isOpen(locs.get(USER.id)) ? '<button class="btn" data-cv="open0" style="background:#e5f5ec;color:#178a4c;border:1px solid #178a4c">🟢 Друзі бачать, що ти стоїш. Прибрати</button>' : '<button class="btn" data-cv="open1" style="background:#178a4c">🟢 Я стою, заїжджайте</button>'}
+      ${hid ? '' : ((k) => `<div class="card" style="padding:12px"><div class="cv-mo"><button type="button" data-cv="stand" aria-pressed="${k === 'stand'}"${k === 'stand' ? ' class="on"' : ''}>🅿️ Стою</button><button type="button" data-cv="road" aria-pressed="${k === 'road'}"${k === 'road' ? ' class="on r"' : ''}>🚐 В дорозі</button></div><div class="sm" style="margin:8px 2px 0;line-height:1.5">Друзі бачать це на карті. Коли поїдеш, зміниться само.</div></div>`)(locs.get(USER.id) ? motion(locs.get(USER.id))[2] : '')}
       <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button></div>
       <div style="text-align:center;margin-top:14px">${waOn ? `<button class="tbx-link" data-cv="wa" style="font-size:14px">💬 ${wa.get(USER.id) ? 'Мій WhatsApp: +' + esc(wa.get(USER.id)) : 'Додати свій WhatsApp'}</button><br>` : ''}<button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button>${cur.owner === USER.id ? (bans.length ? `<br><button class="tbx-link" data-cv="bans" style="font-size:14px">🚫 Заблоковані: ${bans.length}</button>` : '') + '<br><button class="tbx-link" data-cv="del" style="color:#c93c3c;font-size:14px">🗑 Видалити групу для всіх</button>' : ''}</div>
-      ${nbCap() ? `<div class="card" style="margin-top:14px"><div class="row" style="cursor:default;border-bottom:0"><span class="i">📡</span><span class="t">Коли додаток закритий</span><span class="seg"><button type="button" data-cv="bg1"${bgOn ? ' class="on"' : ''}>Так</button><button type="button" data-cv="bg0"${bgOn ? '' : ' class="on"'}>Ні</button></span></div>
+      ${nbCap() ? `<div class="card" style="margin-top:14px"><b style="display:block;font-size:15px;line-height:1.4">📡 Показувати друзям, де я, навіть коли додаток закритий</b>
+        <div class="cv-mo" style="margin:10px 0"><button type="button" data-cv="bg1"${bgOn ? ' class="on"' : ''}>Увімкнено</button><button type="button" data-cv="bg0"${bgOn ? '' : ' class="on n"'}>Вимкнено</button></div>
+        <div class="sm" style="line-height:1.5;margin:0 0 10px">${bgOn ? 'Друзі бачать, де ти, а ти отримаєш сповіщення, коли друг буде поруч. Додаток можна закрити.' : 'Зараз друзі бачать твоє нове місце, лише поки додаток відкритий. Сповіщень, що друг поруч, немає.'}</div>
         <div class="cv-set"><label>Сповістити, коли друг ближче ніж</label><select data-cs="km">${CV_KM.map((n) => `<option value="${n}"${n === cvKmSet() ? ' selected' : ''}>${n} км</option>`).join('')}</select>
-        <label>Оновлювати моє місце</label><select data-cs="min">${CV_MIN.map((n) => `<option value="${n}"${n === cvMin() ? ' selected' : ''}>раз на ${n} хв</option>`).join('')}</select></div>
-        ${bgOn ? '' : '<div class="sm" style="line-height:1.5;margin-top:8px">Зараз місце оновлюється, лише поки додаток відкритий, і сповіщень про друзів поруч немає.</div>'}</div>`
+        <label>Оновлювати моє місце</label><select data-cs="min">${CV_MIN.map((n) => `<option value="${n}"${n === cvMin() ? ' selected' : ''}>раз на ${n} хв</option>`).join('')}</select></div></div>`
         : isNative() ? '<div class="card" style="margin-top:14px"><div class="sm" style="line-height:1.5;margin:0 0 10px">Щоб бачити одне одного, коли додаток закритий, і отримувати сповіщення «друг поруч», встанови нову версію додатка.</div><button class="btn" data-cv="apk" style="margin:0">Встановити</button></div>'
         : '<div class="sm" style="margin:12px 4px 0;line-height:1.5">У браузері місце оновлюється, лише поки сторінка відкрита.</div>'}`;
     paintMap();
@@ -608,7 +617,7 @@ function convoyView(ov, inv) {
     const pts = []; pins = new Map();
     list().forEach(({ m, l, mine }) => {
       if (!l) return; const old = Date.now() - new Date(l.updated_at) > 3 * 36e5;
-      const ic = L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="cv-pin${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}"><i>${esc(ini(m.name))}</i><span>${esc((m.name || '').split(' ')[0])} · ${esc(cvAgo(l.updated_at))}</span></div>` });
+      const ic = L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="cv-pin${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}"><i>${esc(ini(m.name))}</i><span><u data-noi18n>${esc((m.name || '').split(' ')[0])}</u> · ${esc(cvAgo(l.updated_at))}</span></div>` });
       const mk = L.marker([l.lat, l.lng], { icon: ic }).addTo(layer).bindPopup(card(m, l), { offset: [0, -12], closeButton: false, autoPanPadding: [20, 20] });
       mk.on('popupopen', () => { sel = m.user_id; }); mk.on('popupclose', () => { if (sel === m.user_id && mk._map) sel = null; }); pins.set(m.user_id, mk); pts.push([l.lat, l.lng]);
     });
@@ -670,13 +679,14 @@ function convoyView(ov, inv) {
       await refresh(true); cvSend(true).then((p) => { if (p) { me = p; refresh(false); } }).catch(() => {});
       await offerBg(); return waOnce();
     }
-    if (a === 'open1' || a === 'open0') { /* only the colour on the map changes, nobody gets a notification */
-      if (b.disabled) return; b.disabled = true;
-      if (a === 'open1') { try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.'; return draw(); } }
-      const { error } = await sb.from('tb_locations').update({ open_until: a === 'open1' ? new Date(Date.now() + 12 * 36e5).toISOString() : null }).eq('user_id', USER.id);
+    if (a === 'stand' || a === 'road') { /* only the map changes, nobody gets a notification */
+      if (b.disabled) return; v.querySelectorAll('.cv-mo button').forEach((x) => { x.disabled = true; x.className = x === b ? 'on' + (a === 'road' ? ' r' : '') : ''; });
+      try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.'; return draw(); }
+      const to = (h) => new Date(Date.now() + h * 36e5).toISOString(), set = (o) => sb.from('tb_locations').update(o).eq('user_id', USER.id);
+      let { error } = await set(a === 'stand' ? { open_until: to(12), road_until: null } : { open_until: null, road_until: to(2) });
+      if (error && /road_until/.test(String(error.message))) ({ error } = await set({ open_until: a === 'stand' ? to(12) : null })); /* before groups-latest.sql */
       await refresh(false);
-      if (error) tbDialog({ title: 'Не вдалося', text: /open_until/.test(String(error.message)) ? 'Базу ще не оновлено: потрібно ще раз запустити nearby.sql у Supabase.' : isNetErr(error) ? 'Немає інтернету.' : error.message, ok: 'Зрозуміло' });
-      else if (a === 'open1') tbxToast('🟢 Твоя точка зелена, поки не поїдеш', 3500);
+      if (error) tbDialog({ title: 'Не вдалося', text: isNetErr(error) ? 'Немає інтернету.' : error.message, ok: 'Зрозуміло' });
       return;
     }
     if (a === 'wa') return waAsk();
@@ -2514,7 +2524,9 @@ const NEWS = [
     '👑 Коли власник виходить з групи, усі одразу бачать, хто став новим власником.',
     '🔗 У запрошенні тепер є посилання: натискаєш, і додаток питає, чи долучитися до групи.',
     '💬 У списку групи є кнопка WhatsApp. Свій номер додаєш сам, бачать його лише люди з твоїх груп.',
-    '👤 Повторний натиск на «Кабінет» відкриває його головну сторінку, а не «Статус».'] },
+    '👤 Повторний натиск на «Кабінет» відкриває його головну сторінку, а не «Статус».',
+    '🅿️ У групі тепер є простий перемикач «Стою» / «В дорозі». Хто стоїть, той на карті зелений.',
+    '📡 Зрозуміліше написано, що робить показ місця, коли додаток закритий.'] },
   { id: '2026-12-22n', title: 'Що нового в TB Transport', items: [
     '🔗 Код групи більше не показується на екрані: він є в запрошенні, кнопка «Запросити».',
     '👥 Назву групи тепер видно завжди, навіть якщо група одна.',
