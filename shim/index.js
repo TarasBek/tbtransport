@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '6e69b32d'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '7ced1d9f'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -503,6 +503,7 @@ function cvLeaflet() {
   }));
 }
 const cvCSS = `
+.tbx-cab .cv-cd{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;height:52px;padding:0 14px;background:#fff;border:1px dashed #b9b5ad;border-radius:14px;font:inherit;color:#1c1d1f;cursor:pointer}.tbx-cab .cv-cd span{color:#6b6e73;font-size:14px;font-weight:700}.tbx-cab .cv-cd b{flex:1;text-align:right;font-size:18px;font-weight:800;letter-spacing:.14em}.tbx-cab .cv-cd i{font-style:normal;font-size:18px}
 .tbx-cab .cv-av.open,.cv-pin.open i{background:#178a4c!important;color:#fff!important}.cv-pin.open i{box-shadow:0 0 0 6px rgba(23,138,76,.28)!important}.cv-pp a{display:inline-block;margin:4px 0;font-weight:800;color:#1d4f9c!important;text-decoration:none}
 .tbx-cab .cv-set{border-top:1px solid #efebe4;padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.tbx-cab .cv-set label{margin:0;font-size:14px;color:#1c1d1f}.tbx-cab .cv-set select{width:164px;height:44px}
 .cv-pp{font-family:Manrope,system-ui,sans-serif;font-size:13px;line-height:1.5;color:#1c1d1f;min-width:150px}.cv-pp b{font-size:15px;font-weight:800}.cv-pp .mo{font-weight:800;font-size:14px}.cv-pp .g{color:#6b6e73}.tbx-cab .cv-map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-bottom:12px;background:#e9e6df;position:relative;z-index:0}
@@ -578,6 +579,7 @@ function convoyView(ov) {
         return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}</button>`;
       }).join('')}</div>
       ${hid ? '' : isOpen(locs.get(USER.id)) ? '<button class="btn" data-cv="open0" style="background:#e5f5ec;color:#178a4c;border:1px solid #178a4c">🟢 Друзі бачать, що ти стоїш. Прибрати</button>' : '<button class="btn" data-cv="open1" style="background:#178a4c">🟢 Я стою, заїжджайте</button>'}
+      ${cur.code ? `<button class="cv-cd" data-cv="copy" aria-label="Скопіювати код"><span>Код групи</span><b data-noi18n>${esc(cur.code)}</b><i>📋</i></button>` : ''}
       <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button>
         <button class="btn" data-cv="new" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">＋ Нова група</button><button class="btn" data-cv="join" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">🔑 Ввести код</button></div>
       <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button></div>
@@ -634,8 +636,8 @@ function convoyView(ov) {
       await invite(); return offerBg();
     }
     if (a === 'join') {
-      const c = await ask('Код групи', 'Введи 6 символів, які тобі надіслали.', 'AB12CD'); if (!c) return;
-      const { data, error } = await sb.rpc('tb_join_group', { p_code: c, p_me: await cvMyName() });
+      const c = await ask('Код групи', 'Введи 6 символів або встав усе запрошення – додаток сам знайде код.', 'AB12CD'); if (!c) return;
+      const { data, error } = await sb.rpc('tb_join_group', { p_code: codeFrom(c), p_me: await cvMyName() });
       if (error) { msg = fail(error); return draw(); }
       if (!data) return tbDialog({ title: 'Групу не знайдено', text: 'Перевір код – 6 символів, без пробілів.', ok: 'Добре' });
       cur = { id: data.id }; localStorage.setItem(CV_N, '1'); fitted = -1; await refresh(true); cvSend(true).then((p) => { if (p) { me = p; refresh(false); } }).catch(() => {});
@@ -650,6 +652,7 @@ function convoyView(ov) {
       else if (a === 'open1') tbxToast('🟢 Твоя точка зелена, поки не поїдеш', 3500);
       return;
     }
+    if (a === 'copy') return copyCode();
     if (a === 'invite') return invite();
     if (a === 'hide') {
       const r = await new Promise((res) => {
@@ -674,12 +677,19 @@ function convoyView(ov) {
     if (!nbCap() || bgOn || !groups.length || cvHidden() || localStorage.getItem('tb_nb_asked')) return;
     localStorage.setItem('tb_nb_asked', '1'); bgOn = await nbAsk(); if (v.isConnected) draw();
   }
+  async function copyCode() {
+    let ok = true; try { await navigator.clipboard.writeText(cur.code); } catch (e) { ok = false; }
+    if (ok) tbxToast('✓ Код скопійовано', 2000); else tbDialog({ title: 'Код групи', value: cur.code, ok: 'Готово' });
+  }
+  /* the code alone, or the whole invitation pasted: codes consist of 2-9, A-F, X, Y (convoy.sql) */
+  const codeFrom = (t) => { const u = String(t).trim().toUpperCase(), all = u.match(/(?<![A-Z0-9])[2-9A-FXY]{6}(?![A-Z0-9])/g); return all ? all[all.length - 1] : u.replace(/[^A-Z0-9]/g, ''); };
   async function invite() {
     if (!cur || !cur.code) return;
     /* everything that leaves the app (invitations, status) is in English */
-    const title = 'Group ' + cur.name + ' – TB Transport', text = 'Join the group “' + cur.name + '” in TB Transport, so we can see each other on the road.\nAccount → 👥 Friends on the road → Enter code: ' + cur.code;
+    const title = 'Group ' + cur.name + ' – TB Transport', text = 'Join the group “' + cur.name + '” in TB Transport, so we can see each other on the road.\nAccount → 👥 Friends on the road → Enter code:\n\n`' + cur.code + '`'; /* on its own line, highlighted in WhatsApp and Telegram */
     try { if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title, text, dialogTitle: tr('Надіслати код') }); return; } if (navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
-    tbDialog({ title: 'Код групи «' + cur.name + '»', html: '<div class="cv-code">' + esc(cur.code) + '</div>', text: 'Надішли цей код другові. Він вводить його в Кабінет → 👥 Свої на трасі → Ввести код.', ok: 'Готово', center: true });
+    tbDialog({ title: 'Код групи «' + cur.name + '»', html: '<div class="cv-code" data-noi18n>' + esc(cur.code) + '</div>', text: 'Надішли цей код другові. Він вводить його в Кабінет → 👥 Свої на трасі → Ввести код.', ok: 'Готово', center: true });
+    const big = document.querySelector('.tbx-dlg .cv-code'); if (big) { big.style.cursor = 'pointer'; big.onclick = copyCode; }
   }
   v.innerHTML = '<div class="card pk-empty">⏳ Завантажую…</div>';
   (async () => {
@@ -2360,6 +2370,8 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22l', title: 'Що нового в TB Transport', items: [
+    '📋 Код групи копіюється одним натиском, а при вступі можна вставити все запрошення цілком.'] },
   { id: '2026-12-22k', title: 'Що нового в TB Transport', items: [
     '🟢 «Свої на трасі»: натисни «Я стою, заїжджайте», і твоя точка на карті стане зеленою. Сповіщень ніхто не отримує, а коли поїдеш, колір зникне сам.'] },
   { id: '2026-12-22j', title: 'Що нового в TB Transport', items: [
