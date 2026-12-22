@@ -283,8 +283,8 @@ async function anaLoad() {
 const anaIso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function anaRange(mode, off, cf, ct) {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
-  const MN = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
-  if (mode === 'm') { const a = new Date(y, m + off, 1), b = new Date(y, m + off + 1, 0); return { a: anaIso(a), b: anaIso(b), label: MN[a.getMonth()][0].toUpperCase() + MN[a.getMonth()].slice(1) + ' ' + a.getFullYear(), prev: () => anaRange('m', off - 1) }; }
+  const MN = (d) => d.toLocaleDateString(LOCALE, { month: 'long' });
+  if (mode === 'm') { const a = new Date(y, m + off, 1), b = new Date(y, m + off + 1, 0); return { a: anaIso(a), b: anaIso(b), label: MN(a)[0].toUpperCase() + MN(a).slice(1) + ' ' + a.getFullYear(), prev: () => anaRange('m', off - 1) }; }
   if (mode === 'q') { const q0 = Math.floor(m / 3) + off, a = new Date(y, q0 * 3, 1), b = new Date(y, q0 * 3 + 3, 0); return { a: anaIso(a), b: anaIso(b), label: (Math.floor(a.getMonth() / 3) + 1) + '-й квартал ' + a.getFullYear(), prev: () => anaRange('q', off - 1) }; }
   if (mode === 'y') { return { a: (y + off) + '-01-01', b: (y + off) + '-12-31', label: String(y + off) + ' рік', prev: () => anaRange('y', off - 1) }; }
   const a = cf || anaIso(new Date(y, m, 1)), b = ct || anaIso(now);
