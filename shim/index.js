@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'b550b41f'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'c8e03956'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -503,6 +503,7 @@ function cvLeaflet() {
   }));
 }
 const cvCSS = `
+.tbx-cab .cv-ck{flex:none;width:36px;height:36px;margin-left:8px;border-radius:10px;background:#fbe9e9;color:#c93c3c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
 .tbx-cab .cv-cd{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;height:52px;padding:0 14px;background:#fff;border:1px dashed #b9b5ad;border-radius:14px;font:inherit;color:#1c1d1f;cursor:pointer}.tbx-cab .cv-cd span{color:#6b6e73;font-size:14px;font-weight:700}.tbx-cab .cv-cd b{flex:1;text-align:right;font-size:18px;font-weight:800;letter-spacing:.14em}.tbx-cab .cv-cd i{font-style:normal;font-size:18px}
 .tbx-cab .cv-av.open,.cv-pin.open i{background:#178a4c!important;color:#fff!important}.cv-pin.open i{box-shadow:0 0 0 6px rgba(23,138,76,.28)!important}.cv-pp a{display:inline-block;margin:4px 0;font-weight:800;color:#1d4f9c!important;text-decoration:none}
 .tbx-cab .cv-set{border-top:1px solid #efebe4;padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.tbx-cab .cv-set label{margin:0;font-size:14px;color:#1c1d1f}.tbx-cab .cv-set select{width:164px;height:44px}
@@ -519,7 +520,7 @@ const cvCSS = `
 function convoyView(ov) {
   const main = ov.querySelector('.w'); main.style.display = 'none';
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
-  let blind = false, bgOn = false, sel = null, pins = new Map(), groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
+  let bans = [], blind = false, bgOn = false, sel = null, pins = new Map(), groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
   const back = () => { clearInterval(timer); try { if (map) { map.stop(); map.remove(); map = null; } } catch (e) {} v.remove(); main.style.display = ''; cvPreview(ov); };
   const ini = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
   const fail = (e) => { const t = String((e && e.message) || e); return /relation|schema cache|does not exist|function/i.test(t) ? 'Базу ще не оновлено: потрібно один раз запустити convoy.sql у Supabase.' : isNetErr(e) ? 'Немає інтернету.' : 'Помилка: ' + t; };
@@ -534,6 +535,7 @@ function convoyView(ov) {
     if (!cur) { members = []; return; }
     const { data, error } = await sb.from('tb_group_members').select('user_id,name').eq('group_id', cur.id); if (error) throw error;
     members = data || [];
+    bans = cur.owner === USER.id ? (await sb.from('tb_bans').select('user_id,name').eq('group_id', cur.id)).data || [] : [];
     const ids = members.map((m) => m.user_id);
     const { data: L } = await sb.from('tb_locations').select('*').in('user_id', ids);
     locs = new Map((L || []).map((r) => [r.user_id, r]));
@@ -579,13 +581,13 @@ function convoyView(ov) {
       <div class="card" style="padding-top:2px;padding-bottom:2px">${rows.map(({ m, l, mine }) => {
         const old = !l || Date.now() - new Date(l.updated_at) > 3 * 36e5;
         const d = l && me && !mine ? cvKm(me, [l.lat, l.lng]) : null;
-        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : blind && !mine ? '🔒 приховано' : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}</button>`;
+        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : blind && !mine ? '🔒 приховано' : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}${cur.owner === USER.id && !mine ? `<span class="cv-ck" data-ck="${m.user_id}" role="button" aria-label="Прибрати з групи">✕</span>` : ''}</button>`;
       }).join('')}</div>
       ${hid ? '' : isOpen(locs.get(USER.id)) ? '<button class="btn" data-cv="open0" style="background:#e5f5ec;color:#178a4c;border:1px solid #178a4c">🟢 Друзі бачать, що ти стоїш. Прибрати</button>' : '<button class="btn" data-cv="open1" style="background:#178a4c">🟢 Я стою, заїжджайте</button>'}
       ${cur.code ? `<button class="cv-cd" data-cv="copy" aria-label="Скопіювати код"><span>Код групи</span><b data-noi18n>${esc(cur.code)}</b><i>📋</i></button>` : ''}
       <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button>
         <button class="btn" data-cv="new" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">＋ Нова група</button><button class="btn" data-cv="join" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">🔑 Ввести код</button></div>
-      <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button>${cur.owner === USER.id ? '<br><button class="tbx-link" data-cv="del" style="color:#c93c3c;font-size:14px">🗑 Видалити групу для всіх</button>' : ''}</div>
+      <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button>${cur.owner === USER.id ? (bans.length ? `<br><button class="tbx-link" data-cv="bans" style="font-size:14px">🚫 Заблоковані: ${bans.length}</button>` : '') + '<br><button class="tbx-link" data-cv="del" style="color:#c93c3c;font-size:14px">🗑 Видалити групу для всіх</button>' : ''}</div>
       ${nbCap() ? `<div class="card" style="margin-top:14px"><div class="row" style="cursor:default;border-bottom:0"><span class="i">📡</span><span class="t">Коли додаток закритий</span><span class="seg"><button type="button" data-cv="bg1"${bgOn ? ' class="on"' : ''}>Так</button><button type="button" data-cv="bg0"${bgOn ? '' : ' class="on"'}>Ні</button></span></div>
         <div class="cv-set"><label>Сповістити, коли друг ближче ніж</label><select data-cs="km">${CV_KM.map((n) => `<option value="${n}"${n === cvKmSet() ? ' selected' : ''}>${n} км</option>`).join('')}</select>
         <label>Оновлювати моє місце</label><select data-cs="min">${CV_MIN.map((n) => `<option value="${n}"${n === cvMin() ? ' selected' : ''}>раз на ${n} хв</option>`).join('')}</select></div>
@@ -625,6 +627,7 @@ function convoyView(ov) {
   async function ask(title, text, ph) { return tbDialog({ title, text, input: '', placeholder: ph, ok: 'Далі', cancel: 'Скасувати' }); }
   v.addEventListener('click', async (ev) => {
     const g = ev.target.closest('[data-cg]'); if (g) { cur = groups.find((x) => x.id === g.getAttribute('data-cg')); fitted = -1; return refresh(false); }
+    const ck = ev.target.closest('[data-ck]'); if (ck) return kick(ck.getAttribute('data-ck'));
     const cm = ev.target.closest('[data-cm]'); if (cm) { const l = locs.get(cm.getAttribute('data-cm')); if (l && map) { map.setView([l.lat, l.lng], 12, { animate: false }); const mk = pins.get(cm.getAttribute('data-cm')); if (mk) mk.openPopup(); v.querySelector('#cv-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
     const b = ev.target.closest('[data-cv]'); if (!b) return; const a = b.getAttribute('data-cv');
     if (a === 'back') return back();
@@ -656,6 +659,7 @@ function convoyView(ov) {
       return;
     }
     if (a === 'copy') return copyCode();
+    if (a === 'bans') return unban();
     if (a === 'invite') return invite();
     if (a === 'hide') {
       const r = await new Promise((res) => {
@@ -691,6 +695,25 @@ function convoyView(ov) {
   async function offerBg() {
     if (!nbCap() || bgOn || !groups.length || cvHidden() || localStorage.getItem('tb_nb_asked')) return;
     localStorage.setItem('tb_nb_asked', '1'); bgOn = await nbAsk(); if (v.isConnected) draw();
+  }
+  /* a dialog with a few choices → the chosen value or null */
+  async function pick(title, text, L) {
+    let r = null;
+    const d = tbDialog({ title, text, html: '<div style="display:flex;flex-direction:column;gap:8px;margin:0 0 4px">' + L.map((x, i) => '<button type="button" class="' + (x[2] || 'no') + '" data-pi="' + i + '" style="flex:none;width:100%">' + esc(x[1]) + '</button>').join('') + '</div>', ok: 'Скасувати', center: true });
+    document.querySelectorAll('.tbx-dlg [data-pi]').forEach((x) => { x.onclick = () => { r = L[+x.getAttribute('data-pi')][0]; x.closest('.tbx-dlg').querySelector('button[data-r]').click(); }; });
+    await d; return r;
+  }
+  async function kick(id) {
+    const m = members.find((x) => x.user_id === id); if (!m) return;
+    const r = await pick((m.name || '—') + ': прибрати з групи?', 'Прибраний зможе зайти знову з кодом. Заблокований не зможе, а код групи зміниться.', [['kick', 'Прибрати з групи'], ['ban', 'Прибрати й заблокувати', 'red']]); if (!r) return;
+    const { error } = await sb.rpc('tb_kick', { p_group: cur.id, p_user: id, p_ban: r === 'ban' });
+    if (error) return tbDialog({ title: 'Не вдалося', text: noTable(error) ? 'Базу ще не оновлено: потрібно один раз запустити mutual.sql у Supabase.' : isNetErr(error) ? 'Немає інтернету.' : error.message, ok: 'Зрозуміло' });
+    if (sel === id) sel = null; await refresh(true); tbxToast(r === 'ban' ? '🚫 Заблоковано, код групи новий' : '✓ Прибрано з групи', 3000);
+  }
+  async function unban() {
+    const id = await pick('Заблоковані', 'Натисни на людину, щоб розблокувати. Потім надішли їй новий код.', bans.map((x) => [x.user_id, x.name || '—'])); if (!id) return;
+    const { error } = await sb.from('tb_bans').delete().eq('group_id', cur.id).eq('user_id', id);
+    if (error) { msg = fail(error); return draw(); } await refresh(false); tbxToast('✓ Розблоковано', 2000);
   }
   async function copyCode() {
     let ok = true; try { await navigator.clipboard.writeText(cur.code); } catch (e) { ok = false; }
@@ -2388,7 +2411,8 @@ const NEWS = [
   { id: '2026-12-22l', title: 'Що нового в TB Transport', items: [
     '📋 Код групи копіюється одним натиском, а при вступі можна вставити все запрошення цілком.',
     '🤝 «Свої на трасі» тепер взаємно: друзів бачить лише той, хто ділиться своїм місцем.',
-    '🗑 Хто створив групу, може її видалити.'] },
+    '👑 Хто створив групу, може прибрати чи заблокувати людину і видалити групу.',
+    '↩️ Витрати: «ПДВ повертаю» пам’ятає твій останній вибір.'] },
   { id: '2026-12-22k', title: 'Що нового в TB Transport', items: [
     '🟢 «Свої на трасі»: натисни «Я стою, заїжджайте», і твоя точка на карті стане зеленою. Сповіщень ніхто не отримує, а коли поїдеш, колір зникне сам.'] },
   { id: '2026-12-22j', title: 'Що нового в TB Transport', items: [

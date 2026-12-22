@@ -269,6 +269,8 @@ function catName(c){ return CATUA[c]||c; }
 var CATMAP={}; CATS.forEach(function(c){ CATMAP[c[0]]={icon:c[1],vat:c[2]}; });
 /* ПДВ повертаю (Vorsteuerabzug): за замовчуванням так, крім 0 %, харчування і житла */
 function vrDef(cat,vat){ return (+String(vat).replace(',','.')||0)>0 && cat!=='Spesen/Essen' && cat!=='Unterkunft'; }
+/* для нової витрати: якщо востаннє вимкнули «ПДВ повертаю», лишається вимкненим, поки не ввімкнуть знову */
+function vrNew(cat,vat){ var off=false; try{ off=localStorage.getItem('tb_vr')==='0'; }catch(e){} return !off&&vrDef(cat,vat); }
 var FUEL={'Diesel':1};
 /* віньєтки: країна → типи [код, назва, спосіб, к-сть]; d = днів підряд, m = до того ж числа через N місяців, cal = до 31.01 наступного року */
 var VIGC={AT:['Австрія',[['d1','1 день','d',1],['d10','10 днів','d',10],['m2','2 місяці','m',2],['y','Рік (до 31.01)','cal']]],
@@ -315,7 +317,7 @@ function vigBox(){ var b=document.getElementById('vigbox'); if(!b) return; if(F.
 var PAYS=['Karte','Bar','UTA','Überweisung'];
 var VATS=['20','19','13','10','7','0'];
 var LOG=null, LOGERR='', LOGUID=null, LOGMONTH='', EDIT=null;
-function blank(){ return {date:today(),cat:'Diesel',vendor:'',amount:'',vat:'20',liters:'',pay:'Karte',odo:'',note:'',vigC:'',vigT:'',vigFrom:'',vigTo:'',vigMan:false,vigFromSet:false,vr:true,vrMan:false}; }
+function blank(){ return {date:today(),cat:'Diesel',vendor:'',amount:'',vat:'20',liters:'',pay:'Karte',odo:'',note:'',vigC:'',vigT:'',vigFrom:'',vigTo:'',vigMan:false,vigFromSet:false,vr:vrNew('Diesel',20),vrMan:false}; }
 var F=blank();
 async function col(){ var db=await claude.use('db'); return db.collection('data/users/'+LOGUID); }
 function toast(t){ var e=document.getElementById('toast'); if(!e){ e=document.createElement('div'); e.id='toast'; e.className='toast'; document.body.appendChild(e); } e.textContent=t; e.style.opacity='1'; clearTimeout(e._t); e._t=setTimeout(function(){ e.style.opacity='0'; },3500); }
@@ -500,10 +502,10 @@ function setForm(){ ['date','amount','vendor','odo','liters','note'].forEach(fun
  ['vat','pay'].forEach(function(k){ var el=document.querySelector('[data-f="'+k+'"]'); if(el) el.value=String(F[k]); }); vgmUpd(); var vs=document.getElementById('vst'); if(vs) vs.textContent='';
  document.querySelectorAll('[data-cat]').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-cat')===F.cat); }); vigBox(); formCalc(); }
 function bindForm(){
- document.querySelectorAll('[data-f]').forEach(function(el){ el.addEventListener(el.tagName==='SELECT'?'change':'input',function(e){ var k=el.getAttribute('data-f'); F[k]=el.value; if(k==='vat'&&!F.vrMan) F.vr=vrDef(F.cat,F.vat); if(k==='vendor'&&e.isTrusted){ F.vendorG=null; vgmUpd(); } if(k==='date'&&F.vigC&&!F.vigFromSet){ F.vigFrom=F.date; vigRecalc(); var vf=document.getElementById('vfrom'); if(vf) vf.value=F.vigFrom; } formCalc(); }); });
+ document.querySelectorAll('[data-f]').forEach(function(el){ el.addEventListener(el.tagName==='SELECT'?'change':'input',function(e){ var k=el.getAttribute('data-f'); F[k]=el.value; if(k==='vat'&&!F.vrMan) F.vr=vrNew(F.cat,F.vat); if(k==='vendor'&&e.isTrusted){ F.vendorG=null; vgmUpd(); } if(k==='date'&&F.vigC&&!F.vigFromSet){ F.vigFrom=F.date; vigRecalc(); var vf=document.getElementById('vfrom'); if(vf) vf.value=F.vigFrom; } formCalc(); }); });
  vendorPicker();
- document.querySelectorAll('[data-cat]').forEach(function(b){ b.onclick=function(){ F.cat=b.getAttribute('data-cat'); if(!EDIT){ F.vat=String(CATMAP[F.cat].vat); } if(!F.vrMan) F.vr=vrDef(F.cat,F.vat); if(!FUEL[F.cat]) F.liters=''; setForm(); }; });
- var vrc=document.getElementById('fvr'); if(vrc) vrc.onchange=function(){ F.vr=vrc.checked; F.vrMan=true; formCalc(); };
+ document.querySelectorAll('[data-cat]').forEach(function(b){ b.onclick=function(){ F.cat=b.getAttribute('data-cat'); if(!EDIT){ F.vat=String(CATMAP[F.cat].vat); } if(!F.vrMan) F.vr=vrNew(F.cat,F.vat); if(!FUEL[F.cat]) F.liters=''; setForm(); }; });
+ var vrc=document.getElementById('fvr'); if(vrc) vrc.onchange=function(){ F.vr=vrc.checked; F.vrMan=true; if(!EDIT){ try{ localStorage.setItem('tb_vr',F.vr?'1':'0'); }catch(e){} } formCalc(); };
  document.getElementById('fadd').onclick=function(){ saveForm(false); };
  document.getElementById('fsave').onclick=function(){ saveForm(true); };
  document.getElementById('fcancel').onclick=stopEdit;
@@ -518,13 +520,13 @@ async function saveForm(isEdit){
  try{
   if(isEdit&&EDIT){ await (await col()).doc(EDIT.id).update(d); m.textContent='Збережено ✓';
    stopEdit(true); vigReload();
-  } else { d.created=new Date().toISOString(); var nid='e'+Date.now().toString(36); await (await col()).doc(nid).set(d); m.textContent='Додано ✓'; vigReload(); var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); F.vr=vrDef(keep,F.vat); setForm(); }
+  } else { d.created=new Date().toISOString(); var nid='e'+Date.now().toString(36); await (await col()).doc(nid).set(d); m.textContent='Додано ✓'; vigReload(); var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); F.vr=vrNew(keep,F.vat); setForm(); }
  }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
 }
 function startEdit(x){ EDIT=x; F={date:x.date,cat:x.cat,vendor:x.vendor,vendorG:x.vendorG||null,amount:String(x.amount).replace('.',','),vat:String(x.vat),liters:x.liters?String(x.liters).replace('.',','):'',pay:x.pay,odo:x.odo?String(x.odo):'',note:x.note,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',vigMan:!!x.vigTo&&x.vigTo!==vigEnd(x.vigC,x.vigT,x.vigFrom),vigFromSet:!!x.vigFrom,vr:x.vr,vrMan:true}; setForm();
  document.getElementById('fadd').style.display='none'; document.getElementById('feditbar').style.display=''; document.getElementById('ftitle').textContent='✏️ Редагування витрати'; document.getElementById('fmsg').textContent='';
  document.getElementById('ftitle').scrollIntoView({behavior:'smooth',block:'start'}); }
-function stopEdit(keep){ EDIT=null; var c=F.cat; F=blank(); F.cat=c; F.vat=String(CATMAP[c].vat); F.vr=vrDef(c,F.vat); setForm(); document.getElementById('fadd').style.display=''; document.getElementById('feditbar').style.display='none'; document.getElementById('ftitle').textContent='Нова витрата'; if(keep!==true) document.getElementById('fmsg').textContent=''; }
+function stopEdit(keep){ EDIT=null; var c=F.cat; F=blank(); F.cat=c; F.vat=String(CATMAP[c].vat); F.vr=vrNew(c,F.vat); setForm(); document.getElementById('fadd').style.display=''; document.getElementById('feditbar').style.display='none'; document.getElementById('ftitle').textContent='Нова витрата'; if(keep!==true) document.getElementById('fmsg').textContent=''; }
 
 function paint(){
  var box=document.getElementById('list'); if(!box) return;
