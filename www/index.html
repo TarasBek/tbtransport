@@ -47,12 +47,15 @@ iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
 <script>
 /* hide the start screen once the first page has loaded (shown at least ~0.9 s, so the logo animation finishes) */
 (function () { var t0 = Date.now(), done = false;
+  var L = 'en'; try { L = localStorage.getItem('tb_lang') || 'en'; } catch (e) {}
+  var T = { en: ['Loading…', 'Slow internet – just a moment…'], de: ['Wird geladen…', 'Langsames Internet – gleich geschafft…'], fr: ['Chargement…', 'Internet lent – encore un instant…'], pl: ['Ładowanie…', 'Wolny internet – jeszcze chwila…'], es: ['Cargando…', 'Internet lento: un momento más…'], cs: ['Načítání…', 'Pomalý internet – ještě chvilku…'], sk: ['Načítava sa…', 'Pomalý internet – ešte chvíľku…'], uk: ['Завантаження…', 'Повільний інтернет – ще трохи…'] }[L] || ['Loading…', 'Slow internet – just a moment…'];
+  try { document.documentElement.lang = L; var p0 = document.getElementById('tblt'); if (p0) p0.textContent = T[0]; document.getElementById('tbl').setAttribute('aria-label', 'TB Transport'); } catch (e) {}
   window.tbLoaded = function () { if (done) return; done = true; var el = document.getElementById('tbl'); if (!el) return;
     setTimeout(function () { el.classList.add('out');
       var d = false; try { var p = localStorage.getItem('tb_theme') || 'auto'; d = p === 'dark' || (p === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) {}
       var tc = document.getElementById('tbtc'); if (tc) tc.setAttribute('content', d ? '#1b1a18' : '#f3f1ec');
       setTimeout(function () { el.remove(); }, 400); }, Math.max(0, 900 - (Date.now() - t0)) + 150); };
-  setTimeout(function () { var p = document.getElementById('tblt'); if (p && !done) p.textContent = 'Повільний інтернет – ще трохи…'; }, 9000);
+  setTimeout(function () { var p = document.getElementById('tblt'); if (p && !done) p.textContent = T[1]; }, 9000);
   setTimeout(function () { window.tbLoaded(); }, 25000);
 })();
 </script>

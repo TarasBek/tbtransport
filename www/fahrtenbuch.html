@@ -420,7 +420,7 @@ function logPaint(){
     '<div class="jact"><button type="button" class="jx" data-jedit="'+x.id+'" title="Редагувати">✏️</button><button type="button" class="jx" data-jdel="'+x.id+'">✕</button>'+
     '</div>'+
     '<div class="jgs">'+(gsOk()?((x.sent?'<span class="sentok" title="Є в Google-таблиці" aria-label="Є в Google-таблиці">✓</span>':'')+'<a class="gsrow'+(x.sent?' again':'')+'" data-jgs="'+x.id+'" href="'+esc(gsLink(x,x.sent?'upsert':'add'))+'" target="_blank" rel="noopener">'+(x.sent?'🔄 Оновити':'📊 У Google-таблицю')+'</a>'+
-    (x.sent&&gsOk()?'<a class="gsrow again" data-cmrup="'+x.id+'" href="'+esc(gsLink(x,'cmr'))+'" target="_blank" rel="noopener">📎 CMR</a>'+(x.cmrOn?'<button type="button" class="gsrow again cdelall" data-cdelall="'+x.id+'" title="Видалити скани CMR">🗑 CMR</button>':''):'')):'')+(!gsOk()||x.cmr.length?'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 CMR'+(gsOk()?' у додатку':'')+(x.cmr.length?' ('+x.cmr.length+')':'')+'</button>':'')+'</div></div>';
+    (x.sent&&gsOk()?'<a class="gsrow again" data-cmrup="'+x.id+'" href="'+esc(gsLink(x,'cmr'))+'" target="_blank" rel="noopener">📎 CMR</a>'+(x.cmrOn?'<button type="button" class="gsrow again cdelall" data-cdelall="'+x.id+'" title="Видалити скани CMR">🗑 CMR</button>':''):'')):'')+(!gsOk()||x.cmr.length?'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 CMR'+(gsOk()?' ☁️':'')+(x.cmr.length?' ('+x.cmr.length+')':'')+'</button>':'')+'</div></div>';
   }).join(''):'<div class="cl mute">Записів поки немає.</div>';
  box.innerHTML='<div class="jhead" style="margin-top:0;padding-top:0;border-top:0">'+sel+'<span class="mute" style="font-size:13px">усього: '+all.n+' · '+eur0(all.eur)+'</span></div>'+sum+'<div class="jlist">'+list+'</div>'+
   '';
@@ -499,7 +499,7 @@ function askDelete(x){
  var m=document.createElement('div'); m.id='jmodal'; m.className='jmodal';
  m.innerHTML='<div class="jbox" role="dialog" aria-modal="true"><div class="jicon">🗑</div><h3>Видалити цей рейс?</h3>'+
   '<p><b>'+esc(short(x.from))+' → '+esc(short(x.to))+'</b><br>'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}).format(d)+' · '+eur0(x.price)+'</p>'+
-  '<p class="mute" style="font-size:14px">'+(sync?'Рейс буде видалено з журналу і з Google-таблиці.':'Рейс буде видалено з журналу'+((x.cmr||[]).length?' разом зі сканами CMR.':'.'))+(sync?' Скани CMR цього рейсу на Google Диску підуть у кошик.':'')+' Це не можна скасувати.</p>'+
+  '<p class="mute" style="font-size:14px">'+(sync?'Рейс буде видалено з журналу і з Google-таблиці.':((x.cmr||[]).length?'Рейс буде видалено з журналу разом зі сканами CMR.':'Рейс буде видалено з журналу.'))+(sync?' Скани CMR цього рейсу на Google Диску підуть у кошик.':'')+' Це не можна скасувати.</p>'+
   '<div class="jbtns"><button type="button" class="jcancel">Скасувати</button>'+
   (sync?'<a class="jok" href="'+esc(gsLink(x,'delete'))+'" target="_blank" rel="noopener">Видалити</a>':'<button type="button" class="jok">Видалити</button>')+'</div></div>';
  document.body.appendChild(m);

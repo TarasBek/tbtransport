@@ -558,7 +558,7 @@ function paint(){
    '<div class="jact"><button type="button" class="jx" data-edit="'+x.id+'">✏️</button><button type="button" class="jx" data-del="'+x.id+'">✕</button></div>'+
    '<div class="jgs">'+(gsOk()?((x.sent?'<span class="sentok" title="Є в Google-таблиці">✓</span>':'')+
     '<a class="gsrow'+(x.sent?' again':'')+'" data-gs="'+x.id+'" href="'+esc(gsLink(x,x.sent?'upsert':'add'))+'" target="_blank" rel="noopener">'+(x.sent?'🔄 Оновити':'📊 У Google-таблицю')+'</a>'+
-    (sync?'<a class="gsrow again" data-up="'+x.id+'" href="'+esc(gsLink(x,'file'))+'" target="_blank" rel="noopener">📎 Чек</a>'+(x.fileOn?'<button type="button" class="gsrow again cdelall" data-fdel="'+x.id+'">🗑 Чек</button>':''):'')):'')+(!gsOk()||x.files.length?'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 Чек'+(gsOk()?' у додатку':'')+(x.files.length?' ('+x.files.length+')':'')+'</button>':'')+
+    (sync?'<a class="gsrow again" data-up="'+x.id+'" href="'+esc(gsLink(x,'file'))+'" target="_blank" rel="noopener">📎 Чек</a>'+(x.fileOn?'<button type="button" class="gsrow again cdelall" data-fdel="'+x.id+'">🗑 Чек</button>':''):'')):'')+(!gsOk()||x.files.length?'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 Чек'+(gsOk()?' ☁️':'')+(x.files.length?' ('+x.files.length+')':'')+'</button>':'')+
    '</div></div>';
  }).join(''):'<div class="cl mute">Витрат поки немає.</div>';
  box.innerHTML='<div class="jhead" style="margin-top:0;padding-top:0;border-top:0">'+sel+'<span class="mute" style="font-size:13px">записів: '+R.length+'</span></div>'+
@@ -585,7 +585,7 @@ function modal(icon,title,body,okHtml,onOk){
  m.querySelector('.jcancel').onclick=close; m.querySelector('.jok').addEventListener('click',function(){ setTimeout(close,30); onOk(); }); m.querySelector('.jcancel').focus();
 }
 function askDelete(x){ var sync=x.sent&&gsOk();
- modal('🗑','Видалити цю витрату?','<p><b>'+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+'</b><br>'+x.date.split('-').reverse().join('.')+' · '+eur(x.amount)+'</p><p class="mute" style="font-size:14px">'+(sync?'Буде видалено з журналу і з Google-таблиці, чеки підуть у кошик Диска.':'Буде видалено з журналу'+(x.files.length?' разом із чеками.':'.'))+' Це не можна скасувати.</p>',
+ modal('🗑','Видалити цю витрату?','<p><b>'+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+'</b><br>'+x.date.split('-').reverse().join('.')+' · '+eur(x.amount)+'</p><p class="mute" style="font-size:14px">'+(sync?'Буде видалено з журналу і з Google-таблиці, чеки підуть у кошик Диска.':(x.files.length?'Буде видалено з журналу разом із чеками.':'Буде видалено з журналу.'))+' Це не можна скасувати.</p>',
   sync?'<a class="jok" href="'+esc(gsLink(x,'delete'))+'" target="_blank" rel="noopener">Видалити</a>':'<button type="button" class="jok">Видалити</button>',
   async function(){ try{ await (await col()).doc(x.id).delete(); }catch(e){} try{ var as=x.files.length?await claude.use('assets'):null; if(as) for(var i=0;i<x.files.length;i++) await as.delete(x.files[i].id); }catch(e){} if(x.vigC) vigReload(); }); }
 function askDelFile(x){
