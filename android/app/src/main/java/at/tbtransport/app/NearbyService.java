@@ -1,6 +1,7 @@
 package at.tbtransport.app;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -101,6 +102,7 @@ public class NearbyService extends Service implements LocationListener {
         super.onDestroy();
     }
 
+    @SuppressLint("MissingPermission") /* checked by mayLocate() before */
     private void listen() {
         if (listening) return;
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);

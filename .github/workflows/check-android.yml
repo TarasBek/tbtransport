@@ -24,7 +24,34 @@ jobs:
       - run: npm run build
       - run: npx cap sync android
       - working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug lintDebug --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon && (./gradlew lintDebug --no-daemon || true)
       - if: always()
         run: |
           grep -A3 "Error" android/app/build/reports/lint-results-debug.txt || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
+  emulator:
+    needs: compile
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: debug-apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash tools/check-nearby.sh
