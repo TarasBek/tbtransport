@@ -314,6 +314,196 @@ function analyticsView(ov) {
   v.innerHTML = '<div class="card pk-empty">⏳ Рахую…</div>';
   anaLoad().then((d) => { D = d; draw(); }).catch((e) => { v.innerHTML = '<button class="tbx-link" data-an="back">‹ Кабінет</button><div class="card pk-empty">Не вдалося завантажити: ' + esc(String((e && e.message) || e)) + '</div>'; });
 }
+/* ---------------- 👥 «Свої на трасі»: групи друзів, остання точка кожного на карті ----------------
+   Етап 1: своє місце надсилається, поки додаток відкритий (кожну хвилину; лише якщо ти в групі і не сховався). */
+const CV_N = 'tb_cv_groups', CV_HIDE = 'tb_cv_hide';
+const cvHidden = () => { const t = +localStorage.getItem(CV_HIDE) || 0; return t && t > Date.now(); };
+const cvKm = (a, b) => { const R = 6371, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const cvAgo = (t) => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 2 ? 'щойно' : m < 60 ? m + ' хв тому' : m < 1440 ? Math.round(m / 60) + ' год тому' : Math.round(m / 1440) + ' дн тому'; };
+async function cvMyName() {
+  try { const st = await OFF.get('status'); if (st && st.name && st.name.trim()) return st.name.trim().slice(0, 40); } catch (e) {}
+  try { const r = await readStatus(USER.id); if (r && r.state && r.state.name) return String(r.state.name).trim().slice(0, 40); } catch (e) {}
+  return String(USER.email || 'Я').split('@')[0].slice(0, 40);
+}
+const cvPos = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('nogeo')); navigator.geolocation.getCurrentPosition((p) => res(p.coords), rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }); });
+let CV_LAST = null;
+async function cvSend(force) {
+  if (!USER || cvHidden() || document.hidden) return null;
+  if (!force && !(+localStorage.getItem(CV_N) > 0)) return null;
+  const c = await cvPos();
+  const p = [c.latitude, c.longitude];
+  if (!force && CV_LAST && cvKm(CV_LAST.p, p) < 0.2 && Date.now() - CV_LAST.t < 5 * 6e4) return p;
+  const { error } = await sb.from('tb_locations').upsert({ user_id: USER.id, name: await cvMyName(), lat: p[0], lng: p[1], speed: c.speed, heading: c.heading, acc: c.accuracy, updated_at: new Date().toISOString() });
+  if (!error) CV_LAST = { p, t: Date.now() };
+  return p;
+}
+function cvLoop() {
+  const top = TOP || window; if (top.__tbCv) return; top.__tbCv = 1;
+  const tick = () => { cvSend(false).catch(() => {}); };
+  setTimeout(tick, 8000); setInterval(tick, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tick, 1500); });
+}
+let LEAFP = null;
+function cvLeaflet() {
+  if (window.L && window.L.map) return Promise.resolve(window.L);
+  return LEAFP || (LEAFP = new Promise((res, rej) => {
+    const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = () => res(window.L); s.onerror = () => { LEAFP = null; rej(new Error('leaflet')); }; document.head.appendChild(s);
+  }));
+}
+const cvCSS = `.tbx-cab .cv-map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-bottom:12px;background:#e9e6df;position:relative;z-index:0}
+.tbx-cab .cv-g{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px}.tbx-cab .cv-g button{flex:none;border:1px solid #e6e2da;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;font-size:14px;color:#1c1d1f}.tbx-cab .cv-g button.on{background:#1c1d1f;color:#fff;border-color:#1c1d1f}
+.tbx-cab .cv-m{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #efebe4;width:100%;background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:#1c1d1f;text-align:left;cursor:pointer}.tbx-cab .cv-m:last-child{border-bottom:0}
+.tbx-cab .cv-av{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#f47230}.tbx-cab .cv-av.me{background:#257de0}.tbx-cab .cv-av.old{background:#b9b5ad}
+.tbx-cab .cv-m b{display:block;font-size:15px;font-weight:800}.tbx-cab .cv-m small{display:block;font-size:13px;color:#6b6e73;font-weight:600;margin-top:2px}
+.tbx-cab .cv-m .d{margin-left:auto;font-weight:800;font-size:14px;white-space:nowrap}
+.tbx-cab .cv-code{font-size:26px;font-weight:800;letter-spacing:.18em;text-align:center;margin:6px 0 2px}
+.tbx-cab .cv-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.tbx-cab .cv-btns .btn{margin:0;height:46px;font-size:14px}
+.cv-pin{display:flex;flex-direction:column;align-items:center;transform:translateY(-6px)}.cv-pin i{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font:800 13px Manrope,system-ui,sans-serif;font-style:normal;color:#fff;background:#f47230}
+.cv-pin.me i{background:#257de0}.cv-pin.old i{background:#b9b5ad}.cv-pin span{margin-top:3px;background:#fff;color:#1c1d1f;border-radius:8px;padding:2px 6px;font:800 11px Manrope,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2)}`;
+function convoyView(ov) {
+  const main = ov.querySelector('.w'); main.style.display = 'none';
+  const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
+  let groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
+  const back = () => { clearInterval(timer); try { if (map) map.remove(); } catch (e) {} v.remove(); main.style.display = ''; cvPreview(ov); };
+  const ini = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
+  const fail = (e) => { const t = String((e && e.message) || e); return /relation|schema cache|does not exist|function/i.test(t) ? 'Базу ще не оновлено: потрібно один раз запустити convoy.sql у Supabase.' : isNetErr(e) ? 'Немає інтернету.' : 'Помилка: ' + t; };
+  async function loadGroups() {
+    const { data: mem, error } = await sb.from('tb_group_members').select('group_id').eq('user_id', USER.id); if (error) throw error;
+    const ids = (mem || []).map((r) => r.group_id);
+    groups = ids.length ? ((await sb.from('tb_groups').select('id,name,code,owner').in('id', ids)).data || []) : [];
+    localStorage.setItem(CV_N, String(groups.length));
+    if (!groups.find((g) => cur && g.id === cur.id)) cur = groups[0] || null;
+  }
+  async function loadMembers() {
+    if (!cur) { members = []; return; }
+    const { data, error } = await sb.from('tb_group_members').select('user_id,name').eq('group_id', cur.id); if (error) throw error;
+    members = data || [];
+    const ids = members.map((m) => m.user_id);
+    const { data: L } = await sb.from('tb_locations').select('user_id,name,lat,lng,updated_at').in('user_id', ids);
+    locs = new Map((L || []).map((r) => [r.user_id, r]));
+  }
+  function list() {
+    const rows = members.map((m) => ({ m, l: locs.get(m.user_id), mine: m.user_id === USER.id }));
+    rows.sort((a, b) => (b.mine - a.mine) || ((a.l && me) ? cvKm(me, [a.l.lat, a.l.lng]) : 1e9) - ((b.l && me) ? cvKm(me, [b.l.lat, b.l.lng]) : 1e9));
+    return rows;
+  }
+  function draw() {
+    if (!groups.length) {
+      v.innerHTML = `<button class="tbx-link" data-cv="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button><h1>👥 Свої на трасі</h1>
+        <div class="card"><div style="font-size:15px;line-height:1.5;font-weight:600">Бачте одне одного на карті: хто де зараз їде. Створи групу і надішли код друзям – або введи код, який дали тобі.</div>
+        <div class="sm" style="margin:10px 0 0;line-height:1.5">Твоє місце бачать лише учасники твоїх груп. Зберігається тільки остання точка, без історії. Сховатися можна будь-коли.</div>
+        <div class="cv-btns"><button class="btn" data-cv="new">＋ Створити групу</button><button class="btn" data-cv="join" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">🔑 Ввести код</button></div>
+        ${msg ? '<div class="msg" style="color:#c93c3c">' + esc(msg) + '</div>' : ''}</div>`;
+      return;
+    }
+    const hid = cvHidden(), rows = list();
+    v.innerHTML = `<button class="tbx-link" data-cv="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button><h1>👥 Свої на трасі</h1>
+      ${groups.length > 1 ? '<div class="cv-g">' + groups.map((g) => `<button data-cg="${g.id}"${g.id === cur.id ? ' class="on"' : ''}>${esc(g.name)}</button>`).join('') + '</div>' : ''}
+      <div class="cv-map" id="cv-map"></div>
+      ${hid ? '<div class="card" style="background:#fff7e6;border-color:#f3dca8;font-weight:700;font-size:14px">🙈 Тебе зараз не видно іншим. <button class="tbx-link" data-cv="show" style="font-size:14px">Показувати мене</button></div>' : ''}
+      ${msg ? '<div class="msg" style="color:#c93c3c;margin:0 0 10px">' + esc(msg) + '</div>' : ''}
+      <div class="card" style="padding-top:2px;padding-bottom:2px">${rows.map(({ m, l, mine }) => {
+        const old = !l || Date.now() - new Date(l.updated_at) > 3 * 36e5;
+        const d = l && me && !mine ? cvKm(me, [l.lat, l.lng]) : null;
+        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + 'оновлено ' + cvAgo(l.updated_at) : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}</button>`;
+      }).join('')}</div>
+      <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button>
+        <button class="btn" data-cv="new" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">＋ Нова група</button><button class="btn" data-cv="join" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">🔑 Ввести код</button></div>
+      <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button></div>
+      <div class="sm" style="margin:12px 4px 0;line-height:1.5">Поки що місце оновлюється, коли додаток відкритий. Фонове оновлення і сповіщення «хтось поруч» – наступним кроком.</div>`;
+    paintMap();
+  }
+  async function paintMap() {
+    const el = v.querySelector('#cv-map'); if (!el) return;
+    let L; try { L = await cvLeaflet(); } catch (e) { el.innerHTML = '<div class="card pk-empty" style="margin:0">Карта не завантажилась – перевір інтернет.</div>'; return; }
+    if (!v.contains(el)) return;
+    try { if (map) map.remove(); } catch (e) {}
+    map = L.map(el, { zoomControl: false, attributionControl: true }).setView(me || [48.2082, 16.3738], me ? 8 : 5);
+    const k = CFG.TOMTOM_KEY;
+    (k ? L.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(k), { maxZoom: 22, attribution: '© TomTom' }) : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' })).addTo(map);
+    layer = L.layerGroup().addTo(map);
+    const pts = [];
+    list().forEach(({ m, l, mine }) => {
+      if (!l) return; const old = Date.now() - new Date(l.updated_at) > 3 * 36e5;
+      const ic = L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="cv-pin${mine ? ' me' : old ? ' old' : ''}"><i>${esc(ini(m.name))}</i><span>${esc((m.name || '').split(' ')[0])} · ${esc(cvAgo(l.updated_at))}</span></div>` });
+      L.marker([l.lat, l.lng], { icon: ic }).addTo(layer); pts.push([l.lat, l.lng]);
+    });
+    if (fitted !== pts.length) { if (pts.length > 1) map.fitBounds(pts, { padding: [50, 50], maxZoom: 11 }); else if (pts.length === 1) map.setView(pts[0], 9); }
+    fitted = pts.length; return true;
+  }
+  async function refresh(full) {
+    try { msg = ''; if (full) await loadGroups(); await loadMembers(); } catch (e) { msg = fail(e); }
+    draw();
+  }
+  async function ask(title, text, ph) { return tbDialog({ title, text, input: '', placeholder: ph, ok: 'Далі', cancel: 'Скасувати' }); }
+  v.addEventListener('click', async (ev) => {
+    const g = ev.target.closest('[data-cg]'); if (g) { cur = groups.find((x) => x.id === g.getAttribute('data-cg')); fitted = -1; return refresh(false); }
+    const cm = ev.target.closest('[data-cm]'); if (cm) { const l = locs.get(cm.getAttribute('data-cm')); if (l && map) { map.setView([l.lat, l.lng], 12); v.querySelector('#cv-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
+    const b = ev.target.closest('[data-cv]'); if (!b) return; const a = b.getAttribute('data-cv');
+    if (a === 'back') return back();
+    if (a === 'new') {
+      const n = await ask('Нова група', 'Як назвати? Наприклад: «Наші на трасі».', 'Наші'); if (n === null) return;
+      const { data, error } = await sb.rpc('tb_create_group', { p_name: n || 'Наші', p_me: await cvMyName() });
+      if (error) { msg = fail(error); return draw(); }
+      cur = { id: data.id }; localStorage.setItem(CV_N, '1'); await refresh(true); cvSend(true).then((p) => { if (p) { me = p; refresh(false); } }).catch(() => {});
+      return invite();
+    }
+    if (a === 'join') {
+      const c = await ask('Код групи', 'Введи 6 символів, які тобі надіслали.', 'AB12CD'); if (!c) return;
+      const { data, error } = await sb.rpc('tb_join_group', { p_code: c, p_me: await cvMyName() });
+      if (error) { msg = fail(error); return draw(); }
+      if (!data) return tbDialog({ title: 'Групу не знайдено', text: 'Перевір код – 6 символів, без пробілів.', ok: 'Добре' });
+      cur = { id: data.id }; localStorage.setItem(CV_N, '1'); fitted = -1; await refresh(true); cvSend(true).then((p) => { if (p) { me = p; refresh(false); } }).catch(() => {});
+      return tbxToast('✓ Ти в групі «' + data.name + '»', 3000);
+    }
+    if (a === 'invite') return invite();
+    if (a === 'hide') {
+      const r = await new Promise((res) => {
+        let pick = null;
+        tbDialog({ title: '🙈 Сховатися', text: 'Інші учасники не бачитимуть, де ти. Твою точку буде видалено.', html: '<div style="display:flex;flex-direction:column;gap:8px;margin:0 0 4px">' + [['1', 'На 1 годину'], ['12', 'На 12 годин'], ['9999', 'Поки не ввімкну знову']].map((x) => '<button type="button" class="no" data-hd="' + x[0] + '" style="flex:none;width:100%">' + x[1] + '</button>').join('') + '</div>', ok: 'Скасувати', center: true }).then(() => res(pick));
+        setTimeout(() => document.querySelectorAll('.tbx-dlg [data-hd]').forEach((x) => { x.onclick = () => { pick = +x.getAttribute('data-hd'); const ok = document.querySelector('.tbx-dlg button[data-r]'); if (ok) ok.click(); }; }), 0);
+      });
+      if (!r) return;
+      localStorage.setItem(CV_HIDE, String(Date.now() + r * 36e5));
+      await sb.from('tb_locations').delete().eq('user_id', USER.id); CV_LAST = null;
+      return refresh(false);
+    }
+    if (a === 'show') { localStorage.removeItem(CV_HIDE); try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.'; } return refresh(false); }
+    if (a === 'leave') {
+      if (!(await tbDialog({ title: 'Вийти з групи «' + cur.name + '»?', text: 'Ти більше не бачитимеш учасників, а вони – тебе.', ok: 'Вийти', cancel: 'Скасувати', danger: true }))) return;
+      await sb.from('tb_group_members').delete().eq('group_id', cur.id).eq('user_id', USER.id); cur = null; fitted = -1;
+      await refresh(true); if (!groups.length) { await sb.from('tb_locations').delete().eq('user_id', USER.id); CV_LAST = null; }
+    }
+  });
+  async function invite() {
+    if (!cur || !cur.code) return;
+    const text = 'Приєднуйся до групи «' + cur.name + '» у TB Transport, щоб бачити одне одного на трасі.\nКабінет → 👥 Свої на трасі → Ввести код: ' + cur.code + '\nДодаток: ' + APK_URL;
+    try { if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title: 'Група ' + cur.name, text, dialogTitle: 'Надіслати код' }); return; } if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
+    tbDialog({ title: 'Код групи «' + cur.name + '»', html: '<div class="cv-code">' + esc(cur.code) + '</div>', text: 'Надішли цей код другові. Він вводить його в Кабінет → 👥 Свої на трасі → Ввести код.', ok: 'Готово', center: true });
+  }
+  v.innerHTML = '<div class="card pk-empty">⏳ Завантажую…</div>';
+  (async () => {
+    try { await loadGroups(); } catch (e) { msg = fail(e); draw(); return; }
+    if (groups.length && !cvHidden()) { try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport, щоб інші тебе бачили.'; } }
+    else { try { const c = await cvPos(); me = [c.latitude, c.longitude]; } catch (e) {} }
+    await refresh(false);
+    timer = setInterval(() => { if (!document.hidden && v.isConnected) loadMembers().then(() => { const k = v.querySelector('#cv-map'); if (k) { const keep = map && map.getCenter(), z = map && map.getZoom(), n = fitted; draw(); setTimeout(() => { if (map && keep && fitted === n) map.setView(keep, z); }, 400); } }).catch(() => {}); }, 30000);
+  })();
+}
+async function cvPreview(ov) {
+  const el = ov.querySelector('#tbx-cv-s'); if (!el) return;
+  try {
+    const { data: mem, error } = await sb.from('tb_group_members').select('group_id').eq('user_id', USER.id); if (error) throw error;
+    localStorage.setItem(CV_N, String((mem || []).length));
+    if (!mem || !mem.length) { el.textContent = 'Хто з твоїх де зараз – на карті'; return; }
+    const { data: all } = await sb.from('tb_group_members').select('user_id').in('group_id', mem.map((r) => r.group_id));
+    const ids = [...new Set((all || []).map((r) => r.user_id))].filter((u) => u !== USER.id);
+    const { data: L } = ids.length ? await sb.from('tb_locations').select('user_id,updated_at').in('user_id', ids) : { data: [] };
+    const live = (L || []).filter((r) => Date.now() - new Date(r.updated_at) < 3 * 36e5).length;
+    el.textContent = ids.length ? (live ? live + ' на зв’язку зараз' : 'Учасників: ' + ids.length) + (cvHidden() ? ' · тебе не видно' : '') : 'Поки в групі тільки ти – запроси друзів';
+  } catch (e) {}
+}
 function cabinet() {
   let ov = document.querySelector('.tbx-cab');
   if (ov) return ov;
@@ -323,6 +513,7 @@ function cabinet() {
   ov.innerHTML = `<div class="w"><h1>Кабінет</h1>
     <div class="card me"><div class="av" id="tbx-av">${ini}</div><div style="min-width:0;flex:1"><div class="em" id="tbx-nm">${esc(USER.email)}</div><div class="sm" id="tbx-co">Твій акаунт TB Transport</div></div><span class="chip" id="tbx-chip" style="display:none"></span></div>
     <button class="ana-hero" data-a="ana"><span class="ti">📈</span><span style="flex:1;min-width:0"><b>Аналітика</b><small id="tbx-ana-s">Заробіток, витрати і прибуток</small></span><span class="g" style="color:#a19c93;font-size:20px">›</span></button>
+    <button class="ana-hero" data-a="convoy"><span class="ti">👥</span><span style="flex:1;min-width:0"><b>Свої на трасі</b><small id="tbx-cv-s">Хто з твоїх де зараз – на карті</small></span><span class="g" style="color:#a19c93;font-size:20px">›</span></button>
     <div class="tiles" id="tbx-tiles">
       <button class="tile" data-a="share"><span class="ti">🔗</span><b>Поділитися</b><small>статусом</small></button>
       <button class="tile" data-a="sheet"><span class="ti">📊</span><b>Таблиця</b><small>${window.TB_SHEET_URL ? 'Google' : 'додати'}</small></button>
@@ -366,6 +557,7 @@ function cabinet() {
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
     if (a === 'inbox') return inboxView(ov);
     if (a === 'ana') return analyticsView(ov);
+    if (a === 'convoy') return convoyView(ov);
     if (a === 'share') return shareStatus();
     if (a === 'notif') return pushEnable(ov.querySelector('#tbx-nf-st'));
     if (a === 'backup') return backupNow();
@@ -405,7 +597,7 @@ function cabinet() {
   inboxCount(ov);
   { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el && L.length) el.textContent = L.length + ' шт.'; }).catch(() => {});
-  anaPreview(ov);
+  anaPreview(ov); cvPreview(ov);
   cabHeader(ov); notifState(ov.querySelector('#tbx-nf-st'));
   gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
@@ -1883,6 +2075,9 @@ async function backupNow() {
 /* once a month: a gentle reminder (only in the visible tab, at most every 3 days if postponed) */
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22d', title: 'Що нового в TB Transport', items: [
+    '👥 «Свої на трасі» (Кабінет): створи групу, надішли код друзям – і бачте одне одного на карті. Поки місце оновлюється, коли додаток відкритий.',
+    '🙈 Можна сховатися на годину, 12 годин або поки не ввімкнеш знову.'] },
   { id: '2026-12-22c', title: 'Що нового в TB Transport', items: [
     '📊 Google-таблиця оновлюється сама: коли додаєш або змінюєш поїздку чи витрату, запис одразу йде в таблицю – нічого додатково натискати не треба.'] },
   { id: '2026-12-22b', title: 'Що нового в TB Transport', items: [
@@ -2129,7 +2324,7 @@ html{background:#f3f1ec}
 .savebar>*{pointer-events:auto}
 .savebar .btn{box-shadow:0 6px 18px rgba(28,29,31,.22)}`;
 (function early() {
-  const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + anaCSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
+  const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + anaCSS + cvCSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
   if (DARK) startDark();
   setTimeout(nativeBars, 300);
   gsLinksInApp();
@@ -2246,7 +2441,7 @@ async function start() {
   if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
   if (USER && !PUBLIC) setTimeout(() => { fbWatch().catch(() => {}); }, 4000);
   if (USER && !PUBLIC) setTimeout(() => { pushSetup().catch(() => {}); }, 5000);
-  if (USER && !PUBLIC) { setTimeout(whatsNew, 2500); setTimeout(backupReminder, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(backupReminder, 2000); }); }
+  if (USER && !PUBLIC) { cvLoop(); setTimeout(whatsNew, 2500); setTimeout(backupReminder, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(backupReminder, 2000); }); }
   if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id, PUBLIC ? PUBLIC_TOKEN : null);
