@@ -10,6 +10,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
@@ -36,7 +37,7 @@ import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/* «Свої на трасі» while the app is closed: about every 5 minutes the last position goes to Supabase (function tb_ping).
+/* «Свої на трасі» while the app is closed: every 5, 15 or 30 minutes the last position goes to Supabase (function tb_ping).
    The answer lists friends who have just come close; they are shown as a notification.
    Runs only while the person has switched it on, always with a visible notification that has a «stop» button.
    It signs in with a key that can do nothing except tb_ping (table tb_devices), not with the account itself. */
@@ -44,8 +45,9 @@ public class NearbyService extends Service implements LocationListener {
 
     static final String PREFS = "tb_nearby";
     static final String ACTION_STOP = "at.tbtransport.app.NEARBY_STOP";
-    static final long EVERY = 5 * 60_000L;
     private static final long STILL = 30 * 60_000L; /* standing still: once in half an hour is enough */
+    private long every = 0; /* chosen by the person: 5, 15 or 30 minutes */
+    private volatile boolean stillSent = false;
     private static final String CH_BG = "tb_nearby_bg", CH_NEAR = "tb_nearby";
     private static final int ID_BG = 7101;
 
@@ -104,17 +106,20 @@ public class NearbyService extends Service implements LocationListener {
 
     @SuppressLint("MissingPermission") /* checked by mayLocate() before */
     private void listen() {
-        if (listening) return;
+        long want = Math.max(5, prefs(this).getInt("every", 5)) * 60_000L;
+        if (listening && want == every) return;
+        if (listening) { lm.removeUpdates(this); listening = false; }
+        every = want;
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
         try {
             if (Build.VERSION.SDK_INT >= 31 && lm.hasProvider(LocationManager.FUSED_PROVIDER)) {
-                LocationRequest r = new LocationRequest.Builder(EVERY).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY).setMinUpdateIntervalMillis(EVERY / 2).build();
+                LocationRequest r = new LocationRequest.Builder(every).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).setMinUpdateIntervalMillis(every / 2).build();
                 lm.requestLocationUpdates(LocationManager.FUSED_PROVIDER, r, getMainExecutor(), this);
                 listening = true;
             } else {
                 for (String p : new String[] { LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER }) {
                     if (!lm.getAllProviders().contains(p)) continue;
-                    try { lm.requestLocationUpdates(p, EVERY, 0f, this, Looper.getMainLooper()); listening = true; } catch (SecurityException e) { /* GPS needs the precise permission */ }
+                    try { lm.requestLocationUpdates(p, every, 0f, this, Looper.getMainLooper()); listening = true; } catch (SecurityException e) { /* GPS needs the precise permission */ }
                 }
             }
             Location best = null;
@@ -122,7 +127,7 @@ public class NearbyService extends Service implements LocationListener {
                 Location l = null; try { l = lm.getLastKnownLocation(p); } catch (SecurityException e) {}
                 if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
             }
-            if (best != null && System.currentTimeMillis() - best.getTime() < EVERY) onLocationChanged(best);
+            if (best != null && System.currentTimeMillis() - best.getTime() < every) onLocationChanged(best);
         } catch (Exception e) { Log.w("TbNearby", "listen", e); }
     }
 
@@ -134,14 +139,15 @@ public class NearbyService extends Service implements LocationListener {
     public void onLocationChanged(Location l) {
         final long now = System.currentTimeMillis();
         if (l == null || sending || now < prefs(this).getLong("until", 0)) return; /* hidden for a while */
-        if (now - sentAt < EVERY - 30_000L) return;
-        if (sentLoc != null && l.distanceTo(sentLoc) < 200f && now - sentAt < STILL) return;
+        if (now - sentAt < every - 30_000L) return;
+        final boolean still = sentLoc != null && l.distanceTo(sentLoc) < 200f;
+        if (still && stillSent && now - sentAt < STILL) return; /* the first «standing» position is still sent, so friends see it */
         sending = true;
         final PowerManager.WakeLock wl = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tbtransport:nearby");
         wl.setReferenceCounted(false); wl.acquire(60_000L);
         try {
             net.execute(() -> {
-                try { if (ping(l)) { sentAt = System.currentTimeMillis(); sentLoc = l; } }
+                try { if (ping(l)) { sentAt = System.currentTimeMillis(); sentLoc = l; stillSent = still; } }
                 catch (Exception e) { Log.w("TbNearby", "ping", e); } /* no internet: next time */
                 finally { sending = false; if (wl.isHeld()) wl.release(); }
             });
@@ -151,12 +157,14 @@ public class NearbyService extends Service implements LocationListener {
     private boolean ping(Location l) throws Exception {
         SharedPreferences p = prefs(this);
         String key = p.getString("key", ""), url = p.getString("url", ""), api = p.getString("api", "");
-        if (key.isEmpty() || !url.startsWith("https://")) return false;
+        boolean test = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && url.startsWith("http://10.0.2.2:"); /* emulator check only */
+        if (key.isEmpty() || !(url.startsWith("https://") || test)) return false;
         JSONObject b = new JSONObject();
         b.put("p_key", key); b.put("p_lat", l.getLatitude()); b.put("p_lng", l.getLongitude());
         b.put("p_speed", l.hasSpeed() ? (Object) (double) l.getSpeed() : JSONObject.NULL);
         b.put("p_heading", l.hasBearing() ? (Object) (double) l.getBearing() : JSONObject.NULL);
         b.put("p_acc", l.hasAccuracy() ? (Object) (double) l.getAccuracy() : JSONObject.NULL);
+        b.put("p_km", p.getInt("km", 20));
         HttpURLConnection c = (HttpURLConnection) new URL(url + "/rest/v1/rpc/tb_ping").openConnection();
         try {
             c.setConnectTimeout(20_000); c.setReadTimeout(20_000); c.setRequestMethod("POST"); c.setDoOutput(true);

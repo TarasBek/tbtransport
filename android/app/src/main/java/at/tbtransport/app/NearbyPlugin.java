@@ -38,7 +38,7 @@ public class NearbyPlugin extends Plugin {
 
     @PluginMethod public void status(PluginCall call) { call.resolve(state()); }
 
-    /* {key, url, api, user, texts:{…}} */
+    /* {key, url, api, user, every, km, texts:{…}} */
     @PluginMethod
     public void start(PluginCall call) {
         List<String> ask = new ArrayList<>();
@@ -55,13 +55,26 @@ public class NearbyPlugin extends Plugin {
         if (key.isEmpty() || !url.startsWith("https://")) { call.reject("bad_options"); return; }
         SharedPreferences.Editor e = NearbyService.prefs(getContext()).edit().putString("key", key).putString("url", url).putString("api", call.getString("api", ""))
             .putString("user", call.getString("user", "")).putLong("until", 0).putBoolean("on", true);
-        texts(e, call.getObject("texts")); e.apply();
+        texts(e, call.getObject("texts")); choice(e, call); e.apply();
         if (NearbyService.startIfOn(getContext())) call.resolve(state()); else call.reject("not_started");
     }
 
     private void texts(SharedPreferences.Editor e, JSObject t) {
         if (t == null) return;
         for (Iterator<String> i = t.keys(); i.hasNext(); ) { String k = i.next(); e.putString("t_" + k, t.optString(k)); }
+    }
+
+    private void choice(SharedPreferences.Editor e, PluginCall call) {
+        Integer every = call.getInt("every"), km = call.getInt("km");
+        if (every != null) e.putInt("every", every);
+        if (km != null) e.putInt("km", km);
+    }
+
+    /* {every: minutes, km} – works at once, also while the service is running */
+    @PluginMethod
+    public void config(PluginCall call) {
+        SharedPreferences.Editor e = NearbyService.prefs(getContext()).edit(); choice(e, call); e.apply();
+        NearbyService.startIfOn(getContext()); call.resolve();
     }
 
     @PluginMethod public void stop(PluginCall call) { NearbyService.switchOff(getContext()); call.resolve(state()); }

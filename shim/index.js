@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'cb33074f'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '9c45631c'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -444,11 +444,13 @@ async function cvMyName() {
   return String(USER.email || 'Я').split('@')[0].slice(0, 40);
 }
 const cvPos = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('nogeo')); navigator.geolocation.getCurrentPosition((p) => res(p.coords), rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }); });
-const CV_EVERY = 5 * 6e4, CV_AT = 'tb_cv_at';
+const CV_AT = 'tb_cv_at', CV_MIN = [5, 15, 30], CV_KM = [10, 20, 50, 100];
+const cvPick = (k, L, d) => { const n = +localStorage.getItem(k); return L.includes(n) ? n : d; };
+const cvMin = () => cvPick('tb_cv_min', CV_MIN, 5), cvKmSet = () => cvPick('tb_cv_km', CV_KM, 20); /* how often, and from how many km a friend is «nearby» */
 async function cvSend(force) {
   if (!USER || cvHidden() || document.hidden) return null;
   if (!force && !(+localStorage.getItem(CV_N) > 0)) return null;
-  if (!force && Date.now() - (+localStorage.getItem(CV_AT) || 0) < CV_EVERY - 5e3) return null; /* at most once in 5 minutes, also after reopening the app: saves battery and the free plan */
+  if (!force && Date.now() - (+localStorage.getItem(CV_AT) || 0) < cvMin() * 6e4 - 5e3) return null; /* at most once in 5 (15, 30) minutes, also after reopening the app: saves battery and the free plan */
   const c = await cvPos();
   const p = [c.latitude, c.longitude];
   const { error } = await sb.from('tb_locations').upsert({ user_id: USER.id, name: await cvMyName(), lat: p[0], lng: p[1], speed: c.speed, heading: c.heading, acc: c.accuracy, updated_at: new Date().toISOString() });
@@ -458,11 +460,11 @@ async function cvSend(force) {
 function cvLoop() {
   const top = TOP || window; if (top.__tbCv) return; top.__tbCv = 1;
   const tick = () => { cvSend(false).catch(() => {}); };
-  setTimeout(tick, 8000); setInterval(tick, CV_EVERY);
+  setTimeout(tick, 8000); setInterval(tick, 5 * 6e4);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tick, 1500); });
 }
 /* ---------------- 📡 in the background (Android app, NearbyPlugin.java): position every 5 min while the app is closed,
-   and a notification when a friend is within 20 km. The phone gets its own key that can only send a position. ---------------- */
+   and a notification when a friend is near. The phone gets its own key that can only send a position. ---------------- */
 const nbCap = () => { try { const C = scanCap(); return C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable('TbNearby') ? C : null; } catch (e) { return null; } };
 const nbCall = (m, o) => { const C = nbCap(); return C ? C.nativePromise('TbNearby', m, o || {}) : Promise.reject(new Error('no_plugin')); };
 async function nbOn() { try { const r = await nbCall('status'); return !!(r && r.on && r.user === USER.id); } catch (e) { return false; } }
@@ -471,7 +473,7 @@ async function nbStart() {
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))), (x) => x.toString(16).padStart(2, '0')).join('');
   const { error } = await sb.from('tb_devices').insert({ key_hash: hash, user_id: USER.id }); if (error) throw error;
   try {
-    await nbCall('start', { key, url: CFG.SUPABASE_URL, api: CFG.SUPABASE_ANON_KEY, user: USER.id, texts: {
+    await nbCall('start', { key, url: CFG.SUPABASE_URL, api: CFG.SUPABASE_ANON_KEY, user: USER.id, every: cvMin(), km: cvKmSet(), texts: {
       title: tr('Свої на трасі'), body: tr('Твоє місце бачать учасники твоїх груп'), stop: tr('Вимкнути'), chBg: tr('Місце у фоні'), chNear: tr('Друг поруч'),
       near: tr('Поруч друг') + ': {name}, ~{km} km', nearBody: tr('Може, пересічетеся?') } });
   } catch (e) { await sb.from('tb_devices').delete().eq('key_hash', hash); throw e; }
@@ -483,7 +485,7 @@ async function nbStop() {
   const h = localStorage.getItem('tb_nb_hash'); if (h) { localStorage.removeItem('tb_nb_hash'); try { await sb.from('tb_devices').delete().eq('key_hash', h); } catch (e) {} }
 }
 async function nbAsk() {
-  const ok = await tbDialog({ title: '📡 Бачити одне одного, коли додаток закритий?', text: 'Додаток надсилатиме твоє місце раз на 5 хвилин, навіть коли він закритий або екран вимкнений. Його бачать лише учасники твоїх груп. Коли друг буде ближче ніж 20 км, прийде сповіщення.\n\nПоки це працює, угорі телефона видно значок. Вимкнути можна будь-коли.', ok: 'Увімкнути', cancel: 'Не зараз' });
+  const ok = await tbDialog({ title: '📡 Бачити одне одного, коли додаток закритий?', text: 'Додаток надсилатиме твоє місце, навіть коли він закритий або екран вимкнений. Його бачать лише учасники твоїх груп. Коли друг буде поруч, прийде сповіщення. Як часто і за скільки кілометрів – вибираєш сам.\n\nПоки це працює, угорі телефона видно значок. Вимкнути можна будь-коли.', ok: 'Увімкнути', cancel: 'Не зараз' });
   if (!ok) return false;
   try { await nbStart(); }
   catch (e) {
@@ -500,7 +502,9 @@ function cvLeaflet() {
     const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = () => res(window.L); s.onerror = () => { LEAFP = null; rej(new Error('leaflet')); }; document.head.appendChild(s);
   }));
 }
-const cvCSS = `.tbx-cab .cv-map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-bottom:12px;background:#e9e6df;position:relative;z-index:0}
+const cvCSS = `
+.tbx-cab .cv-set{border-top:1px solid #efebe4;padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.tbx-cab .cv-set label{margin:0;font-size:14px;color:#1c1d1f}.tbx-cab .cv-set select{width:140px;height:44px}
+.cv-pp{font-family:Manrope,system-ui,sans-serif;font-size:13px;line-height:1.5;color:#1c1d1f;min-width:150px}.cv-pp b{font-size:15px;font-weight:800}.cv-pp .mo{font-weight:800;font-size:14px}.cv-pp .g{color:#6b6e73}.tbx-cab .cv-map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-bottom:12px;background:#e9e6df;position:relative;z-index:0}
 .tbx-cab .cv-g{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px}.tbx-cab .cv-g button{flex:none;border:1px solid #e6e2da;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;font-size:14px;color:#1c1d1f}.tbx-cab .cv-g button.on{background:#1c1d1f;color:#fff;border-color:#1c1d1f}
 .tbx-cab .cv-m{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #efebe4;width:100%;background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:#1c1d1f;text-align:left;cursor:pointer}.tbx-cab .cv-m:last-child{border-bottom:0}
 .tbx-cab .cv-av{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#f47230}.tbx-cab .cv-av.me{background:#257de0}.tbx-cab .cv-av.old{background:#b9b5ad}
@@ -513,7 +517,7 @@ const cvCSS = `.tbx-cab .cv-map{height:52vh;min-height:300px;border-radius:16px;
 function convoyView(ov) {
   const main = ov.querySelector('.w'); main.style.display = 'none';
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
-  let bgOn = false, groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
+  let bgOn = false, sel = null, pins = new Map(), groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
   const back = () => { clearInterval(timer); try { if (map) map.remove(); } catch (e) {} v.remove(); main.style.display = ''; cvPreview(ov); };
   const ini = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
   const fail = (e) => { const t = String((e && e.message) || e); return /relation|schema cache|does not exist|function/i.test(t) ? 'Базу ще не оновлено: потрібно один раз запустити convoy.sql у Supabase.' : isNetErr(e) ? 'Немає інтернету.' : 'Помилка: ' + t; };
@@ -529,13 +533,26 @@ function convoyView(ov) {
     const { data, error } = await sb.from('tb_group_members').select('user_id,name').eq('group_id', cur.id); if (error) throw error;
     members = data || [];
     const ids = members.map((m) => m.user_id);
-    const { data: L } = await sb.from('tb_locations').select('user_id,name,lat,lng,updated_at').in('user_id', ids);
+    const { data: L } = await sb.from('tb_locations').select('*').in('user_id', ids);
     locs = new Map((L || []).map((r) => [r.user_id, r]));
   }
   function list() {
     const rows = members.map((m) => ({ m, l: locs.get(m.user_id), mine: m.user_id === USER.id }));
     rows.sort((a, b) => (b.mine - a.mine) || ((a.l && me) ? cvKm(me, [a.l.lat, a.l.lng]) : 1e9) - ((b.l && me) ? cvKm(me, [b.l.lat, b.l.lng]) : 1e9));
     return rows;
+  }
+  /* in motion or standing: by GPS speed, otherwise by whether the point moved since the last time (nearby.sql) */
+  function motion(l) {
+    const at = +new Date(l.updated_at); if (Date.now() - at > 90 * 6e4) return ['❔', 'Невідомо: давно не оновлювалося'];
+    const kmh = Math.round((+l.speed || 0) * 3.6), since = l.still_since ? +new Date(l.still_since) : 0;
+    if (kmh >= 10) return ['🚐', 'В дорозі, ~' + kmh + ' км/год'];
+    if (since && since >= at - 1000) return ['🚐', 'В дорозі'];
+    if (since) { const m = Math.max(1, Math.round((Date.now() - since) / 6e4)); return ['🅿️', 'Стоїть: ' + (m < 60 ? m + ' хв' : Math.floor(m / 60) + ' год ' + (m % 60) + ' хв')]; }
+    return ['🅿️', 'Стоїть'];
+  }
+  function card(m, l) {
+    const mo = motion(l), d = me && m.user_id !== USER.id ? cvKm(me, [l.lat, l.lng]) : null;
+    return `<div class="cv-pp"><b>${esc(m.name || '—')}</b><div class="mo">${mo[0]} <span>${mo[1]}</span></div>${d != null ? `<div>Відстань до тебе: ${d < 1 ? '< 1' : Math.round(d)} км</div>` : ''}<div class="g">оновлено ${cvAgo(l.updated_at)}</div></div>`;
   }
   function draw() {
     if (!groups.length) {
@@ -555,13 +572,15 @@ function convoyView(ov) {
       <div class="card" style="padding-top:2px;padding-bottom:2px">${rows.map(({ m, l, mine }) => {
         const old = !l || Date.now() - new Date(l.updated_at) > 3 * 36e5;
         const d = l && me && !mine ? cvKm(me, [l.lat, l.lng]) : null;
-        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + 'оновлено ' + cvAgo(l.updated_at) : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}</button>`;
+        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}</button>`;
       }).join('')}</div>
       <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button>
         <button class="btn" data-cv="new" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">＋ Нова група</button><button class="btn" data-cv="join" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">🔑 Ввести код</button></div>
       <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button></div>
       ${nbCap() ? `<div class="card" style="margin-top:14px"><div class="row" style="cursor:default;border-bottom:0"><span class="i">📡</span><span class="t">Коли додаток закритий</span><span class="seg"><button type="button" data-cv="bg1"${bgOn ? ' class="on"' : ''}>Так</button><button type="button" data-cv="bg0"${bgOn ? '' : ' class="on"'}>Ні</button></span></div>
-        <div class="sm" style="line-height:1.5">${bgOn ? 'Місце оновлюється раз на 5 хвилин. Коли друг ближче ніж 20 км, прийде сповіщення.' : 'Зараз місце оновлюється, лише поки додаток відкритий, і сповіщень про друзів поруч немає.'}</div></div>`
+        <div class="cv-set"><label>Сповістити, коли друг ближче ніж</label><select data-cs="km">${CV_KM.map((n) => `<option value="${n}"${n === cvKmSet() ? ' selected' : ''}>${n} км</option>`).join('')}</select>
+        <label>Оновлювати моє місце</label><select data-cs="min">${CV_MIN.map((n) => `<option value="${n}"${n === cvMin() ? ' selected' : ''}>раз на ${n} хв</option>`).join('')}</select></div>
+        ${bgOn ? '' : '<div class="sm" style="line-height:1.5;margin-top:8px">Зараз місце оновлюється, лише поки додаток відкритий, і сповіщень про друзів поруч немає.</div>'}</div>`
         : isNative() ? '<div class="card" style="margin-top:14px"><div class="sm" style="line-height:1.5;margin:0 0 10px">Щоб бачити одне одного, коли додаток закритий, і отримувати сповіщення «друг поруч», встанови нову версію додатка.</div><button class="btn" data-cv="apk" style="margin:0">Встановити</button></div>'
         : '<div class="sm" style="margin:12px 4px 0;line-height:1.5">У браузері місце оновлюється, лише поки сторінка відкрита.</div>'}`;
     paintMap();
@@ -575,23 +594,29 @@ function convoyView(ov) {
     const k = CFG.TOMTOM_KEY;
     (k ? L.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(k), { maxZoom: 22, attribution: '© TomTom' }) : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' })).addTo(map);
     layer = L.layerGroup().addTo(map);
-    const pts = [];
+    const pts = []; pins = new Map();
     list().forEach(({ m, l, mine }) => {
       if (!l) return; const old = Date.now() - new Date(l.updated_at) > 3 * 36e5;
       const ic = L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="cv-pin${mine ? ' me' : old ? ' old' : ''}"><i>${esc(ini(m.name))}</i><span>${esc((m.name || '').split(' ')[0])} · ${esc(cvAgo(l.updated_at))}</span></div>` });
-      L.marker([l.lat, l.lng], { icon: ic }).addTo(layer); pts.push([l.lat, l.lng]);
+      const mk = L.marker([l.lat, l.lng], { icon: ic }).addTo(layer).bindPopup(card(m, l), { offset: [0, -34], closeButton: false, autoPanPadding: [20, 20] });
+      mk.on('popupopen', () => { sel = m.user_id; }); mk.on('popupclose', () => { if (sel === m.user_id && mk._map) sel = null; }); pins.set(m.user_id, mk); pts.push([l.lat, l.lng]);
     });
     if (fitted !== pts.length) { if (pts.length > 1) map.fitBounds(pts, { padding: [50, 50], maxZoom: 11 }); else if (pts.length === 1) map.setView(pts[0], 9); }
-    fitted = pts.length; return true;
+    fitted = pts.length; const again = sel && pins.get(sel); if (again) again.openPopup(); return true;
   }
   async function refresh(full) {
     try { msg = ''; if (full) await loadGroups(); await loadMembers(); } catch (e) { msg = fail(e); }
     draw();
   }
+  v.addEventListener('change', (ev) => {
+    const x = ev.target.closest('[data-cs]'); if (!x) return;
+    localStorage.setItem(x.getAttribute('data-cs') === 'km' ? 'tb_cv_km' : 'tb_cv_min', x.value);
+    nbCall('config', { every: cvMin(), km: cvKmSet() }).catch(() => {}); tbxToast('✓ Збережено', 1500);
+  });
   async function ask(title, text, ph) { return tbDialog({ title, text, input: '', placeholder: ph, ok: 'Далі', cancel: 'Скасувати' }); }
   v.addEventListener('click', async (ev) => {
     const g = ev.target.closest('[data-cg]'); if (g) { cur = groups.find((x) => x.id === g.getAttribute('data-cg')); fitted = -1; return refresh(false); }
-    const cm = ev.target.closest('[data-cm]'); if (cm) { const l = locs.get(cm.getAttribute('data-cm')); if (l && map) { map.setView([l.lat, l.lng], 12); v.querySelector('#cv-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
+    const cm = ev.target.closest('[data-cm]'); if (cm) { const l = locs.get(cm.getAttribute('data-cm')); if (l && map) { map.setView([l.lat, l.lng], 12, { animate: false }); const mk = pins.get(cm.getAttribute('data-cm')); if (mk) mk.openPopup(); v.querySelector('#cv-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
     const b = ev.target.closest('[data-cv]'); if (!b) return; const a = b.getAttribute('data-cv');
     if (a === 'back') return back();
     if (a === 'apk') return void window.open(APK_URL, '_system');
@@ -2323,7 +2348,8 @@ async function backupSheet(ov) {
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
   { id: '2026-12-22j', title: 'Що нового в TB Transport', items: [
-    '📡 «Свої на трасі» працює, навіть коли додаток закритий, і сповіщає, коли друг ближче ніж 20 км. Потрібна нова версія додатка: Кабінет → Свої на трасі.',
+    '📡 «Свої на трасі» працює, навіть коли додаток закритий, і сповіщає, коли друг поруч. Відстань і частоту вибираєш сам. Потрібна нова версія додатка: Кабінет → Свої на трасі.',
+    '🚐 Натисни на друга, щоб побачити, чи він у дорозі, чи стоїть.',
     '📎 Фото чека чи CMR додається одразу, без зайвого вікна.'] },
   { id: '2026-12-22i', title: 'Що нового в TB Transport', items: [
     '💾 Резервна копія тепер робиться сама: раз на тиждень на твій Google Диск, без фото. Натискати нічого не треба.',
