@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '9baa0b72'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'f104dd7e'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -633,7 +633,6 @@ function cabinet() {
         <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
         <button class="row" data-a="gdrive" id="tbx-gd-row" style="display:none"><span class="i">📁</span><span class="t">Google Диск</span><span class="sm" id="tbx-gd-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
-        <button class="row" data-a="gscript" id="tbx-gs-row" style="display:none"><span class="i">🧩</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         ${window.TB_SHEET_URL ? '<button class="row" data-a="sheet-edit"><span class="i">📊</span><span class="t">Інша Google-таблиця</span><span class="g">›</span></button>' : ''}
         ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">📋</span><span class="t">Копіювати посилання для логістів</span><span class="g">›</span></button>' : ''}
       </div>
@@ -651,7 +650,6 @@ function cabinet() {
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
     if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await sb.auth.signOut(); reloadAll(); } }
-    if (a === 'gscript') gscriptDialog();
     if (a === 'gdrive') return driveRow(ov);
     if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
@@ -701,7 +699,6 @@ function cabinet() {
   anaPreview(ov); cvPreview(ov);
   cabHeader(ov); notifState(ov.querySelector('#tbx-nf-st'));
   driveStatus(ov);
-  gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); const row = ov.querySelector('#tbx-gs-row'); if (row && c.url) row.style.display = ''; if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
 }
 /* ---------------- new ideas → a bar and a dot on «Кабінет» for the owner ----------------
@@ -1249,7 +1246,7 @@ function nicerSelects() {
   document.addEventListener('keydown', (e) => { const s = pick(e); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSheet(s); } }, true);
 }
 
-/* ---------------- receipts / CMR: pick a photo in the app and send it straight to the Google script ---------------- */
+/* ---------------- short messages and photo helpers ---------------- */
 function tbxToast(t, ms) {
   let e = document.getElementById('tbx-toast');
   if (!e) { e = document.createElement('div'); e.id = 'tbx-toast'; e.style.cssText = 'position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c1d1f;color:#fff;font:700 14px/1.35 Manrope,system-ui,sans-serif;padding:11px 16px;border-radius:12px;z-index:9700;max-width:90vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(e); }
@@ -1264,48 +1261,6 @@ function shrinkPhoto(file) {
     img.onerror = () => { URL.revokeObjectURL(url); res(file); }; img.src = url;
   });
 }
-async function sendFiles(href, files) {
-  const u = new URL(href), p = {}; u.searchParams.forEach((v, k) => { p[k] = v; });
-  const list = [];
-  for (const f of files) {
-    const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
-    const blob = pdf ? f : await shrinkPhoto(f);
-    list.push({ mime: pdf ? 'application/pdf' : 'image/jpeg', data: await fileB64(blob) });
-  }
-  const body = JSON.stringify({ p, files: list }), url = u.origin + u.pathname;
-  let txt;
-  if (isNative() && !TOP) { const r = await CapacitorHttp.post({ url, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, data: body, responseType: 'text' }); txt = typeof r.data === 'string' ? r.data : JSON.stringify(r.data); }
-  else {
-    try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); txt = await r.text(); }
-    catch (e) { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); return 0; } /* sent, answer not readable */
-  }
-  let j = null; try { j = JSON.parse(txt); } catch (e) {}
-  if (!j) throw { code: 'old_script' };
-  if (!j.ok) throw { code: 'script', msg: j.error };
-  return j.n;
-}
-function receiptsInApp() {
-  /* in the app and on the web alike: no Google page, the file goes straight to the script */
-  document.addEventListener('click', (ev) => {
-    const a = ev.target && ev.target.closest ? ev.target.closest('a[href*="script.google.com/macros/"]') : null; if (!a) return;
-    let act = ''; try { act = new URL(a.href).searchParams.get('a') || ''; } catch (e) { return; }
-    if (act !== 'file' && act !== 'cmr') return;
-    ev.preventDefault();
-    const href = a.href, what = act === 'cmr' ? 'CMR' : 'Чек';
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf'; inp.multiple = true; inp.style.display = 'none';
-    inp.onchange = async () => {
-      const files = [].slice.call(inp.files || []); inp.remove(); if (!files.length) return;
-      tbxToast('⏳ Надсилаю ' + what.toLowerCase() + (files.length > 1 ? ' (' + files.length + ')' : '') + '…', 0);
-      try { const n = await sendFiles(href, files); tbxToast('✓ ' + what + ' додано в Google-таблицю' + (n ? ' (усього ' + n + ')' : '')); }
-      catch (e) {
-        if (e && e.code === 'old_script') { tbxToast('Онови Google-скрипт (додай doPost), щоб надсилати прямо з додатка. Поки відкриваю сторінку завантаження…', 6000); setTimeout(() => window.open(href, '_system'), 1500); }
-        else tbxToast('Не вдалося: ' + ((e && (e.msg || e.message)) || e), 6000);
-      }
-    };
-    document.body.appendChild(inp); inp.click();
-  }, true);
-}
-
 /* ---------------- photo / scan picker: camera, gallery or files ---------------- */
 let PICK_PASS = null;
 const nativeClick = HTMLInputElement.prototype.click;
@@ -1386,7 +1341,7 @@ async function scanFlow(inp) {
   inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/* ---------------- loader: any data request (Supabase, TomTom, Google script …) ---------------- */
+/* ---------------- loader: any data request (Supabase, TomTom …) ---------------- */
 let LOADN = 0, loadT = null, pillT = null;
 function loadUI(on) {
   let bar = document.getElementById('tbx-load'), pill = document.getElementById('tbx-loadpill');
@@ -1476,32 +1431,6 @@ function clrAttach(inp) {
   };
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
-
-/* ---------------- one place for the Google script (Поїздки + Витрати use the same one) ---------------- */
-const GS_RE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/;
-async function gscriptGet() {
-  const get = async (ns) => { const { data } = await sb.from('docs').select('data').eq('ns', ns).eq('id', 'settings').maybeSingle(); return (data && data.data) || {}; };
-  let c = await get('fahrtenbuch'); if (!c.url) { const c2 = await get('ausgaben'); if (c2.url) c = c2; }
-  return { url: c.url || '', key: c.key || '' };
-}
-async function gscriptDialog() {
-  let cur = { url: '', key: '' }; try { cur = await gscriptGet(); } catch (e) {}
-  const url = await tbDialog({ title: '🔗 Google-скрипт (1/2)', text: 'Посилання вебдодатка твого Google-скрипта. Через нього Поїздки й Витрати пишуть рядки в таблицю, а CMR і чеки йдуть на Google Диск. Без скрипта все зберігається просто в хмарі додатка – щоб вимкнути скрипт, зітри посилання. Вигляд: https://script.google.com/macros/s/…/exec', input: cur.url, placeholder: 'https://script.google.com/macros/s/…/exec', ok: 'Далі', cancel: 'Скасувати' });
-  if (url == null) return;
-  const u = url.trim();
-  if (u && !GS_RE.test(u)) { await tbDialog({ title: 'Не те посилання', text: 'Потрібне посилання скрипта вигляду https://script.google.com/macros/s/…/exec (Розгорнути → Керувати розгортаннями → Вебдодаток), а не посилання на саму таблицю.', ok: 'Зрозуміло' }); return; }
-  const key = !u ? '' : await tbDialog({ title: '🔗 Google-скрипт (2/2)', text: 'Ключ, вписаний у самому скрипті.', input: cur.key, placeholder: 'ключ зі скрипта', ok: 'Зберегти', cancel: 'Скасувати' });
-  if (key == null) return;
-  const val = { url: u, key: key.trim() };
-  try {
-    for (const ns of ['fahrtenbuch', 'ausgaben']) {
-      const { error } = await sb.from('docs').upsert({ user_id: USER.id, ns, id: 'settings', data: val, updated_at: new Date().toISOString() });
-      if (error) throw error;
-    }
-    await tbDialog({ title: 'Збережено ✓', text: u ? 'Поїздки й Витрати тепер пишуть у таблицю через цей скрипт.' : 'Скрипт вимкнено. Поїздки, витрати, CMR і чеки зберігаються в хмарі додатка.', ok: 'Добре' });
-    reloadAll();
-  } catch (e) { tbDialog({ title: 'Не вдалося зберегти', text: String((e && e.message) || e), ok: 'Зрозуміло' }); }
-}
 
 const isSheetUrl = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(String(u || '').trim());
 async function askSheetUrl() {
@@ -1986,58 +1915,9 @@ async function tomtom(tool, a) {
 }
 /* Google Apps Script web app (what the pages sent through Zapier) – a plain GET */
 /* Apps Script answers can be an HTML wrapper with the text escaped as \uXXXX – make it readable */
-function unesc(t) {
-  return String(t || '').replace(/\\u([0-9a-fA-F]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\x([0-9a-fA-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
-}
-const GS_KNOWN = /Невірний ключ|Додано|Оновлено|Вже додано|Видалено|видалено|Не знайдено|Сканів немає/;
-async function gsGet(full) {
-  if (isNative() && !TOP) {
-    const r = await CapacitorHttp.get({ url: full, responseType: 'text', connectTimeout: 20000, readTimeout: 60000 });
-    return { status: r.status, text: unesc(typeof r.data === 'string' ? r.data : JSON.stringify(r.data)), opaque: false };
-  }
-  try { const r = await fetch(full, { redirect: 'follow' }); return { status: r.status, text: unesc(await r.text()), opaque: false }; }
-  catch (e) { await fetch(full, { mode: 'no-cors', redirect: 'follow' }); return { status: 200, text: '', opaque: true }; }
-}
-async function webhookGet(url, data) {
-  const qs = Object.keys(data || {}).map((k) => k + '=' + encodeURIComponent(data[k] == null ? '' : data[k])).join('&');
-  const r = await gsGet(url + (qs ? '?' + qs : ''));
-  /* the script answered (200) but with words the page doesn't know – still a success for the page */
-  let t = r.text; if (r.status < 400 && !GS_KNOWN.test(t)) t += ' Оновлено';
-  return { payload: t };
-}
-/* Every "📊 У Google-таблицю / 🔄 Оновити / ➕ Додати рядок" link: send in the background, no new tab */
-function gsLinksInApp() {
-  /* "📊 Google-таблиця" without a saved sheet: ask for the link instead of opening anything */
-  document.addEventListener('click', async (ev) => {
-    const a = ev.target && ev.target.closest ? ev.target.closest('[data-tbsheet]') : null; if (!a) return;
-    ev.preventDefault(); ev.stopImmediatePropagation();
-    await READY; if (!USER) return;
-    askSheetUrl();
-  }, true);
-  document.addEventListener('click', (ev) => {
-    const a = ev.target && ev.target.closest ? ev.target.closest('a[href^="https://script.google.com/macros/"]') : null;
-    if (!a || a.hasAttribute('data-direct')) return;
-    let act = '', key = ''; try { const q = new URL(a.href).searchParams; act = q.get('a') || 'add'; key = q.get('t') || ''; } catch (e) { return; }
-    if (act === 'file' || act === 'cmr') return; /* receipts / CMR: photo picker below */
-    ev.preventDefault();
-    if (!key) { askSheetUrl(); return; } /* a bare script link is not a sheet to open */
-    const href = a.href;
-    tbxToast('⏳ Оновлюю Google-таблицю…', 0);
-    gsGet(href).then((r) => {
-      const t = r.text;
-      if (r.status >= 400) tbxToast('Не вдалося (HTTP ' + r.status + '). Спробуй ще раз.', 6000);
-      else if (/Невірний ключ/.test(t)) tbxToast('Невірний ключ таблиці – перевір налаштування Google-таблиці.', 6000);
-      else if (/Не знайдено|Сканів немає/.test(t)) tbxToast('ℹ️ У таблиці такого запису немає');
-      else if (/Видалено|видалено/.test(t)) tbxToast('🗑 Видалено з таблиці ✓');
-      else if (r.opaque) tbxToast('✓ Надіслано в Google-таблицю');
-      else tbxToast('✓ Google-таблицю оновлено');
-    }).catch((e) => tbxToast('Не вдалося: ' + ((e && (e.message || e.code)) || 'немає зʼєднання'), 6000));
-  }, true);
-}
 const mcp = {
   async callTool(server, tool, args) {
     if (server === 'TomTom Maps') return tomtom(tool, args);
-    if (server === 'Zapier' && tool === 'execute_zapier_write_action' && args && args.params) return webhookGet(args.params.url, args.params.data);
     throw { code: 'server_not_connected' };
   }
 };
@@ -2058,12 +1938,6 @@ const downloads = {
 };
 const drive = makeDrive(sb);
 const assets = {
-  async upload(blob, opt) {
-    const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type = (opt && opt.type) || blob.type || 'application/octet-stream';
-    const { error } = await sb.storage.from('assets').upload(USER.id + '/' + id, blob, { contentType: type });
-    if (error) throw { code: error.message };
-    return { id, contentType: type };
-  },
   async delete(id) { if (isDrive(id)) return drive.trash(id); await sb.storage.from('assets').remove([USER.id + '/' + id]); },
   async url(id) { if (isDrive(id)) return drive.blobUrl(id); const { data } = await sb.storage.from('assets').createSignedUrl(USER.id + '/' + id, 3600); return data && data.signedUrl; }
 };
@@ -2076,26 +1950,36 @@ async function driveStatus(ov) {
     const j = await drive.call('status'); GD_ON = !!j.connected;
     if (!j.configured) return;
     if (GD_ON !== !!PROFILE.drive) { drive.reset(); await saveProfile({ drive: GD_ON }); }
-    const row = ov.querySelector('#tbx-gd-row'), st = ov.querySelector('#tbx-gd-st'); if (row) row.style.display = ''; if (st) st.textContent = GD_ON ? 'підключено ✓' : 'підключити';
+    const row = ov.querySelector('#tbx-gd-row'), st = ov.querySelector('#tbx-gd-st'); if (row) row.style.display = ''; if (st) st.textContent = GD_ON ? 'підключено ✓' : 'потрібен для фото';
   } catch (e) {} /* the function is not set up yet, or no internet: the row stays hidden */
 }
-async function driveRow(ov) {
-  if (GD_ON) {
-    if (!(await tbDialog({ title: 'Google Диск підключено ✓', text: 'Нові CMR і чеки йдуть у папку «TB Transport» на твоєму Диску. Якщо відʼєднати, нові фото зберігатимуться в хмарі додатка, а старі залишаться на Диску.', ok: 'Відʼєднати', cancel: 'Закрити', danger: true }))) return;
-    try { await drive.call('disconnect'); drive.reset(); await driveStatus(ov); tbxToast('Google Диск відʼєднано'); } catch (e) { tbxToast('Не вдалося: ' + ((e && e.message) || e), 5000); }
-    return;
-  }
-  if (!(await tbDialog({ title: '📁 Підключити Google Диск', text: 'CMR і чеки зберігатимуться на твоєму Google Диску, у папці «TB Transport». Додаток бачить лише файли, які створив сам. Зараз відкриється браузер для входу в Google.', ok: 'Підключити', cancel: 'Скасувати' }))) return;
+/* asks, opens Google in the browser; done() runs when the person is back and the Drive is connected */
+async function driveConnect(done) {
+  GD_ON = false;
+  if (!(await tbDialog({ title: '📁 Підключити Google Диск', text: 'Фото CMR і чеків зберігаються на твоєму Google Диску, у папці «TB Transport», тому його треба підключити. Додаток бачить лише файли, які створив сам. Зараз відкриється браузер для входу в Google.', ok: 'Підключити', cancel: 'Скасувати' }))) return false;
   const w = isNative() ? null : window.open('about:blank', '_blank'); /* opened at once, or the browser blocks it */
   try {
     const { url } = await drive.call('connect'), u = url + '&l=' + LANG;
     if (isNative()) window.open(u, '_system'); else if (w) w.location.href = u; else location.href = u;
-    const seen = () => { if (document.hidden) return; driveStatus(ov).then(() => { if (GD_ON) { document.removeEventListener('visibilitychange', seen); tbxToast('✓ Google Диск підключено'); } }); };
-    document.addEventListener('visibilitychange', seen); setTimeout(() => document.removeEventListener('visibilitychange', seen), 15 * 60e3);
-  } catch (e) { if (w) w.close(); tbxToast('Не вдалося: ' + ((e && e.message) || e), 5000); }
+    const seen = async () => {
+      if (document.hidden) return; let j = null; try { j = await drive.call('status'); } catch (e) { return; }
+      if (!j.connected || GD_ON) return; GD_ON = true; stop(); drive.reset(); await saveProfile({ drive: true }).catch(() => {});
+      tbxToast('✓ Google Диск підключено'); if (done) done();
+    };
+    const stop = () => document.removeEventListener('visibilitychange', seen);
+    document.addEventListener('visibilitychange', seen); setTimeout(stop, 15 * 60e3); return true;
+  } catch (e) { if (w) w.close(); tbxToast('Не вдалося: ' + ((e && e.message) || e), 5000); return false; }
+}
+async function driveRow(ov) {
+  if (GD_ON) {
+    if (!(await tbDialog({ title: 'Google Диск підключено ✓', text: 'Нові CMR і чеки йдуть у папку «TB Transport» на твоєму Диску. Якщо відʼєднати, додавати нові фото не вийде, а старі залишаться на Диску.', ok: 'Відʼєднати', cancel: 'Закрити', danger: true }))) return;
+    try { await drive.call('disconnect'); drive.reset(); await driveStatus(ov); tbxToast('Google Диск відʼєднано'); } catch (e) { tbxToast('Не вдалося: ' + ((e && e.message) || e), 5000); }
+    return;
+  }
+  await driveConnect(() => driveStatus(ov));
 }
 
-/* ---------------- 📎 CMR and receipts in the cloud (private folder per person in Supabase Storage) ----------------
+/* ---------------- 📎 CMR and receipts on the person's own Google Drive (a few older files are still in Supabase Storage) ----------------
    Trips keep the list in "cmr", expenses in "files": [{id, type, name}]. Pages call window.TB_FILES(rowId, title). */
 const FILE_KEY = { fahrtenbuch: 'cmr', ausgaben: 'files' };
 function pickFiles() {
@@ -2112,28 +1996,31 @@ async function cloudFiles(id, title) {
   const list = async () => { const s = await doc.get(); const L = (s.data() || {})[key]; return Array.isArray(L) ? L : []; };
   let L = []; try { L = await list(); } catch (e) { tbxToast('Не вдалося відкрити: ' + ((e && (e.message || e.code)) || e), 5000); return; }
   const bg = document.createElement('div'); bg.className = 'tbx-sh-bg tbx-files'; const sh = document.createElement('div'); sh.className = 'tbx-sh'; bg.appendChild(sh);
-  let busy = false; const close = () => bg.remove();
+  let busy = false, old = false; const close = () => bg.remove(); /* old: photos sent earlier through the Google script */
   const err = (e) => tbxToast(isNetErr(e) ? '📴 Для фото потрібен інтернет. Спробуй, коли зʼявиться звʼязок.' : 'Не вдалося: ' + ((e && (e.message || e.code)) || e), 6000);
   const draw = () => {
     sh.innerHTML = '<div class="hd"></div><div class="tt">📎 ' + what + (title ? ' · ' + esc(title) : '') + '</div>' +
       L.map((f, i) => '<div style="display:flex;gap:8px;align-items:center"><button type="button" data-v="' + i + '" style="flex:1;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (f.type === 'application/pdf' ? '📄 PDF ' : '🖼 Фото ') + (i + 1) + '</span></button><button type="button" data-d="' + i + '" aria-label="Видалити" style="flex:none;width:56px;justify-content:center">🗑</button></div>').join('') +
+      (old ? '<div style="padding:8px 12px;font-size:13px;line-height:1.45;color:#6b6e73">Старі фото лежать на твоєму Google Диску, їх видно в Google-таблиці.</div>' : '') +
       '<button type="button" data-add><span>➕ Додати фото чи PDF</span></button>';
   };
   async function add() {
+    if (busy) return; busy = true;
+    /* photos live only on the person's own Google Drive – the app's cloud has no room for everybody's pictures */
+    let gd = null; try { gd = await drive.token(true); } catch (e) { busy = false; err(e); return; }
+    busy = false;
+    if (!gd) { if (PROFILE.drive) saveProfile({ drive: false }).catch(() => {}); if (await driveConnect(() => { if (bg.isConnected) add(); })) tbxToast('Увійди в Google, а потім повернись сюди', 5000); return; }
     const files = await pickFiles(); if (!files.length || busy) return; busy = true;
     const up = [];
     try {
       tbxToast('⏳ Завантажую…', 0);
-      /* own Google Drive if connected, otherwise the app's cloud */
-      const was = PROFILE.drive, gd = await drive.token().catch((e) => { if (was) throw e; return null; });
-      if (was && !gd) { saveProfile({ drive: false }).catch(() => {}); await tbDialog({ title: 'Google Диск відʼєднано', text: 'Доступ до Диска більше не діє. Фото збережу в хмарі додатка. Підключити знову: Кабінет → Налаштування → Google Диск.', ok: 'Зрозуміло' }); }
-      const row = gd ? ((await doc.get()).data() || {}) : {};
+      const row = (await doc.get()).data() || {};
       for (let i = 0; i < files.length; i++) {
         const f = files[i], pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
         tbxToast('⏳ Завантажую… ' + (i + 1) + '/' + files.length, 0);
         const blob = pdf ? f : await shrinkPhoto(f);
         const type = pdf ? 'application/pdf' : (blob.type || 'image/jpeg');
-        const r = gd ? await drive.upload(blob, { type, kind: cmr ? 'cmr' : 'beleg', name: driveName(row, title, L.length + i + 1, pdf) }) : await assets.upload(blob, { type });
+        const r = await drive.upload(blob, { type, kind: cmr ? 'cmr' : 'beleg', name: driveName(row, title, L.length + i + 1, pdf) });
         up.push({ id: r.id, type: r.contentType, name: f.name || what });
       }
     } catch (e) { err(e); }
@@ -2165,6 +2052,7 @@ async function cloudFiles(id, title) {
       try { L = (await list()).filter((x) => x.id !== f.id); await doc.update({ [key]: L }); assets.delete(f.id).catch(() => {}); draw(); } catch (e2) { err(e2); }
     }
   });
+  { const d = await doc.get().catch(() => null); old = !!(d && (d.data() || {})[cmr ? 'cmrOn' : 'fileOn']); }
   draw(); document.body.appendChild(bg);
 }
 window.TB_FILES = cloudFiles;
@@ -2350,10 +2238,12 @@ async function backupNow() {
 /* once a month: a gentle reminder (only in the visible tab, at most every 3 days if postponed) */
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22h', title: 'Що нового в TB Transport', items: [
+    '🧹 Google-скрипт прибрано: поїздки й витрати зберігаються в самому додатку. Таблиця для бухгалтерії: Кабінет → Експорт.',
+    '📁 Фото CMR і чеків зберігаються на твоєму Google Диску: кнопка 📎 біля рейсу чи витрати. Підключити Диск: Кабінет → ⚙️ Налаштування → Google Диск.'] },
   { id: '2026-12-22g', title: 'Що нового в TB Transport', items: [
-    '📁 CMR і чеки можна зберігати на своєму Google Диску: Кабінет → ⚙️ Налаштування → Google Диск.'] },
+    ] },
   { id: '2026-12-22f', title: 'Що нового в TB Transport', items: [
-    '☁️ CMR і чеки тепер зберігаються прямо в додатку: кнопка 📎 біля рейсу чи витрати. Google-скрипт більше не потрібен.',
     '📤 Експорт в Excel (Кабінет): один файл за місяць, квартал, рік або свій період, з посиланнями на фото.'] },
   { id: '2026-12-22e', title: 'Що нового в TB Transport', items: [
     '🌐 Мови: англійська, німецька, французька, польська, іспанська, чеська, словацька й українська. Змінити: Кабінет → ⚙️ Налаштування → Мова.'] },
@@ -2577,7 +2467,6 @@ const EARLY_CSS = `
 html{background:#f3f1ec}
 @view-transition{navigation:auto}
 #tbnav{view-transition-name:tbnav}
-#gsset{display:none!important}
 .tbx-clr{position:absolute!important;transform:translateY(-50%);z-index:3;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:rgba(120,120,128,.18)!important;color:#6b6f76!important;font:600 15px/30px system-ui,sans-serif!important;text-align:center!important;box-shadow:none!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tbx-clr:active{background:rgba(120,120,128,.32)!important}
 .tbx-clr[hidden]{display:none!important}
@@ -2609,7 +2498,6 @@ html{background:#f3f1ec}
   const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + anaCSS + cvCSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
   if (DARK) startDark();
   setTimeout(nativeBars, 300);
-  gsLinksInApp();
   photoChooser();
   /* visible file fields get an app-style button; the field itself stays (hidden) and does the work */
   const fileBtns = () => document.querySelectorAll('input[type=file]:not(.tbx-file)').forEach((inp) => {
@@ -2703,7 +2591,6 @@ async function start() {
   if (PAGE === 'reset') { readyResolve(); resetFlow(); return; }
   addCss();
   nicerSelects();
-  receiptsInApp();
   const { data } = await sb.auth.getSession();
   USER = data && data.session ? data.session.user : null;
   if (!USER && navigator.onLine === false) USER = savedUser(); /* offline: sign-in can't be refreshed now, it will be later */

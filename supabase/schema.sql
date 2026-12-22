@@ -68,7 +68,7 @@ insert into storage.buckets (id, name, public) values ('assets', 'assets', false
 drop policy if exists "own files read" on storage.objects;
 create policy "own files read" on storage.objects for select to authenticated using (bucket_id = 'assets' and (storage.foldername(name))[1] = auth.uid()::text);
 drop policy if exists "own files write" on storage.objects;
-create policy "own files write" on storage.objects for insert to authenticated with check (bucket_id = 'assets' and (storage.foldername(name))[1] = auth.uid()::text);
+-- no upload policy on purpose: photos go to each person's own Google Drive; older files here can still be read and deleted
 drop policy if exists "own files delete" on storage.objects;
 create policy "own files delete" on storage.objects for delete to authenticated using (bucket_id = 'assets' and (storage.foldername(name))[1] = auth.uid()::text);
 

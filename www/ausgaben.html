@@ -314,12 +314,9 @@ function vigBox(){ var b=document.getElementById('vigbox'); if(!b) return; if(F.
 }
 var PAYS=['Karte','Bar','UTA','Überweisung'];
 var VATS=['20','19','13','10','7','0'];
-var GSET={url:'',key:''}, LOG=null, LOGERR='', LOGUID=null, LOGMONTH='', EDIT=null;
+var LOG=null, LOGERR='', LOGUID=null, LOGMONTH='', EDIT=null;
 function blank(){ return {date:today(),cat:'Diesel',vendor:'',amount:'',vat:'20',liters:'',pay:'Karte',odo:'',note:'',vigC:'',vigT:'',vigFrom:'',vigTo:'',vigMan:false,vigFromSet:false,vr:true,vrMan:false}; }
 var F=blank();
-function gsOk(){ return !!GSET.url && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(GSET.url) && !!GSET.key; }
-function gsLink(x,a){ if(!gsOk()) return '#'; var q={t:GSET.key,k:'exp',a:a||'add',id:x.id,date:x.date,cat:x.cat,vendor:x.vendor,amount:x.amount,vat:x.vat,liters:x.liters||'',pay:x.pay,odo:x.odo||'',note:x.note};
- return GSET.url.split('?')[0]+'?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]==null?'':q[k]);}).join('&'); }
 async function col(){ var db=await claude.use('db'); return db.collection('data/users/'+LOGUID); }
 function toast(t){ var e=document.getElementById('toast'); if(!e){ e=document.createElement('div'); e.id='toast'; e.className='toast'; document.body.appendChild(e); } e.textContent=t; e.style.opacity='1'; clearTimeout(e._t); e._t=setTimeout(function(){ e.style.opacity='0'; },3500); }
 async function init(){
@@ -330,13 +327,11 @@ async function init(){
  var timer=setTimeout(function(){ if(LOG===null){ LOGERR='Журнал поки не завантажився – перевір інтернет.'; paint(); } },10000);
  db.collection('data/users/'+LOGUID).onSnapshot(function(snap){
   clearTimeout(timer); LOGERR='';
-  snap.docs.forEach(function(dc){ if(dc.id==='settings'){ var s=dc.data()||{}; if(gsUrlOk(s.url)) GSET.url=s.url; if(s.key) GSET.key=s.key; fillSet(); } });
   LOG=snap.docs.filter(function(dc){return dc.id!=='settings';}).map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',cat:x.cat||'Sonstiges',vendor:x.vendor||'',vendorG:Array.isArray(x.vendorG)?x.vendorG:null,amount:+x.amount||0,vat:x.vat==null?20:+x.vat,liters:+x.liters||0,pay:x.pay||'',odo:+x.odo||0,note:x.note||'',vr:x.vr==null?vrDef(x.cat||'Sonstiges',x.vat==null?20:x.vat):!!x.vr,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',sent:!!x.sent,fileOn:!!x.fileOn,files:Array.isArray(x.files)?x.files:[],created:x.created||''}; })
    .filter(function(x){return x.date;}).sort(function(a,b){return b.date.localeCompare(a.date)||String(b.created).localeCompare(String(a.created));});
   paint();
  },function(e){ clearTimeout(timer); LOGERR='Помилка журналу: '+(e&&e.code||e); paint(); });
 }
-function gsUrlOk(u){ return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(u||''); }
 function netOf(x){ return x.amount/(1+(x.vat||0)/100); }
 function rows(){ return (LOG||[]).filter(function(x){ return !LOGMONTH || x.date.slice(0,7)===LOGMONTH; }); }
 
@@ -516,8 +511,6 @@ function bindForm(){
  document.getElementById('fcancel').onclick=stopEdit;
 }
 function formData(){ return {date:F.date,cat:F.cat,vendor:F.vendor||'',vendorG:F.vendorG||null,amount:num(F.amount),vat:num(F.vat)||0,liters:FUEL[F.cat]?(num(F.liters)||0):0,pay:F.pay||'',odo:num(F.odo)||0,note:F.note||'',vr:(num(F.vat)||0)>0&&!!F.vr,vigC:(F.cat==='Maut/Vignette'&&F.vigC)?F.vigC:'',vigT:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigT||''):'',vigFrom:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigFrom||''):'',vigTo:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigTo||''):''}; }
-/* автоматично в Google-таблицю */
-function gsAuto(url){ if(!url||url==='#') return; var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); }
 async function saveForm(isEdit){
  var m=document.getElementById('fmsg'), d=formData();
  if(!d.date){ m.textContent='Вкажи дату.'; return; }
@@ -525,12 +518,9 @@ async function saveForm(isEdit){
  if(d.vigC&&!d.vigTo){ m.textContent='Вкажи, до якого числа діє віньєтка.'; return; }
  if(!LOGUID){ m.textContent=LOGERR||'Журнал ще завантажується…'; return; }
  try{
-  if(isEdit&&EDIT){ var orig=EDIT; await (await col()).doc(orig.id).update(d);
-   if(gsOk()){ m.textContent='Збережено ✓ Таблиця оновлюється…'; gsAuto(gsLink(Object.assign({id:orig.id},d),orig.sent?'upsert':'add')); if(!orig.sent){ try{ await (await col()).doc(orig.id).update({sent:true}); }catch(e){} } }
-   else m.textContent='Збережено ✓';
+  if(isEdit&&EDIT){ await (await col()).doc(EDIT.id).update(d); m.textContent='Збережено ✓';
    stopEdit(true); vigReload();
-  } else { d.created=new Date().toISOString(); var nid='e'+Date.now().toString(36); await (await col()).doc(nid).set(d); m.textContent='Додано ✓';
-   if(gsOk()){ m.textContent='Додано ✓ і надсилаю в таблицю'; gsAuto(gsLink(Object.assign({id:nid},d),'add')); (async function(){ try{ await (await col()).doc(nid).update({sent:true}); }catch(e){} })(); } vigReload(); var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); F.vr=vrDef(keep,F.vat); setForm(); }
+  } else { d.created=new Date().toISOString(); var nid='e'+Date.now().toString(36); await (await col()).doc(nid).set(d); m.textContent='Додано ✓'; vigReload(); var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); F.vr=vrDef(keep,F.vat); setForm(); }
  }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
 }
 function startEdit(x){ EDIT=x; F={date:x.date,cat:x.cat,vendor:x.vendor,vendorG:x.vendorG||null,amount:String(x.amount).replace('.',','),vat:String(x.vat),liters:x.liters?String(x.liters).replace('.',','):'',pay:x.pay,odo:x.odo?String(x.odo):'',note:x.note,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',vigMan:!!x.vigTo&&x.vigTo!==vigEnd(x.vigC,x.vigT,x.vigFrom),vigFromSet:!!x.vigFrom,vr:x.vr,vrMan:true}; setForm();
@@ -551,14 +541,12 @@ function paint(){
  var maxc=Math.max.apply(null,[1].concat(Object.keys(bycat).map(function(k){return bycat[k];})));
  var cats=Object.keys(bycat).sort(function(a,b){return bycat[b]-bycat[a];}).map(function(k){ return '<div class="crow"><span>'+(CATMAP[k]?CATMAP[k].icon:'📦')+' '+esc(catName(k))+'</span><div class="cbar"><i style="width:'+(bycat[k]/maxc*100).toFixed(1)+'%"></i></div><b>'+eur0(bycat[k])+'</b></div>'; }).join('');
  var list=R.length?R.map(function(x){
-  var d=new Date(x.date+'T12:00:00'), sync=x.sent&&gsOk();
+  var d=new Date(x.date+'T12:00:00');
   return '<div class="jrow"><div class="jd">'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit'}).format(d)+'</div>'+
    '<div class="jm"><b>'+(CATMAP[x.cat]?CATMAP[x.cat].icon:'📦')+' '+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+(x.vendor?'<a class="vmap" href="'+esc(gmUrl(x))+'" target="_blank" rel="noopener">📍 карта</a>':'')+'</b><small>Netto '+eur(netOf(x))+' · USt '+x.vat+' %'+(x.vat>0&&!x.vr?' (не повертаю)':'')+(x.liters?' · '+String(x.liters).replace('.',',')+' л · '+(x.amount/x.liters).toFixed(3).replace('.',',')+' €/л':'')+(x.vigC&&x.vigTo?' · '+vflag(x.vigC)+' віньєтка до '+x.vigTo.split('-').reverse().join('.'):'')+(x.pay?' · '+esc(x.pay):'')+(x.note?' · '+esc(x.note):'')+'</small></div>'+
    '<div class="jp"><b>'+eur(x.amount)+'</b></div>'+
    '<div class="jact"><button type="button" class="jx" data-edit="'+x.id+'">✏️</button><button type="button" class="jx" data-del="'+x.id+'">✕</button></div>'+
-   '<div class="jgs">'+(gsOk()?((x.sent?'<span class="sentok" title="Є в Google-таблиці">✓</span>':'')+
-    '<a class="gsrow'+(x.sent?' again':'')+'" data-gs="'+x.id+'" href="'+esc(gsLink(x,x.sent?'upsert':'add'))+'" target="_blank" rel="noopener">'+(x.sent?'🔄 Оновити':'📊 У Google-таблицю')+'</a>'+
-    (sync?'<a class="gsrow again" data-up="'+x.id+'" href="'+esc(gsLink(x,'file'))+'" target="_blank" rel="noopener">📎 Чек</a>'+(x.fileOn?'<button type="button" class="gsrow again cdelall" data-fdel="'+x.id+'">🗑 Чек</button>':''):'')):'')+(!gsOk()||x.files.length?'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 Чек'+(gsOk()?' ☁️':'')+(x.files.length?' ('+x.files.length+')':'')+'</button>':'')+
+   '<div class="jgs">'+'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 Чек'+(x.files.length?' ('+x.files.length+')':'')+'</button>'+
    '</div></div>';
  }).join(''):'<div class="cl mute">Витрат поки немає.</div>';
  box.innerHTML='<div class="jhead" style="margin-top:0;padding-top:0;border-top:0">'+sel+'<span class="mute" style="font-size:13px">записів: '+R.length+'</span></div>'+
@@ -570,11 +558,7 @@ function paint(){
  box.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-edit');}); if(x) startEdit(x); }; });
  box.querySelectorAll('[data-tbf]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-tbf');}); if(x&&window.TB_FILES) TB_FILES(x.id,catName(x.cat)+' '+eur(x.amount)); }; });
  box.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-del');}); if(x) askDelete(x); }; });
- box.querySelectorAll('[data-gs]').forEach(function(a){ a.addEventListener('click',async function(ev){ if(!gsOk()){ ev.preventDefault(); needSettings(); return; } try{ await (await col()).doc(a.getAttribute('data-gs')).update({sent:true}); }catch(e){} }); });
- box.querySelectorAll('[data-up]').forEach(function(a){ a.addEventListener('click',async function(){ var id=a.getAttribute('data-up'), x=LOG.find(function(r){return r.id===id;}); if(x&&!x.fileOn){ try{ await (await col()).doc(id).update({fileOn:true}); }catch(e){} } }); });
- box.querySelectorAll('[data-fdel]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-fdel');}); if(x) askDelFile(x); }; });
 }
-function needSettings(){ var st=document.getElementById('gsset'); if(st){ st.open=true; st.scrollIntoView({behavior:'smooth'}); } var m=document.getElementById('gsmsg'); if(m) m.textContent='Спершу встав посилання Google-скрипта (…/exec).'; }
 function modal(icon,title,body,okHtml,onOk){
  var old=document.getElementById('jmodal'); if(old) old.remove();
  var m=document.createElement('div'); m.id='jmodal'; m.className='jmodal';
@@ -584,15 +568,10 @@ function modal(icon,title,body,okHtml,onOk){
  document.addEventListener('keydown',key); m.addEventListener('click',function(e){ if(e.target===m) close(); });
  m.querySelector('.jcancel').onclick=close; m.querySelector('.jok').addEventListener('click',function(){ setTimeout(close,30); onOk(); }); m.querySelector('.jcancel').focus();
 }
-function askDelete(x){ var sync=x.sent&&gsOk();
- modal('🗑','Видалити цю витрату?','<p><b>'+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+'</b><br>'+x.date.split('-').reverse().join('.')+' · '+eur(x.amount)+'</p><p class="mute" style="font-size:14px">'+(sync?'Буде видалено з журналу і з Google-таблиці, чеки підуть у кошик Диска.':(x.files.length?'Буде видалено з журналу разом із чеками.':'Буде видалено з журналу.'))+' Це не можна скасувати.</p>',
-  sync?'<a class="jok" href="'+esc(gsLink(x,'delete'))+'" target="_blank" rel="noopener">Видалити</a>':'<button type="button" class="jok">Видалити</button>',
+function askDelete(x){
+ modal('🗑','Видалити цю витрату?','<p><b>'+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+'</b><br>'+x.date.split('-').reverse().join('.')+' · '+eur(x.amount)+'</p><p class="mute" style="font-size:14px">'+(x.files.length?'Буде видалено з журналу разом із чеками.':'Буде видалено з журналу.')+' Це не можна скасувати.</p>',
+  '<button type="button" class="jok">Видалити</button>',
   async function(){ try{ await (await col()).doc(x.id).delete(); }catch(e){} try{ var as=x.files.length?await claude.use('assets'):null; if(as) for(var i=0;i<x.files.length;i++) await as.delete(x.files[i].id); }catch(e){} if(x.vigC) vigReload(); }); }
-function askDelFile(x){
- modal('📎🗑','Видалити чеки?','<p><b>'+esc(catName(x.cat))+(x.vendor?' · '+esc(x.vendor):'')+'</b></p><p class="mute" style="font-size:14px">Усі чеки цієї витрати буде прибрано з таблиці, файли – у кошик Google Диска. Сама витрата лишиться.</p>',
-  '<a class="jok" href="'+esc(gsLink(x,'filedel'))+'" target="_blank" rel="noopener">Видалити</a>',
-  async function(){ try{ await (await col()).doc(x.id).update({fileOn:false}); }catch(e){} }); }
-function fillSet(){ var su=document.getElementById('gsurl'), sk=document.getElementById('gskey'); if(su&&document.activeElement!==su) su.value=GSET.url; if(sk&&document.activeElement!==sk) sk.value=GSET.key; var w=document.getElementById('gsset'); if(w) w.style.display=gsOk()?'':'none'; }
 var root=document.getElementById('root');
 async function start(){
  root.innerHTML='<div class="wrap"><div class="foot" style="margin-top:40px">…</div></div>';
@@ -601,17 +580,8 @@ async function start(){
  if(!ok){ root.innerHTML='<div class="wrap"><div class="card" style="margin-top:40px;text-align:center">🔒 Приватна сторінка.</div></div>'; return; }
  root.innerHTML='<div class="wrap ed"><div class="homebar"><a class="homebtn" href="status.html#edit-xdb74p99pkx74x">🏠 Головна</a></div><div class="edhead"><div class="who">💶 Витрати<small>Бачиш лише ти</small></div><a href="fahrtenbuch.html">📒 Fahrtenbuch →</a></div>'+
   '<div id="tbvig"></div>'+formHTML()+'<div class="card"><h2>Витрати</h2><div id="list"></div></div>'+
-  '<details class="card fold" id="gsset" style="display:none"><summary><h2>⚙️ Google-таблиця</h2></summary>'+
-   '<label>Посилання Google-скрипта (Web-App URL)</label><input id="gsurl" type="url" placeholder="https://script.google.com/macros/s/…/exec">'+
-   '<label>Ключ</label><input id="gskey">'+
-   '<button type="button" class="btn" id="gssave" style="width:100%;margin-top:12px;background:var(--ink);color:#fff">Зберегти</button><div class="msg" id="gsmsg"></div>'+
-   '<div class="hint">Те саме посилання, що і в Fahrtenbuch. Витрати пишуться на окремий аркуш «Ausgaben» тієї ж таблиці, чеки – у папку «Fahrbuch Belege» на Google Диску.</div></details>'+
   '<details class="tbhelp"><summary>ⓘ Як рахується</summary><div class="hint">Netto і Vorsteuer рахуються з суми та ставки ПДВ. Для страховки в Австрії ставка 0 % (Vorsteuer не віднімається).</div></details></div>';
- bindForm(); formCalc(); fillSet(); paint(); init();
- document.getElementById('gssave').onclick=async function(){ var m=document.getElementById('gsmsg'), su=document.getElementById('gsurl').value.trim(), sk=document.getElementById('gskey').value.trim();
-  if(!LOGUID){ m.textContent='Журнал ще завантажується…'; return; }
-  if(su && !gsUrlOk(su)){ m.textContent='Це не посилання скрипта. Потрібне https://script.google.com/macros/s/…/exec'; return; }
-  try{ await (await col()).doc('settings').set({url:su,key:sk}); GSET.url=su; GSET.key=sk; m.textContent='Збережено ✓'; fillSet(); paint(); }catch(e){ m.textContent='Не вдалося: '+(e&&e.code||e); } };
+ bindForm(); formCalc(); paint(); init();
 }
 start();
 })();

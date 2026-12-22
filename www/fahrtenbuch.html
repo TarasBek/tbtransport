@@ -323,10 +323,7 @@ function attachAC(inp){
 }
 
 /* ---------- private trip journal (db: data/users/<uid>/<tripId>) ---------- */
-var GSET={url:'',key:''};
 var EDIT=null;
-function gsOk(){ return !!GSET.url && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(GSET.url) && !!GSET.key; }
-function gsLink(x,a,orig){ if(!gsOk()) return '#'; var o=orig||x; var q={t:GSET.key,a:a||'add',id:x.id,date:x.date,from:x.from,to:x.to,km:Math.round(num(x.km)||0)||'',price:x.price,client:x.client,paid:x.paid?'1':'0',note:(viaClean(x.via).length?'über '+viaTxt(x.via)+(x.note?' · ':''):'')+(x.note||''),via:viaTxt(x.via),o_date:o.date,o_from:o.from,o_to:o.to,o_price:o.price}; return GSET.url.split('?')[0]+'?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]==null?'':q[k]);}).join('&'); }
 var LOG=null, LOGERR='', LOGSUB=false, LOGUID=null, LOGMONTH='', JF={date:'',from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
 async function logInit(){
  if(LOGSUB) return; LOGSUB=true;
@@ -338,7 +335,7 @@ async function logInit(){
  var timer=setTimeout(function(){ if(LOG===null){ LOGERR='Журнал поки не завантажився – перевір інтернет.'; logPaint(); } },10000);
  db.collection('data/users/'+LOGUID).onSnapshot(function(snap){
   clearTimeout(timer); LOGERR='';
-  snap.docs.forEach(function(dc){ if(dc.id==='logists'){ var lg=dc.data()||{}; LOGISTS=Array.isArray(lg.list)?lg.list.filter(function(x){return x&&typeof x==='string';}):[]; logistsPaint(); } if(dc.id==='settings'){ var s=dc.data()||{}; if(/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(s.url||'')) GSET.url=s.url; GSET.key=s.key||GSET.key; } });
+  snap.docs.forEach(function(dc){ if(dc.id==='logists'){ var lg=dc.data()||{}; LOGISTS=Array.isArray(lg.list)?lg.list.filter(function(x){return x&&typeof x==='string';}):[]; logistsPaint(); } });
   LOG=snap.docs.map(function(dc){ var x=dc.data()||{}; return {id:dc.id,date:x.date||'',from:x.from||'',fromA:x.fromA||'',to:x.to||'',toA:x.toA||'',km:x.km||0,price:x.price||0,client:x.client||'',paid:!!x.paid,note:x.note||'',sent:!!x.sent,cmrOn:!!x.cmrOn,cmr:Array.isArray(x.cmr)?x.cmr:[],via:Array.isArray(x.via)?x.via.filter(function(v){return v&&(v.c||v.a);}).map(function(v){return {c:v.c||'',a:v.a||''};}):[]}; })
    .filter(function(x){return x.date;}).sort(function(a,b){return b.date.localeCompare(a.date)||b.id.localeCompare(a.id);});
   logPaint();
@@ -394,12 +391,7 @@ function logCard(){
   '<button type="button" id="jadd" class="btn" style="width:100%;margin-top:12px;background:var(--ink);color:#fff">+ Додати в журнал</button>'+
   '<div id="jeditbar" class="seg2" style="display:none;margin-top:12px"><a id="jsave" class="btn" style="background:var(--ink);color:#fff;text-decoration:none" target="_blank" rel="noopener">💾 Зберегти зміни</a><button type="button" id="jcancel" class="no">Скасувати</button></div>'+
   '<div class="msg" id="jmsg"></div>'+
-  '</div><div class="card"><h2>Записи</h2><div id="logbox"></div></div>'+
-  '<details class="card fold" id="gsset" style="display:none"><summary><h2>⚙️ Google-таблиця</h2></summary>'+
-   '<label>Посилання Google-скрипта (Web-App URL)</label><input id="gsurl" type="url" placeholder="https://script.google.com/macros/s/…/exec">'+
-   '<label>Ключ</label><input id="gskey">'+
-   '<button type="button" class="btn" id="gssave" style="width:100%;margin-top:12px;background:var(--ink);color:#fff">Зберегти</button><div class="msg" id="gsmsg"></div>'+
-   '<div class="hint">Зберігається в журналі (приватно) – працює на всіх твоїх пристроях.</div></details>';
+  '</div><div class="card"><h2>Записи</h2><div id="logbox"></div></div>';
 }
 function logPaint(){
  var box=document.getElementById('logbox'); if(!box) return;
@@ -414,30 +406,20 @@ function logPaint(){
    var d=new Date(x.date+'T12:00:00'), pk=x.km?n2(x.price/x.km):'–';
    return '<div class="jrow"><div class="jd">'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit'}).format(d)+'</div>'+
     '<div class="jm"><b>'+esc(String(x.from).replace(/,\s*[A-Z]{2}$/,''))+(x.via&&x.via.length?' → <span class="jvia">'+esc(viaTxt(x.via))+'</span>':'')+' → '+esc(String(x.to).replace(/,\s*[A-Z]{2}$/,''))+'</b><small>'+Math.round(x.km)+' км · '+pk+' €/км'+(x.client?' · '+esc(x.client):'')+(x.note?' · '+esc(x.note):'')+'</small>'+((x.fromA||x.toA||(x.via||[]).some(function(v){return v.a;}))?'<small class="jaddr">'+esc([x.fromA||short(x.from)].concat((x.via||[]).map(function(v){return v.a||short(v.c);}),[x.toA||short(x.to)]).join(' → '))+'</small>':'')+'<div class="jmaps">'+mapsLinks(x)+'</div></div>'+
-    '<div class="jp"><b>'+eur0(x.price)+'</b>'+(x.sent&&gsOk()
-      ? '<a data-jpaid="'+x.id+'" class="pbtn '+(x.paid?'paid':'unpaid')+'" href="'+esc(gsLink({id:x.id,date:x.date,from:x.from,to:x.to,price:x.price,paid:!x.paid},'paid'))+'" target="_blank" rel="noopener">'+(x.paid?'✓ оплачено':'не оплачено')+'</a>'
-      : '<button type="button" data-jpaid="'+x.id+'" class="pbtn '+(x.paid?'paid':'unpaid')+'">'+(x.paid?'✓ оплачено':'не оплачено')+'</button>')+'</div>'+
+    '<div class="jp"><b>'+eur0(x.price)+'</b>'+'<button type="button" data-jpaid="'+x.id+'" class="pbtn '+(x.paid?'paid':'unpaid')+'">'+(x.paid?'✓ оплачено':'не оплачено')+'</button>'+'</div>'+
     '<div class="jact"><button type="button" class="jx" data-jedit="'+x.id+'" title="Редагувати">✏️</button><button type="button" class="jx" data-jdel="'+x.id+'">✕</button>'+
     '</div>'+
-    '<div class="jgs">'+(gsOk()?((x.sent?'<span class="sentok" title="Є в Google-таблиці" aria-label="Є в Google-таблиці">✓</span>':'')+'<a class="gsrow'+(x.sent?' again':'')+'" data-jgs="'+x.id+'" href="'+esc(gsLink(x,x.sent?'upsert':'add'))+'" target="_blank" rel="noopener">'+(x.sent?'🔄 Оновити':'📊 У Google-таблицю')+'</a>'+
-    (x.sent&&gsOk()?'<a class="gsrow again" data-cmrup="'+x.id+'" href="'+esc(gsLink(x,'cmr'))+'" target="_blank" rel="noopener">📎 CMR</a>'+(x.cmrOn?'<button type="button" class="gsrow again cdelall" data-cdelall="'+x.id+'" title="Видалити скани CMR">🗑 CMR</button>':''):'')):'')+(!gsOk()||x.cmr.length?'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 CMR'+(gsOk()?' ☁️':'')+(x.cmr.length?' ('+x.cmr.length+')':'')+'</button>':'')+'</div></div>';
+    '<div class="jgs">'+'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 CMR'+(x.cmr.length?' ('+x.cmr.length+')':'')+'</button>'+'</div></div>';
   }).join(''):'<div class="cl mute">Записів поки немає.</div>';
  box.innerHTML='<div class="jhead" style="margin-top:0;padding-top:0;border-top:0">'+sel+'<span class="mute" style="font-size:13px">усього: '+all.n+' · '+eur0(all.eur)+'</span></div>'+sum+'<div class="jlist">'+list+'</div>'+
   '';
  var js=document.getElementById('jmonth'); if(js) js.onchange=function(){ LOGMONTH=js.value; logPaint(); };
  box.querySelectorAll('[data-jpaid]').forEach(function(b){ b.addEventListener('click',async function(){ var id=b.getAttribute('data-jpaid'), x=LOG.find(function(r){return r.id===id;}); if(!x) return; try{ await (await logCol()).doc(id).update({paid:!x.paid}); }catch(e){} }); });
- box.querySelectorAll('[data-jgs]').forEach(function(a){ a.addEventListener('click',async function(ev){
-  if(!GSET.url || !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(GSET.url)){ ev.preventDefault(); var st=document.getElementById('gsset'); if(st){ st.open=true; st.scrollIntoView({behavior:'smooth'}); } var m=document.getElementById('gsmsg'); if(m) m.textContent=GSET.url?'Збережене посилання – не посилання скрипта. Встав посилання …/exec.':'Спершу встав посилання Google-скрипта.'; return; }
-  try{ await (await logCol()).doc(a.getAttribute('data-jgs')).update({sent:true}); }catch(e){}
- }); });
- var gsd=document.getElementById('gsset'); if(gsd) gsd.style.display=gsOk()?'':'none';
  box.querySelectorAll('[data-tbf]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-tbf');}); if(x&&window.TB_FILES) TB_FILES(x.id,short(x.from)+' → '+short(x.to)); }; });
  box.querySelectorAll('[data-jdel]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-jdel');}); if(x) askDelete(x); }; });
  box.querySelectorAll('[data-cadd]').forEach(function(b){ b.onclick=function(){ CMRFOR=b.getAttribute('data-cadd'); cmrInput().click(); }; });
  box.querySelectorAll('[data-cview]').forEach(function(im){ im.onclick=function(){ var o=document.createElement('div'); o.className='lb'; o.innerHTML='<img src="'+im.getAttribute('src')+'" alt="">'; o.onclick=function(){o.remove();}; document.body.appendChild(o); }; });
  box.querySelectorAll('[data-cdel]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-cdel').split('|'); askDelCmr(p[0],p[1]); }; });
- box.querySelectorAll('[data-cmrup]').forEach(function(a){ a.addEventListener('click',async function(){ var id=a.getAttribute('data-cmrup'), x=LOG.find(function(r){return r.id===id;}); if(x&&!x.cmrOn){ try{ await (await logCol()).doc(id).update({cmrOn:true}); }catch(e){} } }); });
- box.querySelectorAll('[data-cdelall]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-cdelall');}); if(x) askDelCmrAll(x); }; });
  box.querySelectorAll('[data-jedit]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-jedit');}); if(!x) return; startEdit(x); }; });
  var c1=document.getElementById('jcsv'); if(c1) c1.onclick=async function(){ var m=document.getElementById('jmsg2'); try{ var dl=await claude.use('downloads'); if(!dl){ m.textContent='Завантаження недоступне тут – скористайся «Копіювати таблицю».'; return; } await dl.save({filename:'fahrtenbuch'+(LOGMONTH?'-'+LOGMONTH:'')+'.csv',data:'﻿'+logTable(';')}); m.textContent='Готово ✓'; }catch(e){ m.textContent=(e&&e.code==='declined')?'Скасовано.':'Не вдалося: '+(e&&e.code||e); } };
  var c2=document.getElementById('jcopy'); if(c2) c2.onclick=function(){ var m=document.getElementById('jmsg2'); try{ navigator.clipboard.writeText(logTable('\t')).then(function(){ m.textContent='Скопійовано ✓ Встав у Excel або Google Sheets.'; },function(){ m.textContent='Не вдалося скопіювати.'; }); }catch(e){ m.textContent='Не вдалося скопіювати.'; } };
@@ -478,30 +460,15 @@ function askDelCmr(rid,aid){
  m.querySelector('.jok').onclick=async function(){ close(); var x=LOG.find(function(r){return r.id===rid;}); if(!x) return;
   try{ await (await logCol()).doc(rid).update({cmr:(x.cmr||[]).filter(function(c){return c.id!==aid;})}); var as=await claude.use('assets'); if(as) await as.delete(aid); toast('Скан видалено'); }catch(e){ toast('Не вдалося: '+(e&&e.code||e)); } };
 }
-function askDelCmrAll(x){
- var old=document.getElementById('jmodal'); if(old) old.remove();
- var m=document.createElement('div'); m.id='jmodal'; m.className='jmodal';
- m.innerHTML='<div class="jbox" role="dialog" aria-modal="true"><div class="jicon">📎🗑</div><h3>Видалити скани CMR?</h3>'+
-  '<p><b>'+esc(short(x.from))+' → '+esc(short(x.to))+'</b></p>'+
-  '<p class="mute" style="font-size:14px">Усі скани цього рейсу буде видалено з Google-таблиці, а файли перенесено в кошик Google Диска. Сам рейс лишиться.</p>'+
-  '<div class="jbtns"><button type="button" class="jcancel">Скасувати</button><a class="jok" href="'+esc(gsLink(x,'cmrdel'))+'" target="_blank" rel="noopener">Видалити</a></div></div>';
- document.body.appendChild(m);
- function close(){ m.remove(); document.removeEventListener('keydown',key); }
- function key(e){ if(e.key==='Escape') close(); }
- document.addEventListener('keydown',key);
- m.addEventListener('click',function(e){ if(e.target===m) close(); });
- m.querySelector('.jcancel').onclick=close; m.querySelector('.jok').addEventListener('click',async function(){ setTimeout(close,50); try{ await (await logCol()).doc(x.id).update({cmrOn:false}); }catch(e){} });
- m.querySelector('.jcancel').focus();
-}
 function askDelete(x){
  var old=document.getElementById('jmodal'); if(old) old.remove();
- var sync=x.sent&&gsOk(), d=new Date(x.date+'T12:00:00');
+ var d=new Date(x.date+'T12:00:00');
  var m=document.createElement('div'); m.id='jmodal'; m.className='jmodal';
  m.innerHTML='<div class="jbox" role="dialog" aria-modal="true"><div class="jicon">🗑</div><h3>Видалити цей рейс?</h3>'+
   '<p><b>'+esc(short(x.from))+' → '+esc(short(x.to))+'</b><br>'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}).format(d)+' · '+eur0(x.price)+'</p>'+
-  '<p class="mute" style="font-size:14px">'+(sync?'Рейс буде видалено з журналу і з Google-таблиці.':((x.cmr||[]).length?'Рейс буде видалено з журналу разом зі сканами CMR.':'Рейс буде видалено з журналу.'))+(sync?' Скани CMR цього рейсу на Google Диску підуть у кошик.':'')+' Це не можна скасувати.</p>'+
+  '<p class="mute" style="font-size:14px">'+((x.cmr||[]).length?'Рейс буде видалено з журналу разом зі сканами CMR.':'Рейс буде видалено з журналу.')+' Це не можна скасувати.</p>'+
   '<div class="jbtns"><button type="button" class="jcancel">Скасувати</button>'+
-  (sync?'<a class="jok" href="'+esc(gsLink(x,'delete'))+'" target="_blank" rel="noopener">Видалити</a>':'<button type="button" class="jok">Видалити</button>')+'</div></div>';
+  '<button type="button" class="jok">Видалити</button>'+'</div></div>';
  document.body.appendChild(m);
  function close(){ m.remove(); document.removeEventListener('keydown',key); }
  function key(e){ if(e.key==='Escape') close(); }
@@ -528,8 +495,6 @@ function viaHtml(){ return (JF.via||[]).map(function(p,i){
 var VIABIND=null;
 function viaPaint(){ var box=document.getElementById('jviabox'); if(!box) return; box.innerHTML=viaHtml(); if(VIABIND) VIABIND(box); }
 function setForm(){ TTSEQ++; clearTimeout(TTT); kmStatus(''); ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); viaPaint(); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=!!JF.paid; }
-/* автоматично в Google-таблицю: посилання скрипта перехоплює додаток і шле у фоні */
-function gsAuto(url){ if(!url||url==='#') return; var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); }
 function editUpd(){ if(!EDIT) return; var a=document.getElementById('jsave'); var x={id:EDIT.id,date:JF.date,from:JF.from,to:JF.to,km:JF.km,price:num(JF.price)||'',client:JF.client,paid:JF.paid,note:JF.note,via:JF.via};
  a.href='#'; }
 function startEdit(x){
@@ -638,8 +603,8 @@ function logBind(){
   if(!LOGUID){ m.textContent=LOGERR||'Журнал ще завантажується…'; return; }
   btn.disabled=true; m.textContent='Зберігаю…';
   try{ var nid='t'+Date.now().toString(36); await (await logCol()).doc(nid).set({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:km||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via),created:new Date().toISOString()});
-   var newCl=(JF.client||'').trim(); m.textContent=gsOk()?'Додано в журнал ✓ і надсилаю в таблицю':'Додано в журнал ✓';
-   if(gsOk()){ gsAuto(gsLink({id:nid,date:JF.date,from:JF.from,to:JF.to,km:km||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via)},'add')); (async function(){ try{ await (await logCol()).doc(nid).update({sent:true}); }catch(e){} })(); } logistOffer(m,newCl); JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
+   var newCl=(JF.client||'').trim(); m.textContent='Додано в журнал ✓';
+   logistOffer(m,newCl); JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
    ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); viaPaint(); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=false; var k0=document.querySelector('[data-j="km"]'); if(k0) k0.placeholder='рахується само'; TTSEQ++; clearTimeout(TTT); kmStatus('');
   }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
   btn.disabled=false;
@@ -650,67 +615,12 @@ function logBind(){
   if(!EDIT){ ev.preventDefault(); return; }
   if(!JF.date||!JF.from||!JF.to||price===null){ ev.preventDefault(); m.textContent='Заповни дату, звідки, куди і ціну.'; return; }
   ev.preventDefault();
-  var orig=EDIT.orig, gx={id:EDIT.id,date:JF.date,from:JF.from,to:JF.to,km:num(JF.km)||JF.kmEst||0,price:price,client:JF.client,paid:JF.paid,note:JF.note,via:JF.via};
+  
   try{ await (await logCol()).doc(EDIT.id).update({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:num(JF.km)||JF.kmEst||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via)});
-   var gs=gsOk(); m.textContent=gs?'Збережено ✓ Таблиця оновлюється…':'Збережено ✓'; stopEdit(true);
-   if(gs){ gsAuto(gsLink(gx,orig.sent?'upsert':'add',orig)); if(!orig.sent){ try{ await (await logCol()).doc(gx.id).update({sent:true}); }catch(e){} } } }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
+   m.textContent='Збережено ✓'; stopEdit(true); }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
  });
  logPaint(); logInit();
- var su=document.getElementById('gsurl'), sk=document.getElementById('gskey');
- function fillSet(){ if(document.activeElement!==su) su.value=GSET.url; if(document.activeElement!==sk) sk.value=GSET.key; }
- fillSet(); setTimeout(fillSet,1500); setTimeout(fillSet,4000);
- document.getElementById('gssave').onclick=async function(){ var m=document.getElementById('gsmsg');
-  if(!LOGUID){ m.textContent='Журнал ще завантажується…'; return; }
-  var uv=su.value.trim(); if(uv && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(uv)){ m.textContent='Це не посилання скрипта. Потрібне посилання вигляду https://script.google.com/macros/s/…/exec (його дає «Розгорнути → Нове розгортання → Вебдодаток»), а не посилання на саму таблицю.'; return; }
-  try{ await (await logCol()).doc('settings').set({url:su.value.trim(),key:sk.value.trim()}); GSET.url=su.value.trim(); GSET.key=sk.value.trim(); m.textContent='Збережено ✓'; logPaint(); }catch(e){ m.textContent='Не вдалося: '+(e&&e.code||e); } };
 }
-
-/* ---------- Google-таблиця через Zapier (без нової вкладки) ---------- */
-async function zapGet(href){
- var m=null; try{ m=(window.claude&&claude.use)?await claude.use('mcp'):null; }catch(e){} if(!m) throw {code:'no_mcp'};
- var u=new URL(href), data={}; u.searchParams.forEach(function(v,k){ data[k]=v; });
- var r=await m.callTool('Zapier','execute_zapier_write_action',{selected_api:'WebHookCLIAPI',action:'get',params:{url:u.origin+u.pathname,data:data}},{cache:false});
- var s=''; try{ s=JSON.stringify((r&&r.payload!==undefined)?r.payload:r)||''; }catch(e){}
- if(/Невірний ключ/.test(s)) throw {code:'key'};
- if(/Додано|Оновлено|Вже додано|Видалено|видалено|Не знайдено|Сканів немає/.test(s)) return s;
- throw {code:'unknown'};
-}
-function zapFail(h,e){
- var c=e&&e.code, msg= c==='key'?'Невірний ключ таблиці – перевір у Кабінеті → «🔗 Google-скрипт».'
-  : c==='server_not_connected'?'Zapier не підключений (claude.ai → Settings → Connectors).'
-  : c==='needs_reauth'?'Перепідключи Zapier (claude.ai → Settings → Connectors).'
-  : (c==='not_in_manifest'||c==='approval_required')?'Потрібен дозвіл на Zapier для цієї сторінки.'
-  : (c==='no_mcp'||c==='not_granted'||c==='capability_disabled')?'Zapier тут недоступний.'
-  : 'Zapier не спрацював (можливо, закінчився ліміт).';
- var old=document.getElementById('zapbar'); if(old) old.remove();
- var b=document.createElement('div'); b.id='zapbar';
- b.style.cssText='position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1c1d1f;color:#fff;font-weight:700;font-size:14px;padding:12px 14px;border-radius:12px;z-index:140;width:max-content;max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)';
- b.innerHTML=esc(msg)+'<br><a data-direct target="_blank" rel="noopener" style="color:#9fd8ad;display:inline-block;margin-top:8px">Зробити через вкладку →</a><button type="button" style="margin-left:10px;border:0;background:#444;color:#fff;border-radius:8px;padding:4px 9px;cursor:pointer">✕</button>';
- var a=b.querySelector('a'); a.href=h; a.addEventListener('click',function(){ setTimeout(function(){ b.remove(); },100); });
- b.querySelector('button').onclick=function(){ b.remove(); };
- document.body.appendChild(b);
-}
-function gsStrip(a){
- if(!a||!a.getAttribute||a.hasAttribute('data-direct')||!gsOk()) return;
- var h=a.getAttribute('href')||''; if(h.indexOf(GSET.url.split('?')[0])!==0) return;
- var act='add'; try{ act=(new URL(h)).searchParams.get('a')||'add'; }catch(e){ return; }
- if(act==='cmr'||act==='file') return;
- a.setAttribute('data-gsh',h); a.removeAttribute('href'); a.removeAttribute('target'); a.setAttribute('role','button'); a.setAttribute('tabindex','0'); a.style.cursor='pointer';
-}
-new MutationObserver(function(ms){ ms.forEach(function(m){
- if(m.type==='attributes'){ gsStrip(m.target); return; }
- m.addedNodes.forEach(function(n){ if(n.nodeType!==1) return; if(n.matches&&n.matches('a[href]')) gsStrip(n); if(n.querySelectorAll) n.querySelectorAll('a[href]').forEach(gsStrip); });
-}); }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});
-document.querySelectorAll('a[href]').forEach(gsStrip);
-document.addEventListener('click',function(ev){
- var a=ev.target&&ev.target.closest?ev.target.closest('a[data-gsh]'):null; if(!a) return;
- var h=a.getAttribute('data-gsh')||''; if(!h) return;
- ev.preventDefault();
- toast('⏳ Оновлюю Google-таблицю…');
- zapGet(h).then(function(s){
-  toast(/Не знайдено|Сканів немає/.test(s)?'ℹ️ У таблиці такого запису немає':/Видалено|видалено/.test(s)?'🗑 Видалено з таблиці ✓':'✓ Google-таблицю оновлено');
- }).catch(function(e){ zapFail(h,e); });
-},true);
 
 function num(v){ v=parseFloat(String(v||'').replace(',','.')); return isNaN(v)?null:v; }
 var root=document.getElementById('root');
