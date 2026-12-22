@@ -677,7 +677,7 @@ function convoyView(ov) {
   async function invite() {
     if (!cur || !cur.code) return;
     /* everything that leaves the app (invitations, status) is in English */
-    const title = 'Group ' + cur.name + ' – TB Transport', text = 'Join the group “' + cur.name + '” in TB Transport, so we can see each other on the road.\nAccount → 👥 Friends on the road → Enter code: ' + cur.code + '\nApp: ' + APK_URL;
+    const title = 'Group ' + cur.name + ' – TB Transport', text = 'Join the group “' + cur.name + '” in TB Transport, so we can see each other on the road.\nAccount → 👥 Friends on the road → Enter code: ' + cur.code;
     try { if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title, text, dialogTitle: tr('Надіслати код') }); return; } if (navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
     tbDialog({ title: 'Код групи «' + cur.name + '»', html: '<div class="cv-code">' + esc(cur.code) + '</div>', text: 'Надішли цей код другові. Він вводить його в Кабінет → 👥 Свої на трасі → Ввести код.', ok: 'Готово', center: true });
   }
