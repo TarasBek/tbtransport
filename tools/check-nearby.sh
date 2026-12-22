@@ -20,6 +20,12 @@ adb shell settings put secure location_mode 3
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity; sleep 12
 ok "off by default" "! running"
+# an invitation (www/join.html) opens the app, also when it is already running
+R=$(adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d tbtransport://join/ABC234 $P); echo "$R"
+ok "invitation link opens the running app" "echo '$(echo $R)' | grep -q 'Activity: $P/.MainActivity'"
+adb shell am force-stop $P
+R=$(adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d tbtransport://join/ABC234 $P); sleep 5
+ok "invitation link starts the closed app" "adb shell dumpsys activity activities | grep -q '$P/.MainActivity'"
 adb shell am force-stop $P
 cat > /tmp/tb_nearby.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>

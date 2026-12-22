@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- invitation to a group: www/join.html opens tbtransport://join/CODE -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tbtransport" android:host="join" />
+            </intent-filter>
+
         </activity>
 
         <!-- «Свої на трасі»: shares the position while the person keeps it switched on (NearbyService.java) -->
