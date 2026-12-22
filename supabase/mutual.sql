@@ -9,3 +9,7 @@ grant execute on function public.tb_shares() to authenticated;
 drop policy if exists "loc read mates" on public.tb_locations;
 create policy "loc read mates" on public.tb_locations for select to authenticated
   using (user_id = auth.uid() or (public.tb_is_mate(user_id) and public.tb_shares()));
+
+-- власник може видалити свою групу (разом зі списком учасників)
+drop policy if exists "groups owner delete" on public.tb_groups;
+create policy "groups owner delete" on public.tb_groups for delete to authenticated using (owner = auth.uid());

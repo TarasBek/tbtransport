@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '1a71162f'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'b550b41f'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -585,7 +585,7 @@ function convoyView(ov) {
       ${cur.code ? `<button class="cv-cd" data-cv="copy" aria-label="Скопіювати код"><span>Код групи</span><b data-noi18n>${esc(cur.code)}</b><i>📋</i></button>` : ''}
       <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button>
         <button class="btn" data-cv="new" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">＋ Нова група</button><button class="btn" data-cv="join" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">🔑 Ввести код</button></div>
-      <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button></div>
+      <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button>${cur.owner === USER.id ? '<br><button class="tbx-link" data-cv="del" style="color:#c93c3c;font-size:14px">🗑 Видалити групу для всіх</button>' : ''}</div>
       ${nbCap() ? `<div class="card" style="margin-top:14px"><div class="row" style="cursor:default;border-bottom:0"><span class="i">📡</span><span class="t">Коли додаток закритий</span><span class="seg"><button type="button" data-cv="bg1"${bgOn ? ' class="on"' : ''}>Так</button><button type="button" data-cv="bg0"${bgOn ? '' : ' class="on"'}>Ні</button></span></div>
         <div class="cv-set"><label>Сповістити, коли друг ближче ніж</label><select data-cs="km">${CV_KM.map((n) => `<option value="${n}"${n === cvKmSet() ? ' selected' : ''}>${n} км</option>`).join('')}</select>
         <label>Оновлювати моє місце</label><select data-cs="min">${CV_MIN.map((n) => `<option value="${n}"${n === cvMin() ? ' selected' : ''}>раз на ${n} хв</option>`).join('')}</select></div>
@@ -669,10 +669,22 @@ function convoyView(ov) {
       return refresh(false);
     }
     if (a === 'show') { localStorage.removeItem(CV_HIDE); nbCall('pause', { until: 0 }).catch(() => {}); try { me = await cvSend(true); } catch (e) { msg = 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.'; } return refresh(false); }
+    const left = async () => { /* no groups left: nobody to share with */
+      cur = null; fitted = -1; sel = null; await refresh(true);
+      if (!groups.length) { await nbStop(); bgOn = false; await sb.from('tb_locations').delete().eq('user_id', USER.id); localStorage.removeItem(CV_AT); }
+    };
     if (a === 'leave') {
       if (!(await tbDialog({ title: 'Вийти з групи «' + cur.name + '»?', text: 'Ти більше не бачитимеш учасників, а вони – тебе.', ok: 'Вийти', cancel: 'Скасувати', danger: true }))) return;
-      await sb.from('tb_group_members').delete().eq('group_id', cur.id).eq('user_id', USER.id); cur = null; fitted = -1;
-      await refresh(true); if (!groups.length) { await nbStop(); bgOn = false; await sb.from('tb_locations').delete().eq('user_id', USER.id); localStorage.removeItem(CV_AT); }
+      const { error } = await sb.from('tb_group_members').delete().eq('group_id', cur.id).eq('user_id', USER.id);
+      if (error) { msg = fail(error); return draw(); }
+      return left();
+    }
+    if (a === 'del') {
+      if (!(await tbDialog({ title: 'Видалити групу «' + cur.name + '»?', text: 'Група зникне в усіх учасників, і код більше не діятиме. Повернути її не можна.', ok: 'Видалити', cancel: 'Скасувати', danger: true }))) return;
+      const { data, error } = await sb.from('tb_groups').delete().eq('id', cur.id).select('id');
+      if (error) { msg = fail(error); return draw(); }
+      if (!data || !data.length) return tbDialog({ title: 'Не вдалося', text: 'Базу ще не оновлено: потрібно один раз запустити mutual.sql у Supabase.', ok: 'Зрозуміло' });
+      tbxToast('Групу видалено', 2500); return left();
     }
   });
   /* asked once by itself, when there is a group; afterwards only the switch */
@@ -2375,7 +2387,8 @@ async function backupSheet(ov) {
 const NEWS = [
   { id: '2026-12-22l', title: 'Що нового в TB Transport', items: [
     '📋 Код групи копіюється одним натиском, а при вступі можна вставити все запрошення цілком.',
-    '🤝 «Свої на трасі» тепер взаємно: друзів бачить лише той, хто ділиться своїм місцем.'] },
+    '🤝 «Свої на трасі» тепер взаємно: друзів бачить лише той, хто ділиться своїм місцем.',
+    '🗑 Хто створив групу, може її видалити.'] },
   { id: '2026-12-22k', title: 'Що нового в TB Transport', items: [
     '🟢 «Свої на трасі»: натисни «Я стою, заїжджайте», і твоя точка на карті стане зеленою. Сповіщень ніхто не отримує, а коли поїдеш, колір зникне сам.'] },
   { id: '2026-12-22j', title: 'Що нового в TB Transport', items: [
