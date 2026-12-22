@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '7ced1d9f'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '1a71162f'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -519,7 +519,7 @@ const cvCSS = `
 function convoyView(ov) {
   const main = ov.querySelector('.w'); main.style.display = 'none';
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
-  let bgOn = false, sel = null, pins = new Map(), groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
+  let blind = false, bgOn = false, sel = null, pins = new Map(), groups = [], cur = null, members = [], locs = new Map(), me = null, map = null, layer = null, timer = null, fitted = -1, msg = '';
   const back = () => { clearInterval(timer); try { if (map) { map.stop(); map.remove(); map = null; } } catch (e) {} v.remove(); main.style.display = ''; cvPreview(ov); };
   const ini = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
   const fail = (e) => { const t = String((e && e.message) || e); return /relation|schema cache|does not exist|function/i.test(t) ? 'Базу ще не оновлено: потрібно один раз запустити convoy.sql у Supabase.' : isNetErr(e) ? 'Немає інтернету.' : 'Помилка: ' + t; };
@@ -537,6 +537,8 @@ function convoyView(ov) {
     const ids = members.map((m) => m.user_id);
     const { data: L } = await sb.from('tb_locations').select('*').in('user_id', ids);
     locs = new Map((L || []).map((r) => [r.user_id, r]));
+    /* mutual: whoever does not share sees nobody (the database refuses too, mutual.sql) */
+    blind = cvHidden() || !locs.has(USER.id); if (blind) locs = new Map([...locs].filter(([id]) => id === USER.id));
   }
   function list() {
     const rows = members.map((m) => ({ m, l: locs.get(m.user_id), mine: m.user_id === USER.id }));
@@ -571,12 +573,13 @@ function convoyView(ov) {
     v.innerHTML = `<button class="tbx-link" data-cv="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button><h1>👥 Свої на трасі</h1>
       ${groups.length > 1 ? '<div class="cv-g">' + groups.map((g) => `<button data-cg="${g.id}"${g.id === cur.id ? ' class="on"' : ''}>${esc(g.name)}</button>`).join('') + '</div>' : ''}
       <div class="cv-map" id="cv-map"></div>
-      ${hid ? '<div class="card" style="background:#fff7e6;border-color:#f3dca8;font-weight:700;font-size:14px">🙈 Тебе зараз не видно іншим. <button class="tbx-link" data-cv="show" style="font-size:14px">Показувати мене</button></div>' : ''}
+      ${hid ? '<div class="card" style="background:#fff7e6;border-color:#f3dca8;font-weight:700;font-size:14px">🙈 Тебе не видно іншим, і ти не бачиш їх. <button class="tbx-link" data-cv="show" style="font-size:14px">Показувати мене</button></div>' : ''}
+      ${blind && !hid ? '<div class="card" style="background:#fff7e6;border-color:#f3dca8;font-weight:700;font-size:14px">🔒 Ви бачите одне одного взаємно. Увімкни місцезнаходження для TB Transport, щоб бачити друзів.</div>' : ''}
       ${msg ? '<div class="msg" style="color:#c93c3c;margin:0 0 10px">' + esc(msg) + '</div>' : ''}
       <div class="card" style="padding-top:2px;padding-bottom:2px">${rows.map(({ m, l, mine }) => {
         const old = !l || Date.now() - new Date(l.updated_at) > 3 * 36e5;
         const d = l && me && !mine ? cvKm(me, [l.lat, l.lng]) : null;
-        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}</button>`;
+        return `<button class="cv-m" data-cm="${m.user_id}"><span class="cv-av${isOpen(l) ? ' open' : mine ? ' me' : old ? ' old' : ''}">${esc(ini(m.name))}</span><span style="min-width:0"><b>${esc(m.name || '—')}${mine ? ' (я)' : ''}</b><small>${l ? (mine && hid ? 'схований · ' : '') + motion(l)[0] + ' оновлено ' + cvAgo(l.updated_at) : blind && !mine ? '🔒 приховано' : 'ще не ділився місцем'}</small></span>${d != null ? `<span class="d">${d < 1 ? '< 1' : Math.round(d).toLocaleString('uk-UA')} км</span>` : ''}</button>`;
       }).join('')}</div>
       ${hid ? '' : isOpen(locs.get(USER.id)) ? '<button class="btn" data-cv="open0" style="background:#e5f5ec;color:#178a4c;border:1px solid #178a4c">🟢 Друзі бачать, що ти стоїш. Прибрати</button>' : '<button class="btn" data-cv="open1" style="background:#178a4c">🟢 Я стою, заїжджайте</button>'}
       ${cur.code ? `<button class="cv-cd" data-cv="copy" aria-label="Скопіювати код"><span>Код групи</span><b data-noi18n>${esc(cur.code)}</b><i>📋</i></button>` : ''}
@@ -657,7 +660,7 @@ function convoyView(ov) {
     if (a === 'hide') {
       const r = await new Promise((res) => {
         let pick = null;
-        tbDialog({ title: '🙈 Сховатися', text: 'Інші учасники не бачитимуть, де ти. Твою точку буде видалено.', html: '<div style="display:flex;flex-direction:column;gap:8px;margin:0 0 4px">' + [['1', 'На 1 годину'], ['12', 'На 12 годин'], ['9999', 'Поки не ввімкну знову']].map((x) => '<button type="button" class="no" data-hd="' + x[0] + '" style="flex:none;width:100%">' + x[1] + '</button>').join('') + '</div>', ok: 'Скасувати', center: true }).then(() => res(pick));
+        tbDialog({ title: '🙈 Сховатися', text: 'Інші учасники не бачитимуть, де ти, а ти не бачитимеш їх. Твою точку буде видалено.', html: '<div style="display:flex;flex-direction:column;gap:8px;margin:0 0 4px">' + [['1', 'На 1 годину'], ['12', 'На 12 годин'], ['9999', 'Поки не ввімкну знову']].map((x) => '<button type="button" class="no" data-hd="' + x[0] + '" style="flex:none;width:100%">' + x[1] + '</button>').join('') + '</div>', ok: 'Скасувати', center: true }).then(() => res(pick));
         setTimeout(() => document.querySelectorAll('.tbx-dlg [data-hd]').forEach((x) => { x.onclick = () => { pick = +x.getAttribute('data-hd'); const ok = document.querySelector('.tbx-dlg button[data-r]'); if (ok) ok.click(); }; }), 0);
       });
       if (!r) return;
@@ -2371,7 +2374,8 @@ async function backupSheet(ov) {
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
   { id: '2026-12-22l', title: 'Що нового в TB Transport', items: [
-    '📋 Код групи копіюється одним натиском, а при вступі можна вставити все запрошення цілком.'] },
+    '📋 Код групи копіюється одним натиском, а при вступі можна вставити все запрошення цілком.',
+    '🤝 «Свої на трасі» тепер взаємно: друзів бачить лише той, хто ділиться своїм місцем.'] },
   { id: '2026-12-22k', title: 'Що нового в TB Transport', items: [
     '🟢 «Свої на трасі»: натисни «Я стою, заїжджайте», і твоя точка на карті стане зеленою. Сповіщень ніхто не отримує, а коли поїдеш, колір зникне сам.'] },
   { id: '2026-12-22j', title: 'Що нового в TB Transport', items: [
