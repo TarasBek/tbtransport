@@ -10,6 +10,94 @@ const QS = new URLSearchParams(location.search);
 const PUBLIC_UID = QS.get('u');
 const PUBLIC_TOKEN = QS.get('s');   /* new-style logist link: a code that can be replaced (old links then stop) */
 const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
+/* ---------------- 🌐 languages: the pages are written in Ukrainian; for other languages every visible
+   text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
+const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
+const LANG_KEY = 'tb_lang';
+const I18N_VER = '59ec179a'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
+const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
+const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
+const CYRX = /[А-ЯҐЄІЇа-яґєії]/;
+let DICT = null, I18N_RX = null, I18N_OBS = null;
+const i18nCore = (t) => t.match(/^([^\p{L}\d«"(„]*)([\s\S]*?)([^\p{L}\d.!?…)»"%]*)$/u);
+function tr(s) {
+  if (!DICT || !s || !CYRX.test(s)) return s;
+  const m = i18nCore(s);
+  if (m && DICT[m[2]] !== undefined) return m[1] + DICT[m[2]] + m[3];
+  return I18N_RX ? s.replace(I18N_RX, (all, pre, k) => pre + (DICT[k] !== undefined ? DICT[k] : k)) : s;
+}
+window.tbTr = tr;
+const I18N_SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1, CODE: 1 };
+const I18N_ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
+function i18nEl(el) {
+  if (el.nodeType !== 1 || (I18N_SKIP[el.tagName] && el.tagName !== 'TEXTAREA') || el.closest('[data-noi18n],[contenteditable="true"]')) return;
+  for (const a of I18N_ATTR) { const v = el.getAttribute(a); if (v && CYRX.test(v)) { const n = tr(v); if (n !== v) el.setAttribute(a, n); } }
+  if (el.tagName === 'INPUT' && /^(button|submit)$/i.test(el.type) && CYRX.test(el.value)) el.value = tr(el.value);
+}
+function i18nText(n) {
+  const p = n.parentNode; if (!p || p.nodeType !== 1 || I18N_SKIP[p.tagName] || (p.closest && p.closest('[data-noi18n],[contenteditable="true"]'))) return;
+  const v = n.nodeValue; if (!v || !CYRX.test(v)) return; const t = tr(v); if (t !== v) n.nodeValue = t;
+}
+function i18nTree(root) {
+  if (!root) return;
+  if (root.nodeType === 3) return i18nText(root);
+  if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+  if (root.nodeType === 1) { if (I18N_SKIP[root.tagName]) { if (root.tagName === 'TEXTAREA') i18nEl(root); return; } i18nEl(root); }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, null);
+  let n; while ((n = w.nextNode())) { if (n.nodeType === 3) i18nText(n); else i18nEl(n); }
+}
+function i18nApply() {
+  if (document.title && CYRX.test(document.title)) document.title = tr(document.title);
+  i18nTree(document.documentElement);
+  if (I18N_OBS) return;
+  I18N_OBS = new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === 'characterData') i18nText(m.target);
+      else if (m.type === 'attributes') i18nEl(m.target);
+      else m.addedNodes.forEach(i18nTree);
+    }
+  });
+  I18N_OBS.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: I18N_ATTR });
+}
+function i18nPatchLocale() {
+  const map = (l) => (typeof l === 'string' && /^uk/i.test(l) ? LOCALE : l);
+  ['toLocaleDateString', 'toLocaleString', 'toLocaleTimeString'].forEach((fn) => { const o = Date.prototype[fn]; Date.prototype[fn] = function (l, opt) { return o.call(this, map(l), opt); }; });
+  const n = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function (l, opt) { return n.call(this, map(l), opt); };
+  const D = Intl.DateTimeFormat; Intl.DateTimeFormat = function (l, opt) { return new D(map(l), opt); }; Intl.DateTimeFormat.prototype = D.prototype; Intl.DateTimeFormat.supportedLocalesOf = D.supportedLocalesOf;
+  const N = Intl.NumberFormat; Intl.NumberFormat = function (l, opt) { return new N(map(l), opt); }; Intl.NumberFormat.prototype = N.prototype; Intl.NumberFormat.supportedLocalesOf = N.supportedLocalesOf;
+}
+function i18nSetDict(d) {
+  DICT = d;
+  const keys = Object.keys(d).filter((k) => k.length >= 3).sort((a, b) => b.length - a.length);
+  const e = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  try { I18N_RX = new RegExp('(^|[^\\p{L}])(' + keys.map(e).join('|') + ')(?=$|[^\\p{L}])', 'gu'); } catch (err) { I18N_RX = null; }
+}
+const I18N_READY = (() => {
+  try { document.documentElement.lang = LANG; } catch (e) {}
+  if (!I18N_ON) return Promise.resolve();
+  i18nPatchLocale();
+  const hide = document.createElement('style'); hide.id = 'tbx-i18n-hide'; hide.textContent = 'body{visibility:hidden!important}';
+  (document.head || document.documentElement).appendChild(hide);
+  const show = () => { const h = document.getElementById('tbx-i18n-hide'); if (h) h.remove(); };
+  setTimeout(show, 2500);
+  const v = I18N_VER;
+  const ck = 'tb_i18n_' + LANG;
+  let cached = null; try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && c.v === v) cached = c.d; } catch (e) {}
+  const go = (d) => { i18nSetDict(d); const run = () => { i18nApply(); show(); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run(); };
+  if (cached) { go(cached); return Promise.resolve(); }
+  return fetch('i18n/' + LANG + '.json' + (v ? '?v=' + v : '')).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) { show(); return; }
+    try { localStorage.setItem(ck, JSON.stringify({ v, d })); } catch (e) {}
+    go(d);
+  }).catch(show);
+})();
+function setLang(l) {
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+  try { if (typeof USER !== 'undefined' && USER) saveProfile({ lang: l }).catch(() => {}); } catch (e) {}
+  setTimeout(() => reloadAll(), 300);
+}
+const langSelect = (id) => `<select id="${id}" data-noi18n aria-label="Language">${LANGS.map((x) => `<option value="${x[0]}"${x[0] === LANG ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>`;
 const sb = createClient(CFG.SUPABASE_URL || 'https://invalid.supabase.co', CFG.SUPABASE_ANON_KEY || 'missing', {
   auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, detectSessionInUrl: false },
   global: { fetch: (...a) => window.fetch(...a) }   /* goes through the loader below */
@@ -72,7 +160,7 @@ function loginScreen() {
     const ov = document.createElement('div'); ov.className = 'tbx-ov';
     let mode = 'in';
     const draw = (msg) => {
-      ov.innerHTML = `<div class="tbx-box"><h1>🚐 TB Transport</h1>
+      ov.innerHTML = `<div class="tbx-box"><div style="float:right;width:140px;margin-top:-4px">${langSelect('tbx-lang0')}</div><h1>🚐 TB Transport</h1>
         <p>${mode === 'in' ? 'Увійди у свій акаунт. Дані зберігаються в хмарі – на будь-якому телефоні все те саме.' : 'Створи акаунт – у тебе будуть свої поїздки, витрати, маршрути й сторінка статусу.'}</p>
         ${configMissing() ? '<p style="color:#c93c3c;font-weight:700">Додаток ще не налаштований: у www/config.js немає даних Supabase.</p>' : ''}
         <label>E-mail</label><input id="tbx-e" type="email" autocomplete="email" inputmode="email">
@@ -83,6 +171,7 @@ function loginScreen() {
         <div class="tbx-msg" id="tbx-m">${esc(msg || '')}</div></div>`;
       const m = ov.querySelector('#tbx-m');
       ov.querySelector('#tbx-sw').onclick = () => { mode = mode === 'in' ? 'up' : 'in'; draw(); };
+      { const ls = ov.querySelector('#tbx-lang0'); if (ls) ls.onchange = () => { if (ls.value !== LANG) setLang(ls.value); }; }
       const fg = ov.querySelector('#tbx-fg');
       if (fg) fg.onclick = async () => {
         const e = ov.querySelector('#tbx-e').value.trim(); if (!e) { m.textContent = 'Впиши e-mail.'; return; }
@@ -479,7 +568,7 @@ function convoyView(ov) {
   async function invite() {
     if (!cur || !cur.code) return;
     const text = 'Приєднуйся до групи «' + cur.name + '» у TB Transport, щоб бачити одне одного на трасі.\nКабінет → 👥 Свої на трасі → Ввести код: ' + cur.code + '\nДодаток: ' + APK_URL;
-    try { if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title: 'Група ' + cur.name, text, dialogTitle: 'Надіслати код' }); return; } if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
+    try { if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title: tr('Група') + ' ' + cur.name, text: tr(text), dialogTitle: tr('Надіслати код') }); return; } if (navigator.share) { await navigator.share({ text: tr(text) }); return; } } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
     tbDialog({ title: 'Код групи «' + cur.name + '»', html: '<div class="cv-code">' + esc(cur.code) + '</div>', text: 'Надішли цей код другові. Він вводить його в Кабінет → 👥 Свої на трасі → Ввести код.', ok: 'Готово', center: true });
   }
   v.innerHTML = '<div class="card pk-empty">⏳ Завантажую…</div>';
@@ -530,7 +619,8 @@ function cabinet() {
           <button class="btn" id="tbx-psave">Зберегти пароль</button><div class="msg" id="tbx-pm"></div>
         </div>
         <div class="row" style="cursor:default"><span class="i">🌙</span><span class="t">Тема</span>
-          <span class="seg">${[['light', '☀️'], ['auto', 'Авто'], ['dark', '🌙']].map((t) => `<button type="button" data-th="${t[0]}"${t[0] === th ? ' class="on"' : ''}>${t[1]}</button>`).join('')}</span></div>
+          <span class="seg">${[['light', '☀️'], ['auto', LANG === 'uk' ? 'Авто' : 'Auto'], ['dark', '🌙']].map((t) => `<button type="button" data-noi18n data-th="${t[0]}"${t[0] === th ? ' class="on"' : ''}>${t[1]}</button>`).join('')}</span></div>
+        <div class="row" style="cursor:default"><span class="i">🌐</span><span class="t">Мова</span><span style="flex:none;width:150px">${langSelect('tbx-lang')}</span></div>
         <button class="row" data-a="notif"><span class="i">🔔</span><span class="t">Сповіщення</span><span class="sm" id="tbx-nf-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
@@ -593,6 +683,7 @@ function cabinet() {
     ov.querySelector('#tbx-p1').value = ''; ov.querySelector('#tbx-p2').value = '';
   };
   document.body.appendChild(ov);
+  { const ls = ov.querySelector('#tbx-lang'); if (ls) ls.onchange = () => { if (ls.value !== LANG) setLang(ls.value); }; }
   showVersion(ov.querySelector('#tbx-ver'));
   inboxCount(ov);
   { const el = ov.querySelector('#tbx-bk-st'), d = lastBackup(); if (el) el.textContent = d ? new Date(d).toLocaleDateString('uk-UA') : 'ще не робив'; }
@@ -729,8 +820,8 @@ async function shareStatus() {
   const url = window.TB_PUBLIC_URL; if (!url) return tbDialog({ title: 'Посилання ще немає', text: 'Спершу збережи свій статус на вкладці «Статус».', ok: 'Добре' });
   const text = 'Мій статус і вільні дати (оновлюється автоматично):';
   try {
-    if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title: 'Мій статус – TB Transport', text, url, dialogTitle: 'Надіслати логісту' }); return; }
-    if (navigator.share) { await navigator.share({ title: 'Мій статус', text, url }); return; }
+    if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title: tr('Мій статус – TB Transport'), text: tr(text), url, dialogTitle: tr('Надіслати логісту') }); return; }
+    if (navigator.share) { await navigator.share({ title: tr('Мій статус'), text: tr(text), url }); return; }
   } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
   let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { ok = false; }
   tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: url, ok: 'Готово' });
@@ -2061,7 +2152,7 @@ async function backupNow() {
       const uris = [];
       for (const f of files) uris.push((await Filesystem.writeFile({ path: f.name, data: f.data, directory: Directory.Cache, encoding: Encoding.UTF8 })).uri);
       await tbDialog({ title: '💾 Копія готова', text: 'Записів: ' + n + '. Далі збережи файли туди, де вони не загубляться: Google Диск, пошта собі, MacBook. Файл .json потрібен для «Відновити з копії», файли .csv відкриваються в Excel. Фото CMR і чеків у копію не входять – вони лишаються на Google Диску / в хмарі.', ok: 'Зберегти файли' });
-      await Share.share({ title: 'TB Transport – резервна копія ' + day, files: uris });
+      await Share.share({ title: tr('TB Transport – резервна копія') + ' ' + day, files: uris });
     } else {
       files.forEach((f) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: f.name.endsWith('.json') ? 'application/json' : 'text/csv;charset=utf-8' })); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
     }
@@ -2075,6 +2166,8 @@ async function backupNow() {
 /* once a month: a gentle reminder (only in the visible tab, at most every 3 days if postponed) */
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22e', title: 'Що нового в TB Transport', items: [
+    '🌐 Мови: англійська, німецька, французька, польська, іспанська, чеська, словацька й українська. Змінити: Кабінет → ⚙️ Налаштування → Мова.'] },
   { id: '2026-12-22d', title: 'Що нового в TB Transport', items: [
     '👥 «Свої на трасі» (Кабінет): створи групу, надішли код друзям – і бачте одне одного на карті. Поки місце оновлюється, коли додаток відкритий.',
     '🙈 Можна сховатися на годину, 12 годин або поки не ввімкнеш знову.'] },
@@ -2433,6 +2526,11 @@ async function start() {
     window.TB_PUBLIC_URL = TB_BASE ? TB_BASE + '/status.html?u=' + USER.id : '';
     try { await loadShareToken(); } catch (e) {}
     try { await loadProfile(); } catch (e) {}
+    try {
+      const mine = localStorage.getItem(LANG_KEY);
+      if (PROFILE.lang && !mine && PROFILE.lang !== LANG) { localStorage.setItem(LANG_KEY, PROFILE.lang); reloadAll(); return; }
+      if (!PROFILE.lang) saveProfile({ lang: LANG }).catch(() => {});
+    } catch (e) {}
   } else window.TB_PUBLIC_URL = location.href.split('#')[0];
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') reloadAll(); });
   await placesReady();
