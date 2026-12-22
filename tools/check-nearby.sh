@@ -21,11 +21,14 @@ adb logcat -c
 adb shell am start -W -n $P/.MainActivity; sleep 12
 ok "off by default" "! running"
 # an invitation (www/join.html) opens the app, also when it is already running
-R=$(adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d tbtransport://join/ABC234 $P); echo "$R"
-ok "invitation link opens the running app" "echo '$(echo $R)' | grep -q 'Activity: $P/.MainActivity'"
-adb shell am force-stop $P
-R=$(adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d tbtransport://join/ABC234 $P); sleep 5
-ok "invitation link starts the closed app" "adb shell dumpsys activity activities | grep -q '$P/.MainActivity'"
+# (without -W: waiting for an app that is already open can hang)
+link() { timeout 60 adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d tbtransport://join/ABC234 $P; sleep 6; }
+seen() { timeout 60 adb shell dumpsys activity activities | grep -E 'ResumedActivity' | grep -q "$P/.MainActivity"; }
+adb shell input keyevent HOME; sleep 3
+ok "app is in the background" "! seen"
+link; ok "invitation link opens the running app" "seen"
+adb shell am force-stop $P; sleep 2
+link; ok "invitation link starts the closed app" "seen"
 adb shell am force-stop $P
 cat > /tmp/tb_nearby.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
