@@ -516,6 +516,8 @@ function bindForm(){
  document.getElementById('fcancel').onclick=stopEdit;
 }
 function formData(){ return {date:F.date,cat:F.cat,vendor:F.vendor||'',vendorG:F.vendorG||null,amount:num(F.amount),vat:num(F.vat)||0,liters:FUEL[F.cat]?(num(F.liters)||0):0,pay:F.pay||'',odo:num(F.odo)||0,note:F.note||'',vr:(num(F.vat)||0)>0&&!!F.vr,vigC:(F.cat==='Maut/Vignette'&&F.vigC)?F.vigC:'',vigT:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigT||''):'',vigFrom:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigFrom||''):'',vigTo:(F.cat==='Maut/Vignette'&&F.vigC)?(F.vigTo||''):''}; }
+/* автоматично в Google-таблицю */
+function gsAuto(url){ if(!url||url==='#') return; var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); }
 async function saveForm(isEdit){
  var m=document.getElementById('fmsg'), d=formData();
  if(!d.date){ m.textContent='Вкажи дату.'; return; }
@@ -524,10 +526,11 @@ async function saveForm(isEdit){
  if(!LOGUID){ m.textContent=LOGERR||'Журнал ще завантажується…'; return; }
  try{
   if(isEdit&&EDIT){ var orig=EDIT; await (await col()).doc(orig.id).update(d);
-   if(orig.sent&&gsOk()){ m.innerHTML='Збережено ✓ <a class="gsrow" href="'+esc(gsLink(Object.assign({id:orig.id},d),'upsert'))+'" target="_blank" rel="noopener">🔄 Оновити в таблиці</a>'; }
+   if(gsOk()){ m.textContent='Збережено ✓ Таблиця оновлюється…'; gsAuto(gsLink(Object.assign({id:orig.id},d),orig.sent?'upsert':'add')); if(!orig.sent){ try{ await (await col()).doc(orig.id).update({sent:true}); }catch(e){} } }
    else m.textContent='Збережено ✓';
    stopEdit(true); vigReload();
-  } else { d.created=new Date().toISOString(); await (await col()).doc('e'+Date.now().toString(36)).set(d); m.textContent='Додано ✓'; vigReload(); var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); F.vr=vrDef(keep,F.vat); setForm(); }
+  } else { d.created=new Date().toISOString(); var nid='e'+Date.now().toString(36); await (await col()).doc(nid).set(d); m.textContent='Додано ✓';
+   if(gsOk()){ m.textContent='Додано ✓ і надсилаю в таблицю'; gsAuto(gsLink(Object.assign({id:nid},d),'add')); (async function(){ try{ await (await col()).doc(nid).update({sent:true}); }catch(e){} })(); } vigReload(); var keep=F.cat; F=blank(); F.cat=keep; F.vat=String(CATMAP[keep].vat); F.vr=vrDef(keep,F.vat); setForm(); }
  }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
 }
 function startEdit(x){ EDIT=x; F={date:x.date,cat:x.cat,vendor:x.vendor,vendorG:x.vendorG||null,amount:String(x.amount).replace('.',','),vat:String(x.vat),liters:x.liters?String(x.liters).replace('.',','):'',pay:x.pay,odo:x.odo?String(x.odo):'',note:x.note,vigC:x.vigC||'',vigT:x.vigT||'',vigFrom:x.vigFrom||'',vigTo:x.vigTo||'',vigMan:!!x.vigTo&&x.vigTo!==vigEnd(x.vigC,x.vigT,x.vigFrom),vigFromSet:!!x.vigFrom,vr:x.vr,vrMan:true}; setForm();

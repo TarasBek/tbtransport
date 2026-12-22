@@ -526,8 +526,10 @@ function viaHtml(){ return (JF.via||[]).map(function(p,i){
 var VIABIND=null;
 function viaPaint(){ var box=document.getElementById('jviabox'); if(!box) return; box.innerHTML=viaHtml(); if(VIABIND) VIABIND(box); }
 function setForm(){ TTSEQ++; clearTimeout(TTT); kmStatus(''); ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); viaPaint(); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=!!JF.paid; }
+/* автоматично в Google-таблицю: посилання скрипта перехоплює додаток і шле у фоні */
+function gsAuto(url){ if(!url||url==='#') return; var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); }
 function editUpd(){ if(!EDIT) return; var a=document.getElementById('jsave'); var x={id:EDIT.id,date:JF.date,from:JF.from,to:JF.to,km:JF.km,price:num(JF.price)||'',client:JF.client,paid:JF.paid,note:JF.note,via:JF.via};
- a.href=(EDIT.orig.sent&&gsOk())?gsLink(x,'upsert',EDIT.orig):'#'; }
+ a.href='#'; }
 function startEdit(x){
  EDIT={id:x.id,orig:x}; JF={date:x.date,from:x.from,fromA:x.fromA||'',to:x.to,toA:x.toA||'',km:String(Math.round(x.km)||''),price:String(x.price).replace('.',','),client:x.client,paid:x.paid,note:x.note,via:(x.via||[]).map(function(v){return {c:v.c,a:v.a};})}; setForm();
  document.getElementById('jadd').style.display='none'; document.getElementById('jeditbar').style.display=''; document.getElementById('jtitle').textContent='✏️ Редагування запису';
@@ -633,8 +635,9 @@ function logBind(){
   if(price===null){ m.textContent='Впиши ціну.'; return; }
   if(!LOGUID){ m.textContent=LOGERR||'Журнал ще завантажується…'; return; }
   btn.disabled=true; m.textContent='Зберігаю…';
-  try{ await (await logCol()).doc('t'+Date.now().toString(36)).set({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:km||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via),created:new Date().toISOString()});
-   var newCl=(JF.client||'').trim(); m.textContent='Додано в журнал ✓'; logistOffer(m,newCl); JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
+  try{ var nid='t'+Date.now().toString(36); await (await logCol()).doc(nid).set({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:km||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via),created:new Date().toISOString()});
+   var newCl=(JF.client||'').trim(); m.textContent=gsOk()?'Додано в журнал ✓ і надсилаю в таблицю':'Додано в журнал ✓';
+   if(gsOk()){ gsAuto(gsLink({id:nid,date:JF.date,from:JF.from,to:JF.to,km:km||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via)},'add')); (async function(){ try{ await (await logCol()).doc(nid).update({sent:true}); }catch(e){} })(); } logistOffer(m,newCl); JF={date:today(),from:'',fromA:'',to:'',toA:'',km:'',price:'',client:'',paid:false,note:'',via:[]};
    ['date','from','fromA','to','toA','km','price','client','note'].forEach(function(k){ var el=document.querySelector('[data-j="'+k+'"]'); if(el) el.value=JF[k]; }); viaPaint(); jmapsUpd(); var pc=document.querySelector('[data-j="paid"]'); if(pc) pc.checked=false; var k0=document.querySelector('[data-j="km"]'); if(k0) k0.placeholder='рахується само'; TTSEQ++; clearTimeout(TTT); kmStatus('');
   }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
   btn.disabled=false;
@@ -644,9 +647,11 @@ function logBind(){
   var m=document.getElementById('jmsg'), price=num(JF.price);
   if(!EDIT){ ev.preventDefault(); return; }
   if(!JF.date||!JF.from||!JF.to||price===null){ ev.preventDefault(); m.textContent='Заповни дату, звідки, куди і ціну.'; return; }
-  if(!(EDIT.orig.sent&&gsOk())) ev.preventDefault();
+  ev.preventDefault();
+  var orig=EDIT.orig, gx={id:EDIT.id,date:JF.date,from:JF.from,to:JF.to,km:num(JF.km)||JF.kmEst||0,price:price,client:JF.client,paid:JF.paid,note:JF.note,via:JF.via};
   try{ await (await logCol()).doc(EDIT.id).update({date:JF.date,from:JF.from,fromA:(JF.fromA||'').trim(),to:JF.to,toA:(JF.toA||'').trim(),km:num(JF.km)||JF.kmEst||0,price:price,client:JF.client||'',paid:!!JF.paid,note:JF.note||'',via:viaClean(JF.via)});
-   m.textContent=(EDIT.orig.sent&&gsOk())?'Збережено ✓ Таблиця оновлюється…':'Збережено ✓'; stopEdit(true); }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
+   var gs=gsOk(); m.textContent=gs?'Збережено ✓ Таблиця оновлюється…':'Збережено ✓'; stopEdit(true);
+   if(gs){ gsAuto(gsLink(gx,orig.sent?'upsert':'add',orig)); if(!orig.sent){ try{ await (await logCol()).doc(gx.id).update({sent:true}); }catch(e){} } } }catch(e){ m.textContent='Не вдалося зберегти: '+(e&&e.code||e); }
  });
  logPaint(); logInit();
  var su=document.getElementById('gsurl'), sk=document.getElementById('gskey');
