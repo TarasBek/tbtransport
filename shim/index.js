@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'c77256e4'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '36d2d10e'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -615,12 +615,16 @@ function convoyView(ov) {
   }
   /* redraw with fresh data, but leave the map where the person moved it */
   async function soft() {
-    const was = cur && cur.id;
+    const was = cur && cur.id, boss = cur && cur.owner;
     try { await loadGroups(); await loadMembers(); } catch (e) { return; }
     if (!v.isConnected) return;
     const same = cur && cur.id === was, keep = same && map && map.getCenter(), z = map && map.getZoom(), n = fitted, y = ov.scrollTop;
     draw(); ov.scrollTop = y; listen(); setTimeout(() => { if (map && keep && fitted === n) map.setView(keep, z); }, 400);
+    if (same && boss && cur.owner && cur.owner !== boss) { const m = members.find((x) => x.user_id === cur.owner); tbxToast('👑 ' + (cur.owner === USER.id ? tr('Тепер ти власник групи') : tr('Новий власник групи') + ': ' + ((m && m.name) || '—')), 5000); }
   }
+  /* back in the app: the live channel may have slept */
+  const awake = () => { if (!v.isConnected) return document.removeEventListener('visibilitychange', awake); if (!document.hidden) setTimeout(soft, 1000); };
+  document.addEventListener('visibilitychange', awake);
   /* somebody joined, left or was removed: the database marks the group (live-group.sql) and every open list follows at once */
   let chan = null, chanId = null, soon = null;
   function unlisten() { clearTimeout(soon); if (chan) { sb.removeChannel(chan); chan = null; } chanId = null; }
@@ -2430,6 +2434,8 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22o', title: 'Що нового в TB Transport', items: [
+    '👑 Коли власник виходить з групи, усі одразу бачать, хто став новим власником.'] },
   { id: '2026-12-22n', title: 'Що нового в TB Transport', items: [
     '🔗 Код групи більше не показується на екрані: він є в запрошенні, кнопка «Запросити».',
     '👥 Назву групи тепер видно завжди, навіть якщо група одна.',
