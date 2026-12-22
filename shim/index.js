@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'c8e03956'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'c6f1e441'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -705,13 +705,13 @@ function convoyView(ov) {
   }
   async function kick(id) {
     const m = members.find((x) => x.user_id === id); if (!m) return;
-    const r = await pick((m.name || '—') + ': прибрати з групи?', 'Прибраний зможе зайти знову з кодом. Заблокований не зможе, а код групи зміниться.', [['kick', 'Прибрати з групи'], ['ban', 'Прибрати й заблокувати', 'red']]); if (!r) return;
+    const r = await pick((m.name || '—') + ': прибрати з групи?', 'Прибраний зможе зайти знову з кодом. Заблокований не зможе.', [['kick', 'Прибрати з групи'], ['ban', 'Прибрати й заблокувати', 'red']]); if (!r) return;
     const { error } = await sb.rpc('tb_kick', { p_group: cur.id, p_user: id, p_ban: r === 'ban' });
     if (error) return tbDialog({ title: 'Не вдалося', text: noTable(error) ? 'Базу ще не оновлено: потрібно один раз запустити mutual.sql у Supabase.' : isNetErr(error) ? 'Немає інтернету.' : error.message, ok: 'Зрозуміло' });
-    if (sel === id) sel = null; await refresh(true); tbxToast(r === 'ban' ? '🚫 Заблоковано, код групи новий' : '✓ Прибрано з групи', 3000);
+    if (sel === id) sel = null; await refresh(true); tbxToast(r === 'ban' ? '🚫 Заблоковано' : '✓ Прибрано з групи', 3000);
   }
   async function unban() {
-    const id = await pick('Заблоковані', 'Натисни на людину, щоб розблокувати. Потім надішли їй новий код.', bans.map((x) => [x.user_id, x.name || '—'])); if (!id) return;
+    const id = await pick('Заблоковані', 'Натисни на людину, щоб розблокувати. Вона зможе зайти з тим самим кодом.', bans.map((x) => [x.user_id, x.name || '—'])); if (!id) return;
     const { error } = await sb.from('tb_bans').delete().eq('group_id', cur.id).eq('user_id', id);
     if (error) { msg = fail(error); return draw(); } await refresh(false); tbxToast('✓ Розблоковано', 2000);
   }

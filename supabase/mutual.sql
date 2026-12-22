@@ -14,7 +14,7 @@ create policy "loc read mates" on public.tb_locations for select to authenticate
 drop policy if exists "groups owner delete" on public.tb_groups;
 create policy "groups owner delete" on public.tb_groups for delete to authenticated using (owner = auth.uid());
 
--- власник прибирає людину з групи; заблокований більше не зайде, а код групи міняється (щоб не зайшов з іншого акаунта)
+-- власник прибирає людину з групи; заблокований більше не зайде, код групи лишається той самий
 create table if not exists public.tb_bans (
   group_id uuid not null references public.tb_groups on delete cascade,
   user_id uuid not null references auth.users on delete cascade,
@@ -32,16 +32,10 @@ create policy "bans owner lift" on public.tb_bans for delete to authenticated us
 
 create or replace function public.tb_kick(p_group uuid, p_user uuid, p_ban boolean default false) returns boolean
 language plpgsql security definer set search_path = public as $$
-declare c text;
 begin
   if p_user = auth.uid() or not exists (select 1 from tb_groups where id = p_group and owner = auth.uid()) then raise exception 'not the owner'; end if;
   if p_ban then
     insert into tb_bans (group_id, user_id, name) select group_id, user_id, name from tb_group_members where group_id = p_group and user_id = p_user on conflict do nothing;
-    loop
-      c := upper(translate(substr(md5(random()::text || clock_timestamp()::text), 1, 6), '01', 'xy'));
-      exit when not exists (select 1 from tb_groups where code = c);
-    end loop;
-    update tb_groups set code = c where id = p_group;
   end if;
   delete from tb_group_members where group_id = p_group and user_id = p_user;
   return found;
