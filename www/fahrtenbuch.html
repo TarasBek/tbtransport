@@ -395,7 +395,7 @@ function logCard(){
   '<div id="jeditbar" class="seg2" style="display:none;margin-top:12px"><a id="jsave" class="btn" style="background:var(--ink);color:#fff;text-decoration:none" target="_blank" rel="noopener">💾 Зберегти зміни</a><button type="button" id="jcancel" class="no">Скасувати</button></div>'+
   '<div class="msg" id="jmsg"></div>'+
   '</div><div class="card"><h2>Записи</h2><div id="logbox"></div></div>'+
-  '<details class="card fold" id="gsset"><summary><h2>⚙️ Google-таблиця</h2></summary>'+
+  '<details class="card fold" id="gsset" style="display:none"><summary><h2>⚙️ Google-таблиця</h2></summary>'+
    '<label>Посилання Google-скрипта (Web-App URL)</label><input id="gsurl" type="url" placeholder="https://script.google.com/macros/s/…/exec">'+
    '<label>Ключ</label><input id="gskey">'+
    '<button type="button" class="btn" id="gssave" style="width:100%;margin-top:12px;background:var(--ink);color:#fff">Зберегти</button><div class="msg" id="gsmsg"></div>'+
@@ -419,8 +419,8 @@ function logPaint(){
       : '<button type="button" data-jpaid="'+x.id+'" class="pbtn '+(x.paid?'paid':'unpaid')+'">'+(x.paid?'✓ оплачено':'не оплачено')+'</button>')+'</div>'+
     '<div class="jact"><button type="button" class="jx" data-jedit="'+x.id+'" title="Редагувати">✏️</button><button type="button" class="jx" data-jdel="'+x.id+'">✕</button>'+
     '</div>'+
-    '<div class="jgs">'+(x.sent?'<span class="sentok" title="Є в Google-таблиці" aria-label="Є в Google-таблиці">✓</span>':'')+'<a class="gsrow'+(x.sent?' again':'')+'" data-jgs="'+x.id+'" href="'+esc(gsLink(x,x.sent?'upsert':'add'))+'" target="_blank" rel="noopener">'+(x.sent?'🔄 Оновити':'📊 У Google-таблицю')+'</a>'+
-    (x.sent&&gsOk()?'<a class="gsrow again" data-cmrup="'+x.id+'" href="'+esc(gsLink(x,'cmr'))+'" target="_blank" rel="noopener">📎 CMR</a>'+(x.cmrOn?'<button type="button" class="gsrow again cdelall" data-cdelall="'+x.id+'" title="Видалити скани CMR">🗑 CMR</button>':''):'')+'</div></div>';
+    '<div class="jgs">'+(gsOk()?((x.sent?'<span class="sentok" title="Є в Google-таблиці" aria-label="Є в Google-таблиці">✓</span>':'')+'<a class="gsrow'+(x.sent?' again':'')+'" data-jgs="'+x.id+'" href="'+esc(gsLink(x,x.sent?'upsert':'add'))+'" target="_blank" rel="noopener">'+(x.sent?'🔄 Оновити':'📊 У Google-таблицю')+'</a>'+
+    (x.sent&&gsOk()?'<a class="gsrow again" data-cmrup="'+x.id+'" href="'+esc(gsLink(x,'cmr'))+'" target="_blank" rel="noopener">📎 CMR</a>'+(x.cmrOn?'<button type="button" class="gsrow again cdelall" data-cdelall="'+x.id+'" title="Видалити скани CMR">🗑 CMR</button>':''):'')):'')+(!gsOk()||x.cmr.length?'<button type="button" class="gsrow again" data-tbf="'+x.id+'">📎 CMR'+(gsOk()?' у додатку':'')+(x.cmr.length?' ('+x.cmr.length+')':'')+'</button>':'')+'</div></div>';
   }).join(''):'<div class="cl mute">Записів поки немає.</div>';
  box.innerHTML='<div class="jhead" style="margin-top:0;padding-top:0;border-top:0">'+sel+'<span class="mute" style="font-size:13px">усього: '+all.n+' · '+eur0(all.eur)+'</span></div>'+sum+'<div class="jlist">'+list+'</div>'+
   '';
@@ -430,6 +430,8 @@ function logPaint(){
   if(!GSET.url || !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(GSET.url)){ ev.preventDefault(); var st=document.getElementById('gsset'); if(st){ st.open=true; st.scrollIntoView({behavior:'smooth'}); } var m=document.getElementById('gsmsg'); if(m) m.textContent=GSET.url?'Збережене посилання – не посилання скрипта. Встав посилання …/exec.':'Спершу встав посилання Google-скрипта.'; return; }
   try{ await (await logCol()).doc(a.getAttribute('data-jgs')).update({sent:true}); }catch(e){}
  }); });
+ var gsd=document.getElementById('gsset'); if(gsd) gsd.style.display=gsOk()?'':'none';
+ box.querySelectorAll('[data-tbf]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-tbf');}); if(x&&window.TB_FILES) TB_FILES(x.id,short(x.from)+' → '+short(x.to)); }; });
  box.querySelectorAll('[data-jdel]').forEach(function(b){ b.onclick=function(){ var x=LOG.find(function(r){return r.id===b.getAttribute('data-jdel');}); if(x) askDelete(x); }; });
  box.querySelectorAll('[data-cadd]').forEach(function(b){ b.onclick=function(){ CMRFOR=b.getAttribute('data-cadd'); cmrInput().click(); }; });
  box.querySelectorAll('[data-cview]').forEach(function(im){ im.onclick=function(){ var o=document.createElement('div'); o.className='lb'; o.innerHTML='<img src="'+im.getAttribute('src')+'" alt="">'; o.onclick=function(){o.remove();}; document.body.appendChild(o); }; });
@@ -497,7 +499,7 @@ function askDelete(x){
  var m=document.createElement('div'); m.id='jmodal'; m.className='jmodal';
  m.innerHTML='<div class="jbox" role="dialog" aria-modal="true"><div class="jicon">🗑</div><h3>Видалити цей рейс?</h3>'+
   '<p><b>'+esc(short(x.from))+' → '+esc(short(x.to))+'</b><br>'+new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}).format(d)+' · '+eur0(x.price)+'</p>'+
-  '<p class="mute" style="font-size:14px">'+(sync?'Рейс буде видалено з журналу і з Google-таблиці.':'Рейс буде видалено з журналу.')+(sync?' Скани CMR цього рейсу на Google Диску підуть у кошик.':'')+' Це не можна скасувати.</p>'+
+  '<p class="mute" style="font-size:14px">'+(sync?'Рейс буде видалено з журналу і з Google-таблиці.':'Рейс буде видалено з журналу'+((x.cmr||[]).length?' разом зі сканами CMR.':'.'))+(sync?' Скани CMR цього рейсу на Google Диску підуть у кошик.':'')+' Це не можна скасувати.</p>'+
   '<div class="jbtns"><button type="button" class="jcancel">Скасувати</button>'+
   (sync?'<a class="jok" href="'+esc(gsLink(x,'delete'))+'" target="_blank" rel="noopener">Видалити</a>':'<button type="button" class="jok">Видалити</button>')+'</div></div>';
  document.body.appendChild(m);

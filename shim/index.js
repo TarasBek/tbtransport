@@ -3,6 +3,7 @@
    and the TomTom Maps SDK (same GeoJSON answers the TomTom connector gives). */
 import { createClient } from '@supabase/supabase-js';
 import { CapacitorHttp } from '@capacitor/core';
+import { reportFile } from './report.js';
 
 const CFG = window.TB_CONFIG || {};
 const PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
@@ -173,7 +174,7 @@ async function anaRows(ns) {
   try {
     const out = []; let from = 0;
     for (;;) {
-      const { data, error } = await sb.from('docs').select('id,data').eq('ns', ns).range(from, from + 999);
+      const { data, error } = await sb.from('docs').select('id,data').eq('ns', ns).order('id').range(from, from + 999);
       if (error) throw error; out.push(...data); if (data.length < 1000) break; from += 1000;
     }
     return await withPending(ns, out);
@@ -293,15 +294,9 @@ function analyticsView(ov) {
     const f = v.querySelector('#ana-f'), t = v.querySelector('#ana-t');
     if (f) f.onchange = () => { cf = f.value; if (ct && cf > ct) ct = cf; draw(); };
     if (t) t.onchange = () => { ct = t.value; if (cf && ct < cf) cf = ct; draw(); };
-    v.__S = S; v.__R = R;
+    v.__R = R;
   }
-  function csv() {
-    const S = v.__S, R = v.__R, q = (x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"', n = (x) => x.toFixed(2).replace('.', ',');
-    const L = ['TB Transport – звіт;' + R.a + ';' + R.b, '', 'Заробив (netto);' + n(S.earn), 'Витратив;' + n(S.cost), 'Прибуток;' + n(S.profit), 'Рейсів;' + S.trips, 'Км;' + Math.round(S.km), 'ПДВ до повернення;' + n(S.back), '',
-      'РЕЙСИ', 'Дата;Звідки;Куди;Клієнт;Км;Ціна netto;Оплачено'].concat(S.T.slice().sort((a, b) => a.date.localeCompare(b.date)).map((r) => [r.date, q(r.from), q(r.to), q(r.client), Math.round(r.km), n(r.price), r.paid ? 'так' : 'ні'].join(';')),
-      ['', 'ВИТРАТИ', 'Дата;Категорія;Brutto;Netto;У витрати;ПДВ до повернення'], S.E.slice().sort((a, b) => a.date.localeCompare(b.date)).map((r) => [r.date, q(ANA_CN[r.cat] || r.cat), n(r.amount), n(r.net), n(r.cost), n(r.back)].join(';')));
-    downloads.save({ filename: 'TB-Zvit-' + R.a + '_' + R.b + '.csv', data: '\ufeff' + L.join('\r\n') }).catch((e) => tbxToast('Не вдалося: ' + ((e && e.message) || e), 5000));
-  }
+  const csv = () => reportSave(v.__R.a, v.__R.b, true);
   v.addEventListener('click', (ev) => {
     const md = ev.target.closest('[data-md]'); if (md) { mode = md.getAttribute('data-md'); off = 0; sel = -1; draw(); return; }
     const mi = ev.target.closest('[data-mi]'); if (mi) { sel = +mi.getAttribute('data-mi'); draw(); return; }
@@ -516,7 +511,7 @@ function cabinet() {
     <button class="ana-hero" data-a="convoy"><span class="ti">👥</span><span style="flex:1;min-width:0"><b>Свої на трасі</b><small id="tbx-cv-s">Хто з твоїх де зараз – на карті</small></span><span class="g" style="color:#a19c93;font-size:20px">›</span></button>
     <div class="tiles" id="tbx-tiles">
       <button class="tile" data-a="share"><span class="ti">🔗</span><b>Поділитися</b><small>статусом</small></button>
-      <button class="tile" data-a="sheet"><span class="ti">📊</span><b>Таблиця</b><small>${window.TB_SHEET_URL ? 'Google' : 'додати'}</small></button>
+      <button class="tile" data-a="sheet"><span class="ti">📊</span><b>Експорт</b><small>в Excel</small></button>
       <button class="tile" data-a="parts"><span class="ti">🔧</span><b>Запчастини</b><small id="tbx-pk-n">для авто</small></button>
       <button class="tile" data-a="inbox" id="tbx-inbox" style="display:none"><span class="ti">📬</span><b>Ідеї</b><small id="tbx-inbox-n">від користувачів</small></button>
     </div>
@@ -534,7 +529,7 @@ function cabinet() {
         <button class="row" data-a="notif"><span class="i">🔔</span><span class="t">Сповіщення</span><span class="sm" id="tbx-nf-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="restore"><span class="i">📥</span><span class="t">Відновити з копії</span><span class="g">›</span></button>
-        <button class="row" data-a="gscript"><span class="i">🧩</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
+        <button class="row" data-a="gscript" id="tbx-gs-row" style="display:none"><span class="i">🧩</span><span class="t">Google-скрипт</span><span class="sm" id="tbx-gs-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         ${window.TB_SHEET_URL ? '<button class="row" data-a="sheet-edit"><span class="i">📊</span><span class="t">Інша Google-таблиця</span><span class="g">›</span></button>' : ''}
         ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">📋</span><span class="t">Копіювати посилання для логістів</span><span class="g">›</span></button>' : ''}
       </div>
@@ -565,7 +560,7 @@ function cabinet() {
     if (a === 'pub') { let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; } tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання для логістів', text: ok ? 'Встав його логісту в чат.' : 'Скопіюй його:', value: window.TB_PUBLIC_URL, ok: 'Готово' }); }
     if (a === 'parts') partsView(ov);
     if (a === 'upd') updateCheckNow();
-    if (a === 'sheet') { if (window.TB_SHEET_URL) window.open(window.TB_SHEET_URL, isNative() ? '_system' : '_blank'); else askSheetUrl(); }
+    if (a === 'sheet') return exportView(ov);
     if (a === 'sheet-edit') askSheetUrl();
   });
   ov.querySelector('#tbx-idea-send').onclick = async () => {
@@ -599,7 +594,7 @@ function cabinet() {
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el && L.length) el.textContent = L.length + ' шт.'; }).catch(() => {});
   anaPreview(ov); cvPreview(ov);
   cabHeader(ov); notifState(ov.querySelector('#tbx-nf-st'));
-  gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
+  gscriptGet().then((c) => { const el = ov.querySelector('#tbx-gs-st'); const row = ov.querySelector('#tbx-gs-row'); if (row && c.url) row.style.display = ''; if (el) el.textContent = c.url && c.key ? 'налаштовано ✓' : 'не налаштовано'; }).catch(() => {});
   return ov;
 }
 /* ---------------- new ideas → a bar and a dot on «Кабінет» for the owner ----------------
@@ -1115,7 +1110,7 @@ function selectTitle(sel) {
   return '';
 }
 function openSheet(sel) {
-  if (document.querySelector('.tbx-sh-bg')) return;
+  if (document.querySelector('.tbx-sh-bg:not(.tbx-files)')) return;
   const bg = document.createElement('div'); bg.className = 'tbx-sh-bg';
   const sh = document.createElement('div'); sh.className = 'tbx-sh'; sh.setAttribute('role', 'listbox');
   const t = selectTitle(sel);
@@ -1225,7 +1220,7 @@ function photoChooser() {
 }
 function chooserSheet(inp, acc) {
   {
-    if (document.querySelector('.tbx-sh-bg')) return;
+    if (document.querySelector('.tbx-sh-bg:not(.tbx-files)')) return;
     const bg = document.createElement('div'); bg.className = 'tbx-sh-bg';
     const sh = document.createElement('div'); sh.className = 'tbx-sh';
     sh.innerHTML = '<div class="hd"></div><div class="tt">Додати фото чи скан</div>' +
@@ -1384,11 +1379,11 @@ async function gscriptGet() {
 }
 async function gscriptDialog() {
   let cur = { url: '', key: '' }; try { cur = await gscriptGet(); } catch (e) {}
-  const url = await tbDialog({ title: '🔗 Google-скрипт (1/2)', text: 'Посилання вебдодатка твого Google-скрипта. Через нього Поїздки й Витрати пишуть рядки в таблицю, а CMR і чеки йдуть на Google Диск. Вигляд: https://script.google.com/macros/s/…/exec', input: cur.url, placeholder: 'https://script.google.com/macros/s/…/exec', ok: 'Далі', cancel: 'Скасувати' });
+  const url = await tbDialog({ title: '🔗 Google-скрипт (1/2)', text: 'Посилання вебдодатка твого Google-скрипта. Через нього Поїздки й Витрати пишуть рядки в таблицю, а CMR і чеки йдуть на Google Диск. Без скрипта все зберігається просто в хмарі додатка – щоб вимкнути скрипт, зітри посилання. Вигляд: https://script.google.com/macros/s/…/exec', input: cur.url, placeholder: 'https://script.google.com/macros/s/…/exec', ok: 'Далі', cancel: 'Скасувати' });
   if (url == null) return;
   const u = url.trim();
   if (u && !GS_RE.test(u)) { await tbDialog({ title: 'Не те посилання', text: 'Потрібне посилання скрипта вигляду https://script.google.com/macros/s/…/exec (Розгорнути → Керувати розгортаннями → Вебдодаток), а не посилання на саму таблицю.', ok: 'Зрозуміло' }); return; }
-  const key = await tbDialog({ title: '🔗 Google-скрипт (2/2)', text: 'Ключ, вписаний у самому скрипті.', input: cur.key, placeholder: 'ключ зі скрипта', ok: 'Зберегти', cancel: 'Скасувати' });
+  const key = !u ? '' : await tbDialog({ title: '🔗 Google-скрипт (2/2)', text: 'Ключ, вписаний у самому скрипті.', input: cur.key, placeholder: 'ключ зі скрипта', ok: 'Зберегти', cancel: 'Скасувати' });
   if (key == null) return;
   const val = { url: u, key: key.trim() };
   try {
@@ -1396,7 +1391,7 @@ async function gscriptDialog() {
       const { error } = await sb.from('docs').upsert({ user_id: USER.id, ns, id: 'settings', data: val, updated_at: new Date().toISOString() });
       if (error) throw error;
     }
-    await tbDialog({ title: 'Збережено ✓', text: 'Поїздки й Витрати тепер пишуть у таблицю через цей скрипт.', ok: 'Добре' });
+    await tbDialog({ title: 'Збережено ✓', text: u ? 'Поїздки й Витрати тепер пишуть у таблицю через цей скрипт.' : 'Скрипт вимкнено. Поїздки, витрати, CMR і чеки зберігаються в хмарі додатка.', ok: 'Добре' });
     reloadAll();
   } catch (e) { tbDialog({ title: 'Не вдалося зберегти', text: String((e && e.message) || e), ok: 'Зрозуміло' }); }
 }
@@ -1965,6 +1960,135 @@ const assets = {
   async url(id) { const { data } = await sb.storage.from('assets').createSignedUrl(USER.id + '/' + id, 3600); return data && data.signedUrl; }
 };
 
+
+/* ---------------- 📎 CMR and receipts in the cloud (private folder per person in Supabase Storage) ----------------
+   Trips keep the list in "cmr", expenses in "files": [{id, type, name}]. Pages call window.TB_FILES(rowId, title). */
+const FILE_KEY = { fahrtenbuch: 'cmr', ausgaben: 'files' };
+function pickFiles() {
+  return new Promise((res) => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf'; inp.multiple = true; inp.style.display = 'none';
+    inp.onchange = () => { const L = [].slice.call(inp.files || []); inp.remove(); res(L); };
+    document.body.appendChild(inp); inp.click();
+  });
+}
+async function cloudFiles(id, title) {
+  const key = FILE_KEY[PAGE], doc = makeDb().collection().doc(id), cmr = key === 'cmr';
+  const what = cmr ? 'CMR' : 'Чеки';
+  const list = async () => { const s = await doc.get(); const L = (s.data() || {})[key]; return Array.isArray(L) ? L : []; };
+  let L = []; try { L = await list(); } catch (e) { tbxToast('Не вдалося відкрити: ' + ((e && (e.message || e.code)) || e), 5000); return; }
+  const bg = document.createElement('div'); bg.className = 'tbx-sh-bg tbx-files'; const sh = document.createElement('div'); sh.className = 'tbx-sh'; bg.appendChild(sh);
+  let busy = false; const close = () => bg.remove();
+  const err = (e) => tbxToast(isNetErr(e) ? '📴 Для фото потрібен інтернет. Спробуй, коли зʼявиться звʼязок.' : 'Не вдалося: ' + ((e && (e.message || e.code)) || e), 6000);
+  const draw = () => {
+    sh.innerHTML = '<div class="hd"></div><div class="tt">📎 ' + what + (title ? ' · ' + esc(title) : '') + '</div>' +
+      L.map((f, i) => '<div style="display:flex;gap:8px;align-items:center"><button type="button" data-v="' + i + '" style="flex:1;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (f.type === 'application/pdf' ? '📄 PDF ' : '🖼 Фото ') + (i + 1) + '</span></button><button type="button" data-d="' + i + '" aria-label="Видалити" style="flex:none;width:56px;justify-content:center">🗑</button></div>').join('') +
+      '<button type="button" data-add><span>➕ Додати фото чи PDF</span></button>';
+  };
+  async function add() {
+    const files = await pickFiles(); if (!files.length || busy) return; busy = true;
+    const up = [];
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i], pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+        tbxToast('⏳ Завантажую ' + (i + 1) + ' з ' + files.length + '…', 0);
+        const blob = pdf ? f : await shrinkPhoto(f);
+        const r = await assets.upload(blob, { type: pdf ? 'application/pdf' : (blob.type || 'image/jpeg') });
+        up.push({ id: r.id, type: r.contentType, name: f.name || what });
+      }
+    } catch (e) { err(e); }
+    if (up.length) {
+      try { L = (await list()).concat(up); await doc.update({ [key]: L }); if (up.length === files.length) tbxToast('✓ Збережено (' + up.length + ')'); }
+      catch (e) { up.forEach((u) => assets.delete(u.id).catch(() => {})); L = L.filter((x) => !up.some((u) => u.id === x.id)); err(e); }
+    }
+    busy = false; draw();
+  }
+  async function view(f) {
+    tbxToast('⏳ Відкриваю…', 0);
+    const u = await assets.url(f.id).catch(() => null);
+    if (!u) { err(navigator.onLine === false ? new Error('failed to fetch') : new Error('файл не знайдено')); return; }
+    tbxToast('', 1);
+    if (f.type === 'application/pdf') { window.open(u, isNative() ? '_system' : '_blank'); return; }
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9900;background:rgba(0,0,0,.92);overflow:auto;display:flex;align-items:center;justify-content:center';
+    o.innerHTML = '<img alt="" style="max-width:100%;max-height:100%;object-fit:contain"><button type="button" aria-label="Закрити" style="position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:20px">✕</button>';
+    o.querySelector('img').src = u; o.onclick = () => o.remove(); document.body.appendChild(o);
+  }
+  bg.addEventListener('click', async (e) => {
+    if (e.target === bg) return close(); if (busy) return;
+    const v = e.target.closest('[data-v]'), d = e.target.closest('[data-d]');
+    if (e.target.closest('[data-add]')) return add();
+    if (v) return view(L[+v.getAttribute('data-v')]);
+    if (d) {
+      const f = L[+d.getAttribute('data-d')];
+      if (!(await tbDialog({ title: 'Видалити цей файл?', text: 'Його буде видалено назавжди.', ok: 'Видалити', cancel: 'Скасувати', danger: true }))) return;
+      try { L = (await list()).filter((x) => x.id !== f.id); await doc.update({ [key]: L }); assets.delete(f.id).catch(() => {}); draw(); } catch (e2) { err(e2); }
+    }
+  });
+  draw(); document.body.appendChild(bg);
+}
+window.TB_FILES = cloudFiles;
+
+/* ---------------- 📤 export: one Excel file for a period ---------------- */
+const LINK_DAYS = 365;
+async function saveBytes(name, bytes) {
+  const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', blob = new Blob([bytes], { type });
+  if (isNative()) {
+    const { Filesystem, Directory } = await import('@capacitor/filesystem');
+    const { Share } = await import('@capacitor/share');
+    const w = await Filesystem.writeFile({ path: name, data: await fileB64(blob), directory: Directory.Cache });
+    try { await Share.share({ title: name, files: [w.uri] }); } catch (e) { if (!/cancel/i.test(String((e && e.message) || e))) throw e; }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+}
+async function reportSave(a, b, photos) {
+  tbxToast('⏳ Готую Excel…', 0);
+  try {
+    const [trips, exps] = await Promise.all([anaRows('fahrtenbuch'), anaRows('ausgaben')]);
+    const urls = new Map(), ids = [];
+    if (photos) [[trips, 'cmr'], [exps, 'files']].forEach(([L, k]) => L.forEach((r) => { const d = r.data || {}, day = String(d.date || '').slice(0, 10); if (day >= a && day <= b && Array.isArray(d[k])) d[k].forEach((f) => ids.push(f.id)); }));
+    for (let i = 0; i < ids.length; i += 100) {
+      const part = ids.slice(i, i + 100);
+      const { data, error } = await sb.storage.from('assets').createSignedUrls(part.map((x) => USER.id + '/' + x), LINK_DAYS * 86400);
+      if (error) throw error; data.forEach((r, j) => { if (r && r.signedUrl) urls.set(part[j], r.signedUrl); });
+    }
+    const f = reportFile({ a, b, trips, exps, urls, num: anaNum, vatBack: anaVr });
+    if (!f.trips && !f.exps) { tbxToast('За цей період немає ні рейсів, ні витрат.', 4000); return; }
+    tbxToast('', 1);
+    await saveBytes('TB-Transport_' + a + '_' + b + '.xlsx', f.bytes);
+  } catch (e) { tbxToast('', 1); tbDialog({ title: 'Не вдалося зробити файл', text: isNetErr(e) ? 'Потрібен інтернет, щоб додати посилання на фото.' : String((e && e.message) || e), ok: 'Зрозуміло' }); }
+}
+function exportView(ov) {
+  const main = ov.querySelector('.w'); main.style.display = 'none';
+  const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
+  let mode = 'm', off = 0, cf = '', ct = '', photos = true, busy = false;
+  const draw = () => {
+    const R = anaRange(mode, off, cf, ct);
+    v.innerHTML = `<button class="tbx-link" data-x="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button><h1>📤 Експорт в Excel</h1>
+      <div class="seg" style="display:flex;width:100%;box-sizing:border-box">${[['m', 'Місяць'], ['q', 'Квартал'], ['y', 'Рік'], ['c', 'Свій']].map((t) => `<button type="button" data-xm="${t[0]}" style="flex:1"${t[0] === mode ? ' class="on"' : ''}>${t[1]}</button>`).join('')}</div>
+      ${mode === 'c' ? `<div class="ana-cu" style="margin-top:12px"><div><label>З</label><input type="date" id="xp-f" value="${R.a}"></div><div><label>По</label><input type="date" id="xp-t" value="${R.b}"></div></div>`
+        : `<div class="ana-per"><button data-x="prev" aria-label="Попередній">‹</button><b>${esc(R.label)}</b><button data-x="next" aria-label="Наступний"${off >= 0 ? ' disabled' : ''}>›</button></div>`}
+      <div class="card"><div class="row" style="cursor:default"><span class="t">Посилання на CMR і чеки</span><span class="seg"><button type="button" data-xp="1"${photos ? ' class="on"' : ''}>Так</button><button type="button" data-xp="0"${photos ? '' : ' class="on"'}>Ні</button></span></div>
+        <div class="sm" style="margin-top:8px;line-height:1.5">${photos ? 'Фото відкриє кожен, хто має цей файл. Посилання діють рік.' : 'У файлі будуть лише записи, без посилань на фото.'}</div></div>
+      <button class="btn" data-x="go">📤 Зробити файл і поділитися</button>
+      <div class="sm" style="margin:12px 4px 0;line-height:1.5">Один файл: підсумок, усі рейси й усі витрати за період. Назви колонок німецькою, для бухгалтерії.</div>
+      ${window.TB_SHEET_URL ? '<button class="tbx-link" data-x="gs" style="font-size:15px">📊 Відкрити мою Google-таблицю</button>' : ''}`;
+    const f = v.querySelector('#xp-f'), t = v.querySelector('#xp-t');
+    if (f) f.onchange = () => { cf = f.value; ct = t.value; if (ct && cf > ct) ct = cf; draw(); };
+    if (t) t.onchange = () => { ct = t.value; cf = f.value; if (cf && ct < cf) cf = ct; draw(); };
+  };
+  v.addEventListener('click', async (ev) => {
+    const m = ev.target.closest('[data-xm]'); if (m) { mode = m.getAttribute('data-xm'); off = 0; return draw(); }
+    const p = ev.target.closest('[data-xp]'); if (p) { photos = p.getAttribute('data-xp') === '1'; return draw(); }
+    const b = ev.target.closest('[data-x]'); if (!b) return; const a = b.getAttribute('data-x');
+    if (a === 'back') { v.remove(); main.style.display = ''; }
+    if (a === 'prev') { off--; draw(); }
+    if (a === 'next' && off < 0) { off++; draw(); }
+    if (a === 'gs') window.open(window.TB_SHEET_URL, isNative() ? '_system' : '_blank');
+    if (a === 'go' && !busy) { busy = true; const R = anaRange(mode, off, cf, ct); try { await reportSave(R.a, R.b, photos); } finally { busy = false; } }
+  });
+  draw();
+}
+
 /* ---------------- status page: the page's own HTML used to be its database ---------------- */
 const STATE_RE = /<script id="state" type="application\/json">([\s\S]*?)<\/script>/;
 const artifact = {
@@ -2075,6 +2199,9 @@ async function backupNow() {
 /* once a month: a gentle reminder (only in the visible tab, at most every 3 days if postponed) */
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-22e', title: 'Що нового в TB Transport', items: [
+    '☁️ CMR і чеки тепер зберігаються прямо в додатку: кнопка 📎 біля рейсу чи витрати. Google-скрипт більше не потрібен.',
+    '📤 Експорт в Excel (Кабінет): один файл за місяць, квартал, рік або свій період, з посиланнями на фото.'] },
   { id: '2026-12-22d', title: 'Що нового в TB Transport', items: [
     '👥 «Свої на трасі» (Кабінет): створи групу, надішли код друзям – і бачте одне одного на карті. Поки місце оновлюється, коли додаток відкритий.',
     '🙈 Можна сховатися на годину, 12 годин або поки не ввімкнеш знову.'] },
@@ -2174,7 +2301,7 @@ const DARK = (() => {
 const THEMES = [['auto', '📱 Як у системі'], ['dark', '🌙 Темна'], ['light', '☀️ Світла']];
 /* pick the theme from a list (bottom sheet), not by tapping through */
 function themeSheet() {
-  if (document.querySelector('.tbx-sh-bg')) return;
+  if (document.querySelector('.tbx-sh-bg:not(.tbx-files)')) return;
   const bg = document.createElement('div'); bg.className = 'tbx-sh-bg';
   const sh = document.createElement('div'); sh.className = 'tbx-sh';
   sh.innerHTML = '<div class="hd"></div><div class="tt">Тема</div>' + THEMES.map((t) => '<button type="button" data-t="' + t[0] + '"' + (t[0] === themePref() ? ' class="on"' : '') + '><span>' + t[1] + '</span></button>').join('');
