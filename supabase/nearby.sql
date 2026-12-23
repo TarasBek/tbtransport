@@ -50,6 +50,7 @@ drop trigger if exists tb_loc_motion on public.tb_locations;
 create trigger tb_loc_motion before insert or update on public.tb_locations for each row execute function public.tb_loc_motion();
 grant execute on function public.tb_km(double precision, double precision, double precision, double precision) to authenticated;
 
+-- УВАГА: новіша версія tb_ping (з вантажами) – у market.sql; після цього файлу запусти і його
 create or replace function public.tb_ping(p_key text, p_lat double precision, p_lng double precision, p_speed real default null, p_heading real default null, p_acc real default null, p_km real default 20)
 returns json language plpgsql security definer set search_path = public as $$
 declare u uuid; m record; st tb_near; res jsonb := '[]'::jsonb; r real := least(greatest(coalesce(p_km, 20), 1), 200); -- за скільки км сповіщати

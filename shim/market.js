@@ -31,7 +31,7 @@ export const MK_CSS = `
 .tbx-dlg .mk-pf input{margin:0}.mk-pf{margin:0 0 6px}`;
 
 export function makeMarket(X) {
-  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, town, route, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative } = X;
+  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, town, route, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative, bg } = X;
   const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   const host = TOP || window, H = (s) => esc(tr(s));
   let me = null;
@@ -112,10 +112,21 @@ export function makeMarket(X) {
     ls.set(KEY_ROLE, r); reloadAll();
   }
 
+  /* The dispatcher sees the driver all the time while the load is in the vehicle, also with the app closed: the Android service of
+     «Свої на трасі» with a key that only updates this load (tb_devices.loads_only). It ends by itself on delivery. */
+  async function bgStart(ask) {
+    if (!bg.can()) return false; if (await bg.runs()) return true; /* already on for friends: the same positions go to the load too */
+    if (ask && !(await tbDialog({ title: '📡 Показувати логісту, де ти?', text: 'Поки вантаж у машині, логіст бачитиме твоє місце, навіть коли додаток закритий. Після доставки це вимкнеться само. Друзі з груп цього не бачать.', ok: 'Увімкнути', cancel: 'Не зараз', center: true }))) return false;
+    try { await bg.start(); } catch (e) { const s = String((e && (e.message || e.code)) || e); await tbDialog({ title: 'Не вдалося ввімкнути', text: /no_location/.test(s) ? 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.' : errText(e), ok: 'Зрозуміло', center: true }); return false; }
+    if (ask) setTimeout(bg.keep, 1200); return true;
+  }
+  /* sharing with friends was switched off while a load is in the vehicle: go on for the load alone */
+  async function bgKeep() { try { if (on() && bg.can() && role() === 'driver' && (await rpc('tb_loads_mine')).some((l) => !l.own && l.status === 'loaded')) await bgStart(false); } catch (e) {} }
+
   /* ---------------- the page itself ---------------- */
   function boot(root) {
     const LG = role() === 'logist';
-    let view = LG ? 'loads' : 'board', data = { board: [], mine: [], free: null, drivers: [] }, stamp = '', pos = null, loaded = false, err = '', form = null, gate = null, fast = null, map = null, layer = null, fitted = false, busy = false, old = null;
+    let view = LG ? 'loads' : 'board', data = { board: [], mine: [], free: null, drivers: [] }, stamp = '', pos = null, loaded = false, err = '', form = null, live = false, gate = null, fast = null, map = null, layer = null, fitted = false, busy = false, old = null;
     try { const p = JSON.parse(ls.get('tb_lastpos') || 'null'); if (p && Date.now() - p.t < 864e5) pos = [p.lat, p.lon]; } catch (e) {}
     root.className = 'mk'; root.setAttribute('data-noi18n', '');
     const eur = (n) => Number(n).toLocaleString('uk-UA', { maximumFractionDigits: 0 }) + ' €';
@@ -144,9 +155,10 @@ export function makeMarket(X) {
         const [mine, a, b] = gate ? [[], [], null] : await Promise.all([rpc('tb_loads_mine'), LG ? rpc('tb_free_drivers') : rpc('tb_loads_board'), LG ? null : rpc('tb_free_me')]);
         data = { mine: (mine || []).filter((l) => l.own === LG), board: LG ? [] : a || [], drivers: LG ? a || [] : [], free: b }; err = ''; loaded = true;
         if (LG) news();
+        else { live = bg.can() && await bg.runs(); if (live && bg.forLoad() && !data.mine.some((l) => l.status === 'loaded')) { await bg.stop(); live = false; } }
         OFF.set('loads', data);
       } catch (e) { err = errText(e); if (!loaded) { const c = await OFF.get('loads'); if (c) { data = c; loaded = true; } } }
-      busy = false; const s = JSON.stringify([data, err, view, gate]); if (s !== stamp || force) draw(); follow().catch(() => {});
+      busy = false; const s = JSON.stringify([data, err, view, gate, live]); if (s !== stamp || force) draw(); follow().catch(() => {});
     }
     /* a logist often sits at a computer, where there are no push notifications */
     function news() {
@@ -198,7 +210,7 @@ export function makeMarket(X) {
       const NEXT = { taken: ['onway', 'Їду на завантаження'], onway: ['loaded', 'Завантажився'], loaded: ['delivered', 'Доставив'] };
       const card = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded';
         return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}</div>${note(l)}
-        ${n ? `${contact(l)}<div class="mk-b"><a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}</div>${load0 ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : rate(l)}</div>`; };
+        ${n ? `${contact(l)}${load0 ? '' : live ? `<div class="mk-s">📡 ${H('Логіст бачить, де ти, навіть коли додаток закритий')}</div>` : bg.can() ? `<div class="mk-s">📡 ${H('Логіст бачить тебе, лише поки додаток відкритий.')} <button type="button" class="ml" style="padding:0" data-m="live">${H('Показувати постійно')}</button></div>` : ''}<div class="mk-b"><a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}</div>${load0 ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : rate(l)}</div>`; };
       return (A.length ? A.map(card).join('') : empty('Тут будуть вантажі, які ти взяв.')) + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
     }
     function loadsHTML() {
@@ -278,7 +290,7 @@ export function makeMarket(X) {
       fast = setTimeout(async () => { const was = gate && gate.vat_status; await load(false); if (was && !gate) tbxToast('✓ ' + tr('Фірму підтверджено'), 4000); watch(); }, Date.now() - new Date(gate.vat_at) < 6e4 ? 2000 : 20000);
     }
     function draw() {
-      if (form) return; stamp = JSON.stringify([data, err, view, gate]);
+      if (form) return; stamp = JSON.stringify([data, err, view, gate, live]);
       const e = err ? `<div class="mk-err" style="margin:0 2px 10px">${H(err)}</div>` : '';
       if (gate) { const k = JSON.stringify([gate, err]); if (root._gate === k && root.querySelector('#mk-vat')) return; /* what is typed stays, also after a look at another app */
         root._gate = k; dropMap(); root.innerHTML = e + gateHTML(); navMark(); watch(); return; }
@@ -375,7 +387,8 @@ export function makeMarket(X) {
       }
       if (a === 'unbid') return act('tb_bid_drop', { p_id: id });
       if (a === 'no') { if (await tbDialog({ title: 'Відмовитися від вантажу?', ok: 'Відмовитися', cancel: 'Скасувати', danger: true, center: true })) return act('tb_load_decline', { p_id: id }); return; }
-      if (a === 'step') { b.disabled = true; posAt = 0; return act('tb_load_step', { p_id: id, p_status: { taken: 'onway', onway: 'loaded', loaded: 'delivered' }[l.status] }); }
+      if (a === 'live') { await bgStart(true); return load(true); }
+      if (a === 'step') { b.disabled = true; posAt = 0; const to = { taken: 'onway', onway: 'loaded', loaded: 'delivered' }[l.status]; if ((await act('tb_load_step', { p_id: id, p_status: to })) && to === 'loaded' && !live && (await bgStart(true))) return load(true); return; }
       if (a === 'refuse') {
         const x = l.bids.find((q) => q.driver === b.getAttribute('data-d'));
         if (await tbDialog({ title: tr('Відхилити ціну') + ' ' + eur(x.price) + '?', text: (x.name ? x.name + '\n' : '') + tr('Водій зможе запропонувати іншу.'), ok: 'Відхилити', cancel: 'Скасувати', danger: true, center: true })) return act('tb_bid_decline', { p_id: id, p_driver: x.driver, p_price: x.price }, 'Ціну відхилено');
@@ -443,7 +456,7 @@ export function makeMarket(X) {
   function addTab() { const n = document.getElementById('tbnav'); if (!on() || role() === 'logist' || PAGE === 'loads' || !n || n.querySelector('.mk-tab')) return; n.insertBefore(tab(), n.querySelector('.tbx-tab')); }
   /* a tapped notification */
   const fromPush = (d) => { if (d.what === 'firm') return window.tbOpenFirms(); ls.set(KEY_VIEW, /^(accepted|cancelled)$/.test(d.what) ? 'mine' : 'board'); if (PAGE === 'loads') { if (window.tbMkEnter) window.tbMkEnter(); } else if (TOP) TOP.tbShow('loads'); else window.location.href = 'loads.html'; };
-  return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, addTab, fromPush, firms, firmsCount };
+  return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, bgKeep, addTab, fromPush, firms, firmsCount };
 }
 const ICON = {
   box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',

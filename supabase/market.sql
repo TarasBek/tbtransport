@@ -358,6 +358,51 @@ grant execute on function public.tb_me(), public.tb_me_set(text, text, text, tex
   public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) to authenticated;
 grant execute on function public.tb_market_on() to anon, authenticated;
 
+-- ---------- місце водія, поки вантаж у машині, навіть коли додаток закритий ----------
+-- Це tb_ping з nearby.sql, доповнена вантажами (після повторного запуску nearby.sql запустити й цей файл).
+-- Ключ loads_only показує місце лише логістові цього вантажу; групи «Свої на трасі» його не бачать.
+alter table public.tb_devices add column if not exists loads_only boolean not null default false;
+create or replace function public.tb_ping(p_key text, p_lat double precision, p_lng double precision, p_speed real default null, p_heading real default null, p_acc real default null, p_km real default 20)
+returns json language plpgsql security definer set search_path = public as $$
+declare u uuid; only_load boolean; has_load boolean; m record; st tb_near; res jsonb := '[]'::jsonb; r real := least(greatest(coalesce(p_km, 20), 1), 200); -- за скільки км сповіщати
+begin
+  select user_id, loads_only into u, only_load from tb_devices where key_hash = encode(sha256(convert_to(coalesce(p_key, ''), 'UTF8')), 'hex');
+  if u is null then return json_build_object('gone', true); end if;
+  if p_lat is null or p_lng is null or not (p_lat between -90 and 90) or not (p_lng between -180 and 180) then raise exception 'bad position'; end if;
+  update tb_loads set pos_lat = p_lat, pos_lng = p_lng, pos_at = now() where driver_id = u and status = 'loaded';
+  has_load := found;
+  if only_load then return json_build_object(case when has_load then 'near' else 'gone' end, case when has_load then '[]'::jsonb else 'true'::jsonb end); end if; -- доставлено: телефон вимикає службу сам
+  if not exists (select 1 from tb_group_members where user_id = u) then
+    delete from tb_locations where user_id = u;
+    return json_build_object(case when has_load then 'near' else 'gone' end, case when has_load then '[]'::jsonb else 'true'::jsonb end);
+  end if;
+  insert into tb_locations as l (user_id, name, lat, lng, speed, heading, acc, updated_at)
+    values (u, (select name from tb_group_members where user_id = u order by joined_at desc limit 1), p_lat, p_lng, p_speed, p_heading, p_acc, now())
+    on conflict (user_id) do update set name = coalesce(excluded.name, l.name), lat = excluded.lat, lng = excluded.lng, speed = excluded.speed, heading = excluded.heading, acc = excluded.acc, updated_at = now();
+  for m in
+    select l.user_id as id, coalesce(max(b.name), l.name, '?') as name,
+           tb_km(p_lat, p_lng, l.lat, l.lng) as km
+    from tb_group_members a join tb_group_members b on b.group_id = a.group_id and b.user_id <> u join tb_locations l on l.user_id = b.user_id
+    where a.user_id = u and l.updated_at > now() - interval '60 minutes'
+    group by l.user_id, l.name, l.lat, l.lng
+  loop
+    select * into st from tb_near where user_id = u and mate_id = m.id;
+    if m.km <= r then
+      if not coalesce(st.inside, false) then
+        if st.alerted_at is null or st.alerted_at < now() - interval '3 hours' then
+          res := res || jsonb_build_object('id', m.id, 'name', m.name, 'km', round(m.km::numeric, 1));
+          insert into tb_near values (u, m.id, true, now()) on conflict (user_id, mate_id) do update set inside = true, alerted_at = now();
+        else
+          update tb_near set inside = true where user_id = u and mate_id = m.id;
+        end if;
+      end if;
+    elsif m.km > r * 1.25 and coalesce(st.inside, false) then -- трохи далі, ніж межа: щоб на межі не сповіщало туди-сюди
+      update tb_near set inside = false where user_id = u and mate_id = m.id;
+    end if;
+  end loop;
+  return json_build_object('near', res);
+end $$;
+
 -- ---------- сповіщення: база сама викликає функцію notify-load ----------
 do $$ begin create extension if not exists pg_net; exception when others then raise notice 'pg_net: %', sqlerrm; end $$;
 create or replace function public.tb_load_push() returns trigger language plpgsql security definer set search_path = public as $$
