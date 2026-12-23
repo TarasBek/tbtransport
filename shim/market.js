@@ -31,7 +31,7 @@ export const MK_CSS = `
 .tbx-dlg .mk-pf input{margin:0}.mk-pf{margin:0 0 6px}`;
 
 export function makeMarket(X) {
-  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, route, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative } = X;
+  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, town, route, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative } = X;
   const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   const host = TOP || window, H = (s) => esc(tr(s));
   let me = null;
@@ -163,17 +163,17 @@ export function makeMarket(X) {
     const ldm = (i) => (i.qty && i.l && i.w ? Math.round(i.qty * i.l * i.w / 24000 * 10) / 10 : 0); /* loading metres: floor area / 2.4 m */
     /* route with both dates, then what it is, then what the vehicle needs. Exact addresses exist only once a load is agreed */
     const head = (l, tag) => {
-      const i = l.info || {}, p = l.agreed || l.price, own = !l.other || LG || l.status !== 'open', at = (k) => (own && l[k + '_addr'] && l[k + '_addr'] !== l[k + '_label'] ? '<br>' + esc(l[k + '_addr']) : '');
+      const i = l.info || {}, p = l.agreed || l.price, own = !l.other || LG || l.status !== 'open', at = (k) => (own && l[k + '_addr'] && l[k + '_addr'] !== l[k + '_label'] ? '<br>' + esc(l[k + '_addr']) + (i[k[0] + 'm'] ? ' · ✍️ ' + H('вписано вручну') : '') : '');
       const cargo = [i.cargo && esc(i.cargo), i.qty && i.qty + ' × ' + H(PACK[i.pack] || PACK.other), i.l && i.w && [i.l, i.w, i.h].filter(Boolean).join('×') + ' cm', l.weight && l.weight + ' kg', ldm(i) && ldm(i) + ' LDM'].filter(Boolean).join(' · ');
       const ch = [i.body && i.body !== 'any' && BODY[i.body] && '🚐 ' + H(BODY[i.body]), i.temp && '❄️ ' + esc(i.temp)].concat((Array.isArray(i.req) ? i.req : []).map((r) => REQ[r] && H(REQ[r]))).filter(Boolean);
       return `<div class="mk-top"><div>${tag || ''}</div><div class="mk-p">${p ? eur(p) + (l.km ? `<small>${(Number(p) / l.km).toFixed(2)} €/km</small>` : '') : LG ? '' : `<small>${H('Твоя ціна')}</small>`}</div></div>
       <div class="mk-rt"><i>⬆️</i><b>${esc(l.from_label)}</b><small>${when(l.load_date, l.load_time)}${at('from')}</small><i>⬇️</i><b>${esc(l.to_label)}</b><small>${when(l.unload_date, l.unload_time) || H('Час вивантаження не вказано')}${at('to')}</small></div>
-      <div class="mk-s" style="margin-top:2px">${l.km ? '🛣 ' + l.km + ' km<br>' : ''}${cargo ? '📦 ' + cargo : ''}${i.pay != null && PAY[i.pay] ? '<br>💶 ' + H('Оплата') + ': ' + (+i.pay ? PAY[i.pay] + ' ' + H('днів') : H(PAY[0])) : ''}</div>${ch.length ? '<div class="mk-ch">' + ch.map((c) => '<span>' + c + '</span>').join('') + '</div>' : ''}${l.priv ? `<div class="mk-n">🔒 ${esc(l.priv)}</div>` : ''}`;
+      <div class="mk-s" style="margin-top:2px">${l.km ? '🛣 ' + (i.fm || i.tm ? '~' : '') + l.km + ' km<br>' : ''}${cargo ? '📦 ' + cargo : ''}${i.pay != null && PAY[i.pay] ? '<br>💶 ' + H('Оплата') + ': ' + (+i.pay ? PAY[i.pay] + ' ' + H('днів') : H(PAY[0])) : ''}</div>${ch.length ? '<div class="mk-ch">' + ch.map((c) => '<span>' + c + '</span>').join('') + '</div>' : ''}${l.priv ? `<div class="mk-n">🔒 ${esc(l.priv)}</div>` : ''}`;
     };
     const note = (l) => (l.note ? `<div class="mk-n">${esc(l.note)}</div>` : '');
     const btn = (a, t, cls, id) => `<button type="button" class="mb ${cls || ''}" data-m="${a}"${id ? ` data-id="${id}"` : ''}>${t}</button>`;
     const link = (a, t, id, red) => `<button type="button" class="ml ${red ? 'r' : ''}" data-m="${a}"${id ? ` data-id="${id}"` : ''}>${H(t)}</button>`;
-    const go = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    const go = (l, k) => 'https://www.google.com/maps/dir/?api=1&destination=' + ((l.info || {})[k[0] + 'm'] && l[k + '_addr'] ? encodeURIComponent(l[k + '_addr']) : l[k + '_lat'] + ',' + l[k + '_lng']); /* typed by hand: Google searches the text */
     const contact = (l) => (l.other && l.other.phone ? `<div class="mk-b"><a class="mb w" href="tel:+${esc(l.other.phone)}">📞 ${H('Подзвонити')}</a><a class="mb w" href="https://wa.me/${esc(l.other.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>` : '');
     const rate = (l) => (l.status === 'delivered' && l.other ? `<div class="mk-s">${H(l.rated ? 'Твоя оцінка' : LG ? 'Оціни водія' : 'Оціни логіста')}</div><div class="mk-st">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-m="rate" data-id="${l.id}" data-n="${n}" aria-label="${n}"${l.rated >= n ? ' class="on"' : ''}>★</button>`).join('')}</div>` : '');
     const TAG = { open: ['Чекає на водія', 'b'], taken: [LG ? 'Водія знайдено' : 'Взято', 'g'], onway: ['Їде на завантаження', 'g'], loaded: ['Завантажено, в дорозі', 'g'], delivered: ['Доставлено', ''], declined: ['Водій відмовився', 'r'], cancelled: ['Скасовано', 'r'] };
@@ -198,7 +198,7 @@ export function makeMarket(X) {
       const NEXT = { taken: ['onway', 'Їду на завантаження'], onway: ['loaded', 'Завантажився'], loaded: ['delivered', 'Доставив'] };
       const card = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded';
         return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}</div>${note(l)}
-        ${n ? `${contact(l)}<div class="mk-b"><a class="mb w" href="${load0 ? go(l.from_lat, l.from_lng) : go(l.to_lat, l.to_lng)}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}</div>${load0 ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : rate(l)}</div>`; };
+        ${n ? `${contact(l)}<div class="mk-b"><a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}</div>${load0 ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : rate(l)}</div>`; };
       return (A.length ? A.map(card).join('') : empty('Тут будуть вантажі, які ти взяв.')) + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
     }
     function loadsHTML() {
@@ -213,7 +213,7 @@ export function makeMarket(X) {
     const driversList = () => (data.drivers.length ? data.drivers.map((d) => `<div class="mk-c"><div class="mk-r">${esc(d.name)}</div><div class="mk-s">📍 ~ ${esc(d.place || '')} · ${esc(tr(ago(d.updated_at)))}<br>${d.vehicle ? '🚐 ' + esc(d.vehicle) : ''}${esc(stars(d.stars))}</div><div class="mk-b">${btn('offer', H('Запропонувати вантаж'), '', d.id)}</div></div>`).join('') : empty('Зараз немає вільних водіїв. Виклади вантаж на дошку, його побачать усі.'));
 
     function formHTML() {
-      const f = form, pl = (k, l) => `<label for="mk-${k}">${H(l)}</label><input id="mk-${k}" data-pl="${k}" autocomplete="off" value="${esc(f[k] ? f[k].addr || f[k].label : '')}" placeholder="${H('Адреса або місто')}">`;
+      const f = form, pl = (k, l) => `<label for="mk-${k}">${H(l)}</label><input id="mk-${k}" data-pl="${k}" maxlength="200" autocomplete="off" value="${esc(f[k] ? f[k].addr || f[k].label : '')}" placeholder="${H('Адреса або місто')}"><div class="mk-ap" data-ap="${k}">${f[k] && f[k].manual ? apHTML(k) : ''}</div>`;
       const i = f.info || {}, inp = (k, l, v, x) => `<label for="mk-${k}">${H(l)}</label><input id="mk-${k}" autocomplete="off" value="${esc(v || '')}" ${x || ''}>`;
       const sel = (k, l, O, v) => `<label for="mk-${k}">${H(l)}</label><select id="mk-${k}">${Object.keys(O).map((o) => `<option value="${o}"${o === v ? ' selected' : ''}>${H(O[o])}</option>`).join('')}</select>`;
       const dt = (k, v, l) => `<label for="mk-${k}d">${H(l)}</label><input id="mk-${k}d" type="date" min="${today()}" value="${esc(v || '')}"><div class="g2"><div><label for="mk-${k}1">${H('Час від')}</label><input id="mk-${k}1" type="time"></div><div><label for="mk-${k}2">${H('Час до')}</label><input id="mk-${k}2" type="time"></div></div>`;
@@ -243,6 +243,15 @@ export function makeMarket(X) {
       const n = ++wayN; way = null; if (!form || !form.from || !form.to) return wayShow();
       wayShow('Рахую кілометри…'); let r = null; try { r = await route(form.from.p, form.to.p); } catch (e) {}
       if (n !== wayN || !form) return r; way = r; wayShow(r ? '' : 'Не вдалося порахувати кілометри.'); return r;
+    }
+    /* an address the search does not know is kept as typed; the kilometres are counted from its town */
+    const apHTML = (k, ask) => (ask ? `<label for="mk-t-${k}">${H('Яке це місто? Потрібно для кілометрів')}</label><input id="mk-t-${k}" data-town="${k}" autocomplete="off" placeholder="${H('Місто або індекс')}">`
+      : `<div class="mk-s">✓ ${H('Додано так, як написано. Кілометри рахую від')} <b>${esc(form[k].label)}</b> <button type="button" class="ml" style="padding:0 4px" data-m="town" data-id="${k}">${H('Змінити')}</button></div>`);
+    const ap = (k, ask) => { const d = root.querySelector(`[data-ap="${k}"]`); if (d) { d.innerHTML = apHTML(k, ask); if (ask) d.querySelector('input').focus(); } };
+    async function manual(k, text) {
+      const d = root.querySelector(`[data-ap="${k}"]`); d.innerHTML = '<div class="mk-s">⏳</div>'; let r = []; try { r = await town(text); } catch (e) {}
+      if (!form || !d.isConnected || root.querySelector('#mk-' + k).value.trim() !== text) return;
+      if (r.length) { form[k] = { label: r[0].label, p: r[0].p, addr: text, manual: true }; ap(k); wayCalc(); } else ap(k, true);
     }
     function ldmShow() { const g = (k) => num(root.querySelector('#mk-' + k).value), v = ldm({ qty: g('qty'), l: g('l'), w: g('w') }), el = root.querySelector('.mk-ldm'); if (el) el.textContent = v ? '≈ ' + v + ' LDM' : ''; }
     /* a dispatcher works only after the company is checked (tb_firm_apply → notify-load → VIES) */
@@ -308,10 +317,10 @@ export function makeMarket(X) {
       const el = (k) => root.querySelector('#mk-' + k), g = (k) => el(k).value.trim();
       const E = (t, k) => { root.querySelector('.mk-err').textContent = tr(t); root.querySelectorAll('input.bad').forEach((x) => x.classList.remove('bad')); if (k) { el(k).classList.add('bad'); el(k).scrollIntoView({ block: 'center' }); tbxToast(tr(t), 3500); } };
       if (me && me.v !== 2) return E('Базу ще не оновлено: потрібно один раз запустити market.sql у Supabase.');
-      if (!form.from) return E('Вибери адресу зі списку.', 'from');
+      if (!form.from) return E('Вибери адресу зі списку або додай свою.', 'from');
       if (!g('ld') || g('ld') < today()) return E('Перевір дату завантаження.', 'ld'); if (!g('l1')) return E('Вкажи час завантаження.', 'l1');
       if (g('l2') && g('l2') < g('l1')) return E('Час «до» раніше, ніж «від».', 'l2');
-      if (!form.to) return E('Вибери адресу зі списку.', 'to');
+      if (!form.to) return E('Вибери адресу зі списку або додай свою.', 'to');
       if (!g('ud') || g('ud') < g('ld')) return E('Перевір дату вивантаження.', 'ud'); if (!g('u1')) return E('Вкажи час вивантаження.', 'u1');
       if (g('u2') && g('u2') < g('u1')) return E('Час «до» раніше, ніж «від».', 'u2');
       if (g('ud') === g('ld') && (g('u2') || g('u1')) <= g('l1')) return E('Вивантаження має бути пізніше за завантаження.', 'u1');
@@ -320,6 +329,7 @@ export function makeMarket(X) {
       if (!weight) return E('Перевір вагу.', 'weight'); if (g('price') && !price) return E('Перевір ціну.', 'price');
       for (const k of ['qty', 'l', 'w', 'h']) { N[k] = num(g(k)); if (g(k) && !N[k]) return E('Перевір число.', k); }
       const span = (k) => g(k + '1') + (g(k + '2') && g(k + '2') !== g(k + '1') ? '–' + g(k + '2') : ''), info = { cargo: g('cargo'), pack: g('pack'), body: g('body'), pay: +g('pay'), req: [...root.querySelectorAll('[data-rq].on')].map((x) => x.getAttribute('data-rq')) };
+      if (form.from.manual) info.fm = 1; if (form.to.manual) info.tm = 1; /* typed by hand: the point is only the town */
       if (N.qty) info.qty = Math.round(N.qty); ['l', 'w', 'h'].forEach((k) => { if (N.qty && N[k]) info[k] = Math.round(N[k]); }); if (info.body === 'reefer' && g('temp')) info.temp = g('temp');
       b.disabled = true; E('');
       const w = way || (await wayCalc()), km = w ? w.km : null;
@@ -330,14 +340,18 @@ export function makeMarket(X) {
     }
     root.addEventListener('click', async (ev) => {
       const vb = ev.target.closest('[data-v]'); if (vb) { view = vb.getAttribute('data-v'); return draw(); }
+      const own = ev.target.closest('[data-own]'); if (own) { const box = own.closest('.mk-ac'), inp = box.previousElementSibling; box.remove(); return manual(inp.getAttribute('data-pl'), inp.value.trim()); }
+      const tw = ev.target.closest('.mk-ac [data-pick]'), ti = tw && tw.closest('.mk-ac').previousElementSibling;
+      if (ti && ti.hasAttribute('data-town')) { const k = ti.getAttribute('data-town'), r = tw.closest('.mk-ac')._r[+tw.getAttribute('data-pick')]; form[k] = { label: r.label, p: r.p, addr: root.querySelector('#mk-' + k).value.trim(), manual: true }; ap(k); wayCalc(); return; }
       const pk = ev.target.closest('[data-pick]'); if (pk) { const box = pk.closest('.mk-ac'), inp = box.previousElementSibling; form[inp.getAttribute('data-pl')] = box._r[+pk.getAttribute('data-pick')]; inp.value = form[inp.getAttribute('data-pl')].addr; box.remove(); wayCalc(); return; }
       const rq = ev.target.closest('[data-rq]'); if (rq) { rq.setAttribute('aria-pressed', rq.classList.toggle('on')); return; }
       const b = ev.target.closest('[data-m]'); if (!b || b.disabled) return;
       const a = b.getAttribute('data-m'), id = b.getAttribute('data-id'), l = data.board.concat(data.mine).find((x) => x.id === id);
       if (a === 'new') { if (await ready()) openForm({}); return; }
       if (a === 'offer') { const d = data.drivers.find((x) => x.id === id); if (await ready()) openForm({ target: id, name: d ? d.name : '' }); return; }
-      if (a === 'again') { const f = (k) => ({ label: l[k + '_label'], addr: l[k + '_addr'] || l[k + '_label'], p: [l[k + '_lat'], l[k + '_lng']] }); return openForm({ from: f('from'), to: f('to'), info: l.info, priv: l.priv, weight: l.weight, note: l.note, price: l.price ? Number(l.price) : '' }); }
+      if (a === 'again') { const f = (k) => ({ label: l[k + '_label'], addr: l[k + '_addr'] || l[k + '_label'], p: [l[k + '_lat'], l[k + '_lng']], manual: !!(l.info || {})[k[0] + 'm'] }); return openForm({ from: f('from'), to: f('to'), info: l.info, priv: l.priv, weight: l.weight, note: l.note, price: l.price ? Number(l.price) : '' }); }
       if (a === 'apply' || a === 'novat') return apply(b, a === 'novat');
+      if (a === 'town') return ap(id, true);
       if (a === 'close') return closeForm();
       if (a === 'post') return post(b);
       if (a === 'free') {
@@ -388,13 +402,17 @@ export function makeMarket(X) {
     });
     let st = null, seq = 0;
     root.addEventListener('input', (ev) => {
-      const inp = ev.target, k = inp.getAttribute('data-pl'); if (/^mk-(qty|l|w)$/.test(inp.id)) ldmShow(); if (inp.id === 'mk-price') wayShow(); if (!k) return; if (form[k]) { form[k] = null; wayCalc(); } clearTimeout(st); const mine = ++seq;
+      const inp = ev.target, k = inp.getAttribute('data-pl'); if (/^mk-(qty|l|w)$/.test(inp.id)) ldmShow(); if (inp.id === 'mk-price') wayShow(); const t2 = inp.getAttribute('data-town'); if (!k && !t2) return;
+      if (k) { if (form[k]) { form[k] = null; wayCalc(); } root.querySelector(`[data-ap="${k}"]`).innerHTML = ''; }
+      clearTimeout(st); const mine = ++seq, q = inp.value.trim();
       const box = () => { const n = inp.nextElementSibling; return n && n.classList.contains('mk-ac') ? n : null; };
-      if (inp.value.trim().length < 3) { if (box()) box().remove(); return; }
+      if (q.length < 3) { if (box()) box().remove(); return; }
       st = setTimeout(async () => {
-        let R = []; try { R = await search(inp.value.trim()); } catch (e) {}
-        if (mine !== seq || !inp.isConnected) return; if (box()) box().remove(); if (!R.length) return;
-        const d = document.createElement('div'); d.className = 'mk-ac'; d._r = R; d.innerHTML = R.map((r, i) => `<button type="button" data-pick="${i}">${esc(r.addr)}</button>`).join(''); inp.insertAdjacentElement('afterend', d);
+        let R = []; try { R = await search(q); } catch (e) {}
+        if (mine !== seq || !inp.isConnected) return; if (box()) box().remove(); if (!R.length && !k) return;
+        const d = document.createElement('div'); d.className = 'mk-ac'; d._r = R;
+        d.innerHTML = R.map((r, i) => `<button type="button" data-pick="${i}">${esc(k ? r.addr : r.label)}</button>`).join('') + (k ? `<button type="button" data-own style="color:#1d4f9c;font-weight:800">＋ ${H(R.length ? 'Немає в списку? Додати так, як написано' : 'Адресу не знайдено. Додати так, як написано')}</button>` : '');
+        inp.insertAdjacentElement('afterend', d);
       }, 350);
     });
 

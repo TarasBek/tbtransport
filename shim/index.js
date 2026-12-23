@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'c95f40a0'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '5c753267'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -2669,12 +2669,27 @@ window.claude = {
 };
 
 /* ---------------- 📦 loads for drivers and logists (market.js) ---------------- */
-const MK = makeMarket({ sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: cvKm, ago: cvAgo, gps: cvPos, leaflet: cvLeaflet, PAGE, TOP, CFG, OFF, isNative, reloadAll, myName: cvMyName,
-  /* → [{ label: 'DE-10115 Berlin' (shown to everybody), addr: the whole address, p: [lat, lng] }] */
-  search: async (q) => { const r = await classicSearch('tomtom-fuzzy-search', { query: q, limit: 6, typeahead: true, language: 'de-DE' }); return r.features.map((f) => {
+const mkPlaces = (r, q) => r.features.map((f) => {
     const a = f.properties.address || {}, city = a.municipality || a.localName || a.countrySubdivision || a.freeformAddress || q, cc = cc2(a.countryCode || a.countryCodeISO3 || '');
     const zip = String(a.postalCode || '').split(',')[0].trim(), poi = f.properties.poi && f.properties.poi.name, full = [poi, a.freeformAddress, cc].filter(Boolean).join(', ');
-    return { label: ((cc ? cc + (zip ? '-' : ' ') : '') + (zip ? zip + ' ' : '') + city).slice(0, 120), addr: full.slice(0, 200), p: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }; }); },
+    return { label: ((cc ? cc + (zip ? '-' : ' ') : '') + (zip ? zip + ' ' : '') + city).slice(0, 120), addr: full.slice(0, 200), p: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }; });
+/* an address the search does not know: only its town is looked up (postal code + city, otherwise the last parts of the text) */
+async function mkTown(q) {
+  const geo = (t, cc) => classicSearchRaw('tomtom-fuzzy-search', { query: t, limit: 5, language: 'de-DE', idxSet: 'Geo,PAD,Str', countries: cc ? [cc] : undefined }).catch(() => ({ features: [] }));
+  const P = tbAddrParse(q);
+  if (P) { const r = await geo(P.postal + ' ' + P.city, P.cc); const ok = { features: r.features.filter((f) => sameCity(f, P)) }; if (ok.features.length) return mkPlaces(ok, q); }
+  const seg = String(q).split(/\n|,/).map((t) => t.trim()).filter((t) => t.length > 2).reverse();
+  for (const t of (seg.length > 1 ? seg.slice(0, 2) : [])) { /* a town must carry the name that was typed, not just sound like it */
+    const r = await geo(t), n = anorm(t).replace(/\b[a-z]{0,2}\d[\d ]*\b/g, ' ').trim(); if (n.length < 3) continue;
+    const hit = r.features.filter((f) => { const a = f.properties.address || {}; return [a.municipality, a.localName, a.municipalitySubdivision].some((c) => c && anorm(c) === n); });
+    if (hit.length) return mkPlaces({ features: hit }, q);
+  }
+  return [];
+}
+const MK = makeMarket({ sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: cvKm, ago: cvAgo, gps: cvPos, leaflet: cvLeaflet, PAGE, TOP, CFG, OFF, isNative, reloadAll, myName: cvMyName,
+  /* → [{ label: 'DE-10115 Berlin' (shown to everybody), addr: the whole address, p: [lat, lng] }] */
+  search: async (q) => mkPlaces(await classicSearch('tomtom-fuzzy-search', { query: q, limit: 6, typeahead: true, language: 'de-DE' }), q),
+  town: (q) => mkTown(q),
   route: async (a, b) => { const j = await ttGet('/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json', { travelMode: 'car', routeType: 'fast' }); const s = j.routes[0].summary; return { km: Math.round(s.lengthInMeters / 1000), min: Math.round((s.travelTimeInSeconds || 0) / 60) }; },
   revGeo: async (p) => { const j = await ttGet('/search/2/reverseGeocode/' + p[0] + ',' + p[1] + '.json', { language: 'de-DE' }); return (j.addresses && j.addresses[0] && j.addresses[0].address) || {}; } });
 
