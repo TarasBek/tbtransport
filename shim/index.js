@@ -1762,6 +1762,12 @@ async function withPending(ns, rows) {
   q.forEach((op) => { if (op.ns !== ns) return; if (op.t === 'del') m.delete(op.id); else if (op.t === 'put') m.set(op.id, op.data); });
   return Array.from(m, ([id, data]) => ({ id, data }));
 }
+/* entries that were waiting on the old address (arrive.js) join this phone's queue */
+async function queueArrived() {
+  const j = localStorage.getItem('tb_q_in'); if (!j) return; localStorage.removeItem('tb_q_in');
+  for (const op of (JSON.parse(j)[USER.id] || [])) if (op && /^(put|del|status)$/.test(op.t)) await OFF.push(op);
+  setTimeout(flushQueue, 1500);
+}
 async function flushQueue() {
   if (!USER || navigator.onLine === false) return;
   let sent = 0;
@@ -2901,6 +2907,7 @@ async function start() {
   if (PAGE === 'status' && (PUBLIC_TOKEN || (PUBLIC_UID && (!USER || USER.id !== PUBLIC_UID)))) PUBLIC = true;
   if (!PUBLIC && !USER) USER = await loginScreen();
   if (USER && !PUBLIC) {
+    try { await queueArrived(); } catch (e) {}
     const base = CFG.PUBLIC_BASE_URL || (!isNative() && /github\.io$/.test(location.hostname) ? location.origin + location.pathname.replace(/\/[^/]*$/, '') : '');
     TB_BASE = base ? base.replace(/\/$/, '') : '';
     window.TB_PUBLIC_URL = TB_BASE ? statusLink('u=' + USER.id) : '';

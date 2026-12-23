@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="uk">
-<head><script src="moved.js"></script>
+<head><script src="moved.js"></script><script src="arrive.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1c1d1f" id="tbtc">
@@ -64,6 +64,7 @@ iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
   var U = { status: 'status.html#edit-xdb74p99pkx74x', fahrtenbuch: 'fahrtenbuch.html', ausgaben: 'ausgaben.html', planer: 'planer.html' };
   var ORDER = ['status', 'fahrtenbuch', 'ausgaben', 'planer'];
   var F = {}, cur = null, stack = [], timer = null;
+  if (window.TB_LEAVING) return; /* fetching the sign-in from the old address (arrive.js) */
   window.TB_SHELL = true;
   function make(p) {
     if (F[p]) return F[p];
