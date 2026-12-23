@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '9e69fab3'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '457eb5ae'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -1027,13 +1027,14 @@ function cabinet() {
         <button class="btn" id="tbx-idea-send">Надіслати</button><div class="msg" id="tbx-idea-m"></div>
       </div>
     </div>
-    <div class="foot"><span id="tbx-ver">TB Transport</span>${isNative() ? ' · <button type="button" data-a="upd">Перевірити оновлення</button>' : ''} · <button type="button" data-a="out" class="o">Вийти</button></div></div>`;
+    <div class="foot"><span id="tbx-ver">TB Transport</span>${isNative() ? ' · <button type="button" data-a="upd">Перевірити оновлення</button>' : ''} · <button type="button" data-a="out" class="o">Вийти</button> · <button type="button" data-a="del" class="o">Видалити акаунт</button></div></div>`;
   ov.addEventListener('click', async (ev) => {
     const tb = ev.target.closest('[data-th]'); if (tb) { const t = tb.getAttribute('data-th'); if (t !== themePref()) setTheme(t); return; }
     const ro = ev.target.closest('[data-ro]'); if (ro) return MK.switchRole(ro.getAttribute('data-ro'));
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
     if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await nbStop(); await sb.auth.signOut(); reloadAll(); } }
+    if (a === 'del') return deleteAccount();
     if (a === 'gdrive') return driveRow(ov);
     if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
@@ -1574,6 +1575,28 @@ const DLG_CSS = `
 .tbx-dlg button{flex:1;height:50px;border-radius:14px;border:0;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:#1c1d1f;color:#fff}
 .tbx-dlg button.no{background:#f3f1ec;color:#1c1d1f}
 .tbx-dlg button.red{background:#c93c3c;color:#fff}`;
+/* «Видалити акаунт» – Google Play requires it in the app. Two confirmations, then: stop location sharing,
+   remove own files in Storage, delete the account with all cloud data (RPC tb_delete_me), clear this phone's cache. */
+async function deleteAccount() {
+  if (!(await tbDialog({ title: 'Видалити акаунт?', text: 'Назавжди буде видалено акаунт і всі дані в хмарі: поїздки, витрати, клієнтів, статус, групи, вантажі й налаштування.\nФайли у твоєму Google Drive залишаться.\nЦе не можна скасувати.', ok: 'Далі', cancel: 'Скасувати', danger: true }))) return;
+  const mail = String((USER && USER.email) || '').trim().toLowerCase();
+  const typed = await tbDialog({ title: 'Підтвердь видалення', text: 'Введи свій e-mail, щоб підтвердити.', input: '', placeholder: mail, ok: 'Видалити назавжди', cancel: 'Скасувати', danger: true });
+  if (typed === null) return;
+  if (mail && String(typed).trim().toLowerCase() !== mail) { await tbDialog({ title: 'E-mail не збігається', text: 'Акаунт не видалено.', ok: 'OK' }); return; }
+  try { await nbStop(); } catch (e) {}
+  try {
+    const { data } = await sb.storage.from('assets').list(USER.id, { limit: 1000 });
+    if (data && data.length) await sb.storage.from('assets').remove(data.map((f) => USER.id + '/' + f.name));
+  } catch (e) {}
+  const { error } = await sb.rpc('tb_delete_me');
+  if (error) { await tbDialog({ title: 'Не вдалося видалити', text: (isNetErr(error) ? 'Немає інтернету. ' : '') + 'Спробуй ще раз пізніше.', ok: 'OK' }); return; }
+  await tbDialog({ title: 'Акаунт видалено', text: 'Усі твої дані в хмарі видалено.', ok: 'OK', center: true, modal: true });
+  try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+  try { const keep = localStorage.getItem('tb_lang'); localStorage.clear(); if (keep) localStorage.setItem('tb_lang', keep); } catch (e) {}
+  try { indexedDB.deleteDatabase('tb-offline'); } catch (e) {}
+  reloadAll();
+}
+
 function tbDialog(o) {
   return new Promise((res) => {
     if (!document.getElementById('tbx-dlg-css')) { const st = document.createElement('style'); st.id = 'tbx-dlg-css'; st.textContent = DLG_CSS; document.head.appendChild(st); }

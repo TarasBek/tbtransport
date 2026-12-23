@@ -86,13 +86,13 @@ public class NearbyPlugin extends Plugin {
         NearbyService.prefs(getContext()).edit().putLong("until", until == null ? 0 : until.longValue()).apply(); call.resolve();
     }
 
-    /* Samsung and others stop apps to save battery: ask Android to leave this one running */
-    @SuppressLint("BatteryLife")
+    /* Samsung and others stop apps to save battery: open Android's battery-optimisation list, where the person
+       can set TB Transport to "not optimised" (no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission – Google Play restricts it) */
     @PluginMethod
     public void keepAlive(PluginCall call) {
         PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
         if (!pm.isIgnoringBatteryOptimizations(getContext().getPackageName())) {
-            try { getActivity().startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName()))); } catch (Exception e) {}
+            try { getActivity().startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception e) {}
         }
         call.resolve();
     }

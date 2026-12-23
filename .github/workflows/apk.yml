@@ -48,22 +48,24 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; echo "push: on"; else echo "push: off (no GOOGLE_SERVICES_JSON secret)"; fi
-      - name: Build signed APK
+      - name: Build signed APK (direct download) and AAB (Google Play)
         working-directory: android
         env:
           TB_KEYSTORE_PASSWORD: ${{ secrets.TB_KEYSTORE_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon
       - name: Remove the signing key from the build machine
         if: always()
         run: rm -f android/app/release.jks android/app/google-services.json
-      - run: cp android/app/build/outputs/apk/release/app-release.apk TB-Transport.apk
+      - run: cp android/app/build/outputs/apk/release/app-release.apk TB-Transport.apk && cp android/app/build/outputs/bundle/release/app-release.aab TB-Transport.aab
       - name: Publish as a download (Releases)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.${{ env.APP_VERSION }}
           name: TB Transport 1.${{ env.APP_VERSION }}
           make_latest: true
-          files: TB-Transport.apk
+          files: |
+            TB-Transport.apk
+            TB-Transport.aab
       - name: Push notification «new version» to the phones (needs secret TB_NOTIFY_SECRET; skipped without it)
         env:
           TB_NOTIFY_SECRET: ${{ secrets.TB_NOTIFY_SECRET }}
