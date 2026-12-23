@@ -5,7 +5,7 @@ on:
     branches-ignore: [main]
     paths:
       - 'android/**'
-      - 'tools/check-nearby.sh'
+      - 'tools/check-*'
       - '.github/workflows/check-android.yml'
 permissions:
   contents: read

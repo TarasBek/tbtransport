@@ -19,6 +19,11 @@ for g in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb 
 adb shell settings put secure location_mode 3
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity; sleep 12
+# the app runs on tbtransport.online/app and brings the sign-in along from the old address
+pip install -q websocket-client >/dev/null 2>&1; python3 tools/check-address.py || BAD=1
+adb logcat -c; adb shell am force-stop $P; adb shell pm clear $P; sleep 2
+for g in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$g 2>/dev/null; done
+adb shell am start -W -n $P/.MainActivity; sleep 12
 ok "off by default" "! running"
 # an invitation (www/join.html) opens the app, also when it is already running
 # (without -W: waiting for an app that is already open can hang)
