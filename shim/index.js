@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'a0b3e031'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'c95f40a0'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -2546,6 +2546,9 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS_ALL = [
+  { id: '2026-12-23d', mk: 1, lg: 1, title: 'Що нового в TB Transport', items: [
+    '📦 У вантажах тепер є дати й час завантаження і вивантаження, розміри, вимоги до авто й оплата.',
+    '💶 Логіст може відхилити ціну водія, а водій – запропонувати іншу.'] },
   { id: '2026-12-23c', mk: 1, title: 'Що нового в TB Transport', items: [
     '✅ Логістом можна стати лише після перевірки фірми: UID перевіряється в базі ЄС.'] },
   { id: '2026-12-23b', mk: 1, title: 'Що нового в TB Transport', items: [
@@ -2672,7 +2675,7 @@ const MK = makeMarket({ sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: 
     const a = f.properties.address || {}, city = a.municipality || a.localName || a.countrySubdivision || a.freeformAddress || q, cc = cc2(a.countryCode || a.countryCodeISO3 || '');
     const zip = String(a.postalCode || '').split(',')[0].trim(), poi = f.properties.poi && f.properties.poi.name, full = [poi, a.freeformAddress, cc].filter(Boolean).join(', ');
     return { label: ((cc ? cc + (zip ? '-' : ' ') : '') + (zip ? zip + ' ' : '') + city).slice(0, 120), addr: full.slice(0, 200), p: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }; }); },
-  route: async (a, b) => { const j = await ttGet('/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json', { travelMode: 'car', routeType: 'fast' }); return Math.round(j.routes[0].summary.lengthInMeters / 1000); },
+  route: async (a, b) => { const j = await ttGet('/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json', { travelMode: 'car', routeType: 'fast' }); const s = j.routes[0].summary; return { km: Math.round(s.lengthInMeters / 1000), min: Math.round((s.travelTimeInSeconds || 0) / 60) }; },
   revGeo: async (p) => { const j = await ttGet('/search/2/reverseGeocode/' + p[0] + ',' + p[1] + '.json', { language: 'de-DE' }); return (j.addresses && j.addresses[0] && j.addresses[0].address) || {}; } });
 
 /* ---------------- start ---------------- */

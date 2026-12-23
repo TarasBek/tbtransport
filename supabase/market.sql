@@ -40,6 +40,10 @@ create table if not exists public.tb_loads (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.tb_loads add column if not exists unload_date date;
+alter table public.tb_loads add column if not exists unload_time text;
+alter table public.tb_loads add column if not exists info jsonb not null default '{}'; -- що везти, кількість, розміри, кузов, вимоги, оплата: видно на дошці
+alter table public.tb_loads add column if not exists priv text; -- референс, контакт на складі: бачить лише водій, який узяв вантаж
 create index if not exists tb_loads_open on public.tb_loads (load_date) where status = 'open';
 create index if not exists tb_loads_logist on public.tb_loads (logist_id);
 create index if not exists tb_loads_driver on public.tb_loads (driver_id);
@@ -50,6 +54,7 @@ create table if not exists public.tb_bids (
   created_at timestamptz not null default now(),
   primary key (load_id, driver_id)
 );
+alter table public.tb_bids add column if not exists declined boolean not null default false; -- логіст відхилив; водій може запропонувати іншу ціну
 create table if not exists public.tb_ratings (
   load_id uuid not null references public.tb_loads on delete cascade,
   by_user uuid not null references auth.users on delete cascade,
@@ -104,7 +109,7 @@ $$;
 -- ---------- профіль ----------
 create or replace function public.tb_market_on() returns boolean language sql immutable as $$ select true $$;
 create or replace function public.tb_me() returns jsonb language sql stable security definer set search_path = public as $$
-  select to_jsonb(p) || jsonb_build_object('stars', tb_stars(p.user_id)) from tb_people p where user_id = auth.uid()
+  select to_jsonb(p) || jsonb_build_object('stars', tb_stars(p.user_id), 'v', 2) from tb_people p where user_id = auth.uid()
 $$;
 create or replace function public.tb_me_set(p_role text, p_name text default null, p_company text default null, p_phone text default null, p_vehicle text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -216,14 +221,16 @@ begin
   perform tb_ready('logist');
   if (select count(*) from tb_loads where logist_id = me and created_at > now() - interval '1 day') >= 100 then raise exception 'too_many'; end if;
   if (p->>'date')::date < current_date - 1 then raise exception 'bad_date'; end if;
+  if nullif(p->>'unload_date', '') is not null and (p->>'unload_date')::date < (p->>'date')::date then raise exception 'bad_date'; end if;
+  if p ? 'info' and (jsonb_typeof(p->'info') <> 'object' or length((p->'info')::text) > 2000) then raise exception 'bad_info'; end if;
   if coalesce(trim(p->>'from'), '') = '' or coalesce(trim(p->>'to'), '') = '' then raise exception 'bad_place'; end if;
   if t is not null then
     if not exists (select 1 from tb_free where user_id = t and until > now()) then raise exception 'not_free'; end if;
     if (select count(*) from tb_loads where logist_id = me and target_id = t and status in ('open', 'declined') and created_at > now() - interval '1 day') >= 5 then raise exception 'too_many'; end if;
   end if;
-  insert into tb_loads (logist_id, target_id, from_label, from_lat, from_lng, to_label, to_lat, to_lng, from_addr, to_addr, km, load_date, load_time, weight, note, price)
+  insert into tb_loads (logist_id, target_id, from_label, from_lat, from_lng, to_label, to_lat, to_lng, from_addr, to_addr, km, load_date, load_time, unload_date, unload_time, info, priv, weight, note, price)
     values (me, t, left(p->>'from', 120), (p->>'from_lat')::float8, (p->>'from_lng')::float8, left(p->>'to', 120), (p->>'to_lat')::float8, (p->>'to_lng')::float8,
-      left(nullif(trim(p->>'from_addr'), ''), 200), left(nullif(trim(p->>'to_addr'), ''), 200), (p->>'km')::int, (p->>'date')::date, left(nullif(trim(p->>'time'), ''), 40), (p->>'weight')::int, left(nullif(trim(p->>'note'), ''), 600), (p->>'price')::numeric)
+      left(nullif(trim(p->>'from_addr'), ''), 200), left(nullif(trim(p->>'to_addr'), ''), 200), (p->>'km')::int, (p->>'date')::date, left(nullif(trim(p->>'time'), ''), 40), nullif(p->>'unload_date', '')::date, left(nullif(trim(p->>'unload_time'), ''), 40), coalesce(p->'info', '{}'), left(nullif(trim(p->>'priv'), ''), 400), (p->>'weight')::int, left(nullif(trim(p->>'note'), ''), 600), (p->>'price')::numeric)
     returning id into r;
   if t is not null then perform tb_event(t, r, 'offer'); end if;
   return r;
@@ -234,9 +241,10 @@ create or replace function public.tb_loads_board() returns jsonb language plpgsq
 begin
   perform tb_role_is('driver');
   return (select coalesce(jsonb_agg(x), '[]') from (
-    select l.id, l.from_label, round(l.from_lat::numeric, 1) as from_lat, round(l.from_lng::numeric, 1) as from_lng, l.to_label, round(l.to_lat::numeric, 1) as to_lat, round(l.to_lng::numeric, 1) as to_lng, l.km, l.load_date, l.load_time, l.weight, l.note, l.price, l.created_at,
+    select l.id, l.from_label, round(l.from_lat::numeric, 1) as from_lat, round(l.from_lng::numeric, 1) as from_lng, l.to_label, round(l.to_lat::numeric, 1) as to_lat, round(l.to_lng::numeric, 1) as to_lng, l.km, l.load_date, l.load_time, l.unload_date, l.unload_time, l.info, l.weight, l.note, l.price, l.created_at,
       l.target_id is not null as direct, p.company, tb_stars(l.logist_id) as stars,
-      (select b.price from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid
+      (select b.price from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid,
+      (select b.declined from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid_no
     from tb_loads l join tb_people p on p.user_id = l.logist_id
     where l.status = 'open' and p.role = 'logist' and p.vat_status = 'ok' and l.load_date >= current_date - 1 and l.logist_id <> auth.uid() and (l.target_id is null or l.target_id = auth.uid())
     order by (l.target_id is null), l.created_at desc limit 300) x);
@@ -248,14 +256,14 @@ declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'not_signed_in'; end if;
   return (select coalesce(jsonb_agg(x), '[]') from (
-    select l.id, l.status, l.from_label, l.from_lat, l.from_lng, l.to_label, l.to_lat, l.to_lng, l.from_addr, l.to_addr, l.km, l.load_date, l.load_time, l.weight, l.note, l.price, l.agreed,
+    select l.id, l.status, l.from_label, l.from_lat, l.from_lng, l.to_label, l.to_lat, l.to_lng, l.from_addr, l.to_addr, l.km, l.load_date, l.load_time, l.unload_date, l.unload_time, l.info, l.priv, l.weight, l.note, l.price, l.agreed,
       l.created_at, l.updated_at, l.target_id is not null as direct, l.logist_id = me as own,
       case when l.logist_id = me then l.pos_lat end as pos_lat, case when l.logist_id = me then l.pos_lng end as pos_lng, case when l.logist_id = me then l.pos_at end as pos_at,
       (select jsonb_build_object('name', o.name, 'company', o.company, 'vehicle', o.vehicle, 'stars', tb_stars(o.user_id), 'vat', case when o.user_id = l.logist_id then o.vat end,
           'phone', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.phone end)
         from tb_people o where o.user_id = case when l.logist_id = me then coalesce(l.driver_id, l.target_id) else l.logist_id end) as other,
       case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id)) order by b.price), '[]')
-        from tb_bids b join tb_people q on q.user_id = b.driver_id where b.load_id = l.id) else '[]' end as bids,
+        from tb_bids b join tb_people q on q.user_id = b.driver_id where b.load_id = l.id and not b.declined) else '[]' end as bids,
       (select r.stars from tb_ratings r where r.load_id = l.id and r.by_user = me) as rated
     from tb_loads l
     where (l.logist_id = me or l.driver_id = me) and (l.status in ('open', 'taken', 'onway', 'loaded') or l.updated_at > now() - interval '60 days')
@@ -280,8 +288,8 @@ begin
   perform tb_ready('driver');
   select logist_id into o from tb_loads where id = p_id and status = 'open' and load_date >= current_date - 1 and logist_id <> auth.uid() and tb_firm_ok(logist_id) and (target_id is null or target_id = auth.uid()) for share;
   if o is null then raise exception 'gone'; end if;
-  fresh := not exists (select 1 from tb_bids where load_id = p_id and driver_id = auth.uid());
-  insert into tb_bids (load_id, driver_id, price) values (p_id, auth.uid(), p_price) on conflict (load_id, driver_id) do update set price = excluded.price, created_at = now();
+  fresh := not exists (select 1 from tb_bids where load_id = p_id and driver_id = auth.uid() and not declined);
+  insert into tb_bids (load_id, driver_id, price) values (p_id, auth.uid(), p_price) on conflict (load_id, driver_id) do update set price = excluded.price, declined = false, created_at = now();
   if fresh then perform tb_event(o, p_id, 'bid'); end if; -- змінив ціну – без другого сповіщення
 end $$;
 create or replace function public.tb_bid_drop(p_id uuid) returns void language sql security definer set search_path = public as $$
@@ -294,10 +302,16 @@ create or replace function public.tb_bid_accept(p_id uuid, p_driver uuid, p_pric
 begin
   perform tb_role_is('logist');
   update tb_loads l set status = 'taken', driver_id = b.driver_id, agreed = b.price, updated_at = now()
-    from tb_bids b where l.id = p_id and l.logist_id = auth.uid() and l.status = 'open' and b.load_id = l.id and b.driver_id = p_driver and b.price = p_price;
+    from tb_bids b where l.id = p_id and l.logist_id = auth.uid() and l.status = 'open' and b.load_id = l.id and b.driver_id = p_driver and b.price = p_price and not b.declined;
   if not found then raise exception 'gone'; end if;
   delete from tb_free where user_id = p_driver;
   perform tb_event(p_driver, p_id, 'accepted');
+end $$;
+create or replace function public.tb_bid_decline(p_id uuid, p_driver uuid, p_price numeric) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform tb_role_is('logist');
+  update tb_bids b set declined = true from tb_loads l where l.id = p_id and l.logist_id = auth.uid() and l.status = 'open' and b.load_id = l.id and b.driver_id = p_driver and b.price = p_price;
+  if not found then raise exception 'gone'; end if;
 end $$;
 create or replace function public.tb_load_step(p_id uuid, p_status text) returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -339,10 +353,10 @@ revoke all on function public.tb_firm_apply(text, text, text, text), public.tb_f
 grant execute on function public.tb_firm_apply(text, text, text, text), public.tb_firms(), public.tb_firm_decide(uuid, boolean) to authenticated;
 revoke all on function public.tb_me(), public.tb_me_set(text, text, text, text, text), public.tb_free_set(double precision, double precision, text, integer), public.tb_free_me(), public.tb_free_drivers(),
   public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
-  public.tb_bid_accept(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) from public, anon;
+  public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) from public, anon;
 grant execute on function public.tb_me(), public.tb_me_set(text, text, text, text, text), public.tb_free_set(double precision, double precision, text, integer), public.tb_free_me(), public.tb_free_drivers(),
   public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
-  public.tb_bid_accept(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) to authenticated;
+  public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) to authenticated;
 grant execute on function public.tb_market_on() to anon, authenticated;
 
 -- ---------- сповіщення: база сама викликає функцію notify-load ----------
