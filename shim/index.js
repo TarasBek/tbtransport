@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '773cc4f8'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '62af7c35'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -445,7 +445,9 @@ const CV_N = 'tb_cv_groups', CV_HIDE = 'tb_cv_hide';
 const cvHidden = () => { const t = +localStorage.getItem(CV_HIDE) || 0; return t && t > Date.now(); };
 const cvKm = (a, b) => { const R = 6371, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const cvAgo = (t) => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 2 ? 'щойно' : m < 60 ? m + ' хв тому' : m < 1440 ? Math.round(m / 60) + ' год тому' : Math.round(m / 1440) + ' дн тому'; };
+const nickKey = () => 'tb_nick_' + USER.id; /* the name chosen in «Свої на трасі»; without it: the status page, then the e-mail */
 async function cvMyName() {
+  const nk = localStorage.getItem(nickKey()) || PROFILE.nick; if (nk) return String(nk).slice(0, 40);
   try { const st = await OFF.get('status'); if (st && st.name && st.name.trim()) return st.name.trim().slice(0, 40); } catch (e) {}
   try { const r = await readStatus(USER.id); if (r && r.state && r.state.name) return String(r.state.name).trim().slice(0, 40); } catch (e) {}
   return String(USER.email || 'Я').split('@')[0].slice(0, 40);
@@ -602,7 +604,7 @@ function convoyView(ov, inv) {
       }).join('')}</div>
       ${hid ? '' : ((k) => `<div class="card" style="padding:12px"><div class="cv-mo"><button type="button" data-cv="stand" aria-pressed="${k === 'stand'}"${k === 'stand' ? ' class="on"' : ''}>🅿️ Стою</button><button type="button" data-cv="road" aria-pressed="${k === 'road'}"${k === 'road' ? ' class="on r"' : ''}>🚐 В дорозі</button></div><div class="sm" style="margin:8px 2px 0;line-height:1.5">Друзі бачать це на карті. Коли поїдеш, зміниться само.</div></div>`)(locs.get(USER.id) ? motion(locs.get(USER.id))[2] : '')}
       <div class="cv-btns"><button class="btn" data-cv="invite">🔗 Запросити</button><button class="btn" data-cv="${hid ? 'show' : 'hide'}" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da">${hid ? '👁 Показувати мене' : '🙈 Сховатися'}</button></div>
-      <div style="text-align:center;margin-top:14px">${waOn ? `<button class="tbx-link" data-cv="wa" style="font-size:14px">💬 ${wa.get(USER.id) ? 'Мій WhatsApp: +' + esc(wa.get(USER.id)) : 'Додати свій WhatsApp'}</button><br>` : ''}<button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button>${cur.owner === USER.id ? (bans.length ? `<br><button class="tbx-link" data-cv="bans" style="font-size:14px">🚫 Заблоковані: ${bans.length}</button>` : '') + '<br><button class="tbx-link" data-cv="del" style="color:#c93c3c;font-size:14px">🗑 Видалити групу для всіх</button>' : ''}</div>
+      <div style="text-align:center;margin-top:14px"><button class="tbx-link" data-cv="nick" style="font-size:14px">✏️ Моє ім'я: <span data-noi18n>${esc((members.find((m) => m.user_id === USER.id) || {}).name || '—')}</span></button><br>${waOn ? `<button class="tbx-link" data-cv="wa" style="font-size:14px">💬 ${wa.get(USER.id) ? 'Мій WhatsApp: +' + esc(wa.get(USER.id)) : 'Додати свій WhatsApp'}</button><br>` : ''}<button class="tbx-link" data-cv="leave" style="color:#c93c3c;font-size:14px">Вийти з групи «${esc(cur.name)}»</button>${cur.owner === USER.id ? (bans.length ? `<br><button class="tbx-link" data-cv="bans" style="font-size:14px">🚫 Заблоковані: ${bans.length}</button>` : '') + '<br><button class="tbx-link" data-cv="del" style="color:#c93c3c;font-size:14px">🗑 Видалити групу для всіх</button>' : ''}</div>
       ${nbCap() ? `<div class="card" style="margin-top:14px"><b style="display:block;font-size:15px;line-height:1.4">📡 Показувати друзям, де я, навіть коли додаток закритий</b>
         <div class="cv-mo" style="margin:10px 0"><button type="button" data-cv="bg1"${bgOn ? ' class="on"' : ''}>Увімкнено</button><button type="button" data-cv="bg0"${bgOn ? '' : ' class="on n"'}>Вимкнено</button></div>
         <div class="sm" style="line-height:1.5;margin:0 0 10px">${bgOn ? 'Друзі бачать, де ти, а ти отримаєш сповіщення, коли друг буде поруч. Додаток можна закрити.' : 'Зараз друзі бачать твоє нове місце, лише поки додаток відкритий. Сповіщень, що друг поруч, немає.'}</div>
@@ -697,6 +699,7 @@ function convoyView(ov, inv) {
       return;
     }
     if (a === 'wa') return waAsk();
+    if (a === 'nick') return nickAsk();
     if (a === 'bans') return unban();
     if (a === 'invite') return invite();
     if (a === 'hide') {
@@ -762,6 +765,16 @@ function convoyView(ov, inv) {
       if (error) return tbDialog({ title: 'Не вдалося', text: isNetErr(error) ? 'Немає інтернету.' : error.message, ok: 'Зрозуміло' });
       tbxToast('✓ Збережено', 1500); return refresh(false);
     }
+  }
+  /* my name in all my groups, on the map and in friends' notifications */
+  async function nickAsk() {
+    const d = tbDialog({ title: "✏️ Твоє ім'я", text: 'Так тебе бачитимуть друзі в усіх твоїх групах.', input: (members.find((m) => m.user_id === USER.id) || {}).name || '', placeholder: 'Тарас', ok: 'Зберегти', cancel: 'Скасувати' });
+    const f = [...document.querySelectorAll('.tbx-dlg input')].pop(); if (f) { f.type = 'text'; f.maxLength = 40; }
+    const t = await d; if (t === null) return; const n = t.trim().slice(0, 40); if (!n) return;
+    const { error } = await sb.from('tb_group_members').update({ name: n }).eq('user_id', USER.id);
+    if (error) return tbDialog({ title: 'Не вдалося', text: isNetErr(error) ? 'Немає інтернету.' : error.message, ok: 'Зрозуміло' });
+    localStorage.setItem(nickKey(), n); saveProfile({ nick: n }).catch(() => {}); await sb.from('tb_locations').update({ name: n }).eq('user_id', USER.id);
+    tbxToast('✓ Збережено', 1500); return refresh(false);
   }
   async function waOnce() {
     if (!waOn || !groups.length || wa.get(USER.id) || !v.isConnected || localStorage.getItem('tb_wa_asked')) return;
@@ -2550,7 +2563,8 @@ async function backupSheet(ov) {
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS_ALL = [
   { id: '2026-12-23f', mk: 1, lg: 1, title: 'Що нового в TB Transport', items: [
-    '👥 «Беру» на дошці тепер є заявкою: логіст бачить усіх охочих із цінами й оцінками і сам вибирає водія.'] },
+    '👥 «Беру» на дошці тепер є заявкою: логіст бачить усіх охочих із цінами й оцінками і сам вибирає водія.',
+    "✏️ У «Своїх на трасі» можна змінити своє ім'я."] },
   { id: '2026-12-23e', mk: 1, lg: 1, title: 'Що нового в TB Transport', items: [
     '📡 Поки вантаж у машині, логіст бачить місце водія, навіть коли додаток закритий. Після доставки це вимикається само.',
     '✍️ Адресу, якої немає в пошуку, можна додати так, як написано.'] },
