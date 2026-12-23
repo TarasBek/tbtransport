@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '4445447e'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'adfc06eb'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -873,6 +873,7 @@ function cabinet() {
       <button class="tile" data-a="sheet"><span class="ti">📊</span><b>Експорт</b><small>в Excel</small></button>
       <button class="tile" data-a="parts"><span class="ti">🔧</span><b>Запчастини</b><small id="tbx-pk-n">для авто</small></button>`}
       ${LG ? '<div class="tiles" id="tbx-tiles">' : ''}
+      <button class="tile" data-a="firms" id="tbx-firms" style="display:none"><span class="ti">🏢</span><b>Логісти</b><small>перевірені фірми</small></button>
       <button class="tile" data-a="inbox" id="tbx-inbox" style="display:none"><span class="ti">📬</span><b>Ідеї</b><small id="tbx-inbox-n">від користувачів</small></button>
     </div>
     ${MK.on() ? '<div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row" data-a="mkpro" style="border-bottom:0"><span class="i">📦</span><span class="t">Мій профіль для вантажів</span><span class="g">›</span></button></div>' : ''}
@@ -915,6 +916,7 @@ function cabinet() {
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
     if (a === 'inbox') return inboxView(ov);
     if (a === 'mkpro') return MK.profile();
+    if (a === 'firms') return MK.firms(ov);
     if (a === 'ana') return analyticsView(ov);
     if (a === 'convoy') return convoyView(ov);
     if (a === 'share') return shareStatus();
@@ -965,11 +967,13 @@ const FB_SEEN = () => 'tb_fb_seen_' + (USER ? USER.id : '');
 const fbFrames = () => { try { return TOP ? Array.from(TOP.document.querySelectorAll('iframe')).map((f) => f.contentWindow).filter(Boolean) : [window]; } catch (e) { return [window]; } };
 const fbVisible = () => { try { if (!TOP) return window; const f = TOP.document.querySelector('iframe.on'); return (f && f.contentWindow) || window; } catch (e) { return window; } };
 window.tbFbBadge = (n) => { const t = document.querySelector('.tbx-tab'); if (!t) return; let d = t.querySelector('.tbx-dot'); if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'tbx-dot'; d.style.cssText = 'position:absolute;top:4px;right:calc(50% - 18px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#e0412f;color:#fff;font:800 10px/16px Manrope,system-ui,sans-serif;text-align:center'; if (getComputedStyle(t).position === 'static') t.style.position = 'relative'; t.appendChild(d); } d.textContent = n > 9 ? '9+' : String(n); };
-window.tbOpenInbox = async () => {
+const openInCab = async (fn) => {
   if (!document.querySelector('.tbx-cab')) { const t = document.querySelector('.tbx-tab'); if (t) t.click(); }
   for (let i = 0; i < 20 && !document.querySelector('.tbx-cab'); i++) await new Promise((r) => setTimeout(r, 100));
-  const ov = document.querySelector('.tbx-cab'); if (ov) inboxView(ov);
+  const ov = document.querySelector('.tbx-cab'); if (ov) { cabHome(ov); fn(ov); }
 };
+window.tbOpenInbox = () => openInCab(inboxView);
+window.tbOpenFirms = () => openInCab((ov) => MK.firms(ov));
 window.tbFbBar = (n, who) => {
   let bar = document.getElementById('tbx-fb-bar'); if (bar) bar.remove();
   bar = document.createElement('div'); bar.id = 'tbx-fb-bar';
@@ -1123,6 +1127,7 @@ async function inboxCount(ov) {
     const { data: adm, error } = await sb.rpc('is_app_admin'); if (error || !adm) return;
     const row = ov.querySelector('#tbx-inbox'); if (row) row.style.display = '';
     const tl = ov.querySelector('#tbx-tiles'); if (tl) tl.classList.add('four');
+    MK.firmsCount(ov);
     const { count } = await sb.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false);
     const el = ov.querySelector('#tbx-inbox-n'); if (el) { el.textContent = count ? count + ' нових' : 'від користувачів'; el.classList.toggle('new', !!count); }
   } catch (e) {}
@@ -2540,6 +2545,8 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS_ALL = [
+  { id: '2026-12-23c', mk: 1, title: 'Що нового в TB Transport', items: [
+    '✅ Логістом можна стати лише після перевірки фірми: UID перевіряється в базі ЄС.'] },
   { id: '2026-12-23b', mk: 1, title: 'Що нового в TB Transport', items: [
     '📦 Нова вкладка «Вантажі»: логісти викладають вантажі, а ти береш їх або пропонуєш свою ціну.',
     '🟢 Увімкни «Я вільний», і логісти побачать на карті, що ти поруч. Показуємо лише приблизне місце.',

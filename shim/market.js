@@ -33,7 +33,7 @@ export function makeMarket(X) {
   let me = null;
   const on = () => ls.get(KEY_ON) === '1', role = () => (on() && ls.get(KEY_ROLE) === 'logist' ? 'logist' : 'driver');
   const rpc = async (fn, a) => { const { data, error } = await sb.rpc(fn, a); if (error) throw error; return data; };
-  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.' };
+  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.', bad_vat: 'UID починається з коду країни, наприклад ATU12345678.', vat_used: 'Цей UID уже має інший логіст.' };
   const errText = (e) => { const m = String((e && e.message) || e); return ERR[m] || (isNetErr(e) ? 'Немає інтернету.' : 'Не вдалося. Спробуй ще раз.'); };
   const fail = (e) => { console.warn('loads', e); return tbDialog({ title: 'Не вдалося', text: errText(e), ok: 'Зрозуміло', center: true }); };
 
@@ -51,30 +51,59 @@ export function makeMarket(X) {
     })());
   }
   const signUpOn = async () => { try { return (await rpc('tb_market_on')) === true; } catch (e) { return false; } };
+  const locked = (p) => !!p && 'vat_status' in p && p.vat_status !== 'ok'; /* no such column: the check is not in the database yet */
   const signedOut = () => { ls.set(KEY_ROLE, ''); };
 
   /* name, company, phone: asked once, before the first load */
   async function profile(must) {
     try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; }
+    if (role() === 'logist' && me && locked(me)) { fromPush({ what: 'firm_no' }); if (window.tbHidden) window.tbHidden(); return false; } /* the company is checked first */
     const lg = role() === 'logist'; let v = { name: (me && me.name) || (lg ? '' : await myName()), company: (me && me.company) || '', phone: me && me.phone ? '+' + me.phone : '', vehicle: (me && me.vehicle) || '' }, err = '';
     for (;;) {
       const f = (k, l, ph, type) => `<label>${H(l)}</label><input data-pf="${k}" type="${type || 'text'}" maxlength="80" value="${esc(v[k])}" placeholder="${esc(ph)}">`;
       const d = tbDialog({ title: lg ? 'Профіль логіста' : 'Профіль водія', text: 'Телефон бачить лише той, з ким ти домовився про вантаж.', center: true, ok: 'Зберегти', cancel: must ? 'Скасувати' : 'Закрити',
-        html: `<div class="mk-pf" data-noi18n>${f('name', "Ім'я", '')}${lg ? f('company', 'Фірма', 'Cargo GmbH') : f('vehicle', 'Авто', 'Fiat Doblo, 750 kg')}${f('phone', 'Телефон (WhatsApp)', '+43 660 1234567', 'tel')}<div class="mk-err" style="color:#c93c3c;font-weight:700;font-size:14px">${err ? H(err) : ''}</div></div>` });
+        html: `<div class="mk-pf" data-noi18n>${f('name', "Ім'я", '')}${lg ? '' : f('vehicle', 'Авто', 'Fiat Doblo, 750 kg')}${f('phone', 'Телефон (WhatsApp)', '+43 660 1234567', 'tel')}<div class="mk-err" style="color:#c93c3c;font-weight:700;font-size:14px">${err ? H(err) : ''}</div></div>` });
       const box = [...document.querySelectorAll('.tbx-dlg')].pop(), F = {}; box.querySelectorAll('[data-pf]').forEach((x) => { F[x.getAttribute('data-pf')] = x; });
       if (!(await d)) return false;
       Object.keys(F).forEach((k) => { v[k] = F[k].value.trim(); });
-      const n = v.phone.replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^00/, '+');
-      if (!v.name || (lg && !v.company)) { err = 'Заповни всі поля.'; continue; }
-      if (!/^\+[1-9]\d{7,14}$/.test(n)) { err = ERR.bad_phone; continue; }
-      try { me = await rpc('tb_me_set', { p_role: role(), p_name: v.name, p_company: v.company || null, p_phone: n.slice(1), p_vehicle: v.vehicle || null }); } catch (e) { err = errText(e); continue; }
+      const n = phoneOf(v.phone);
+      if (!v.name) { err = 'Заповни всі поля.'; continue; }
+      if (!n) { err = ERR.bad_phone; continue; }
+      try { me = await rpc('tb_me_set', { p_role: role(), p_name: v.name, p_company: v.company || null, p_phone: n, p_vehicle: v.vehicle || null }); } catch (e) { err = errText(e); continue; }
       tbxToast('✓ Збережено', 1500); return true;
     }
+  }
+  const phoneOf = (s) => { const n = String(s).replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(n) ? n.slice(1) : null; };
+  const NOTE = { no_vat: 'Без UID', no_name: 'UID дійсний, але ця країна не показує назву фірми', down: 'База ЄС не відповіла', used: 'Цей UID уже має інший логіст', non_eu: 'Країни немає в базі ЄС', vies: 'UID дійсний, назва з бази ЄС', owner: 'Підтверджено вручну' };
+  /* the app owner: dispatchers' companies, waiting ones first */
+  async function firmsCount(ov) {
+    if (!on()) return; const el = ov.querySelector('#tbx-firms'); if (!el) return;
+    try { const L = await rpc('tb_firms'), n = L.filter((x) => /pending|review/.test(x.status)).length, s = el.querySelector('small'); el.style.display = ''; s.textContent = n ? n + ' чекає' : 'перевірені фірми'; s.classList.toggle('new', !!n); } catch (e) {}
+  }
+  function firms(ov) {
+    const main = ov.querySelector('.w'); main.style.display = 'none';
+    const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0; let L = null;
+    const top = '<button class="tbx-link" data-ia="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button><h1>🏢 Логісти</h1>';
+    const draw = () => {
+      const wait = L.filter((x) => /pending|review/.test(x.status)), rest = L.filter((x) => !wait.includes(x));
+      const card = (x) => `<div class="card mk" style="max-width:none;padding:14px" data-noi18n><div class="mk-r">${esc(x.company || '')}</div>
+        <div class="mk-s">${x.vat ? '<b>' + esc(x.vat) + '</b> · ' : ''}${x.status === 'blocked' ? '🚫 ' + H('Заблоковано') : H(x.status === 'pending' ? 'Перевіряємо UID у базі ЄС…' : NOTE[x.note] || '')}${x.address ? '<br>📍 ' + esc(x.address) : ''}<br>${esc(x.name || '')} · +${esc(x.phone || '')}<br>${esc(x.email || '')}<br>📦 ${x.loads}${x.stars && x.stars.n ? ' · ⭐ ' + Number(x.stars.avg).toFixed(1) : ''}</div>
+        <div class="mk-b">${x.status !== 'ok' ? `<button type="button" class="mb g" data-fd="1" data-id="${x.id}">${H('Підтвердити')}</button>` : ''}${x.status !== 'blocked' ? `<button type="button" class="mb w" style="color:#c93c3c" data-fd="0" data-id="${x.id}">${H(x.status === 'ok' ? 'Заблокувати' : 'Відхилити')}</button>` : ''}</div></div>`;
+      v.innerHTML = top + (wait.length ? wait.map(card).join('') : '<div class="card pk-empty">Нових заявок немає.</div>') + (rest.length ? '<div class="sm" style="margin:16px 4px 8px">Перевірені</div>' + rest.map(card).join('') : '');
+    };
+    const load = async () => { try { L = await rpc('tb_firms'); draw(); } catch (e) { v.innerHTML = top + '<div class="card pk-empty">' + errText(e) + '</div>'; } };
+    v.addEventListener('click', async (ev) => {
+      if (ev.target.closest('[data-ia=back]')) { v.remove(); main.style.display = ''; firmsCount(ov); return; }
+      const b = ev.target.closest('[data-fd]'); if (!b) return; const ok = b.getAttribute('data-fd') === '1', x = L.find((y) => y.id === b.getAttribute('data-id'));
+      if (!(await tbDialog({ title: ok ? 'Підтвердити фірму?' : x.status === 'ok' ? 'Заблокувати логіста?' : 'Відхилити заявку?', text: x.company + (x.vat ? '\n' + x.vat : ''), ok: ok ? 'Підтвердити' : x.status === 'ok' ? 'Заблокувати' : 'Відхилити', cancel: 'Скасувати', danger: !ok, center: true }))) return;
+      try { await rpc('tb_firm_decide', { p_user: x.id, p_ok: ok }); } catch (e) { await fail(e); } load();
+    });
+    v.innerHTML = top + '<div class="card pk-empty">⏳</div>'; load();
   }
   const ready = async () => { if (!me) { try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; } } return (me && me.phone && me.name && (role() === 'driver' || me.company)) ? true : profile(true); };
   async function switchRole(r) {
     if (r === role()) return;
-    if (!(await tbDialog({ title: r === 'logist' ? 'Перейти на логіста?' : 'Перейти на водія?', text: 'Меню зміниться, твої дані залишаться. Повернутися можна тут само.', ok: 'Перейти', cancel: 'Скасувати', center: true }))) return;
+    if (!(await tbDialog({ title: r === 'logist' ? 'Перейти на логіста?' : 'Перейти на водія?', text: r === 'logist' ? 'Спершу треба підтвердити фірму. Твої дані залишаться, повернутися можна тут само.' : 'Меню зміниться, твої дані залишаться. Повернутися можна тут само.', ok: 'Перейти', cancel: 'Скасувати', center: true }))) return;
     try { await rpc('tb_me_set', { p_role: r }); } catch (e) { return fail(e); }
     ls.set(KEY_ROLE, r); reloadAll();
   }
@@ -82,7 +111,7 @@ export function makeMarket(X) {
   /* ---------------- the page itself ---------------- */
   function boot(root) {
     const LG = role() === 'logist';
-    let view = LG ? 'loads' : 'board', data = { board: [], mine: [], free: null, drivers: [] }, stamp = '', pos = null, loaded = false, err = '', form = null, map = null, layer = null, fitted = false, busy = false, old = null;
+    let view = LG ? 'loads' : 'board', data = { board: [], mine: [], free: null, drivers: [] }, stamp = '', pos = null, loaded = false, err = '', form = null, gate = null, fast = null, map = null, layer = null, fitted = false, busy = false, old = null;
     try { const p = JSON.parse(ls.get('tb_lastpos') || 'null'); if (p && Date.now() - p.t < 864e5) pos = [p.lat, p.lon]; } catch (e) {}
     root.className = 'mk'; root.setAttribute('data-noi18n', '');
     const eur = (n) => Number(n).toLocaleString('uk-UA', { maximumFractionDigits: 0 }) + ' €';
@@ -107,12 +136,13 @@ export function makeMarket(X) {
     async function load(force) {
       if (busy && !force) return; busy = true;
       try {
-        const [mine, a, b] = await Promise.all([rpc('tb_loads_mine'), LG ? rpc('tb_free_drivers') : rpc('tb_loads_board'), LG ? null : rpc('tb_free_me')]);
+        const who = LG ? await rpc('tb_me') : null; gate = LG && locked(who) ? who : null; if (who) me = who;
+        const [mine, a, b] = gate ? [[], [], null] : await Promise.all([rpc('tb_loads_mine'), LG ? rpc('tb_free_drivers') : rpc('tb_loads_board'), LG ? null : rpc('tb_free_me')]);
         data = { mine: (mine || []).filter((l) => l.own === LG), board: LG ? [] : a || [], drivers: LG ? a || [] : [], free: b }; err = ''; loaded = true;
         if (LG) news();
         OFF.set('loads', data);
       } catch (e) { err = errText(e); if (!loaded) { const c = await OFF.get('loads'); if (c) { data = c; loaded = true; } } }
-      busy = false; const s = JSON.stringify([data, err, view]); if (s !== stamp || force) draw(); follow().catch(() => {});
+      busy = false; const s = JSON.stringify([data, err, view, gate]); if (s !== stamp || force) draw(); follow().catch(() => {});
     }
     /* a logist often sits at a computer, where there are no push notifications */
     function news() {
@@ -151,7 +181,7 @@ export function makeMarket(X) {
       const A = data.mine.filter(active), Z = data.mine.filter((l) => !active(l));
       const NEXT = { taken: ['onway', 'Їду на завантаження'], onway: ['loaded', 'Завантажився'], loaded: ['delivered', 'Доставив'] };
       const card = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded', a = load0 ? l.from_addr : l.to_addr;
-        return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}</div>${note(l)}
+        return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}</div>${note(l)}
         ${n ? `${a ? `<div class="mk-s">${load0 ? '⬆️' : '⬇️'} <b>${esc(a)}</b></div>` : ''}${contact(l)}<div class="mk-b"><a class="mb w" href="${load0 ? go(l.from_lat, l.from_lng) : go(l.to_lat, l.to_lng)}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}</div>${load0 ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : rate(l)}</div>`; };
       return (A.length ? A.map(card).join('') : empty('Тут будуть вантажі, які ти взяв.')) + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
     }
@@ -177,9 +207,33 @@ export function makeMarket(X) {
         <div class="mk-s">🔒 ${H('На дошці видно лише місто. Точну адресу й твій телефон побачить водій, який візьме вантаж.')}</div>
         <div class="mk-err"></div>${btn('post', H(f.target ? 'Запропонувати' : 'Викласти'), 'g')}</div>`;
     }
+    /* a dispatcher works only after the company is checked (tb_firm_apply → notify-load → VIES) */
+    function gateHTML() {
+      const s = gate.vat_status, box = (i, t, x) => `<h1>${H('Моя фірма')}</h1><div class="mk-c mk-e"><div style="font-size:34px;line-height:1.3">${i}</div><b style="color:#1c1d1f">${esc(gate.company || '')}</b><br>${H(t)}${x || ''}</div>`;
+      if (s === 'blocked') return box('🚫', 'Доступ логіста закрито. Напиши розробнику через «Є ідея» в Кабінеті.');
+      if (s === 'review') return box('📨', 'Заявку надіслано. Коли її перевірять, прийде сповіщення.');
+      if (s === 'pending') return box('🔎', 'Перевіряємо UID у базі ЄС…');
+      const f = (k, l, ph, val, type) => `<label for="mk-${k}">${H(l)}</label><input id="mk-${k}" type="${type || 'text'}" maxlength="80" autocomplete="off" value="${esc(val || '')}" placeholder="${esc(ph)}">`;
+      return `<h1>${H('Підтвердь фірму')}</h1><div class="mk-c">${s === 'no' ? `<div class="mk-err" style="margin:0 0 6px">${H(gate.vat_note === 'invalid' ? 'Цей UID не дійсний у базі ЄС. Перевір номер.' : 'Заявку відхилено. Можеш виправити дані й надіслати ще раз.')}</div>` : ''}
+        <div class="mk-s" style="margin-top:0">${H('Щоб водії знали, з ким працюють, ми перевіряємо UID логіста в базі ЄС. Це кілька секунд.')}</div>
+        ${f('vat', 'UID (номер ПДВ)', 'ATU12345678', gate.vat)}${f('company', 'Фірма', 'Cargo GmbH', gate.company)}${f('name', "Ім'я", '', gate.name)}${f('phone', 'Телефон (WhatsApp)', '+43 660 1234567', gate.phone ? '+' + gate.phone : '', 'tel')}
+        <div class="mk-err mk-fe"></div>${btn('apply', H('Перевірити'), 'g')}<div style="text-align:center">${link('novat', 'У мене немає UID')}</div></div>`;
+    }
+    async function apply(b, noVat) {
+      const g = (k) => root.querySelector('#mk-' + k).value.trim(), E = (t) => { root.querySelector('.mk-fe').textContent = tr(t); }, ph = phoneOf(g('phone'));
+      if (!g('company') || !g('name') || (!noVat && !g('vat'))) return E('Заповни всі поля.'); if (!ph) return E(ERR.bad_phone);
+      if (noVat && !(await tbDialog({ title: 'Надіслати без UID?', text: 'Таку заявку перевіряють вручну, це може тривати довше.', ok: 'Надіслати', cancel: 'Скасувати', center: true }))) return;
+      b.disabled = true; try { await rpc('tb_firm_apply', { p_vat: noVat ? null : g('vat'), p_company: g('company'), p_name: g('name'), p_phone: ph }); } catch (e) { b.disabled = false; return E(errText(e)); }
+      load(true);
+    }
+    function watch() { /* the answer usually comes within seconds */
+      clearTimeout(fast); if (!gate || gate.vat_status !== 'pending') return;
+      fast = setTimeout(async () => { const was = gate && gate.vat_status; await load(false); if (was && !gate) tbxToast('✓ ' + tr('Фірму підтверджено'), 4000); watch(); }, Date.now() - new Date(gate.vat_at) < 6e4 ? 2000 : 20000);
+    }
     function draw() {
-      if (form) return; stamp = JSON.stringify([data, err, view]);
+      if (form) return; stamp = JSON.stringify([data, err, view, gate]);
       const e = err ? `<div class="mk-err" style="margin:0 2px 10px">${H(err)}</div>` : '';
+      if (gate) { dropMap(); root.innerHTML = e + gateHTML(); navMark(); watch(); return; }
       if (view === 'drivers') {
         if (!root.querySelector('.mk-map')) { root.innerHTML = `<h1>${H('Вільні водії')}</h1><div class="mk-map"></div><div class="mk-l"></div>`; map = null; fitted = false; }
         root.querySelector('.mk-l').innerHTML = e + driversList(); paint();
@@ -232,6 +286,7 @@ export function makeMarket(X) {
       if (a === 'new') { if (await ready()) openForm({}); return; }
       if (a === 'offer') { const d = data.drivers.find((x) => x.id === id); if (await ready()) openForm({ target: id, name: d ? d.name : '' }); return; }
       if (a === 'again') { const f = (k) => ({ label: l[k + '_label'], addr: l[k + '_addr'] || l[k + '_label'], p: [l[k + '_lat'], l[k + '_lng']] }); return openForm({ from: f('from'), to: f('to'), time: l.load_time, weight: l.weight, note: l.note, price: l.price ? Number(l.price) : '' }); }
+      if (a === 'apply' || a === 'novat') return apply(b, a === 'novat');
       if (a === 'close') return closeForm();
       if (a === 'post') return post(b);
       if (a === 'free') {
@@ -311,8 +366,8 @@ export function makeMarket(X) {
   const tab = () => { const a = document.createElement('a'); a.href = 'loads.html'; a.className = 'mk-tab'; a.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.box + '</svg></span>Вантажі'; return a; };
   function addTab() { const n = document.getElementById('tbnav'); if (!on() || role() === 'logist' || PAGE === 'loads' || !n || n.querySelector('.mk-tab')) return; n.insertBefore(tab(), n.querySelector('.tbx-tab')); }
   /* a tapped notification */
-  const fromPush = (d) => { ls.set(KEY_VIEW, /^(accepted|cancelled)$/.test(d.what) ? 'mine' : 'board'); if (PAGE === 'loads') { if (window.tbMkEnter) window.tbMkEnter(); } else if (TOP) TOP.tbShow('loads'); else window.location.href = 'loads.html'; };
-  return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, addTab, fromPush };
+  const fromPush = (d) => { if (d.what === 'firm') return window.tbOpenFirms(); ls.set(KEY_VIEW, /^(accepted|cancelled)$/.test(d.what) ? 'mine' : 'board'); if (PAGE === 'loads') { if (window.tbMkEnter) window.tbMkEnter(); } else if (TOP) TOP.tbShow('loads'); else window.location.href = 'loads.html'; };
+  return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, addTab, fromPush, firms, firmsCount };
 }
 const ICON = {
   box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',

@@ -1,5 +1,6 @@
 -- Вантажі: логісти викладають вантажі, водії беруть їх або пропонують свою ціну.
 -- Запустити один раз: Supabase → SQL Editor → New query → вставити все → Run. Можна повторно.
+-- Спершу має бути запущений feedback.sql (таблиця app_admins: хто власник додатка).
 -- Поки цього не зроблено, у додатку нічого не змінюється. Таблиці закриті, усе йде через функції нижче.
 
 create table if not exists public.tb_people (
@@ -8,6 +9,14 @@ create table if not exists public.tb_people (
   name text, company text, phone text, vehicle text,
   updated_at timestamptz not null default now()
 );
+-- перевірка фірми логіста: null = ще не подав; pending = питаємо базу ЄС (VIES); review = вирішує власник додатка; ok / no / blocked
+alter table public.tb_people add column if not exists vat text;
+alter table public.tb_people add column if not exists vat_status text check (vat_status in ('pending', 'review', 'ok', 'no', 'blocked'));
+alter table public.tb_people add column if not exists vat_note text;
+alter table public.tb_people add column if not exists vat_address text;
+alter table public.tb_people add column if not exists vat_at timestamptz;
+alter table public.tb_people add column if not exists vat_tries integer not null default 0;
+create unique index if not exists tb_people_vat on public.tb_people (vat) where vat_status in ('ok', 'blocked'); -- один UID – один логіст
 -- водій «я вільний»: лише приблизне місце (сітка 0,1°, це близько 10 км), гасне само
 create table if not exists public.tb_free (
   user_id uuid primary key references auth.users on delete cascade,
@@ -58,6 +67,7 @@ create table if not exists public.tb_load_events (
   kind text not null, sent_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.tb_load_events alter column load_id drop not null; -- події про фірму не мають вантажу
 alter table public.tb_people enable row level security;
 alter table public.tb_free enable row level security;
 alter table public.tb_loads enable row level security;
@@ -73,10 +83,14 @@ grant select, delete on public.push_tokens to service_role;
 create or replace function public.tb_stars(u uuid) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('avg', round(avg(stars), 1), 'n', count(*)) from tb_ratings where to_user = u
 $$;
+create or replace function public.tb_firm_ok(u uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from tb_people where user_id = u and role = 'logist' and vat_status = 'ok')
+$$;
 create or replace function public.tb_role_is(r text) returns void language plpgsql stable security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   if not exists (select 1 from tb_people where user_id = auth.uid() and role = r) then raise exception 'wrong_role'; end if;
+  if r = 'logist' and not tb_firm_ok(auth.uid()) then raise exception 'not_verified'; end if;
 end $$;
 create or replace function public.tb_ready(r text) returns void language plpgsql stable security definer set search_path = public as $$
 begin
@@ -106,9 +120,70 @@ begin
   end if;
   insert into tb_people as t (user_id, role, name, company, phone, vehicle)
     values (me, p_role, left(nullif(trim(p_name), ''), 60), left(nullif(trim(p_company), ''), 80), p_phone, left(nullif(trim(p_vehicle), ''), 80))
-    on conflict (user_id) do update set role = excluded.role, name = coalesce(excluded.name, t.name), company = coalesce(excluded.company, t.company),
+    on conflict (user_id) do update set role = excluded.role, name = coalesce(excluded.name, t.name), company = case when t.vat_status in ('ok', 'pending', 'review', 'blocked') then t.company else coalesce(excluded.company, t.company) end, -- перевірену назву не змінити
       phone = coalesce(excluded.phone, t.phone), vehicle = coalesce(excluded.vehicle, t.vehicle), updated_at = now();
   return tb_me();
+end $$;
+
+-- ---------- перевірка фірми ----------
+create or replace function public.tb_firm_admins(k text) returns void language sql security definer set search_path = public as $$
+  insert into tb_load_events (user_id, kind) select user_id, k from app_admins
+$$;
+-- заявка логіста. Є UID – його перевіряє notify-load у базі ЄС; немає UID – вирішує власник додатка
+create or replace function public.tb_firm_apply(p_vat text, p_company text, p_name text, p_phone text) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); p tb_people; v text := nullif(upper(regexp_replace(coalesce(p_vat, ''), '[^A-Za-z0-9+*]', '', 'g')), '');
+begin
+  select * into p from tb_people where user_id = me and role = 'logist' for update;
+  if not found then raise exception 'wrong_role'; end if;
+  if p.vat_status = 'blocked' then raise exception 'blocked'; end if;
+  if p.vat_status in ('ok', 'review') then raise exception 'gone'; end if;
+  if v like 'GR%' then v := 'EL' || substr(v, 3); end if;
+  if v is not null and v !~ '^[A-Z]{2}[A-Z0-9+*]{2,13}$' then raise exception 'bad_vat'; end if;
+  if coalesce(p_phone, '') !~ '^[1-9][0-9]{7,14}$' then raise exception 'bad_phone'; end if;
+  if coalesce(trim(p_company), '') = '' or coalesce(trim(p_name), '') = '' then raise exception 'need_profile'; end if;
+  if p.vat_at > now() - interval '1 day' and p.vat_tries >= 5 then raise exception 'too_many'; end if;
+  update tb_people set vat = v, company = left(trim(p_company), 80), name = left(trim(p_name), 60), phone = p_phone, vat_status = case when v is null then 'review' else 'pending' end,
+    vat_note = case when v is null then 'no_vat' end, vat_address = null, vat_tries = case when p.vat_at > now() - interval '1 day' then p.vat_tries + 1 else 1 end, vat_at = now(), updated_at = now() where user_id = me;
+  if v is null then perform tb_firm_admins('firm'); else insert into tb_load_events (user_id, kind) values (me, 'check'); end if;
+end $$;
+-- відповідь бази ЄС (викликає лише notify-load)
+create or replace function public.tb_firm_result(p_user uuid, p_vat text, p_status text, p_note text, p_company text, p_address text) returns text language plpgsql security definer set search_path = public as $$
+declare st text := p_status; nt text := p_note;
+begin
+  if st not in ('ok', 'no', 'review') then raise exception 'bad_status'; end if;
+  if st = 'ok' and exists (select 1 from tb_people where vat = p_vat and user_id <> p_user and vat_status in ('ok', 'blocked')) then st := 'review'; nt := 'used'; end if;
+  update tb_people set vat_status = st, vat_note = nt, company = case when p_company is null then company else left(p_company, 80) end, vat_address = left(p_address, 300), updated_at = now()
+    where user_id = p_user and vat = p_vat and vat_status = 'pending';
+  if not found then return 'gone'; end if;
+  if st = 'review' then perform tb_firm_admins('firm'); end if;
+  return st;
+end $$;
+-- власник додатка: список фірм і рішення
+create or replace function public.tb_firms() returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_app_admin() then raise exception 'not_admin'; end if;
+  return (select coalesce(jsonb_agg(x), '[]') from (
+    select p.user_id as id, u.email, p.name, p.company, p.phone, p.vat, p.vat_status as status, p.vat_note as note, p.vat_address as address, p.vat_at as at, tb_stars(p.user_id) as stars,
+      (select count(*) from tb_loads l where l.logist_id = p.user_id) as loads
+    from tb_people p join auth.users u on u.id = p.user_id where p.vat_status in ('pending', 'review', 'ok', 'blocked')
+    order by p.vat_status in ('pending', 'review') desc, p.vat_at desc limit 500) x);
+end $$;
+create or replace function public.tb_firm_decide(p_user uuid, p_ok boolean) returns void language plpgsql security definer set search_path = public as $$
+declare p tb_people;
+begin
+  if not is_app_admin() then raise exception 'not_admin'; end if;
+  select * into p from tb_people where user_id = p_user and vat_status is not null for update;
+  if not found then raise exception 'gone'; end if;
+  if p_ok then
+    if p.vat is not null and exists (select 1 from tb_people where vat = p.vat and user_id <> p_user and vat_status in ('ok', 'blocked')) then raise exception 'vat_used'; end if;
+    update tb_people set vat_status = 'ok', vat_note = 'owner', updated_at = now() where user_id = p_user;
+  elsif p.vat_status = 'ok' then
+    update tb_people set vat_status = 'blocked', updated_at = now() where user_id = p_user;
+    update tb_loads set status = 'cancelled', updated_at = now() where logist_id = p_user and status = 'open';
+  else
+    update tb_people set vat_status = 'no', vat_note = 'owner', updated_at = now() where user_id = p_user;
+  end if;
+  insert into tb_load_events (user_id, kind) values (p_user, case when p_ok then 'firm_ok' else 'firm_no' end);
 end $$;
 
 -- ---------- водій вільний ----------
@@ -162,7 +237,7 @@ begin
       l.target_id is not null as direct, p.company, tb_stars(l.logist_id) as stars,
       (select b.price from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid
     from tb_loads l join tb_people p on p.user_id = l.logist_id
-    where l.status = 'open' and l.load_date >= current_date - 1 and l.logist_id <> auth.uid() and (l.target_id is null or l.target_id = auth.uid())
+    where l.status = 'open' and p.role = 'logist' and p.vat_status = 'ok' and l.load_date >= current_date - 1 and l.logist_id <> auth.uid() and (l.target_id is null or l.target_id = auth.uid())
     order by (l.target_id is null), l.created_at desc limit 300) x);
 end $$;
 
@@ -175,7 +250,7 @@ begin
     select l.id, l.status, l.from_label, l.from_lat, l.from_lng, l.to_label, l.to_lat, l.to_lng, l.from_addr, l.to_addr, l.km, l.load_date, l.load_time, l.weight, l.note, l.price, l.agreed,
       l.created_at, l.updated_at, l.target_id is not null as direct, l.logist_id = me as own,
       case when l.logist_id = me then l.pos_lat end as pos_lat, case when l.logist_id = me then l.pos_lng end as pos_lng, case when l.logist_id = me then l.pos_at end as pos_at,
-      (select jsonb_build_object('name', o.name, 'company', o.company, 'vehicle', o.vehicle, 'stars', tb_stars(o.user_id),
+      (select jsonb_build_object('name', o.name, 'company', o.company, 'vehicle', o.vehicle, 'stars', tb_stars(o.user_id), 'vat', case when o.user_id = l.logist_id then o.vat end,
           'phone', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.phone end)
         from tb_people o where o.user_id = case when l.logist_id = me then coalesce(l.driver_id, l.target_id) else l.logist_id end) as other,
       case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id)) order by b.price), '[]')
@@ -192,7 +267,7 @@ declare o uuid;
 begin
   perform tb_ready('driver');
   update tb_loads set status = 'taken', driver_id = auth.uid(), agreed = price, updated_at = now()
-    where id = p_id and status = 'open' and price is not null and price = p_price and load_date >= current_date - 1 and logist_id <> auth.uid() and (target_id is null or target_id = auth.uid())
+    where id = p_id and status = 'open' and price is not null and price = p_price and load_date >= current_date - 1 and logist_id <> auth.uid() and tb_firm_ok(logist_id) and (target_id is null or target_id = auth.uid())
     returning logist_id into o;
   if o is null then raise exception 'gone'; end if;
   delete from tb_free where user_id = auth.uid();
@@ -202,7 +277,7 @@ create or replace function public.tb_load_bid(p_id uuid, p_price numeric) return
 declare o uuid; fresh boolean;
 begin
   perform tb_ready('driver');
-  select logist_id into o from tb_loads where id = p_id and status = 'open' and load_date >= current_date - 1 and logist_id <> auth.uid() and (target_id is null or target_id = auth.uid()) for share;
+  select logist_id into o from tb_loads where id = p_id and status = 'open' and load_date >= current_date - 1 and logist_id <> auth.uid() and tb_firm_ok(logist_id) and (target_id is null or target_id = auth.uid()) for share;
   if o is null then raise exception 'gone'; end if;
   fresh := not exists (select 1 from tb_bids where load_id = p_id and driver_id = auth.uid());
   insert into tb_bids (load_id, driver_id, price) values (p_id, auth.uid(), p_price) on conflict (load_id, driver_id) do update set price = excluded.price, created_at = now();
@@ -257,7 +332,10 @@ begin
 end $$;
 
 -- ---------- хто що може викликати ----------
-revoke all on function public.tb_stars(uuid), public.tb_role_is(text), public.tb_ready(text), public.tb_event(uuid, uuid, text) from public, anon, authenticated;
+revoke all on function public.tb_stars(uuid), public.tb_role_is(text), public.tb_ready(text), public.tb_event(uuid, uuid, text), public.tb_firm_ok(uuid), public.tb_firm_admins(text), public.tb_firm_result(uuid, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.tb_firm_result(uuid, text, text, text, text, text) to service_role;
+revoke all on function public.tb_firm_apply(text, text, text, text), public.tb_firms(), public.tb_firm_decide(uuid, boolean) from public, anon;
+grant execute on function public.tb_firm_apply(text, text, text, text), public.tb_firms(), public.tb_firm_decide(uuid, boolean) to authenticated;
 revoke all on function public.tb_me(), public.tb_me_set(text, text, text, text, text), public.tb_free_set(double precision, double precision, text, integer), public.tb_free_me(), public.tb_free_drivers(),
   public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
   public.tb_bid_accept(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) from public, anon;

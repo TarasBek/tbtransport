@@ -20,7 +20,8 @@ Google-скрипт (Apps Script) більше не використовуєть
 ## Вантажі (водії і логісти)
 Сторінка `www/loads.html`, код `shim/market.js`. Поки не запущено SQL, у додатку нічого не видно.
 1. Supabase → SQL Editor → `supabase/market.sql` → Run.
-2. Supabase → Edge Functions → функція `notify-load` з `supabase/functions/notify-load/index.ts`, **Verify JWT вимкнено** (секрети ті самі, що в `notify-feedback`). Webhook не потрібен: базу з функцією з'єднує сам SQL. Без цього кроку все працює, але без сповіщень.
+2. Supabase → Edge Functions → функція `notify-load` з `supabase/functions/notify-load/index.ts`, **Verify JWT вимкнено** (секрети ті самі, що в `notify-feedback`). Webhook не потрібен: базу з функцією з'єднує сам SQL. Без цього кроку немає сповіщень, а UID логістів не перевіряються самі.
+Логіст працює лише після перевірки фірми: UID іде в базу ЄС (VIES). Дійсний з назвою – підтверджено одразу; недійсний – відмова; без назви (DE, ES), поза ЄС, без UID або коли база не відповіла – вирішує власник у Кабінет → Логісти.
 
 ## Один раз
 1. Supabase → SQL Editor → встав `supabase/schema.sql` → Run.

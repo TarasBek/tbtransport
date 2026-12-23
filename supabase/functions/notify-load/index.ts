@@ -1,4 +1,5 @@
-// TB Transport – push notifications about loads. Called by the database (trigger tb_load_push in market.sql).
+// TB Transport – push notifications about loads, and the check of a dispatcher's VAT number in the EU database (VIES).
+// Called by the database (trigger tb_load_push in market.sql).
 // Verify JWT: OFF. Secrets: FCM_SERVICE_ACCOUNT, TB_SERVICE_KEY (the same as for notify-feedback).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { JWT } from 'npm:google-auth-library@9';
@@ -17,7 +18,35 @@ const T: Record<string, Record<string, string>> = {
   taken: { en: 'A driver took your load', de: 'Ein Fahrer hat deine Ladung angenommen', fr: 'Un chauffeur a pris ton fret', pl: 'Kierowca wziął twój ładunek', es: 'Un conductor ha aceptado tu carga', cs: 'Řidič vzal tvůj náklad', sk: 'Vodič vzal tvoj náklad', uk: 'Водій узяв твій вантаж' },
   bid: { en: 'A driver offers a price', de: 'Ein Fahrer schlägt einen Preis vor', fr: 'Un chauffeur propose un prix', pl: 'Kierowca proponuje cenę', es: 'Un conductor propone un precio', cs: 'Řidič navrhuje cenu', sk: 'Vodič navrhuje cenu', uk: 'Водій пропонує ціну' },
   returned: { en: 'The driver gave the load back', de: 'Der Fahrer hat die Ladung zurückgegeben', fr: 'Le chauffeur a rendu le fret', pl: 'Kierowca zrezygnował z ładunku', es: 'El conductor ha devuelto la carga', cs: 'Řidič náklad vrátil', sk: 'Vodič náklad vrátil', uk: 'Водій відмовився від вантажу' },
+  firm: { en: 'A dispatcher is waiting for approval', de: 'Ein Disponent wartet auf Freigabe', fr: 'Un affréteur attend ta validation', pl: 'Spedytor czeka na zatwierdzenie', es: 'Un logístico espera tu aprobación', cs: 'Dispečer čeká na schválení', sk: 'Dispečer čaká na schválenie', uk: 'Логіст чекає на підтвердження' },
+  firm_ok: { en: 'Your company is approved', de: 'Deine Firma ist freigegeben', fr: 'Ton entreprise est validée', pl: 'Twoja firma została zatwierdzona', es: 'Tu empresa está aprobada', cs: 'Tvoje firma je schválena', sk: 'Tvoja firma je schválená', uk: 'Твою фірму підтверджено' },
+  firm_no: { en: 'Your company was not approved', de: 'Deine Firma wurde nicht freigegeben', fr: "Ton entreprise n'a pas été validée", pl: 'Twoja firma nie została zatwierdzona', es: 'Tu empresa no ha sido aprobada', cs: 'Tvoje firma nebyla schválena', sk: 'Tvoja firma nebola schválená', uk: 'Твою фірму не підтверджено' },
 };
+
+const EU = 'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK XI'.split(' ');
+/* valid with a name → approved under the official name. Not valid → refused. Everything else goes to the app owner:
+   Germany and Spain never tell the name, a country's server may be down, and other countries are not in VIES at all. */
+async function checkFirm(user: string) {
+  const { data: p } = await sb.from('tb_people').select('vat,vat_status').eq('user_id', user).maybeSingle();
+  if (!p || !p.vat || p.vat_status !== 'pending') return;
+  const cc = p.vat.slice(0, 2);
+  let status = 'review', note = 'non_eu', name: string | null = null, address: string | null = null;
+  if (EU.includes(cc)) {
+    note = 'down';
+    for (let i = 0; i < 4; i++) {
+      if (i) await new Promise((r) => setTimeout(r, i * 1500));
+      try {
+        const r = await fetch(`https://ec.europa.eu/taxation_customs/vies/rest-api/ms/${cc}/vat/${encodeURIComponent(p.vat.slice(2))}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+        const j = await r.json(), clean = (s: unknown) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return /[\p{L}\d]/u.test(t) ? t : null; };
+        if (j.isValid === true) { name = clean(j.name); address = clean(j.address); status = name ? 'ok' : 'review'; note = name ? 'vies' : 'no_name'; break; }
+        if (j.userError === 'INVALID' || j.userError === 'INVALID_INPUT') { status = 'no'; note = 'invalid'; break; }
+        console.log('vies', cc, r.status, j.userError);
+      } catch (e) { console.log('vies', cc, String(e)); }
+    }
+  }
+  const { data, error } = await sb.rpc('tb_firm_result', { p_user: user, p_vat: p.vat, p_status: status, p_note: note, p_company: name, p_address: address });
+  if (error) console.error('firm result', error.message); else console.log('firm', cc, note, data);
+}
 
 Deno.serve(async (req) => {
   try {
@@ -27,16 +56,17 @@ Deno.serve(async (req) => {
     const { data: ev, error } = await sb.from('tb_load_events').update({ sent_at: new Date().toISOString() }).eq('id', id).is('sent_at', null)
       .gt('created_at', new Date(Date.now() - 5 * 60_000).toISOString()).select('user_id,load_id,kind').maybeSingle();
     if (error) { console.error('events', error.message); return new Response('db error', { status: 500 }); }
+    if (ev && ev.kind === 'check') { (globalThis as any).EdgeRuntime.waitUntil(checkFirm(ev.user_id)); return new Response('checking'); } // the database does not wait for VIES
     if (!ev || !T[ev.kind]) return new Response('nothing to send');
     const [{ data: l }, { data: toks }, { data: prof }] = await Promise.all([
-      sb.from('tb_loads').select('from_label,to_label,price,agreed').eq('id', ev.load_id).maybeSingle(),
+      ev.load_id ? sb.from('tb_loads').select('from_label,to_label,price,agreed').eq('id', ev.load_id).maybeSingle() : { data: null },
       sb.from('push_tokens').select('token').eq('user_id', ev.user_id),
       sb.from('docs').select('data').eq('user_id', ev.user_id).eq('ns', '_profile').eq('id', 'me').maybeSingle(),
     ]);
-    if (!l || !toks || !toks.length) return new Response('no phones');
-    const title = '📦 ' + (T[ev.kind][prof?.data?.lang] || T[ev.kind].en);
-    const price = l.agreed || l.price;
-    const body = `${l.from_label} → ${l.to_label}` + (price && ev.kind !== 'bid' ? ` · ${Number(price)} €` : '');
+    if ((ev.load_id && !l) || !toks || !toks.length) return new Response('no phones');
+    const title = (l ? '📦 ' : '🏢 ') + (T[ev.kind][prof?.data?.lang] || T[ev.kind].en);
+    const price = l && (l.agreed || l.price);
+    const body = !l ? 'TB Transport' : `${l.from_label} → ${l.to_label}` + (price && ev.kind !== 'bid' ? ` · ${Number(price)} €` : '');
 
     const sa = JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT') || '{}');
     const jwt = new JWT({ email: sa.client_email, key: sa.private_key, scopes: ['https://www.googleapis.com/auth/firebase.messaging'] });
