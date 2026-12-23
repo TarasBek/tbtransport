@@ -115,6 +115,7 @@ begin
   if p_phone is not null and p_phone !~ '^[1-9][0-9]{7,14}$' then raise exception 'bad_phone'; end if;
   select role into was from tb_people where user_id = me;
   if was is not null and was <> p_role then
+    if not is_app_admin() then raise exception 'role_fixed'; end if; -- роль вибирають при реєстрації; перемикатися може лише власник додатка
     if exists (select 1 from tb_loads where (logist_id = me and status in ('open', 'taken', 'onway', 'loaded')) or (driver_id = me and status in ('taken', 'onway', 'loaded'))) then raise exception 'busy'; end if;
     delete from tb_free where user_id = me;
   end if;

@@ -33,7 +33,7 @@ export function makeMarket(X) {
   let me = null;
   const on = () => ls.get(KEY_ON) === '1', role = () => (on() && ls.get(KEY_ROLE) === 'logist' ? 'logist' : 'driver');
   const rpc = async (fn, a) => { const { data, error } = await sb.rpc(fn, a); if (error) throw error; return data; };
-  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.', bad_vat: 'UID починається з коду країни, наприклад ATU12345678.', vat_used: 'Цей UID уже має інший логіст.' };
+  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.', bad_vat: 'UID починається з коду країни, наприклад ATU12345678.', role_fixed: 'Роль вибирають при реєстрації, змінити її не можна.', vat_used: 'Цей UID уже має інший логіст.' };
   const errText = (e) => { const m = String((e && e.message) || e); return ERR[m] || (isNetErr(e) ? 'Немає інтернету.' : 'Не вдалося. Спробуй ще раз.'); };
   const fail = (e) => { console.warn('loads', e); return tbDialog({ title: 'Не вдалося', text: errText(e), ok: 'Зрозуміло', center: true }); };
 

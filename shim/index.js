@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '29b3b32b'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'a0b3e031'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -880,7 +880,7 @@ function cabinet() {
     <div class="card" style="padding-top:6px;padding-bottom:6px">
       <button class="row" data-a="more" style="border-bottom:0"><span class="i">⚙️</span><span class="t">Налаштування</span><span class="sm" id="tbx-more-h" style="margin:0 4px 0 0">пароль, тема, дані</span><span class="g" id="tbx-more-g">›</span></button>
       <div id="tbx-more" style="display:none;border-top:1px solid #efebe4">
-        ${MK.on() ? `<div class="row" style="cursor:default"><span class="i">👤</span><span class="t">Я</span><span class="seg">${[['driver', 'Водій'], ['logist', 'Логіст']].map((r) => `<button type="button" data-ro="${r[0]}"${r[0] === MK.role() ? ' class="on"' : ''}>${r[1]}</button>`).join('')}</span></div>` : ''}
+        ${MK.on() ? `<div class="row" id="tbx-role" style="cursor:default;display:none"><span class="i">👤</span><span class="t">Я</span><span class="seg">${[['driver', 'Водій'], ['logist', 'Логіст']].map((r) => `<button type="button" data-ro="${r[0]}"${r[0] === MK.role() ? ' class="on"' : ''}>${r[1]}</button>`).join('')}</span></div>` : ''}
         <button class="row" data-a="pw"><span class="i">🔑</span><span class="t">Пароль</span><span class="g">›</span></button>
         <div class="pw" id="tbx-pw" style="display:none">
           <label>Новий пароль</label><input id="tbx-p1" type="password" autocomplete="new-password">
@@ -1128,6 +1128,7 @@ async function inboxCount(ov) {
     const row = ov.querySelector('#tbx-inbox'); if (row) row.style.display = '';
     const tl = ov.querySelector('#tbx-tiles'); if (tl) tl.classList.add('four');
     MK.firmsCount(ov);
+    const rl = ov.querySelector('#tbx-role'); if (rl) rl.style.display = ''; /* switching driver ↔ logist: only the app owner (tb_me_set checks it too) */
     const { count } = await sb.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false);
     const el = ov.querySelector('#tbx-inbox-n'); if (el) { el.textContent = count ? count + ' нових' : 'від користувачів'; el.classList.toggle('new', !!count); }
   } catch (e) {}
@@ -2550,7 +2551,7 @@ const NEWS_ALL = [
   { id: '2026-12-23b', mk: 1, title: 'Що нового в TB Transport', items: [
     '📦 Нова вкладка «Вантажі»: логісти викладають вантажі, а ти береш їх або пропонуєш свою ціну.',
     '🟢 Увімкни «Я вільний», і логісти побачать на карті, що ти поруч. Показуємо лише приблизне місце.',
-    '👤 Ти логіст? Перемкни роль у Кабінет → Налаштування.'] },
+    '👤 Ти логіст? Зареєструй окремий акаунт і вибери там «Логіст».'] },
   { id: '2026-12-23a', title: 'Що нового в TB Transport', items: [
     '🌐 Посилання для логістів і запрошення в групу тепер мають коротку адресу tbtransport.online. Старі посилання працюють далі.'] },
   { id: '2026-12-22o', title: 'Що нового в TB Transport', items: [
