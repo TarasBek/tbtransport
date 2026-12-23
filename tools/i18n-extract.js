@@ -29,7 +29,7 @@ function html(f){
   rest.replace(/>([^<]+)</g,(_,t)=>{add(t,src);});
 }
 ['status','fahrtenbuch','ausgaben','planer','reset','index','offline','404'].forEach(p=>{ const f=__dirname+'/../www/'+p+'.html'; if(fs.existsSync(f)) html(f); });
-js(fs.readFileSync(__dirname+'/../shim/index.js','utf8'),'shim');
+['index','market'].forEach(f=>js(fs.readFileSync(__dirname+'/../shim/'+f+'.js','utf8'),'shim'));
 const arr=[...keys.keys()].sort((a,b)=>a.localeCompare(b,'uk'));
 // strings that are not yet in the English dictionary
 const en=JSON.parse(fs.readFileSync(__dirname+'/../www/i18n/en.json','utf8'));

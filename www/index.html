@@ -61,8 +61,11 @@ iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
 </script>
 <script>
 (function () {
-  var U = { status: 'status.html#edit-xdb74p99pkx74x', fahrtenbuch: 'fahrtenbuch.html', ausgaben: 'ausgaben.html', planer: 'planer.html' };
-  var ORDER = ['status', 'fahrtenbuch', 'ausgaben', 'planer'];
+  var U = { status: 'status.html#edit-xdb74p99pkx74x', fahrtenbuch: 'fahrtenbuch.html', ausgaben: 'ausgaben.html', planer: 'planer.html', loads: 'loads.html' };
+  /* loads: only when the loads tables exist (tb_mk); a logist has just this page (shim/market.js) */
+  var ROLE = '', MK = ''; try { ROLE = localStorage.getItem('tb_role') || ''; MK = localStorage.getItem('tb_mk') || ''; } catch (e) {}
+  var LOGIST = MK && ROLE === 'logist';
+  var ORDER = LOGIST ? ['loads'] : ['status', 'fahrtenbuch', 'ausgaben', 'planer'].concat(MK ? ['loads'] : []);
   var F = {}, cur = null, stack = [], timer = null;
   if (window.TB_LEAVING) return; /* fetching the sign-in from the old address (arrive.js) */
   window.TB_SHELL = true;
@@ -103,7 +106,7 @@ iframe.in{z-index:3;animation:tbin .2s cubic-bezier(.2,.8,.2,1)}
     var rest = ORDER.filter(function (p) { return !F[p]; });
     (function next() { var p = rest.shift(); if (!p) return; var f = make(p); f.addEventListener('load', function () { setTimeout(next, 300); }, { once: true }); })();
   }
-  var start = (location.hash || '').slice(1); if (!U[start]) start = 'status';
+  var start = (location.hash || '').slice(1); if (!U[start] || LOGIST) start = LOGIST ? 'loads' : 'status';
   var VER = '';
   function go() {
     if (cur) return;

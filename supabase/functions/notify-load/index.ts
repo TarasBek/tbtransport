@@ -1,0 +1,61 @@
+// TB Transport – push notifications about loads. Called by the database (trigger tb_load_push in market.sql).
+// Verify JWT: OFF. Secrets: FCM_SERVICE_ACCOUNT, TB_SERVICE_KEY (the same as for notify-feedback).
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { JWT } from 'npm:google-auth-library@9';
+
+function serviceKey(): string {
+  const own = Deno.env.get('TB_SERVICE_KEY'); if (own) return own;
+  try { const j = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'); const k = j.default || (Object.values(j)[0] as string); if (k) return k; } catch { /* not set */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+}
+const sb = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey(), { auth: { persistSession: false } });
+
+const T: Record<string, Record<string, string>> = {
+  offer: { en: 'New load for you', de: 'Neue Ladung für dich', fr: 'Nouveau fret pour toi', pl: 'Nowy ładunek dla ciebie', es: 'Nueva carga para ti', cs: 'Nový náklad pro tebe', sk: 'Nový náklad pre teba', uk: 'Новий вантаж для тебе' },
+  accepted: { en: 'Your price was accepted', de: 'Dein Preis wurde angenommen', fr: 'Ton prix a été accepté', pl: 'Twoja cena została przyjęta', es: 'Tu precio ha sido aceptado', cs: 'Tvoje cena byla přijata', sk: 'Tvoja cena bola prijatá', uk: 'Твою ціну прийнято' },
+  cancelled: { en: 'Load cancelled', de: 'Ladung storniert', fr: 'Fret annulé', pl: 'Ładunek odwołany', es: 'Carga cancelada', cs: 'Náklad zrušen', sk: 'Náklad zrušený', uk: 'Вантаж скасовано' },
+  taken: { en: 'A driver took your load', de: 'Ein Fahrer hat deine Ladung angenommen', fr: 'Un chauffeur a pris ton fret', pl: 'Kierowca wziął twój ładunek', es: 'Un conductor ha aceptado tu carga', cs: 'Řidič vzal tvůj náklad', sk: 'Vodič vzal tvoj náklad', uk: 'Водій узяв твій вантаж' },
+  bid: { en: 'A driver offers a price', de: 'Ein Fahrer schlägt einen Preis vor', fr: 'Un chauffeur propose un prix', pl: 'Kierowca proponuje cenę', es: 'Un conductor propone un precio', cs: 'Řidič navrhuje cenu', sk: 'Vodič navrhuje cenu', uk: 'Водій пропонує ціну' },
+  returned: { en: 'The driver gave the load back', de: 'Der Fahrer hat die Ladung zurückgegeben', fr: 'Le chauffeur a rendu le fret', pl: 'Kierowca zrezygnował z ładunku', es: 'El conductor ha devuelto la carga', cs: 'Řidič náklad vrátil', sk: 'Vodič náklad vrátil', uk: 'Водій відмовився від вантажу' },
+};
+
+Deno.serve(async (req) => {
+  try {
+    const { id } = await req.json().catch(() => ({}));
+    if (!Number.isInteger(id)) return new Response('no id', { status: 400 });
+    // The request itself is not trusted: only a fresh event from the database, and each one only once.
+    const { data: ev, error } = await sb.from('tb_load_events').update({ sent_at: new Date().toISOString() }).eq('id', id).is('sent_at', null)
+      .gt('created_at', new Date(Date.now() - 5 * 60_000).toISOString()).select('user_id,load_id,kind').maybeSingle();
+    if (error) { console.error('events', error.message); return new Response('db error', { status: 500 }); }
+    if (!ev || !T[ev.kind]) return new Response('nothing to send');
+    const [{ data: l }, { data: toks }, { data: prof }] = await Promise.all([
+      sb.from('tb_loads').select('from_label,to_label,price,agreed').eq('id', ev.load_id).maybeSingle(),
+      sb.from('push_tokens').select('token').eq('user_id', ev.user_id),
+      sb.from('docs').select('data').eq('user_id', ev.user_id).eq('ns', '_profile').eq('id', 'me').maybeSingle(),
+    ]);
+    if (!l || !toks || !toks.length) return new Response('no phones');
+    const title = '📦 ' + (T[ev.kind][prof?.data?.lang] || T[ev.kind].en);
+    const price = l.agreed || l.price;
+    const body = `${l.from_label} → ${l.to_label}` + (price && ev.kind !== 'bid' ? ` · ${Number(price)} €` : '');
+
+    const sa = JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT') || '{}');
+    const jwt = new JWT({ email: sa.client_email, key: sa.private_key, scopes: ['https://www.googleapis.com/auth/firebase.messaging'] });
+    const { token: access } = await jwt.getAccessToken();
+    let sent = 0;
+    for (const t of toks) {
+      const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token: t.token, notification: { title, body }, data: { kind: 'load', what: ev.kind }, android: { priority: 'HIGH', notification: { channel_id: 'tb' } } } }),
+      });
+      if (res.ok) { sent++; continue; }
+      const txt = await res.text();
+      if (res.status === 404 || /UNREGISTERED/i.test(txt)) await sb.from('push_tokens').delete().eq('token', t.token);
+      console.error('fcm', res.status, txt.slice(0, 300));
+    }
+    return new Response(JSON.stringify({ sent }), { headers: { 'Content-Type': 'application/json' } });
+  } catch (e) {
+    console.error(e);
+    return new Response('error', { status: 500 });
+  }
+});

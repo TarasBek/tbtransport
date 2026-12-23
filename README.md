@@ -17,6 +17,11 @@ Google-скрипт (Apps Script) більше не використовуєть
 ## Свої на трасі у фоні
 Один раз у Supabase: `supabase/convoy.sql`, потім `nearby.sql`, `mutual.sql`, `owner.sql`, `live-group.sql` і `join-link.sql` (саме в такому порядку; останні три разом – `groups-latest.sql`). Android: `NearbyService.java` (раз на 5 хв, функція `tb_ping`), `NearbyPlugin.java`. Збірка без публікації: workflow `check-android.yml` на будь-якій гілці, крім `main`.
 
+## Вантажі (водії і логісти)
+Сторінка `www/loads.html`, код `shim/market.js`. Поки не запущено SQL, у додатку нічого не видно.
+1. Supabase → SQL Editor → `supabase/market.sql` → Run.
+2. Supabase → Edge Functions → функція `notify-load` з `supabase/functions/notify-load/index.ts`, **Verify JWT вимкнено** (секрети ті самі, що в `notify-feedback`). Webhook не потрібен: базу з функцією з'єднує сам SQL. Без цього кроку все працює, але без сповіщень.
+
 ## Один раз
 1. Supabase → SQL Editor → встав `supabase/schema.sql` → Run.
 2. Supabase → Authentication → Sign In / Providers → Email → вимкни «Confirm email».

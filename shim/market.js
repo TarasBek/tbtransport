@@ -1,0 +1,323 @@
+/* 📦 Вантажі (loads.html + supabase/market.sql).
+   Driver: board of loads from all logists, «I'm free», own jobs. Logist: own loads, free drivers on a map.
+   Every text goes through tr() itself, the page is marked data-noi18n: what people typed is never translated. */
+const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
+export const MK_CSS = `
+.mk{max-width:640px;margin:0 auto;padding:18px 12px 24px;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;box-sizing:border-box}.mk *{box-sizing:border-box}
+.mk h1{font-size:22px;font-weight:800;margin:4px 0 14px;letter-spacing:-.01em}.mk h2{font-size:13px;font-weight:800;color:#6b6e73;margin:18px 4px 8px}
+.mk-c{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:14px;margin-bottom:10px}.mk-c.me{border:2px solid #257de0}
+.mk-r{font-size:17px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}.mk-r i{font-style:normal;color:#a19c93}
+.mk-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.mk-p{font-size:18px;font-weight:800;white-space:nowrap;text-align:right}.mk-p small{display:block;font-size:12px;font-weight:700;color:#6b6e73}
+.mk-s{font-size:14px;line-height:1.5;color:#6b6e73;font-weight:600;margin-top:6px;overflow-wrap:anywhere}.mk-s b{color:#1c1d1f}.mk-n{font-size:14px;line-height:1.45;margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}
+.mk-tag{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:5px 10px;margin-bottom:8px;background:#f3f1ec;color:#6b6e73}.mk-tag.g{background:#e5f5ec;color:#178a4c}.mk-tag.b{background:#eef3fb;color:#1d4f9c}.mk-tag.r{background:#fbe9e9;color:#c93c3c}
+.mk-b{display:flex;gap:8px;margin-top:12px}.mk-b>*{flex:1;min-width:0}
+.mk button{font:inherit;cursor:pointer}.mk .mb{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:14px;border:0;background:#1c1d1f;color:#fff;font-weight:800;font-size:15px;line-height:1.2;text-decoration:none;padding:6px 10px;width:100%}
+.mk .mb.g{background:#178a4c}.mk .mb.w{background:#fff;color:#1c1d1f;border:1px solid #e6e2da}.mk .mb:disabled{opacity:.5}
+.mk .ml{border:0;background:none;color:#1d4f9c;font-weight:800;font-size:14px;padding:10px 4px 0}.mk .ml.r{color:#c93c3c}
+.mk-g{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e9e5dd;border-radius:14px;padding:4px;margin-bottom:12px}.mk-g button{border:0;background:none;min-height:44px;border-radius:11px;font-weight:800;font-size:15px;color:#6b6e73}.mk-g button.on{background:#fff;color:#1c1d1f}
+.mk-f{display:flex;align-items:center;gap:12px}.mk-f>div{flex:1;min-width:0}.mk-sw{flex:none;width:56px;height:32px;border-radius:999px;border:0;background:#d5d0c6;position:relative;padding:0}.mk-sw::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}.mk-sw.on{background:#178a4c}.mk-sw.on::after{transform:translateX(24px)}
+.mk label,.mk-pf label{display:block;font-size:13px;font-weight:700;color:#6b6e73;margin:12px 0 6px}
+.mk input,.mk select,.mk textarea{width:100%;font:inherit;font-size:16px;height:48px;padding:0 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f}.mk textarea{height:auto;min-height:84px;padding:11px 12px;resize:vertical}
+.mk .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mk .g2>div{min-width:0}
+.mk-ac{border:1px solid #e6e2da;border-radius:12px;margin-top:4px;overflow:hidden;background:#fff}.mk-ac button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f0ede7;background:none;padding:12px;font-size:15px;font-weight:600;color:#1c1d1f}.mk-ac button:last-child{border-bottom:0}
+.mk-e{color:#6b6e73;font-size:15px;line-height:1.5;text-align:center;padding:26px 14px}.mk-err{color:#c93c3c;font-weight:700;font-size:14px;margin:10px 2px 0;min-height:20px}
+.mk-map{height:46vh;min-height:280px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-bottom:12px;background:#e9e6df;position:relative;z-index:0}
+.mk-bid{display:flex;align-items:center;gap:10px;border-top:1px solid #efebe4;padding:10px 0 0;margin-top:10px}.mk-bid>div{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}.mk-bid small{display:block;color:#6b6e73;font-weight:600}.mk-bid .mb{width:auto;flex:none;min-height:42px}
+.mk-st{display:flex;gap:2px;margin-top:8px}.mk-st button{border:0;background:none;font-size:30px;line-height:1;padding:4px 6px;color:#d5d0c6}.mk-st button.on{color:#e0a100}
+.tbx-dlg .mk-pf input{margin:0}.mk-pf{margin:0 0 6px}`;
+
+export function makeMarket(X) {
+  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, route, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative } = X;
+  const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+  const host = TOP || window, H = (s) => esc(tr(s));
+  let me = null;
+  const on = () => ls.get(KEY_ON) === '1', role = () => (on() && ls.get(KEY_ROLE) === 'logist' ? 'logist' : 'driver');
+  const rpc = async (fn, a) => { const { data, error } = await sb.rpc(fn, a); if (error) throw error; return data; };
+  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.' };
+  const errText = (e) => { const m = String((e && e.message) || e); return ERR[m] || (isNetErr(e) ? 'Немає інтернету.' : 'Не вдалося. Спробуй ще раз.'); };
+  const fail = (e) => { console.warn('loads', e); return tbDialog({ title: 'Не вдалося', text: errText(e), ok: 'Зрозуміло', center: true }); };
+
+  /* once per app start: do the tables exist, and who is this person? The answer is kept, so the next start is instant */
+  function init(USER) {
+    return host.tbMkP || (host.tbMkP = (async () => {
+      let r;
+      try {
+        r = await rpc('tb_me');
+        if (!r) r = await rpc('tb_me_set', { p_role: ((USER.user_metadata || {}).tb_role === 'logist') ? 'logist' : 'driver' });
+      } catch (e) { if (noTable(e)) { ls.set(KEY_ON, ''); ls.set(KEY_ROLE, ''); } else host.tbMkP = null; return on(); }
+      const was = role(); ls.set(KEY_ON, '1'); ls.set(KEY_ROLE, r.role);
+      if (was !== r.role) reloadAll(); /* other pages and another menu */
+      return true;
+    })());
+  }
+  const signUpOn = async () => { try { return (await rpc('tb_market_on')) === true; } catch (e) { return false; } };
+  const signedOut = () => { ls.set(KEY_ROLE, ''); };
+
+  /* name, company, phone: asked once, before the first load */
+  async function profile(must) {
+    try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; }
+    const lg = role() === 'logist'; let v = { name: (me && me.name) || (lg ? '' : await myName()), company: (me && me.company) || '', phone: me && me.phone ? '+' + me.phone : '', vehicle: (me && me.vehicle) || '' }, err = '';
+    for (;;) {
+      const f = (k, l, ph, type) => `<label>${H(l)}</label><input data-pf="${k}" type="${type || 'text'}" maxlength="80" value="${esc(v[k])}" placeholder="${esc(ph)}">`;
+      const d = tbDialog({ title: lg ? 'Профіль логіста' : 'Профіль водія', text: 'Телефон бачить лише той, з ким ти домовився про вантаж.', center: true, ok: 'Зберегти', cancel: must ? 'Скасувати' : 'Закрити',
+        html: `<div class="mk-pf" data-noi18n>${f('name', "Ім'я", '')}${lg ? f('company', 'Фірма', 'Cargo GmbH') : f('vehicle', 'Авто', 'Fiat Doblo, 750 kg')}${f('phone', 'Телефон (WhatsApp)', '+43 660 1234567', 'tel')}<div class="mk-err" style="color:#c93c3c;font-weight:700;font-size:14px">${err ? H(err) : ''}</div></div>` });
+      const box = [...document.querySelectorAll('.tbx-dlg')].pop(), F = {}; box.querySelectorAll('[data-pf]').forEach((x) => { F[x.getAttribute('data-pf')] = x; });
+      if (!(await d)) return false;
+      Object.keys(F).forEach((k) => { v[k] = F[k].value.trim(); });
+      const n = v.phone.replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+      if (!v.name || (lg && !v.company)) { err = 'Заповни всі поля.'; continue; }
+      if (!/^\+[1-9]\d{7,14}$/.test(n)) { err = ERR.bad_phone; continue; }
+      try { me = await rpc('tb_me_set', { p_role: role(), p_name: v.name, p_company: v.company || null, p_phone: n.slice(1), p_vehicle: v.vehicle || null }); } catch (e) { err = errText(e); continue; }
+      tbxToast('✓ Збережено', 1500); return true;
+    }
+  }
+  const ready = async () => { if (!me) { try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; } } return (me && me.phone && me.name && (role() === 'driver' || me.company)) ? true : profile(true); };
+  async function switchRole(r) {
+    if (r === role()) return;
+    if (!(await tbDialog({ title: r === 'logist' ? 'Перейти на логіста?' : 'Перейти на водія?', text: 'Меню зміниться, твої дані залишаться. Повернутися можна тут само.', ok: 'Перейти', cancel: 'Скасувати', center: true }))) return;
+    try { await rpc('tb_me_set', { p_role: r }); } catch (e) { return fail(e); }
+    ls.set(KEY_ROLE, r); reloadAll();
+  }
+
+  /* ---------------- the page itself ---------------- */
+  function boot(root) {
+    const LG = role() === 'logist';
+    let view = LG ? 'loads' : 'board', data = { board: [], mine: [], free: null, drivers: [] }, stamp = '', pos = null, loaded = false, err = '', form = null, map = null, layer = null, fitted = false, busy = false, old = null;
+    try { const p = JSON.parse(ls.get('tb_lastpos') || 'null'); if (p && Date.now() - p.t < 864e5) pos = [p.lat, p.lon]; } catch (e) {}
+    root.className = 'mk'; root.setAttribute('data-noi18n', '');
+    const eur = (n) => Number(n).toLocaleString('uk-UA', { maximumFractionDigits: 0 }) + ' €';
+    const day = (d) => new Date(d + 'T12:00:00').toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'short' });
+    const stars = (s) => (s && s.n ? ' ⭐ ' + Number(s.avg).toFixed(1) + ' (' + s.n + ')' : ' · ' + tr('ще без оцінок'));
+    const active = (l) => ['taken', 'onway', 'loaded'].includes(l.status);
+    const visible = () => !document.hidden && (!TOP || TOP.tbCur === PAGE);
+
+    async function savePos(c) { pos = [c.latitude, c.longitude]; ls.set('tb_lastpos', JSON.stringify({ lat: pos[0], lon: pos[1], t: Date.now() })); return pos; }
+    const locate = async () => { const p = await savePos(await gps()); ls.set('tb_geo_ok', '1'); return p; };
+    /* without asking: only when the person has already allowed it */
+    async function locateQuiet() { let ok = ls.get('tb_geo_ok') === '1'; if (!ok) { try { ok = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; } catch (e) {} } if (!ok) return null; try { return await locate(); } catch (e) { ls.set('tb_geo_ok', ''); return null; } }
+    async function sendFree(hours) {
+      const p = await locate(); let place = ''; try { const a = await revGeo(p); place = [a.municipality, a.countryCode].filter(Boolean).join(', '); } catch (e) {}
+      await rpc('tb_free_set', { p_lat: p[0], p_lng: p[1], p_place: place, p_hours: hours });
+    }
+    let posAt = 0;
+    async function follow() { /* a job is running: the logist sees where the driver is, while the app is open */
+      if (LG || document.hidden || !data.mine.some(active) || Date.now() - posAt < 5 * 6e4 - 5e3) return;
+      posAt = Date.now(); const p = await locateQuiet(); if (p) await rpc('tb_load_pos', { p_lat: p[0], p_lng: p[1] }).catch(() => {});
+    }
+    async function load(force) {
+      if (busy && !force) return; busy = true;
+      try {
+        const [mine, a, b] = await Promise.all([rpc('tb_loads_mine'), LG ? rpc('tb_free_drivers') : rpc('tb_loads_board'), LG ? null : rpc('tb_free_me')]);
+        data = { mine: (mine || []).filter((l) => l.own === LG), board: LG ? [] : a || [], drivers: LG ? a || [] : [], free: b }; err = ''; loaded = true;
+        if (LG) news();
+        OFF.set('loads', data);
+      } catch (e) { err = errText(e); if (!loaded) { const c = await OFF.get('loads'); if (c) { data = c; loaded = true; } } }
+      busy = false; const s = JSON.stringify([data, err, view]); if (s !== stamp || force) draw(); follow().catch(() => {});
+    }
+    /* a logist often sits at a computer, where there are no push notifications */
+    function news() {
+      const now = new Map(data.mine.map((l) => [l.id, l])); let m = '';
+      if (old) now.forEach((l, id) => { const o = old.get(id); if (!o) return; if (l.bids.length > o.bids.length) m = 'Водій пропонує ціну'; else if (o.status === 'open' && l.status === 'taken') m = 'Водій узяв твій вантаж'; else if (o.status !== l.status && l.status === 'declined') m = 'Водій відмовився'; });
+      old = now; if (m) tbxToast('🔔 ' + tr(m), 5000);
+    }
+
+    /* ---------- pieces ---------- */
+    const head = (l, tag) => `${tag || ''}<div class="mk-top"><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div><div class="mk-p">${l.agreed || l.price ? eur(l.agreed || l.price) + (l.km ? `<small>${(Number(l.agreed || l.price) / l.km).toFixed(2)} €/km</small>` : '') : LG ? '' : `<small>${H('Твоя ціна')}</small>`}</div></div>
+      <div class="mk-s"><b>${esc(day(l.load_date))}${l.load_time ? ', ' + esc(l.load_time) : ''}</b>${l.km ? ' · ' + l.km + ' km' : ''}${l.weight ? ' · ' + l.weight + ' kg' : ''}</div>`;
+    const note = (l) => (l.note ? `<div class="mk-n">${esc(l.note)}</div>` : '');
+    const btn = (a, t, cls, id) => `<button type="button" class="mb ${cls || ''}" data-m="${a}"${id ? ` data-id="${id}"` : ''}>${t}</button>`;
+    const link = (a, t, id, red) => `<button type="button" class="ml ${red ? 'r' : ''}" data-m="${a}"${id ? ` data-id="${id}"` : ''}>${H(t)}</button>`;
+    const go = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    const contact = (l) => (l.other && l.other.phone ? `<div class="mk-b"><a class="mb w" href="tel:+${esc(l.other.phone)}">📞 ${H('Подзвонити')}</a><a class="mb w" href="https://wa.me/${esc(l.other.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>` : '');
+    const rate = (l) => (l.status === 'delivered' && l.other ? `<div class="mk-s">${H(l.rated ? 'Твоя оцінка' : LG ? 'Оціни водія' : 'Оціни логіста')}</div><div class="mk-st">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-m="rate" data-id="${l.id}" data-n="${n}" aria-label="${n}"${l.rated >= n ? ' class="on"' : ''}>★</button>`).join('')}</div>` : '');
+    const TAG = { open: ['Чекає на водія', 'b'], taken: [LG ? 'Водія знайдено' : 'Взято', 'g'], onway: ['Їде на завантаження', 'g'], loaded: ['Завантажено, в дорозі', 'g'], delivered: ['Доставлено', ''], declined: ['Водій відмовився', 'r'], cancelled: ['Скасовано', 'r'] };
+    const tag = (l) => `<span class="mk-tag ${TAG[l.status][1]}">${H(TAG[l.status][0])}</span><br>`;
+    const empty = (t) => `<div class="mk-c mk-e">${loaded ? H(t) : '⏳'}</div>`;
+
+    function boardHTML() {
+      const R = +ls.get('tb_mk_km') || 0, L = data.board.map((l) => ({ l, d: pos ? dist(pos, [l.from_lat, l.from_lng]) : null })).filter((x) => x.l.direct || !R || (x.d != null && x.d <= R));
+      L.sort((a, b) => (b.l.direct - a.l.direct) || (pos ? a.d - b.d : 0));
+      return `<select data-f="km" aria-label="${H('Відстань')}" style="margin-bottom:12px">${[0, 50, 100, 200, 500].map((n) => `<option value="${n}"${n === R ? ' selected' : ''}>${n ? H('Завантаження ближче ніж') + ' ' + n + ' km' : H('Усі вантажі')}</option>`).join('')}</select>` +
+        (L.length ? L.map(({ l, d }) => `<div class="mk-c${l.direct ? ' me' : ''}">${head(l, l.direct ? `<span class="mk-tag b">${H('Особисто тобі')}</span><br>` : '')}
+          <div class="mk-s">${d != null ? H('До завантаження') + ' ~' + Math.round(d) + ' km<br>' : ''}🏢 ${esc(l.company || '')}${esc(stars(l.stars))}</div>${note(l)}
+          ${l.my_bid ? `<div class="mk-s"><b>${H('Ти запропонував')} ${eur(l.my_bid)}</b> · ${H('чекаємо на логіста')}</div>` : ''}
+          <div class="mk-b">${l.price ? btn('take', H('Беру'), 'g', l.id) : ''}${btn('bid', H(l.my_bid ? 'Змінити ціну' : 'Своя ціна'), l.price ? 'w' : '', l.id)}${l.direct ? btn('no', H('Ні'), 'w', l.id) : ''}</div>${l.my_bid ? link('unbid', 'Забрати пропозицію', l.id, 1) : ''}</div>`).join('') : empty(R ? 'Поруч вантажів немає. Спробуй більшу відстань.' : 'Поки немає вантажів. Увімкни «Я вільний», і логісти запропонують вантаж самі.'));
+    }
+    function freeHTML() {
+      const f = data.free;
+      return `<div class="mk-c"><div class="mk-f"><div><b style="font-size:16px;font-weight:800">${H('Я вільний, шукаю вантаж')}</b><div class="mk-s" style="margin-top:2px">${f ? '📍 ' + esc(f.place || '') + ' · ' + H('вільний до') + ' ' + esc(new Date(f.until).toLocaleString('uk-UA', { weekday: 'short', hour: '2-digit', minute: '2-digit' })) : H('Логісти побачать тебе на карті, лише приблизно')}</div></div><button type="button" class="mk-sw${f ? ' on' : ''}" role="switch" aria-checked="${!!f}" aria-label="${H('Я вільний, шукаю вантаж')}" data-m="free"></button></div></div>`;
+    }
+    function myHTML() {
+      const A = data.mine.filter(active), Z = data.mine.filter((l) => !active(l));
+      const NEXT = { taken: ['onway', 'Їду на завантаження'], onway: ['loaded', 'Завантажився'], loaded: ['delivered', 'Доставив'] };
+      const card = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded', a = load0 ? l.from_addr : l.to_addr;
+        return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}</div>${note(l)}
+        ${n ? `${a ? `<div class="mk-s">${load0 ? '⬆️' : '⬇️'} <b>${esc(a)}</b></div>` : ''}${contact(l)}<div class="mk-b"><a class="mb w" href="${load0 ? go(l.from_lat, l.from_lng) : go(l.to_lat, l.to_lng)}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}</div>${load0 ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : rate(l)}</div>`; };
+      return (A.length ? A.map(card).join('') : empty('Тут будуть вантажі, які ти взяв.')) + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
+    }
+    function loadsHTML() {
+      const O = data.mine.filter((l) => l.status === 'open' || active(l)), Z = data.mine.filter((l) => !O.includes(l));
+      const card = (l) => `<div class="mk-c">${head(l, tag(l))}${note(l)}
+        ${l.other ? `<div class="mk-s">🚐 <b>${esc(l.other.name || '')}</b>${l.other.vehicle ? ' · ' + esc(l.other.vehicle) : ''}${esc(stars(l.other.stars))}</div>` : ''}
+        ${active(l) ? (l.pos_at ? `<div class="mk-s">📍 <a href="https://www.google.com/maps/search/?api=1&query=${l.pos_lat},${l.pos_lng}" target="_blank" rel="noopener" style="color:#1d4f9c;font-weight:800">${H('Де водій')}</a> · ${esc(tr(ago(l.pos_at)))}</div>` : '') + contact(l) : ''}
+        ${l.bids.map((b) => `<div class="mk-bid"><div>${esc(b.name || '')} · ${eur(b.price)}<small>${esc(b.vehicle || '')}${esc(stars(b.stars))}</small></div><button type="button" class="mb g" data-m="accept" data-id="${l.id}" data-d="${b.driver}" data-p="${b.price}">${H('Прийняти')}</button></div>`).join('')}
+        ${rate(l)}${['open', 'taken', 'onway'].includes(l.status) ? link('cancel', 'Скасувати вантаж', l.id, 1) : ''}${!O.includes(l) ? link('again', 'Викласти ще раз', l.id) : ''}</div>`;
+      return btn('new', '＋ ' + H('Новий вантаж'), '') + '<div style="height:12px"></div>' + (O.length ? O.map(card).join('') : empty('Виклади перший вантаж, і водії зможуть його взяти.')) + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
+    }
+    const driversList = () => (data.drivers.length ? data.drivers.map((d) => `<div class="mk-c"><div class="mk-r">${esc(d.name)}</div><div class="mk-s">📍 ~ ${esc(d.place || '')} · ${esc(tr(ago(d.updated_at)))}<br>${d.vehicle ? '🚐 ' + esc(d.vehicle) : ''}${esc(stars(d.stars))}</div><div class="mk-b">${btn('offer', H('Запропонувати вантаж'), '', d.id)}</div></div>`).join('') : empty('Зараз немає вільних водіїв. Виклади вантаж на дошку, його побачать усі.'));
+
+    function formHTML() {
+      const f = form, pl = (k, l) => `<label for="mk-${k}">${H(l)}</label><input id="mk-${k}" data-pl="${k}" autocomplete="off" value="${esc(f[k] ? f[k].addr || f[k].label : '')}" placeholder="${H('Адреса або місто')}">`;
+      return `<button type="button" class="ml" data-m="close" style="padding:0 0 12px;font-size:15px">‹ ${H('Назад')}</button><h1>${f.target ? H('Вантаж для') + ' ' + esc(f.name) : H('Новий вантаж')}</h1>
+        <div class="mk-c">${pl('from', 'Звідки')}${pl('to', 'Куди')}
+        <div class="g2"><div><label for="mk-date">${H('Дата завантаження')}</label><input id="mk-date" type="date" value="${esc(f.date)}"></div><div><label for="mk-time">${H('Час')}</label><input id="mk-time" maxlength="40" value="${esc(f.time || '')}" placeholder="8:00–12:00"></div></div>
+        <div class="g2"><div><label for="mk-price">${H('Ціна без ПДВ, €')}</label><input id="mk-price" inputmode="decimal" value="${esc(f.price || '')}"></div><div><label for="mk-weight">${H('Вага, кг')}</label><input id="mk-weight" inputmode="numeric" value="${esc(f.weight || '')}"></div></div>
+        <div class="mk-s">${H('Без ціни водії самі запропонують свою.')}</div>
+        <label for="mk-note">${H('Що везти')}</label><textarea id="mk-note" maxlength="600" placeholder="2 Paletten 120×80×100">${esc(f.note || '')}</textarea>
+        <div class="mk-s">🔒 ${H('На дошці видно лише місто. Точну адресу й твій телефон побачить водій, який візьме вантаж.')}</div>
+        <div class="mk-err"></div>${btn('post', H(f.target ? 'Запропонувати' : 'Викласти'), 'g')}</div>`;
+    }
+    function draw() {
+      if (form) return; stamp = JSON.stringify([data, err, view]);
+      const e = err ? `<div class="mk-err" style="margin:0 2px 10px">${H(err)}</div>` : '';
+      if (view === 'drivers') {
+        if (!root.querySelector('.mk-map')) { root.innerHTML = `<h1>${H('Вільні водії')}</h1><div class="mk-map"></div><div class="mk-l"></div>`; map = null; fitted = false; }
+        root.querySelector('.mk-l').innerHTML = e + driversList(); paint();
+      } else {
+        dropMap();
+        root.innerHTML = LG ? `<h1>${H('Мої вантажі')}</h1>${e}${loadsHTML()}`
+          : `<h1>${H('Вантажі')}</h1>${e}${freeHTML()}<div class="mk-g"><button type="button" data-v="board"${view === 'board' ? ' class="on"' : ''}>${H('Дошка')}${data.board.length ? ' · ' + data.board.length : ''}</button><button type="button" data-v="mine"${view === 'mine' ? ' class="on"' : ''}>${H('Мої')}${data.mine.filter(active).length ? ' · ' + data.mine.filter(active).length : ''}</button></div>${view === 'board' ? boardHTML() : myHTML()}`;
+      }
+      navMark();
+    }
+    function dropMap() { if (map) { try { map.remove(); } catch (e) {} map = null; } }
+    async function paint() {
+      const el = root.querySelector('.mk-map'); let L; try { L = await leaflet(); } catch (e) { el.innerHTML = `<div class="mk-e">${H('Карта не завантажилась – перевір інтернет.')}</div>`; return; }
+      if (!el.isConnected || !el.offsetWidth) return;
+      if (!map) {
+        map = L.map(el, { zoomControl: false, zoomAnimation: false }).setView([48.8, 14], 5);
+        L.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(CFG.TOMTOM_KEY), { maxZoom: 22, attribution: '© TomTom' }).addTo(map); layer = L.layerGroup().addTo(map);
+      }
+      layer.clearLayers(); const P = [];
+      const pin = (p, n, cls, sub, id) => { P.push(p); const m = L.marker(p, { icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="cv-pin ${cls}" data-noi18n><i>${esc((n || '?')[0].toUpperCase())}</i><span>${esc((n || '').split(' ')[0])}${sub ? ' · ' + esc(sub) : ''}</span></div>` }) }).addTo(layer); if (id) m.on('click', () => { const b = root.querySelector(`[data-m=offer][data-id="${id}"]`); if (b) b.closest('.mk-c').scrollIntoView({ behavior: 'smooth', block: 'center' }); }); };
+      data.drivers.forEach((d) => pin([d.lat, d.lng], d.name, 'open', '', d.id));
+      data.mine.filter((l) => active(l) && l.pos_at).forEach((l) => pin([l.pos_lat, l.pos_lng], l.other && l.other.name, 'me', tr(ago(l.pos_at))));
+      if (!fitted && P.length) { fitted = true; if (P.length > 1) map.fitBounds(P, { padding: [50, 50], maxZoom: 9 }); else map.setView(P[0], 8); }
+    }
+
+    /* ---------- actions ---------- */
+    const num = (s) => { const n = parseFloat(String(s || '').replace(/[\s€]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) && n > 0 && n < 1e6 ? n : null; };
+    async function act(fn, a, ok) { try { await rpc(fn, a); if (ok) tbxToast('✓ ' + tr(ok), 2500); return true; } catch (e) { await fail(e); return false; } finally { await load(true); } }
+    function openForm(f) { form = Object.assign({ date: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }, f); dropMap(); root.innerHTML = formHTML(); window.scrollTo(0, 0); }
+    const closeForm = () => { form = null; draw(); window.scrollTo(0, 0); };
+    const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    async function post(b) {
+      const g = (k) => root.querySelector('#mk-' + k).value.trim(), E = (t) => { root.querySelector('.mk-err').textContent = tr(t); };
+      if (!form.from || !form.to) return E('Вибери обидві адреси зі списку.');
+      if (!g('date') || g('date') < today()) return E('Перевір дату.');
+      const price = num(g('price')), weight = num(g('weight'));
+      if (g('price') && !price) return E('Перевір ціну.'); if (g('weight') && !weight) return E('Перевір вагу.');
+      b.disabled = true; E('');
+      let km = null; try { km = await route(form.from.p, form.to.p); } catch (e) {}
+      try {
+        await rpc('tb_load_post', { p: { target: form.target || null, from: form.from.label, from_addr: form.from.addr, from_lat: form.from.p[0], from_lng: form.from.p[1], to: form.to.label, to_addr: form.to.addr, to_lat: form.to.p[0], to_lng: form.to.p[1], km, date: g('date'), time: g('time'), weight: weight ? Math.round(weight) : null, note: g('note'), price } });
+      } catch (e) { b.disabled = false; return E(errText(e)); }
+      tbxToast('✓ ' + tr(form.target ? 'Надіслано водієві' : 'Вантаж на дошці'), 2500); view = 'loads'; closeForm(); load(true);
+    }
+    root.addEventListener('click', async (ev) => {
+      const vb = ev.target.closest('[data-v]'); if (vb) { view = vb.getAttribute('data-v'); return draw(); }
+      const pk = ev.target.closest('[data-pick]'); if (pk) { const box = pk.closest('.mk-ac'), inp = box.previousElementSibling; form[inp.getAttribute('data-pl')] = box._r[+pk.getAttribute('data-pick')]; inp.value = form[inp.getAttribute('data-pl')].addr; box.remove(); return; }
+      const b = ev.target.closest('[data-m]'); if (!b || b.disabled) return;
+      const a = b.getAttribute('data-m'), id = b.getAttribute('data-id'), l = data.board.concat(data.mine).find((x) => x.id === id);
+      if (a === 'new') { if (await ready()) openForm({}); return; }
+      if (a === 'offer') { const d = data.drivers.find((x) => x.id === id); if (await ready()) openForm({ target: id, name: d ? d.name : '' }); return; }
+      if (a === 'again') { const f = (k) => ({ label: l[k + '_label'], addr: l[k + '_addr'] || l[k + '_label'], p: [l[k + '_lat'], l[k + '_lng']] }); return openForm({ from: f('from'), to: f('to'), time: l.load_time, weight: l.weight, note: l.note, price: l.price ? Number(l.price) : '' }); }
+      if (a === 'close') return closeForm();
+      if (a === 'post') return post(b);
+      if (a === 'free') {
+        b.disabled = true;
+        if (data.free) return act('tb_free_set', { p_lat: null, p_lng: null, p_place: null, p_hours: 0 });
+        if (!(await ready())) { b.disabled = false; return; }
+        try { await sendFree(24); tbxToast('✓ ' + tr('Логісти бачать, що ти вільний'), 2500); } catch (e) { const g = e && typeof e.code === 'number'; await (g ? tbDialog({ title: 'Не вдалося', text: 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.', ok: 'Зрозуміло', center: true }) : fail(e)); }
+        return load(true);
+      }
+      if (a === 'take') {
+        if (!(await ready())) return;
+        if (!(await tbDialog({ title: tr('Взяти вантаж за') + ' ' + eur(l.price) + '?', text: l.from_label + ' → ' + l.to_label + '\n\n' + tr('Логіст отримає твій телефон і бачитиме, де ти, поки везеш вантаж.'), ok: 'Беру', cancel: 'Скасувати', center: true }))) return;
+        b.disabled = true; posAt = 0; if (await act('tb_load_take', { p_id: id, p_price: l.price }, 'Вантаж твій')) { view = 'mine'; draw(); window.scrollTo(0, 0); locate().then((p) => rpc('tb_load_pos', { p_lat: p[0], p_lng: p[1] })).catch(() => {}); } return;
+      }
+      if (a === 'bid') {
+        if (!(await ready())) return;
+        const d = tbDialog({ title: 'Твоя ціна, €', text: 'Логіст отримає твою пропозицію. Якщо він погодиться, вантаж твій.', input: l.my_bid ? String(Number(l.my_bid)) : '', placeholder: '900', ok: 'Запропонувати', cancel: 'Скасувати' });
+        const f = [...document.querySelectorAll('.tbx-dlg input')].pop(); if (f) { f.type = 'text'; f.inputMode = 'decimal'; }
+        const t = await d; if (t === null) return; const n = num(t); if (!n) return tbDialog({ title: 'Перевір ціну.', ok: 'Зрозуміло', center: true });
+        return act('tb_load_bid', { p_id: id, p_price: n }, 'Пропозицію надіслано');
+      }
+      if (a === 'unbid') return act('tb_bid_drop', { p_id: id });
+      if (a === 'no') { if (await tbDialog({ title: 'Відмовитися від вантажу?', ok: 'Відмовитися', cancel: 'Скасувати', danger: true, center: true })) return act('tb_load_decline', { p_id: id }); return; }
+      if (a === 'step') { b.disabled = true; posAt = 0; return act('tb_load_step', { p_id: id, p_status: { taken: 'onway', onway: 'loaded', loaded: 'delivered' }[l.status] }); }
+      if (a === 'accept') {
+        const x = l.bids.find((q) => q.driver === b.getAttribute('data-d'));
+        if (await tbDialog({ title: tr('Прийняти ціну') + ' ' + eur(x.price) + '?', text: (x.name || '') + '\n' + l.from_label + ' → ' + l.to_label, ok: 'Прийняти', cancel: 'Скасувати', center: true })) return act('tb_bid_accept', { p_id: id, p_driver: x.driver, p_price: x.price }, 'Водія знайдено');
+        return;
+      }
+      if (a === 'cancel') {
+        if (await tbDialog({ title: LG ? 'Скасувати вантаж?' : 'Відмовитися від вантажу?', text: LG ? (active(l) ? 'Водій уже взяв його й отримає сповіщення.' : '') : 'Логіст отримає сповіщення, а вантаж повернеться на дошку.', ok: LG ? 'Скасувати вантаж' : 'Відмовитися', cancel: 'Назад', danger: true, center: true })) return act('tb_load_cancel', { p_id: id });
+        return;
+      }
+      if (a === 'rate') return act('tb_load_rate', { p_id: id, p_stars: +b.getAttribute('data-n') }, 'Дякую за оцінку');
+    });
+    root.addEventListener('change', async (ev) => {
+      if (ev.target.getAttribute('data-f') !== 'km') return;
+      ls.set('tb_mk_km', ev.target.value === '0' ? '' : ev.target.value);
+      if (!pos && ev.target.value !== '0') { try { await locate(); } catch (e) { ls.set('tb_mk_km', ''); tbDialog({ title: 'Не вдалося', text: 'Немає доступу до GPS – дозволь місцезнаходження для TB Transport.', ok: 'Зрозуміло', center: true }); } }
+      draw();
+    });
+    let st = null, seq = 0;
+    root.addEventListener('input', (ev) => {
+      const inp = ev.target, k = inp.getAttribute('data-pl'); if (!k) return; form[k] = null; clearTimeout(st); const mine = ++seq;
+      const box = () => { const n = inp.nextElementSibling; return n && n.classList.contains('mk-ac') ? n : null; };
+      if (inp.value.trim().length < 3) { if (box()) box().remove(); return; }
+      st = setTimeout(async () => {
+        let R = []; try { R = await search(inp.value.trim()); } catch (e) {}
+        if (mine !== seq || !inp.isConnected) return; if (box()) box().remove(); if (!R.length) return;
+        const d = document.createElement('div'); d.className = 'mk-ac'; d._r = R; d.innerHTML = R.map((r, i) => `<button type="button" data-pick="${i}">${esc(r.addr)}</button>`).join(''); inp.insertAdjacentElement('afterend', d);
+      }, 350);
+    });
+
+    /* ---------- bottom menu (the «Кабінет» tab is added by index.js) ---------- */
+    const svg = (p) => `<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg></span>`;
+    const nav = document.createElement('nav'); nav.id = 'tbnav'; nav.className = 'tbnav'; nav.setAttribute('aria-label', 'Розділи');
+    const N = LG ? [['loads', 'Вантажі', ICON.box], ['drivers', 'Водії', ICON.van]] : [['status.html#edit-xdb74p99pkx74x', 'Статус', ICON.van], ['fahrtenbuch.html', 'Поїздки', ICON.log], ['ausgaben.html', 'Витрати', ICON.exp], ['planer.html', 'Планер', ICON.plan], ['', 'Вантажі', ICON.box]];
+    nav.innerHTML = N.map((n) => (LG ? `<a href="#" data-n="${n[0]}">` : n[0] ? `<a href="${n[0]}">` : '<a class="on" aria-current="page">') + svg(n[2]) + n[1] + '</a>').join('');
+    function navMark() { if (!LG || document.querySelector('.tbx-cab')) return; nav.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', x.getAttribute('data-n') === view)); }
+    nav.addEventListener('click', (ev) => {
+      const x = ev.target.closest('a'); if (!x || x.classList.contains('tbx-tab')) return;
+      if (x.hasAttribute('data-n')) { ev.preventDefault(); if (window.tbHidden) window.tbHidden(); form = null; view = x.getAttribute('data-n'); draw(); load(true); }
+      if (x.classList.contains('on')) window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.body.appendChild(nav);
+    window.tbMkBack = () => { if (form) { closeForm(); return true; } if (view === 'drivers') { view = 'loads'; draw(); return true; } return false; };
+    const enter = () => { const v = ls.get(KEY_VIEW); if (v) { ls.set(KEY_VIEW, ''); if (!form) view = LG ? 'loads' : v; } if (!LG) locateQuiet().then((p) => { if (p && !form) draw(); }); load(true); };
+    window.tbShown = enter; window.tbMkEnter = enter;
+    draw(); if (visible()) enter(); else load(true);
+    document.addEventListener('visibilitychange', () => { if (visible()) enter(); });
+    setInterval(() => { if (visible() && !document.querySelector('.tbx-dlg')) load(false); else follow().catch(() => {}); }, 30e3);
+    /* still free after a while: keep the approximate place fresh, without changing until when */
+    setInterval(() => { const f = data.free; if (LG || !f || document.hidden || Date.now() - new Date(f.updated_at) < 30 * 6e4) return; const h = Math.floor((new Date(f.until) - Date.now()) / 36e5); if (h >= 1 && ls.get('tb_geo_ok')) sendFree(h).then(() => load(false)).catch(() => {}); }, 5 * 6e4);
+  }
+
+  /* the driver's other pages get the «Вантажі» tab */
+  const tab = () => { const a = document.createElement('a'); a.href = 'loads.html'; a.className = 'mk-tab'; a.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.box + '</svg></span>Вантажі'; return a; };
+  function addTab() { const n = document.getElementById('tbnav'); if (!on() || role() === 'logist' || PAGE === 'loads' || !n || n.querySelector('.mk-tab')) return; n.insertBefore(tab(), n.querySelector('.tbx-tab')); }
+  /* a tapped notification */
+  const fromPush = (d) => { ls.set(KEY_VIEW, /^(accepted|cancelled)$/.test(d.what) ? 'mine' : 'board'); if (PAGE === 'loads') { if (window.tbMkEnter) window.tbMkEnter(); } else if (TOP) TOP.tbShow('loads'); else window.location.href = 'loads.html'; };
+  return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, addTab, fromPush };
+}
+const ICON = {
+  box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  van: '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  log: '<path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 8h5M9 12h5M5 18a2 2 0 0 1 2-2h11"/>',
+  exp: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  plan: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'
+};

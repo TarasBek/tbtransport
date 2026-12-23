@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { CapacitorHttp } from '@capacitor/core';
 import { reportFile } from './report.js';
 import { makeDrive, isDrive } from './drive.js';
+import { makeMarket, MK_CSS } from './market.js';
 
 const CFG = window.TB_CONFIG || {};
 const PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
@@ -16,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '5bcd0fdc'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '4445447e'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -144,7 +145,7 @@ const placesReady = () => Promise.race([PLACES_P, new Promise((r) => setTimeout(
 /* Running inside the app shell (index.html)? Then the four pages live side by side in frames. */
 const TOP = (() => { try { return window.parent !== window && window.parent.TB_SHELL ? window.parent : null; } catch (e) { return null; } })();
 const reloadAll = () => (TOP || window).location.reload();
-const PAGES = ['status', 'fahrtenbuch', 'ausgaben', 'planer'];
+const PAGES = ['status', 'fahrtenbuch', 'ausgaben', 'planer', 'loads'];
 let USER = null;          // signed-in Supabase user
 let PUBLIC = false;       // logist view of someone's status page, no sign-in
 let readyResolve;
@@ -158,6 +159,7 @@ const CSS = `
 .tbx-box label{display:block;font-size:13px;font-weight:700;color:#6b6e73;margin:12px 0 6px}
 .tbx-box input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff}
 .tbx-btn{display:block;width:100%;margin-top:16px;font:inherit;font-weight:800;font-size:15px;padding:12px;border-radius:14px;border:0;cursor:pointer;background:#1c1d1f;color:#fff}
+.tbx-role{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tbx-role button{font:inherit;font-weight:800;font-size:15px;min-height:48px;border-radius:12px;border:2px solid #e6e2da;background:#fff;color:#6b6e73;cursor:pointer}.tbx-role button.on{border-color:#1c1d1f;color:#1c1d1f;background:#f3f1ec}
 .tbx-link{background:none;border:0;color:#1d4f9c;font:inherit;font-weight:700;font-size:14px;margin-top:12px;cursor:pointer;padding:0}
 .tbx-msg{min-height:20px;margin-top:10px;font-size:14px;font-weight:700;color:#b87300}
 .tbx-fab{position:fixed;bottom:96px;right:12px;opacity:.9;z-index:9000;border:1px solid #e6e2da;background:#fff;border-radius:999px;width:42px;height:42px;font-size:19px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -174,10 +176,11 @@ function configMissing() {
 function loginScreen() {
   return new Promise((resolve) => {
     const ov = document.createElement('div'); ov.className = 'tbx-ov';
-    let mode = 'in';
+    let mode = 'in', mkUp = false, asRole = 'driver';
     const draw = (msg) => {
       ov.innerHTML = `<div class="tbx-box"><div style="float:right;width:140px;margin-top:-4px">${langSelect('tbx-lang0')}</div><h1>🚐 TB Transport</h1>
         <p>${mode === 'in' ? 'Увійди у свій акаунт. Дані зберігаються в хмарі – на будь-якому телефоні все те саме.' : 'Створи акаунт – у тебе будуть свої поїздки, витрати, маршрути й сторінка статусу.'}</p>
+        ${mode === 'up' && mkUp ? `<label>Хто ти?</label><div class="tbx-role">${[['driver', '🚐 Водій'], ['logist', '📦 Логіст']].map((r) => `<button type="button" data-ro="${r[0]}"${r[0] === asRole ? ' class="on"' : ''}>${r[1]}</button>`).join('')}</div>` : ''}
         ${configMissing() ? '<p style="color:#c93c3c;font-weight:700">Додаток ще не налаштований: у www/config.js немає даних Supabase.</p>' : ''}
         <label>E-mail</label><input id="tbx-e" type="email" autocomplete="email" inputmode="email">
         <label>Пароль</label><input id="tbx-p" type="password" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}">
@@ -186,7 +189,8 @@ function loginScreen() {
         ${mode === 'in' ? '<br><button class="tbx-link" id="tbx-fg">Забув пароль</button>' : ''}
         <div class="tbx-msg" id="tbx-m">${esc(msg || '')}</div></div>`;
       const m = ov.querySelector('#tbx-m');
-      ov.querySelector('#tbx-sw').onclick = () => { mode = mode === 'in' ? 'up' : 'in'; draw(); };
+      ov.querySelector('#tbx-sw').onclick = () => { mode = mode === 'in' ? 'up' : 'in'; draw(); if (mode === 'up' && !mkUp) MK.signUpOn().then((y) => { if (!y || !ov.isConnected) return; mkUp = true; if (mode !== 'up') return; const e = ov.querySelector('#tbx-e').value, p = ov.querySelector('#tbx-p').value; draw(); ov.querySelector('#tbx-e').value = e; ov.querySelector('#tbx-p').value = p; }); };
+      ov.querySelectorAll('[data-ro]').forEach((b) => { b.onclick = () => { asRole = b.getAttribute('data-ro'); ov.querySelectorAll('[data-ro]').forEach((x) => x.classList.toggle('on', x === b)); }; });
       { const ls = ov.querySelector('#tbx-lang0'); if (ls) ls.onchange = () => { if (ls.value !== LANG) setLang(ls.value); }; }
       const fg = ov.querySelector('#tbx-fg');
       if (fg) fg.onclick = async () => {
@@ -202,7 +206,7 @@ function loginScreen() {
         m.textContent = '⏳ …';
         const base = (CFG.PUBLIC_BASE_URL || (location.origin + location.pathname.replace(/\/[^/]*$/, ''))).replace(/\/$/, '');
         /* the confirmation link from the e-mail opens reset.html, which says "пошту підтверджено" */
-        const r = mode === 'in' ? await sb.auth.signInWithPassword({ email: e, password: p }) : await sb.auth.signUp({ email: e, password: p, options: { emailRedirectTo: base + '/reset.html' } });
+        const r = mode === 'in' ? await sb.auth.signInWithPassword({ email: e, password: p }) : await sb.auth.signUp({ email: e, password: p, options: { emailRedirectTo: base + '/reset.html', data: mkUp ? { tb_role: asRole } : undefined } });
         if (r.error) { m.textContent = r.error.message === 'Invalid login credentials' ? 'Невірний e-mail або пароль.' : 'Помилка: ' + r.error.message; return; }
         if (!r.data.session) { m.textContent = 'Акаунт створено. Підтверди e-mail з листа, потім увійди.'; mode = 'in'; return; }
         ov.remove(); resolve(r.data.session.user);
@@ -859,20 +863,23 @@ function cabinet() {
   if (ov) return ov;
   ov = document.createElement('div'); ov.className = 'tbx-cab';
   const ini = esc(((USER.email || '?')[0] || '?').toUpperCase());
-  const th = themePref();
+  const th = themePref(), LG = MK.role() === 'logist'; /* a logist has only loads: no trips, expenses or status page */
   ov.innerHTML = `<div class="w"><h1>Кабінет</h1>
     <div class="card me"><div class="av" id="tbx-av">${ini}</div><div style="min-width:0;flex:1"><div class="em" id="tbx-nm">${esc(USER.email)}</div><div class="sm" id="tbx-co">Твій акаунт TB Transport</div></div><span class="chip" id="tbx-chip" style="display:none"></span></div>
-    <button class="ana-hero" data-a="ana"><span class="ti">📈</span><span style="flex:1;min-width:0"><b>Аналітика</b><small id="tbx-ana-s">Заробіток, витрати і прибуток</small></span><span class="g" style="color:#a19c93;font-size:20px">›</span></button>
+    ${LG ? '' : `<button class="ana-hero" data-a="ana"><span class="ti">📈</span><span style="flex:1;min-width:0"><b>Аналітика</b><small id="tbx-ana-s">Заробіток, витрати і прибуток</small></span><span class="g" style="color:#a19c93;font-size:20px">›</span></button>
     <button class="ana-hero" data-a="convoy"><span class="ti">👥</span><span style="flex:1;min-width:0"><b>Свої на трасі</b><small id="tbx-cv-s">Хто з твоїх де зараз – на карті</small></span><span class="g" style="color:#a19c93;font-size:20px">›</span></button>
     <div class="tiles" id="tbx-tiles">
       <button class="tile" data-a="share"><span class="ti">🔗</span><b>Поділитися</b><small>статусом</small></button>
       <button class="tile" data-a="sheet"><span class="ti">📊</span><b>Експорт</b><small>в Excel</small></button>
-      <button class="tile" data-a="parts"><span class="ti">🔧</span><b>Запчастини</b><small id="tbx-pk-n">для авто</small></button>
+      <button class="tile" data-a="parts"><span class="ti">🔧</span><b>Запчастини</b><small id="tbx-pk-n">для авто</small></button>`}
+      ${LG ? '<div class="tiles" id="tbx-tiles">' : ''}
       <button class="tile" data-a="inbox" id="tbx-inbox" style="display:none"><span class="ti">📬</span><b>Ідеї</b><small id="tbx-inbox-n">від користувачів</small></button>
     </div>
+    ${MK.on() ? '<div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row" data-a="mkpro" style="border-bottom:0"><span class="i">📦</span><span class="t">Мій профіль для вантажів</span><span class="g">›</span></button></div>' : ''}
     <div class="card" style="padding-top:6px;padding-bottom:6px">
       <button class="row" data-a="more" style="border-bottom:0"><span class="i">⚙️</span><span class="t">Налаштування</span><span class="sm" id="tbx-more-h" style="margin:0 4px 0 0">пароль, тема, дані</span><span class="g" id="tbx-more-g">›</span></button>
       <div id="tbx-more" style="display:none;border-top:1px solid #efebe4">
+        ${MK.on() ? `<div class="row" style="cursor:default"><span class="i">👤</span><span class="t">Я</span><span class="seg">${[['driver', 'Водій'], ['logist', 'Логіст']].map((r) => `<button type="button" data-ro="${r[0]}"${r[0] === MK.role() ? ' class="on"' : ''}>${r[1]}</button>`).join('')}</span></div>` : ''}
         <button class="row" data-a="pw"><span class="i">🔑</span><span class="t">Пароль</span><span class="g">›</span></button>
         <div class="pw" id="tbx-pw" style="display:none">
           <label>Новий пароль</label><input id="tbx-p1" type="password" autocomplete="new-password">
@@ -883,9 +890,10 @@ function cabinet() {
           <span class="seg">${[['light', '☀️'], ['auto', LANG === 'uk' ? 'Авто' : 'Auto'], ['dark', '🌙']].map((t) => `<button type="button" data-noi18n data-th="${t[0]}"${t[0] === th ? ' class="on"' : ''}>${t[1]}</button>`).join('')}</span></div>
         <div class="row" style="cursor:default"><span class="i">🌐</span><span class="t">Мова</span><span style="flex:none;width:150px">${langSelect('tbx-lang')}</span></div>
         <button class="row" data-a="notif"><span class="i">🔔</span><span class="t">Сповіщення</span><span class="sm" id="tbx-nf-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
-        <button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
+        ${LG ? '' : `<button class="row" data-a="backup"><span class="i">💾</span><span class="t">Резервна копія</span><span class="sm" id="tbx-bk-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
         <button class="row" data-a="gdrive" id="tbx-gd-row" style="display:none"><span class="i">📁</span><span class="t">Google Диск</span><span class="sm" id="tbx-gd-st" style="margin:0 4px 0 0"></span><span class="g">›</span></button>
-        ${window.TB_PUBLIC_URL ? '<button class="row" data-a="pub"><span class="i">📋</span><span class="t">Копіювати посилання для логістів</span><span class="g">›</span></button>' : ''}
+`}
+        ${window.TB_PUBLIC_URL && !LG ? '<button class="row" data-a="pub"><span class="i">📋</span><span class="t">Копіювати посилання для логістів</span><span class="g">›</span></button>' : ''}
       </div>
     </div>
     <div class="idea">
@@ -898,6 +906,7 @@ function cabinet() {
     <div class="foot"><span id="tbx-ver">TB Transport</span>${isNative() ? ' · <button type="button" data-a="upd">Перевірити оновлення</button>' : ''} · <button type="button" data-a="out" class="o">Вийти</button></div></div>`;
   ov.addEventListener('click', async (ev) => {
     const tb = ev.target.closest('[data-th]'); if (tb) { const t = tb.getAttribute('data-th'); if (t !== themePref()) setTheme(t); return; }
+    const ro = ev.target.closest('[data-ro]'); if (ro) return MK.switchRole(ro.getAttribute('data-ro'));
     const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.getAttribute('data-a');
     if (a === 'pw') { const f = ov.querySelector('#tbx-pw'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-p1').focus(); }
     if (a === 'out') { if (await tbDialog({ title: 'Вийти з акаунта?', text: 'Твої дані залишаться в хмарі – увійдеш знову тим самим e-mail.', ok: 'Вийти', cancel: 'Скасувати', danger: true })) { await nbStop(); await sb.auth.signOut(); reloadAll(); } }
@@ -905,6 +914,7 @@ function cabinet() {
     if (a === 'more') { const m = ov.querySelector('#tbx-more'), open = m.style.display === 'none'; m.style.display = open ? '' : 'none'; ov.querySelector('#tbx-more-g').textContent = open ? '⌄' : '›'; ov.querySelector('#tbx-more-h').style.display = open ? 'none' : ''; return; }
     if (a === 'idea') { const f = ov.querySelector('#tbx-idea'); f.style.display = f.style.display === 'none' ? '' : 'none'; if (f.style.display === '') ov.querySelector('#tbx-idea-t').focus(); return; }
     if (a === 'inbox') return inboxView(ov);
+    if (a === 'mkpro') return MK.profile();
     if (a === 'ana') return analyticsView(ov);
     if (a === 'convoy') return convoyView(ov);
     if (a === 'share') return shareStatus();
@@ -944,9 +954,9 @@ function cabinet() {
   showVersion(ov.querySelector('#tbx-ver'));
   inboxCount(ov);
   partsLoad().then((L) => { const el = ov.querySelector('#tbx-pk-n'); if (el && L.length) el.textContent = L.length + ' шт.'; }).catch(() => {});
-  anaPreview(ov); cvPreview(ov);
+  if (!LG) { anaPreview(ov); cvPreview(ov); }
   cabHeader(ov); notifState(ov.querySelector('#tbx-nf-st'));
-  driveStatus(ov); backupStatus(ov);
+  if (!LG) { driveStatus(ov); backupStatus(ov); }
   return ov;
 }
 /* ---------------- new ideas → a bar and a dot on «Кабінет» for the owner ----------------
@@ -1029,6 +1039,7 @@ const PUSH_PENDING = 'tb_push_pending';
 async function pushHandle(d) {
   const done = () => { try { localStorage.removeItem(PUSH_PENDING); } catch (e) {} }; /* only once the person has seen it */
   if (d.kind === 'feedback') { await window.tbOpenInbox(); return done(); }
+  if (d.kind === 'load') { done(); return MK.fromPush(d); }
   if (d.kind === 'update') {
     const v = parseInt(d.version, 10) || 0;
     let mine = 0; try { const { App } = await import('@capacitor/app'); mine = parseInt((await App.getInfo()).build, 10) || 0; } catch (e) {}
@@ -1404,7 +1415,7 @@ function accountButton() {
       if (a.getAttribute('href')) { tab.classList.remove('on'); a.classList.add('on'); return; } /* going to another page: keep the cabinet until it opens */
       close(); e.preventDefault(); e.stopImmediatePropagation();
     }, true);
-    nav.appendChild(tab);
+    nav.appendChild(tab); MK.addTab();
     window.addEventListener('pageshow', (e) => { if (e.persisted && document.querySelector('.tbx-cab')) close(); });
   }
   const found = document.getElementById('tbnav'); if (found) { attach(found); return; }
@@ -2528,7 +2539,11 @@ async function backupSheet(ov) {
   document.body.appendChild(bg);
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
-const NEWS = [
+const NEWS_ALL = [
+  { id: '2026-12-23b', mk: 1, title: 'Що нового в TB Transport', items: [
+    '📦 Нова вкладка «Вантажі»: логісти викладають вантажі, а ти береш їх або пропонуєш свою ціну.',
+    '🟢 Увімкни «Я вільний», і логісти побачать на карті, що ти поруч. Показуємо лише приблизне місце.',
+    '👤 Ти логіст? Перемкни роль у Кабінет → Налаштування.'] },
   { id: '2026-12-23a', title: 'Що нового в TB Transport', items: [
     '🌐 Посилання для логістів і запрошення в групу тепер мають коротку адресу tbtransport.online. Старі посилання працюють далі.'] },
   { id: '2026-12-22o', title: 'Що нового в TB Transport', items: [
@@ -2584,6 +2599,8 @@ const NEWS = [
 const NEWS_KEY = 'tb_news_seen';
 async function whatsNew() {
   try {
+    /* loads are announced only once they work; logists get only the entries marked lg: 1 */
+    const NEWS = NEWS_ALL.filter((n) => (MK.role() === 'logist' ? n.lg : !n.mk || MK.on()));
     if (!NEWS.length || (TOP && TOP.tbCur !== PAGE) || document.querySelector('.tbx-dlg')) return;
     const top = TOP || window; if (top.__tbNewsShown) return;
     const seen = localStorage.getItem(NEWS_KEY);
@@ -2639,6 +2656,16 @@ window.claude = {
     return null;
   }
 };
+
+/* ---------------- 📦 loads for drivers and logists (market.js) ---------------- */
+const MK = makeMarket({ sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: cvKm, ago: cvAgo, gps: cvPos, leaflet: cvLeaflet, PAGE, TOP, CFG, OFF, isNative, reloadAll, myName: cvMyName,
+  /* → [{ label: 'DE-10115 Berlin' (shown to everybody), addr: the whole address, p: [lat, lng] }] */
+  search: async (q) => { const r = await classicSearch('tomtom-fuzzy-search', { query: q, limit: 6, typeahead: true, language: 'de-DE' }); return r.features.map((f) => {
+    const a = f.properties.address || {}, city = a.municipality || a.localName || a.countrySubdivision || a.freeformAddress || q, cc = cc2(a.countryCode || a.countryCodeISO3 || '');
+    const zip = String(a.postalCode || '').split(',')[0].trim(), poi = f.properties.poi && f.properties.poi.name, full = [poi, a.freeformAddress, cc].filter(Boolean).join(', ');
+    return { label: ((cc ? cc + (zip ? '-' : ' ') : '') + (zip ? zip + ' ' : '') + city).slice(0, 120), addr: full.slice(0, 200), p: [f.geometry.coordinates[1], f.geometry.coordinates[0]] }; }); },
+  route: async (a, b) => { const j = await ttGet('/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json', { travelMode: 'car', routeType: 'fast' }); return Math.round(j.routes[0].summary.lengthInMeters / 1000); },
+  revGeo: async (p) => { const j = await ttGet('/search/2/reverseGeocode/' + p[0] + ',' + p[1] + '.json', { language: 'de-DE' }); return (j.addresses && j.addresses[0] && j.addresses[0].address) || {}; } });
 
 /* ---------------- start ---------------- */
 /* Smooth page switching: same background from the first frame, a short cross-fade between pages
@@ -2805,7 +2832,7 @@ html{background:#f3f1ec}
 .savebar>*{pointer-events:auto}
 .savebar .btn{box-shadow:0 6px 18px rgba(28,29,31,.22)}`;
 (function early() {
-  const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + anaCSS + cvCSS + SHEET_CSS; (document.head || document.documentElement).appendChild(s);
+  const s = document.createElement('style'); s.textContent = EARLY_CSS + CAB_CSS + anaCSS + cvCSS + SHEET_CSS + MK_CSS; (document.head || document.documentElement).appendChild(s);
   if (DARK) startDark();
   setTimeout(nativeBars, 300);
   photoChooser();
@@ -2918,17 +2945,19 @@ async function start() {
       if (PROFILE.lang && !mine && PROFILE.lang !== LANG) { localStorage.setItem(LANG_KEY, PROFILE.lang); reloadAll(); return; }
       if (!PROFILE.lang) saveProfile({ lang: LANG }).catch(() => {});
     } catch (e) {}
+    { const p = MK.init(USER).then(() => MK.addTab()); if (PAGE === 'loads' && !MK.on()) await p; }
   } else window.TB_PUBLIC_URL = PUBLIC && LINK_BASE ? statusLink(PUBLIC_TOKEN ? 's=' + encodeURIComponent(PUBLIC_TOKEN) : 'u=' + encodeURIComponent(PUBLIC_UID)) : location.href.split('#')[0];
-  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') reloadAll(); });
-  await placesReady();
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { MK.signedOut(); reloadAll(); } });
+  if (PAGE !== 'loads') await placesReady();
   readyResolve();
   if (USER && !PUBLIC) { pushTapListen(); pushRunPending(); setTimeout(window.tbJoinRun, 600); }
   if (USER && !PUBLIC) setTimeout(flushQueue, 3000);
   if (USER && !PUBLIC) setTimeout(() => { fbWatch().catch(() => {}); }, 4000);
   if (USER && !PUBLIC) setTimeout(() => { pushSetup().catch(() => {}); }, 5000);
-  if (USER && !PUBLIC) { cvLoop(); setTimeout(whatsNew, 2500); setTimeout(autoBackup, 9000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(autoBackup, 4000); }); }
+  if (USER && !PUBLIC) { cvLoop(); setTimeout(whatsNew, 2500); if (MK.role() !== 'logist') { setTimeout(autoBackup, 9000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(autoBackup, 4000); }); } }
   if (!PUBLIC && (PAGE === 'status' || PAGE === 'ausgaben')) vigWatch();
   if (!PUBLIC) accountButton(); else { const t = document.querySelector('.tbx-tab'); if (t) t.remove(); }
+  if (PAGE === 'loads') { await I18N_READY; if (MK.on()) MK.boot(document.getElementById('mk')); else location.replace('status.html#edit-xdb74p99pkx74x'); }
   if (PAGE === 'status') await bootStatus(PUBLIC ? PUBLIC_UID : USER.id, PUBLIC ? PUBLIC_TOKEN : null);
 }
 /* ---------------- віньєтки: плашки «до якого числа діє» (Статус і Витрати) ---------------- */
@@ -3087,6 +3116,7 @@ if (isNative()) import('@capacitor/app').then(({ App }) => App.addListener('back
     if (PAGE === 'status' && location.hash.indexOf('#edit') !== 0) { history.back(); return; } /* leave the logist preview */
     if (document.querySelector('.tbx-sh-bg')) { document.querySelector('.tbx-sh-bg').remove(); return; }
     if (document.querySelector('.tbx-cab')) { window.tbHidden(); return; }
+    if (window.tbMkBack && window.tbMkBack()) return;
     if (!TOP.tbBack()) App.exitApp(); return;
   }
   if (canGoBack) history.back(); else App.exitApp();
