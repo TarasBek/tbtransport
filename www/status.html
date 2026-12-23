@@ -538,7 +538,8 @@ function addlBlock(val,cap,attr,capAttr){
   '<button type="button" '+attr+'="no" class="no'+(val==='no'?' on':'')+'">❌ Без догрузки</button></div>'+
   (val==='yes'?'<label>Скільки вільно місця (необовʼязково)</label><input '+capAttr+' value="'+esc(cap)+'" placeholder="z.B. 300 kg, 1 EUR-Palette">':'')+'</div>';
 }
-var PUBLIC_DEFAULT=(window.TB_PUBLIC_URL||'');
+/* a saved link on the app's own address gives way to the current one; a link the person typed stays */
+function pubUrl(d){ var u=d.publicUrl||'', now=window.TB_PUBLIC_URL||''; return !u||(now&&/^https:\/\/(tarasbek\.github\.io\/tbtransport|tbtransport\.online)\//.test(u))?now:u; }
 function statusText(d,lg){
  var L={de:{loc:'de-AT',free:'Frei – suche Ladung',now:'ab sofort',busy:'Unterwegs',freeAt:'Frei ab',in:'in',off:'Nicht verfügbar – wieder ab',z:'Zuladung möglich',pay:'Nutzlast',pal:'EUR-Pal.',link:'Status & Planung',wa:'WhatsApp'},
         pl:{loc:'pl-PL',free:'Wolny – szukam ładunku',now:'od zaraz',busy:'W trasie',freeAt:'Wolny od',in:'w',off:'Niedostępny – ponownie od',z:'Możliwy doładunek',pay:'ładowność',pal:'europalety',link:'Status i plan',wa:'WhatsApp'},
@@ -559,7 +560,7 @@ function statusText(d,lg){
  out.push('🚐 '+vl.join(' · '));
  if(d.note) out.push('ℹ️ '+d.note);
  if(d.phone) out.push('📞 '+d.phone+' ('+L.wa+')');
- out.push('🔗 '+L.link+': '+(d.publicUrl||PUBLIC_DEFAULT));
+ out.push('🔗 '+L.link+': '+(pubUrl(d)));
  return out.join('\n');
 }
 var CALC={from:'',to:'',km:'',offer:'',cons:'7.0',diesel:'',rate:''};
@@ -700,7 +701,7 @@ function renderEdit(){
    f('Висота порога завантаження, см','v.sill',v.sill)+
    f('Обладнання','v.equipment',v.equipment,'text','z.B. Spanngurte, Decken')+
    f('Телефон / WhatsApp','phone',d.phone,'tel')+
-   f('Посилання на сторінку для логістів (для скопійованого тексту)','publicUrl',d.publicUrl||PUBLIC_DEFAULT,'url')+
+   f('Посилання на сторінку для логістів (для скопійованого тексту)','publicUrl',pubUrl(d),'url')+
    '<label>Мови, якими ти говориш (бачать логісти)</label><div class="chips">'+['DE','EN','UA','RU','PL','IT','FR','CZ','SK','HU','RO','HR'].map(function(c){return '<button type="button" data-sp="'+c+'" class="'+((d.speaks||[]).indexOf(c)>=0?'on':'')+'">'+c+'</button>';}).join('')+'</div>'+
   '</details>'+
   '<div class="savebar"><button class="btn" id="save">Зберегти й оновити для логістів</button><div class="msg" id="msg"></div></div>'+

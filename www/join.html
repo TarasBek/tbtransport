@@ -13,6 +13,8 @@
  put('h',t[0]);
  if(!/^[2-9A-FXY]{6}$/.test(c)){ put('m',t[6]); return; }
  put('m',t[1]);
+ /* «continue in the browser» on tbtransport.online comes here: the code must be stored on this address */
+ if(/[?&]web=1/.test(location.search)){ try{ localStorage.setItem('tb_join',JSON.stringify({c:c,t:Date.now()})); }catch(e){} location.replace('index.html'); return; }
  var app='intent://join/'+c+'#Intent;scheme=tbtransport;package=at.tbtransport.app;end';
  if(android){ $('o').href=app; put('o',t[2]); put('n',t[4]); put('k',c); put('d',t[5]); }
  put('w',t[3]); $('w').href='index.html'; if(!android) $('w').className='b';

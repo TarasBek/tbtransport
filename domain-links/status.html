@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TB Transport</title>
+<meta property="og:title" content="TB Transport"><meta property="og:description" content="Live vehicle status">
+<style>html,body{margin:0;height:100%;background:#f3f1ec;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head>
+<body><noscript>TB Transport needs JavaScript.</noscript>
+<script>
+/* only the address is ours: the page itself comes from the app, so it is always the current version */
+(function(){
+ var B='https://tarasbek.github.io/tbtransport/', q=new URLSearchParams(location.search), k=q.get('s')?'s':q.get('u')?'u':'';
+ var f=document.createElement('iframe'); f.allow='clipboard-write; fullscreen'; f.title='TB Transport';
+ f.src=k?B+'status.html?'+k+'='+encodeURIComponent(q.get(k)):B+'about.html'; document.body.appendChild(f);
+})();
+</script></body></html>

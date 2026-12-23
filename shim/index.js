@@ -16,7 +16,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'f73d70a9'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '5bcd0fdc'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -818,7 +818,7 @@ function convoyView(ov, inv) {
 /* ---------------- invitation link: …/join.html#CODE → the app opens «Свої на трасі» and asks ----------------
    join.html opens tbtransport://join/CODE (AndroidManifest); without the app it continues in the browser.
    The code is written down first, so it survives signing in or a reload. */
-const JOIN_URL = 'https://tarasbek.github.io/tbtransport/join.html', JOIN_KEY = 'tb_join';
+const JOIN_URL = CFG.LINK_BASE_URL ? CFG.LINK_BASE_URL.replace(/\/$/, '') + '/join' : 'https://tarasbek.github.io/tbtransport/join.html', JOIN_KEY = 'tb_join';
 const joinFrom = (u) => { const m = /(?:^tbtransport:\/\/join\/|\/join\.html#)([2-9A-FXY]{6})(?![A-Z0-9])/i.exec(String(u || '')); return m ? m[1].toUpperCase() : ''; };
 let joinBusy = false;
 window.tbJoinRun = async () => {
@@ -2430,13 +2430,16 @@ async function readStatus(uid, token) {
   return data;
 }
 let TB_BASE = '';
+const LINK_BASE = (CFG.LINK_BASE_URL || '').replace(/\/$/, '');
+/* logist link: the short own address when there is one; links sent earlier (…github.io/…/status.html?…) keep working */
+const statusLink = (q) => (LINK_BASE ? LINK_BASE + '/?' : (TB_BASE || location.origin) + '/status.html?') + q;
 /* own logist link: with a code (?s=…) once one was created, otherwise the old ?u=… link */
 async function loadShareToken() {
   let t = null;
   const { data, error } = await sb.from('status').select('share_token').eq('user_id', USER.id).maybeSingle();
   if (!error) { t = data && data.share_token; OFF.set('share_token', t || ''); }
   else if (isNetErr(error)) t = await OFF.get('share_token');
-  if (t && TB_BASE) window.TB_PUBLIC_URL = TB_BASE + '/status.html?s=' + t;
+  if (t && TB_BASE) window.TB_PUBLIC_URL = statusLink('s=' + t);
 }
 async function newShareLink() {
   const go = await tbDialog({ title: '🔄 Нове посилання для логістів?', text: 'Старе посилання (і всі, кому ти його надсилав) перестане працювати. Логістам, з якими працюєш зараз, доведеться надіслати нове.', ok: 'Створити нове', cancel: 'Скасувати', danger: true });
@@ -2447,14 +2450,14 @@ async function newShareLink() {
     return tbDialog({ title: 'Не вдалося', ok: 'Зрозуміло', text: /no_status/.test(m) ? 'Спершу збережи свій статус хоча б раз – тоді можна створити посилання.' : /function|schema cache|does not exist/i.test(m) ? 'Базу даних ще не оновлено: потрібно один раз запустити SQL з файлу supabase/share-link-and-backup.sql у Supabase.' : 'Помилка: ' + m });
   }
   OFF.set('share_token', data);
-  window.TB_PUBLIC_URL = (TB_BASE || location.origin) + '/status.html?s=' + data;
+  window.TB_PUBLIC_URL = statusLink('s=' + data);
   let ok = true; try { await navigator.clipboard.writeText(window.TB_PUBLIC_URL); } catch (e) { ok = false; }
   tbDialog({ title: 'Нове посилання готове ✓', text: (ok ? 'Скопійовано – встав логісту в чат. ' : '') + 'Старе вже не працює.', value: window.TB_PUBLIC_URL, ok: 'Готово' });
 }
 async function bootStatus(uid, token) {
   const data = await readStatus(uid, token);
   if (PUBLIC && !data) { /* link replaced or wrong: say so instead of an empty page */
-    document.body.innerHTML = '<div style="font:600 16px/1.5 Manrope,system-ui,sans-serif;max-width:420px;margin:60px auto;padding:24px;text-align:center;color:#1c1d1f">🔗 Це посилання більше не діє.<br><span style="color:#6b6e73;font-weight:500">Попроси в перевізника нове посилання на його статус.</span></div>';
+    document.body.innerHTML = '<div style="font:600 16px/1.5 Manrope,system-ui,sans-serif;max-width:420px;margin:60px auto;padding:24px;text-align:center;color:#1c1d1f">🔗 Dieser Link ist nicht mehr gültig.<br><span style="color:#6b6e73;font-weight:500">Bitte den Frachtführer um einen neuen Link.<br><br>This link no longer works. Please ask the carrier for a new one.</span></div>';
     return;
   }
   const state = (data && data.state) || Object.assign(JSON.parse(JSON.stringify(BLANK_STATUS)), { updated: new Date().toISOString() });
@@ -2520,6 +2523,8 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS = [
+  { id: '2026-12-23a', title: 'Що нового в TB Transport', items: [
+    '🌐 Посилання для логістів і запрошення в групу тепер мають коротку адресу tbtransport.online. Старі посилання працюють далі.'] },
   { id: '2026-12-22o', title: 'Що нового в TB Transport', items: [
     '👑 Коли власник виходить з групи, усі одразу бачать, хто став новим власником.',
     '🔗 У запрошенні тепер є посилання: натискаєш, і додаток питає, чи долучитися до групи.',
@@ -2898,7 +2903,7 @@ async function start() {
   if (USER && !PUBLIC) {
     const base = CFG.PUBLIC_BASE_URL || (!isNative() && /github\.io$/.test(location.hostname) ? location.origin + location.pathname.replace(/\/[^/]*$/, '') : '');
     TB_BASE = base ? base.replace(/\/$/, '') : '';
-    window.TB_PUBLIC_URL = TB_BASE ? TB_BASE + '/status.html?u=' + USER.id : '';
+    window.TB_PUBLIC_URL = TB_BASE ? statusLink('u=' + USER.id) : '';
     try { await loadShareToken(); } catch (e) {}
     try { await loadProfile(); } catch (e) {}
     try {
@@ -2906,7 +2911,7 @@ async function start() {
       if (PROFILE.lang && !mine && PROFILE.lang !== LANG) { localStorage.setItem(LANG_KEY, PROFILE.lang); reloadAll(); return; }
       if (!PROFILE.lang) saveProfile({ lang: LANG }).catch(() => {});
     } catch (e) {}
-  } else window.TB_PUBLIC_URL = location.href.split('#')[0];
+  } else window.TB_PUBLIC_URL = PUBLIC && LINK_BASE ? statusLink(PUBLIC_TOKEN ? 's=' + encodeURIComponent(PUBLIC_TOKEN) : 'u=' + encodeURIComponent(PUBLIC_UID)) : location.href.split('#')[0];
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') reloadAll(); });
   await placesReady();
   readyResolve();
