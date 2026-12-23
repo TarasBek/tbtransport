@@ -233,7 +233,8 @@ export function makeMarket(X) {
     function draw() {
       if (form) return; stamp = JSON.stringify([data, err, view, gate]);
       const e = err ? `<div class="mk-err" style="margin:0 2px 10px">${H(err)}</div>` : '';
-      if (gate) { dropMap(); root.innerHTML = e + gateHTML(); navMark(); watch(); return; }
+      if (gate) { const k = JSON.stringify([gate, err]); if (root._gate === k && root.querySelector('#mk-vat')) return; /* what is typed stays, also after a look at another app */
+        root._gate = k; dropMap(); root.innerHTML = e + gateHTML(); navMark(); watch(); return; }
       if (view === 'drivers') {
         if (!root.querySelector('.mk-map')) { root.innerHTML = `<h1>${H('Вільні водії')}</h1><div class="mk-map"></div><div class="mk-l"></div>`; map = null; fitted = false; }
         root.querySelector('.mk-l').innerHTML = e + driversList(); paint();

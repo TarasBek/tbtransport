@@ -1457,7 +1457,7 @@ function tbDialog(o) {
     bg.innerHTML = '<div class="bx" role="dialog" aria-modal="true"><div class="hd"></div>' + (o.title ? '<h3>' + esc(o.title) + '</h3>' : '') + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html || '') +
       (hasIn ? '<input type="' + (o.value !== undefined ? 'text' : 'url') + '"' + (o.value !== undefined ? ' readonly' : '') + ' placeholder="' + esc(o.placeholder || '') + '">' : '') +
       '<div class="bt">' + (o.cancel ? '<button type="button" class="no" data-r="0">' + esc(o.cancel) + '</button>' : '') + '<button type="button" class="' + (o.danger ? 'red' : '') + '" data-r="1">' + esc(o.ok || 'OK') + '</button></div></div>';
-    const inp = bg.querySelector('input'); if (inp) inp.value = o.value !== undefined ? o.value : o.input || '';
+    const inp = hasIn ? bg.querySelector('input') : null; /* fields inside o.html keep their own values */ if (inp) inp.value = o.value !== undefined ? o.value : o.input || '';
     /* the page behind must not scroll while a dialog is open */
     const de = document.documentElement, bd = document.body, keep = [de.style.overflow, bd.style.overflow];
     de.style.overflow = 'hidden'; bd.style.overflow = 'hidden';
