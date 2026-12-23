@@ -18,6 +18,7 @@ adb install -r app-debug.apk
 for g in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$g 2>/dev/null; done
 adb shell settings put secure location_mode 3
 adb logcat -c
+for i in $(seq 30); do timeout 10 adb shell ping -c1 -W3 tbtransport.online >/dev/null 2>&1 && break; sleep 3; done; echo "network after $i"; sleep 5
 adb shell am start -W -n $P/.MainActivity; sleep 12
 # the app runs on tbtransport.online/app and brings the sign-in along from the old address
 pip install -q websocket-client >/dev/null 2>&1; python3 tools/check-address.py || BAD=1
