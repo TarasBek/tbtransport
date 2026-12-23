@@ -89,7 +89,7 @@ create or replace function public.tb_stars(u uuid) returns jsonb language sql st
   select jsonb_build_object('avg', round(avg(stars), 1), 'n', count(*)) from tb_ratings where to_user = u
 $$;
 create or replace function public.tb_firm_ok(u uuid) returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from tb_people where user_id = u and role = 'logist' and vat_status = 'ok')
+  select exists (select 1 from tb_people where user_id = u and vat_status = 'ok') -- не дивимось на роль: власник може бути зараз водієм, а його вантажі лишаються на дошці
 $$;
 create or replace function public.tb_role_is(r text) returns void language plpgsql stable security definer set search_path = public as $$
 begin
@@ -121,7 +121,6 @@ begin
   select role into was from tb_people where user_id = me;
   if was is not null and was <> p_role then
     if not is_app_admin() then raise exception 'role_fixed'; end if; -- роль вибирають при реєстрації; перемикатися може лише власник додатка
-    if exists (select 1 from tb_loads where (logist_id = me and status in ('open', 'taken', 'onway', 'loaded')) or (driver_id = me and status in ('taken', 'onway', 'loaded'))) then raise exception 'busy'; end if;
     delete from tb_free where user_id = me;
   end if;
   insert into tb_people as t (user_id, role, name, company, phone, vehicle)
@@ -246,7 +245,7 @@ begin
       (select b.price from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid,
       (select b.declined from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid_no
     from tb_loads l join tb_people p on p.user_id = l.logist_id
-    where l.status = 'open' and p.role = 'logist' and p.vat_status = 'ok' and l.load_date >= current_date - 1 and l.logist_id <> auth.uid() and (l.target_id is null or l.target_id = auth.uid())
+    where l.status = 'open' and p.vat_status = 'ok' and l.load_date >= current_date - 1 and l.logist_id <> auth.uid() and (l.target_id is null or l.target_id = auth.uid())
     order by (l.target_id is null), l.created_at desc limit 300) x);
 end $$;
 
