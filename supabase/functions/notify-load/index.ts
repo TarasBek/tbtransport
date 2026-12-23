@@ -24,8 +24,8 @@ const T: Record<string, Record<string, string>> = {
 };
 
 const EU = 'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK XI'.split(' ');
-/* valid with a name → approved under the official name. Not valid → refused. Everything else goes to the app owner:
-   Germany and Spain never tell the name, a country's server may be down, and other countries are not in VIES at all. */
+/* not valid → refused at once. Everything else goes to the app owner, who sees the result and decides. A valid number brings
+   the official name along, but it does not prove who is applying. Germany and Spain never tell the name, a country's server may be down, and other countries are not in VIES at all. */
 async function checkFirm(user: string) {
   const { data: p } = await sb.from('tb_people').select('vat,vat_status').eq('user_id', user).maybeSingle();
   if (!p || !p.vat || p.vat_status !== 'pending') return;
@@ -38,7 +38,7 @@ async function checkFirm(user: string) {
       try {
         const r = await fetch(`https://ec.europa.eu/taxation_customs/vies/rest-api/ms/${cc}/vat/${encodeURIComponent(p.vat.slice(2))}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
         const j = await r.json(), clean = (s: unknown) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return /[\p{L}\d]/u.test(t) ? t : null; };
-        if (j.isValid === true) { name = clean(j.name); address = clean(j.address); status = name ? 'ok' : 'review'; note = name ? 'vies' : 'no_name'; break; }
+        if (j.isValid === true) { name = clean(j.name); address = clean(j.address); status = 'review'; note = name ? 'vies' : 'no_name'; break; }
         if (j.userError === 'INVALID' || j.userError === 'INVALID_INPUT') { status = 'no'; note = 'invalid'; break; }
         console.log('vies', cc, r.status, j.userError);
       } catch (e) { console.log('vies', cc, String(e)); }

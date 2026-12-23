@@ -146,12 +146,12 @@ begin
     vat_note = case when v is null then 'no_vat' end, vat_address = null, vat_tries = case when p.vat_at > now() - interval '1 day' then p.vat_tries + 1 else 1 end, vat_at = now(), updated_at = now() where user_id = me;
   if v is null then perform tb_firm_admins('firm'); else insert into tb_load_events (user_id, kind) values (me, 'check'); end if;
 end $$;
--- відповідь бази ЄС (викликає лише notify-load)
+-- відповідь бази ЄС (викликає лише notify-load). Недійсний UID – відмова одразу; усе інше підтверджує тільки власник додатка
 create or replace function public.tb_firm_result(p_user uuid, p_vat text, p_status text, p_note text, p_company text, p_address text) returns text language plpgsql security definer set search_path = public as $$
 declare st text := p_status; nt text := p_note;
 begin
-  if st not in ('ok', 'no', 'review') then raise exception 'bad_status'; end if;
-  if st = 'ok' and exists (select 1 from tb_people where vat = p_vat and user_id <> p_user and vat_status in ('ok', 'blocked')) then st := 'review'; nt := 'used'; end if;
+  if st not in ('no', 'review') then raise exception 'bad_status'; end if;
+  if st = 'review' and exists (select 1 from tb_people where vat = p_vat and user_id <> p_user and vat_status in ('ok', 'blocked')) then nt := 'used'; end if;
   update tb_people set vat_status = st, vat_note = nt, company = case when p_company is null then company else left(p_company, 80) end, vat_address = left(p_address, 300), updated_at = now()
     where user_id = p_user and vat = p_vat and vat_status = 'pending';
   if not found then return 'gone'; end if;
@@ -176,7 +176,7 @@ begin
   if not found then raise exception 'gone'; end if;
   if p_ok then
     if p.vat is not null and exists (select 1 from tb_people where vat = p.vat and user_id <> p_user and vat_status in ('ok', 'blocked')) then raise exception 'vat_used'; end if;
-    update tb_people set vat_status = 'ok', vat_note = 'owner', updated_at = now() where user_id = p_user;
+    update tb_people set vat_status = 'ok', vat_note = case when vat_note = 'vies' then 'vies' else 'owner' end, updated_at = now() where user_id = p_user;
   elsif p.vat_status = 'ok' then
     update tb_people set vat_status = 'blocked', updated_at = now() where user_id = p_user;
     update tb_loads set status = 'cancelled', updated_at = now() where logist_id = p_user and status = 'open';

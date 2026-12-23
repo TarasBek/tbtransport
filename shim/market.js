@@ -87,7 +87,7 @@ export function makeMarket(X) {
     const draw = () => {
       const wait = L.filter((x) => /pending|review/.test(x.status)), rest = L.filter((x) => !wait.includes(x));
       const card = (x) => `<div class="card mk" style="max-width:none;padding:14px" data-noi18n><div class="mk-r">${esc(x.company || '')}</div>
-        <div class="mk-s">${x.vat ? '<b>' + esc(x.vat) + '</b> · ' : ''}${x.status === 'blocked' ? '🚫 ' + H('Заблоковано') : H(x.status === 'pending' ? 'Перевіряємо UID у базі ЄС…' : NOTE[x.note] || '')}${x.address ? '<br>📍 ' + esc(x.address) : ''}<br>${esc(x.name || '')} · +${esc(x.phone || '')}<br>${esc(x.email || '')}<br>📦 ${x.loads}${x.stars && x.stars.n ? ' · ⭐ ' + Number(x.stars.avg).toFixed(1) : ''}</div>
+        <div class="mk-s">${x.vat ? '<b>' + esc(x.vat) + '</b> · ' : ''}${x.status === 'blocked' ? '🚫 ' + H('Заблоковано') : ({ vies: '✅ ', no_name: '☑️ ', owner: '' }[x.note] ?? (x.status === 'pending' ? '' : '⚠️ ')) + H(x.status === 'pending' ? 'Перевіряємо UID у базі ЄС…' : NOTE[x.note] || '')}${x.address ? '<br>📍 ' + esc(x.address) : ''}<br>${esc(x.name || '')} · +${esc(x.phone || '')}<br>${esc(x.email || '')}<br>📦 ${x.loads}${x.stars && x.stars.n ? ' · ⭐ ' + Number(x.stars.avg).toFixed(1) : ''}</div>
         <div class="mk-b">${x.status !== 'ok' ? `<button type="button" class="mb g" data-fd="1" data-id="${x.id}">${H('Підтвердити')}</button>` : ''}${x.status !== 'blocked' ? `<button type="button" class="mb w" style="color:#c93c3c" data-fd="0" data-id="${x.id}">${H(x.status === 'ok' ? 'Заблокувати' : 'Відхилити')}</button>` : ''}</div></div>`;
       v.innerHTML = top + (wait.length ? wait.map(card).join('') : '<div class="card pk-empty">Нових заявок немає.</div>') + (rest.length ? '<div class="sm" style="margin:16px 4px 8px">Перевірені</div>' + rest.map(card).join('') : '');
     };
@@ -215,7 +215,7 @@ export function makeMarket(X) {
       if (s === 'pending') return box('🔎', 'Перевіряємо UID у базі ЄС…');
       const f = (k, l, ph, val, type) => `<label for="mk-${k}">${H(l)}</label><input id="mk-${k}" type="${type || 'text'}" maxlength="80" autocomplete="off" value="${esc(val || '')}" placeholder="${esc(ph)}">`;
       return `<h1>${H('Підтвердь фірму')}</h1><div class="mk-c">${s === 'no' ? `<div class="mk-err" style="margin:0 0 6px">${H(gate.vat_note === 'invalid' ? 'Цей UID не дійсний у базі ЄС. Перевір номер.' : 'Заявку відхилено. Можеш виправити дані й надіслати ще раз.')}</div>` : ''}
-        <div class="mk-s" style="margin-top:0">${H('Щоб водії знали, з ким працюють, ми перевіряємо UID логіста в базі ЄС. Це кілька секунд.')}</div>
+        <div class="mk-s" style="margin-top:0">${H('Щоб водії знали, з ким працюють, ми перевіряємо UID логіста в базі ЄС і підтверджуємо кожну фірму вручну.')}</div>
         ${f('vat', 'UID (номер ПДВ)', 'ATU12345678', gate.vat)}${f('company', 'Фірма', 'Cargo GmbH', gate.company)}${f('name', "Ім'я", '', gate.name)}${f('phone', 'Телефон (WhatsApp)', '+43 660 1234567', gate.phone ? '+' + gate.phone : '', 'tel')}
         <div class="mk-err mk-fe"></div>${btn('apply', H('Перевірити'), 'g')}<div style="text-align:center">${link('novat', 'У мене немає UID')}</div></div>`;
     }
