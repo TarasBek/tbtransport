@@ -152,8 +152,8 @@ export function makeMarket(X) {
       if (busy && !force) return; busy = true;
       try {
         const who = LG ? await rpc('tb_me') : null; gate = LG && locked(who) ? who : null; if (who) me = who;
-        const [mine, a, b] = gate ? [[], [], null] : await Promise.all([rpc('tb_loads_mine'), LG ? rpc('tb_free_drivers') : rpc('tb_loads_board'), LG ? null : rpc('tb_free_me')]);
-        data = { mine: (mine || []).filter((l) => l.own === LG), board: LG ? [] : a || [], drivers: LG ? a || [] : [], free: b }; err = ''; loaded = true;
+        const [mine, a, b, lost] = gate ? [[], [], null] : await Promise.all([rpc('tb_loads_mine'), LG ? rpc('tb_free_drivers') : rpc('tb_loads_board'), LG ? null : rpc('tb_free_me'), LG ? null : rpc('tb_bids_lost').catch(() => [])]);
+        data = { mine: (mine || []).filter((l) => l.own === LG), board: LG ? [] : a || [], drivers: LG ? a || [] : [], free: b, lost: lost || [] }; err = ''; loaded = true;
         if (LG) news();
         else { live = bg.can() && await bg.runs(); if (live && bg.forLoad() && !data.mine.some((l) => l.status === 'loaded')) { await bg.stop(); live = false; } }
         OFF.set('loads', data);
@@ -198,8 +198,8 @@ export function makeMarket(X) {
       return `<select data-f="km" aria-label="${H('Відстань')}" style="margin-bottom:12px">${[0, 50, 100, 200, 500].map((n) => `<option value="${n}"${n === R ? ' selected' : ''}>${n ? H('Завантаження ближче ніж') + ' ' + n + ' km' : H('Усі вантажі')}</option>`).join('')}</select>` +
         (L.length ? L.map(({ l, d }) => `<div class="mk-c${l.direct ? ' me' : ''}">${head(l, l.direct ? `<span class="mk-tag b">${H('Особисто тобі')}</span>` : '')}
           <div class="mk-s">${d != null ? H('До завантаження') + ' ~' + Math.round(d) + ' km<br>' : ''}🏢 ${esc(l.company || '')}${esc(stars(l.stars))}</div>${note(l)}
-          ${l.my_bid ? `<div class="mk-s"><b>${H('Ти запропонував')} ${eur(l.my_bid)}</b> · ${l.my_bid_no ? `<span style="color:#c93c3c">${H('логіст відхилив, можеш запропонувати іншу')}</span>` : H('чекаємо на логіста')}</div>` : ''}
-          <div class="mk-b">${l.price ? btn('take', H('Беру'), 'g', l.id) : ''}${btn('bid', H(l.my_bid ? 'Змінити ціну' : 'Своя ціна'), l.price ? 'w' : '', l.id)}${l.direct ? btn('no', H('Ні'), 'w', l.id) : ''}</div>${l.my_bid && !l.my_bid_no ? link('unbid', 'Забрати пропозицію', l.id, 1) : ''}</div>`).join('') : empty(R ? 'Поруч вантажів немає. Спробуй більшу відстань.' : 'Поки немає вантажів. Увімкни «Я вільний», і логісти запропонують вантаж самі.'));
+          ${l.my_bid ? `<div class="mk-s"><b>${H('Ти запропонував')} ${eur(l.my_bid)}</b> · ${l.my_bid_no ? `<span style="color:#c93c3c">${H('логіст відхилив, можеш запропонувати іншу')}</span>` : H('логіст вибирає водія')}</div>` : ''}
+          <div class="mk-b">${l.price && Number(l.my_bid) !== Number(l.price) ? btn('take', H('Беру'), 'g', l.id) : ''}${btn('bid', H(l.my_bid ? 'Змінити ціну' : 'Своя ціна'), l.price ? 'w' : '', l.id)}${l.direct ? btn('no', H('Ні'), 'w', l.id) : ''}</div>${l.my_bid && !l.my_bid_no ? link('unbid', 'Забрати пропозицію', l.id, 1) : ''}</div>`).join('') : empty(R ? 'Поруч вантажів немає. Спробуй більшу відстань.' : 'Поки немає вантажів. Увімкни «Я вільний», і логісти запропонують вантаж самі.'));
     }
     function freeHTML() {
       const f = data.free;
@@ -211,14 +211,14 @@ export function makeMarket(X) {
       const card = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded';
         return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}</div>${note(l)}
         ${n ? `${contact(l)}${load0 ? '' : live ? `<div class="mk-s">📡 ${H('Логіст бачить, де ти, навіть коли додаток закритий')}</div>` : bg.can() ? `<div class="mk-s">📡 ${H('Логіст бачить тебе, лише поки додаток відкритий.')} <button type="button" class="ml" style="padding:0" data-m="live">${H('Показувати постійно')}</button></div>` : ''}<div class="mk-b"><a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}</div>${load0 ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : rate(l)}</div>`; };
-      return (A.length ? A.map(card).join('') : empty('Тут будуть вантажі, які ти взяв.')) + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
+      return (A.length ? A.map(card).join('') : empty('Тут будуть вантажі, для яких логіст вибрав тебе.')) + ((data.lost || []).length ? `<h2>${H('Не цього разу')}</h2>` + data.lost.map((l) => `<div class="mk-c"><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div><div class="mk-s">${esc(day(l.load_date))} · ${eur(l.price)}<br>${H(l.cancelled ? 'Логіст скасував вантаж' : 'Логіст вибрав іншого водія')}</div></div>`).join('') : '') + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
     }
     function loadsHTML() {
       const O = data.mine.filter((l) => l.status === 'open' || active(l)), Z = data.mine.filter((l) => !O.includes(l));
-      const card = (l) => `<div class="mk-c">${head(l, tag(l))}${note(l)}
+      const card = (l) => `<div class="mk-c">${head(l, l.status === 'open' && l.bids.length ? `<span class="mk-tag g">${H('Вибери водія')} · ${l.bids.length}</span>` : tag(l))}${note(l)}
         ${l.other ? `<div class="mk-s">🚐 <b>${esc(l.other.name || '')}</b>${l.other.vehicle ? ' · ' + esc(l.other.vehicle) : ''}${esc(stars(l.other.stars))}</div>` : ''}
         ${active(l) ? (l.pos_at ? `<div class="mk-s">📍 <a href="https://www.google.com/maps/search/?api=1&query=${l.pos_lat},${l.pos_lng}" target="_blank" rel="noopener" style="color:#1d4f9c;font-weight:800">${H('Де водій')}</a> · ${esc(tr(ago(l.pos_at)))}</div>` : '') + contact(l) : ''}
-        ${l.bids.map((b) => `<div class="mk-bid"><div>${esc(b.name || '')} · ${eur(b.price)}<small>${esc(b.vehicle || '')}${esc(stars(b.stars))}</small></div><button type="button" class="mb g" data-m="accept" data-id="${l.id}" data-d="${b.driver}" data-p="${b.price}">${H('Прийняти')}</button><button type="button" class="mb w mk-x" data-m="refuse" data-id="${l.id}" data-d="${b.driver}" aria-label="${H('Відхилити')}">✕</button></div>`).join('')}
+        ${l.bids.map((b) => `<div class="mk-bid"><div>${esc(b.name || '')} · ${eur(b.price)}${l.price && Number(b.price) === Number(l.price) ? ' ✓' : ''}<small>${esc(b.vehicle || '')}${esc(stars(b.stars))}${b.away != null ? '<br>📍 ~' + b.away + ' km ' + H('до завантаження') : ''}${b.busy ? '<br>⚠️ ' + H('уже має інший вантаж') : ''}</small></div><button type="button" class="mb g" data-m="accept" data-id="${l.id}" data-d="${b.driver}" data-p="${b.price}">${H('Вибрати')}</button><button type="button" class="mb w mk-x" data-m="refuse" data-id="${l.id}" data-d="${b.driver}" aria-label="${H('Відхилити')}">✕</button></div>`).join('')}
         ${rate(l)}${['open', 'taken', 'onway'].includes(l.status) ? link('cancel', 'Скасувати вантаж', l.id, 1) : ''}${!O.includes(l) ? link('again', 'Викласти ще раз', l.id) : ''}</div>`;
       return btn('new', '＋ ' + H('Новий вантаж'), '') + '<div style="height:12px"></div>' + (O.length ? O.map(card).join('') : empty('Виклади перший вантаж, і водії зможуть його взяти.')) + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
     }
@@ -375,7 +375,8 @@ export function makeMarket(X) {
       }
       if (a === 'take') {
         if (!(await ready())) return;
-        if (!(await tbDialog({ title: tr('Взяти вантаж за') + ' ' + eur(l.price) + '?', text: l.from_label + ' → ' + l.to_label + '\n\n' + tr('Логіст отримає твій телефон і бачитиме, де ти, поки везеш вантаж.'), ok: 'Беру', cancel: 'Скасувати', center: true }))) return;
+        if (!(await tbDialog({ title: tr('Взяти вантаж за') + ' ' + eur(l.price) + '?', text: l.from_label + ' → ' + l.to_label + '\n\n' + tr(l.direct ? 'Логіст отримає твій телефон і бачитиме, де ти, поки везеш вантаж.' : 'Логіст побачить тебе серед охочих і вибере водія. Якщо вибере тебе, прийде сповіщення, і він отримає твій телефон.'), ok: 'Беру', cancel: 'Скасувати', center: true }))) return;
+        if (!l.direct) { b.disabled = true; return act('tb_load_take', { p_id: id, p_price: l.price }, 'Заявку надіслано'); }
         b.disabled = true; posAt = 0; if (await act('tb_load_take', { p_id: id, p_price: l.price }, 'Вантаж твій')) { view = 'mine'; draw(); window.scrollTo(0, 0); locate().then((p) => rpc('tb_load_pos', { p_lat: p[0], p_lng: p[1] })).catch(() => {}); } return;
       }
       if (a === 'bid') {
@@ -396,7 +397,7 @@ export function makeMarket(X) {
       }
       if (a === 'accept') {
         const x = l.bids.find((q) => q.driver === b.getAttribute('data-d'));
-        if (await tbDialog({ title: tr('Прийняти ціну') + ' ' + eur(x.price) + '?', text: (x.name || '') + '\n' + l.from_label + ' → ' + l.to_label, ok: 'Прийняти', cancel: 'Скасувати', center: true })) return act('tb_bid_accept', { p_id: id, p_driver: x.driver, p_price: x.price }, 'Водія знайдено');
+        if (await tbDialog({ title: tr('Вибрати водія') + ': ' + (x.name || '') + '?', text: eur(x.price) + ' · ' + l.from_label + ' → ' + l.to_label + (l.bids.length > 1 ? '\n\n' + tr('Інші пропозиції закриються.') : ''), ok: 'Вибрати', cancel: 'Скасувати', center: true })) return act('tb_bid_accept', { p_id: id, p_driver: x.driver, p_price: x.price }, 'Водія знайдено');
         return;
       }
       if (a === 'cancel') {

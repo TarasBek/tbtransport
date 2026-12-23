@@ -261,7 +261,9 @@ begin
       (select jsonb_build_object('name', o.name, 'company', o.company, 'vehicle', o.vehicle, 'stars', tb_stars(o.user_id), 'vat', case when o.user_id = l.logist_id then o.vat end,
           'phone', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.phone end)
         from tb_people o where o.user_id = case when l.logist_id = me then coalesce(l.driver_id, l.target_id) else l.logist_id end) as other,
-      case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id)) order by b.price), '[]')
+      case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id),
+          'busy', exists (select 1 from tb_loads o where o.driver_id = b.driver_id and o.status in ('taken', 'onway', 'loaded')),
+          'away', (select round(tb_km(f.lat, f.lng, l.from_lat, l.from_lng)) from tb_free f where f.user_id = b.driver_id and f.until > now())) order by b.price, b.created_at), '[]')
         from tb_bids b join tb_people q on q.user_id = b.driver_id where b.load_id = l.id and not b.declined) else '[]' end as bids,
       (select r.stars from tb_ratings r where r.load_id = l.id and r.by_user = me) as rated
     from tb_loads l
@@ -269,13 +271,19 @@ begin
     order by l.created_at desc limit 300) x);
 end $$;
 
--- «беру»: перший натиснув – його; p_price – ціна, яку водій бачив на екрані
+-- вантажі, де логіст вибрав іншого водія або скасував: дві доби, щоб водій не чекав марно
+create or replace function public.tb_bids_lost() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x), '[]') from (select l.id, l.from_label, l.to_label, l.load_date, b.price, l.status = 'cancelled' as cancelled
+    from tb_bids b join tb_loads l on l.id = b.load_id where b.driver_id = auth.uid() and l.status <> 'open' and l.driver_id is distinct from auth.uid() and l.updated_at > now() - interval '2 days' order by l.updated_at desc limit 20) x
+$$;
+-- «беру»: на дошці це заявка за ціною логіста, водія вибирає логіст (tb_bid_accept); вантаж, запропонований особисто, одразу твій. p_price – ціна, яку водій бачив на екрані
 create or replace function public.tb_load_take(p_id uuid, p_price numeric) returns void language plpgsql security definer set search_path = public as $$
 declare o uuid;
 begin
   perform tb_ready('driver');
+  if exists (select 1 from tb_loads where id = p_id and status = 'open' and target_id is null and price = p_price) then perform tb_load_bid(p_id, p_price); return; end if;
   update tb_loads set status = 'taken', driver_id = auth.uid(), agreed = price, updated_at = now()
-    where id = p_id and status = 'open' and price is not null and price = p_price and load_date >= current_date - 1 and logist_id <> auth.uid() and tb_firm_ok(logist_id) and (target_id is null or target_id = auth.uid())
+    where id = p_id and status = 'open' and price is not null and price = p_price and load_date >= current_date - 1 and logist_id <> auth.uid() and tb_firm_ok(logist_id) and target_id = auth.uid()
     returning logist_id into o;
   if o is null then raise exception 'gone'; end if;
   delete from tb_free where user_id = auth.uid();
@@ -351,10 +359,10 @@ grant execute on function public.tb_firm_result(uuid, text, text, text, text, te
 revoke all on function public.tb_firm_apply(text, text, text, text), public.tb_firms(), public.tb_firm_decide(uuid, boolean) from public, anon;
 grant execute on function public.tb_firm_apply(text, text, text, text), public.tb_firms(), public.tb_firm_decide(uuid, boolean) to authenticated;
 revoke all on function public.tb_me(), public.tb_me_set(text, text, text, text, text), public.tb_free_set(double precision, double precision, text, integer), public.tb_free_me(), public.tb_free_drivers(),
-  public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
+  public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_bids_lost(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
   public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) from public, anon;
 grant execute on function public.tb_me(), public.tb_me_set(text, text, text, text, text), public.tb_free_set(double precision, double precision, text, integer), public.tb_free_me(), public.tb_free_drivers(),
-  public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
+  public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_bids_lost(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
   public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) to authenticated;
 grant execute on function public.tb_market_on() to anon, authenticated;
 
