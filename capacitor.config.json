@@ -12,9 +12,10 @@
     }
   },
   "server": {
-    "url": "https://tarasbek.github.io/tbtransport/",
+    "url": "https://tbtransport.online/app/",
     "errorPath": "offline.html",
     "allowNavigation": [
+      "tbtransport.online",
       "tarasbek.github.io"
     ]
   }
