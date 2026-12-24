@@ -21,6 +21,11 @@ const T: Record<string, Record<string, string>> = {
   order_ok: { en: 'The driver confirmed the transport order', de: 'Der Fahrer hat den Transportauftrag bestätigt', fr: "Le chauffeur a confirmé l'ordre de transport", pl: 'Kierowca potwierdził zlecenie', es: 'El conductor ha confirmado la orden de transporte', cs: 'Řidič potvrdil přepravní objednávku', sk: 'Vodič potvrdil prepravnú objednávku', uk: 'Водій підтвердив заявку' },
   pod: { en: 'Signed CMR received', de: 'Unterschriebener CMR ist da', fr: 'CMR signé reçu', pl: 'Podpisany CMR jest gotowy', es: 'CMR firmado recibido', cs: 'Podepsaný CMR je tady', sk: 'Podpísaný CMR je tu', uk: 'Є фото підписаного CMR' },
   invoice: { en: 'New invoice from the driver', de: 'Neue Rechnung vom Fahrer', fr: 'Nouvelle facture du chauffeur', pl: 'Nowa faktura od kierowcy', es: 'Nueva factura del conductor', cs: 'Nová faktura od řidiče', sk: 'Nová faktúra od vodiča', uk: 'Новий рахунок від водія' },
+  alert: { en: 'New load for your saved search', de: 'Neue Ladung für deine gespeicherte Suche', fr: 'Nouveau fret pour ta recherche', pl: 'Nowy ładunek dla twojego wyszukiwania', es: 'Nueva carga para tu búsqueda', cs: 'Nový náklad pro tvé hledání', sk: 'Nový náklad pre tvoje hľadanie', uk: 'Новий вантаж за твоїм пошуком' },
+  counter: { en: 'The dispatcher offers another price', de: 'Der Disponent schlägt einen anderen Preis vor', fr: "L'affréteur propose un autre prix", pl: 'Spedytor proponuje inną cenę', es: 'El logístico propone otro precio', cs: 'Dispečer navrhuje jinou cenu', sk: 'Dispečer navrhuje inú cenu', uk: 'Логіст пропонує іншу ціну' },
+  msg: { en: 'New message', de: 'Neue Nachricht', fr: 'Nouveau message', pl: 'Nowa wiadomość', es: 'Nuevo mensaje', cs: 'Nová zpráva', sk: 'Nová správa', uk: 'Нове повідомлення' },
+  crew: { en: 'You have a new trip', de: 'Du hast eine neue Fahrt', fr: 'Tu as un nouveau trajet', pl: 'Masz nowy kurs', es: 'Tienes un nuevo viaje', cs: 'Máš novou jízdu', sk: 'Máš novú jazdu', uk: 'Тобі призначили рейс' },
+  doc_exp: { en: 'A document expires soon', de: 'Ein Dokument läuft bald ab', fr: 'Un document expire bientôt', pl: 'Dokument wkrótce wygasa', es: 'Un documento caduca pronto', cs: 'Dokument brzy vyprší', sk: 'Dokument čoskoro vyprší', uk: 'Скоро закінчується документ' },
   firm: { en: 'A dispatcher is waiting for approval', de: 'Ein Disponent wartet auf Freigabe', fr: 'Un affréteur attend ta validation', pl: 'Spedytor czeka na zatwierdzenie', es: 'Un logístico espera tu aprobación', cs: 'Dispečer čeká na schválení', sk: 'Dispečer čaká na schválenie', uk: 'Логіст чекає на підтвердження' },
   firm_ok: { en: 'Your company is approved', de: 'Deine Firma ist freigegeben', fr: 'Ton entreprise est validée', pl: 'Twoja firma została zatwierdzona', es: 'Tu empresa está aprobada', cs: 'Tvoje firma je schválena', sk: 'Tvoja firma je schválená', uk: 'Твою фірму підтверджено' },
   firm_no: { en: 'Your company was not approved', de: 'Deine Firma wurde nicht freigegeben', fr: "Ton entreprise n'a pas été validée", pl: 'Twoja firma nie została zatwierdzona', es: 'Tu empresa no ha sido aprobada', cs: 'Tvoje firma nebyla schválena', sk: 'Tvoja firma nebola schválená', uk: 'Твою фірму не підтверджено' },
@@ -69,7 +74,11 @@ Deno.serve(async (req) => {
     if ((ev.load_id && !l) || !toks || !toks.length) return new Response('no phones');
     const title = (l ? '📦 ' : '🏢 ') + (T[ev.kind][prof?.data?.lang] || T[ev.kind].en);
     const price = l && (l.agreed || l.price);
-    const body = !l ? 'TB Transport' : `${l.from_label} → ${l.to_label}` + (price && ev.kind !== 'bid' ? ` · ${Number(price)} €` : '');
+    let body = !l ? 'TB Transport' : `${l.from_label} → ${l.to_label}` + (price && !['bid', 'msg', 'crew'].includes(ev.kind) ? ` · ${Number(price)} €` : '');
+    if (ev.kind === 'msg' && ev.load_id) { // the newest message from the other side, shortened
+      const { data: m } = await sb.from('tb_msgs').select('txt').eq('load_id', ev.load_id).neq('from_user', ev.user_id).order('id', { ascending: false }).limit(1).maybeSingle();
+      if (m?.txt) body = (m.txt.length > 120 ? m.txt.slice(0, 117) + '…' : m.txt) + '\n' + body;
+    }
 
     const sa = JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT') || '{}');
     const jwt = new JWT({ email: sa.client_email, key: sa.private_key, scopes: ['https://www.googleapis.com/auth/firebase.messaging'] });

@@ -91,6 +91,11 @@ alter table public.tb_loads add column if not exists partners_until timestamptz;
 alter table public.tb_loads add column if not exists stops_addr jsonb; -- точні адреси проміжних точок (лише для водія, який узяв); міста й дати – у info.stops
 alter table public.tb_loads add column if not exists pay_sent_at timestamptz; -- логіст позначив, що оплатив рахунок
 alter table public.tb_loads add column if not exists share_token text unique; -- посилання для клієнта логіста: track.html?t=…
+alter table public.tb_bids add column if not exists counter numeric(10, 2); -- логіст відповів своєю ціною
+alter table public.tb_ratings add column if not exists txt text; -- відгук словами
+alter table public.tb_loads add column if not exists crew_id uuid references auth.users on delete set null; -- хто з флоту фірми водія реально їде
+alter table public.tb_loads add column if not exists at_from timestamptz; -- GPS: водій на місці завантаження
+alter table public.tb_loads add column if not exists at_to timestamptz; -- GPS: водій на місці розвантаження
 create table if not exists public.tb_partners (
   logist_id uuid not null references auth.users on delete cascade,
   driver_id uuid not null references auth.users on delete cascade,
@@ -108,6 +113,7 @@ alter table public.tb_load_events enable row level security;
 revoke all on public.tb_people, public.tb_free, public.tb_loads, public.tb_bids, public.tb_ratings, public.tb_load_events from anon, authenticated;
 grant select, update on public.tb_load_events to service_role;
 grant select on public.tb_loads, public.tb_people, public.tb_bids, public.docs to service_role;
+-- (tb_msgs: grant внизу, біля чату)
 grant select, delete on public.push_tokens to service_role;
 
 -- ---------- допоміжні (з додатка не викликаються) ----------
@@ -136,7 +142,7 @@ create or replace function public.tb_pay(u uuid) returns jsonb language sql stab
 $$;
 -- що бачить інша сторона: фірма перевірена, CMR-страховка, скасування, оплати (для логіста)
 create or replace function public.tb_trust(u uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('verified', p.vat_status = 'ok' and p.vat is not null, 'ins_until', case when p.ins_until >= current_date and p.ins_file is not null then p.ins_until end, 'cancels', p.cancels, 'pay', case when p.role = 'logist' then tb_pay(u) end)
+  select jsonb_build_object('verified', p.vat_status = 'ok' and p.vat is not null, 'ins_until', case when p.ins_until >= current_date and p.ins_file is not null then p.ins_until end, 'cancels', p.cancels, 'done', (select count(*) from tb_loads d where d.status = 'delivered' and (d.driver_id = u or d.logist_id = u)), 'pay', case when p.role = 'logist' then tb_pay(u) end)
   from tb_people p where p.user_id = u
 $$;
 create or replace function public.tb_event(u uuid, l uuid, k text) returns void language sql security definer set search_path = public as $$
@@ -288,7 +294,8 @@ begin
     select l.id, l.from_label, round(l.from_lat::numeric, 1) as from_lat, round(l.from_lng::numeric, 1) as from_lng, l.to_label, round(l.to_lat::numeric, 1) as to_lat, round(l.to_lng::numeric, 1) as to_lng, l.km, l.load_date, l.load_time, l.unload_date, l.unload_time, l.info, l.weight, l.note, l.price, l.created_at,
       l.target_id is not null as direct, p.company, tb_stars(l.logist_id) as stars, tb_trust(l.logist_id) as trust, l.partners_until > now() as first,
       (select b.price from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid,
-      (select b.declined from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid_no
+      (select b.declined from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid_no,
+      (select b.counter from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid() and not b.declined) as my_counter
     from tb_loads l join tb_people p on p.user_id = l.logist_id
     where l.status = 'open' and p.vat_status = 'ok' and l.load_date >= current_date - 1 and l.logist_id <> auth.uid() and (l.target_id is null or l.target_id = auth.uid())
       and (l.partners_until is null or l.partners_until <= now() or exists (select 1 from tb_partners pp where pp.logist_id = l.logist_id and pp.driver_id = auth.uid()))
@@ -301,8 +308,11 @@ declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'not_signed_in'; end if;
   return (select coalesce(jsonb_agg(x), '[]') from (
-    select l.id, l.status, l.from_label, l.from_lat, l.from_lng, l.to_label, l.to_lat, l.to_lng, l.from_addr, l.to_addr, l.km, l.load_date, l.load_time, l.unload_date, l.unload_time, l.info, l.priv, l.weight, l.note, l.price, l.agreed,
-      l.order_ok_at, l.pod, l.pod_at, l.inv, l.paid_at, l.delivered_at, l.pay_sent_at, l.partners_until, l.stops_addr,
+    select l.id, l.status, l.from_label, l.from_lat, l.from_lng, l.to_label, l.to_lat, l.to_lng, l.from_addr, l.to_addr, l.km, l.load_date, l.load_time, l.unload_date, l.unload_time, l.info, l.priv, l.weight, l.note,
+      case when l.crew_id = me and l.driver_id <> me then null else l.price end as price, case when l.crew_id = me and l.driver_id <> me then null else l.agreed end as agreed,
+      l.crew_id = me and l.driver_id <> me as crew, l.at_from, l.at_to,
+      case when l.driver_id = me and l.crew_id is not null and l.crew_id <> me then (select jsonb_build_object('id', c.user_id, 'name', c.name) from tb_people c where c.user_id = l.crew_id) end as crew_of,
+      l.order_ok_at, l.pod, l.pod_at, case when l.crew_id = me and l.driver_id <> me then null else l.inv end as inv, l.paid_at, l.delivered_at, l.pay_sent_at, l.partners_until, l.stops_addr,
       case when l.logist_id = me then l.share_token end as share_token,
       case when l.logist_id = me then exists (select 1 from tb_partners pp where pp.logist_id = me and pp.driver_id = coalesce(l.driver_id, l.target_id)) end as partner,
       l.created_at, l.updated_at, l.target_id is not null as direct, l.logist_id = me as own,
@@ -312,13 +322,13 @@ begin
           'phone', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.phone end,
           'firm', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.firm || jsonb_build_object('vies', o.vat_address, 'ins', o.ins_file->>'url', 'ins_company', o.ins_company) end)
         from tb_people o where o.user_id = case when l.logist_id = me then coalesce(l.driver_id, l.target_id) else l.logist_id end) as other,
-      case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id), 'trust', tb_trust(b.driver_id), 'partner', exists (select 1 from tb_partners pp where pp.logist_id = me and pp.driver_id = b.driver_id),
+      case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'counter', b.counter, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id), 'trust', tb_trust(b.driver_id), 'partner', exists (select 1 from tb_partners pp where pp.logist_id = me and pp.driver_id = b.driver_id),
           'busy', exists (select 1 from tb_loads o where o.driver_id = b.driver_id and o.status in ('taken', 'onway', 'loaded')),
           'away', (select round(tb_km(f.lat, f.lng, l.from_lat, l.from_lng)) from tb_free f where f.user_id = b.driver_id and f.until > now())) order by b.price, b.created_at), '[]')
         from tb_bids b join tb_people q on q.user_id = b.driver_id where b.load_id = l.id and not b.declined) else '[]' end as bids,
       (select r.stars from tb_ratings r where r.load_id = l.id and r.by_user = me) as rated
     from tb_loads l
-    where (l.logist_id = me or l.driver_id = me) and (l.status in ('open', 'taken', 'onway', 'loaded') or l.updated_at > now() - interval '60 days')
+    where (l.logist_id = me or l.driver_id = me or l.crew_id = me) and (l.status in ('open', 'taken', 'onway', 'loaded') or l.updated_at > now() - interval '60 days')
     order by l.created_at desc limit 300) x);
 end $$;
 
@@ -374,10 +384,10 @@ end $$;
 create or replace function public.tb_load_step(p_id uuid, p_status text) returns void language plpgsql security definer set search_path = public as $$
 begin
   -- спершу водій підтверджує заявку, потім їде
-  if exists (select 1 from tb_loads where id = p_id and driver_id = auth.uid() and status = 'taken' and order_ok_at is null) then raise exception 'need_order'; end if;
+  if exists (select 1 from tb_loads where id = p_id and auth.uid() in (driver_id, crew_id) and status = 'taken' and order_ok_at is null) then raise exception 'need_order'; end if;
   update tb_loads set status = p_status, updated_at = now(), delivered_at = case when p_status = 'delivered' then now() else delivered_at end,
       pos_lat = case when p_status = 'delivered' then null else pos_lat end, pos_lng = case when p_status = 'delivered' then null else pos_lng end, pos_at = case when p_status = 'delivered' then null else pos_at end
-    where id = p_id and driver_id = auth.uid() and (status, p_status) in (('taken', 'onway'), ('onway', 'loaded'), ('loaded', 'delivered'));
+    where id = p_id and auth.uid() in (driver_id, crew_id) and (status, p_status) in (('taken', 'onway'), ('onway', 'loaded'), ('loaded', 'delivered'));
   if not found then raise exception 'gone'; end if;
 end $$;
 -- до завантаження можна передумати: логіст скасовує, водій повертає вантаж на дошку
@@ -397,14 +407,19 @@ begin
   end if;
 end $$;
 create or replace function public.tb_load_pos(p_lat double precision, p_lng double precision) returns void language sql security definer set search_path = public as $$
-  update tb_loads set pos_lat = p_lat, pos_lng = p_lng, pos_at = now() where driver_id = auth.uid() and status in ('taken', 'onway', 'loaded') and p_lat between -90 and 90 and p_lng between -180 and 180
+  update tb_loads set pos_lat = p_lat, pos_lng = p_lng, pos_at = now(),
+      at_from = coalesce(at_from, case when status in ('taken', 'onway') and tb_km(p_lat, p_lng, from_lat, from_lng) < 1.5 then now() end),
+      at_to = coalesce(at_to, case when status = 'loaded' and tb_km(p_lat, p_lng, to_lat, to_lng) < 1.5 then now() end)
+    where auth.uid() = coalesce(crew_id, driver_id) and status in ('taken', 'onway', 'loaded') and p_lat between -90 and 90 and p_lng between -180 and 180
 $$;
-create or replace function public.tb_load_rate(p_id uuid, p_stars integer) returns void language plpgsql security definer set search_path = public as $$
+drop function if exists public.tb_load_rate(uuid, integer);
+create or replace function public.tb_load_rate(p_id uuid, p_stars integer, p_text text default null) returns void language plpgsql security definer set search_path = public as $$
 declare o uuid; me uuid := auth.uid();
 begin
   select case when logist_id = me then driver_id else logist_id end into o from tb_loads where id = p_id and status = 'delivered' and (logist_id = me or driver_id = me);
   if o is null then raise exception 'gone'; end if;
-  insert into tb_ratings values (p_id, me, o, p_stars) on conflict (load_id, by_user) do update set stars = excluded.stars;
+  insert into tb_ratings (load_id, by_user, to_user, stars, txt) values (p_id, me, o, p_stars, left(nullif(trim(p_text), ''), 500))
+    on conflict (load_id, by_user) do update set stars = excluded.stars, txt = coalesce(excluded.txt, tb_ratings.txt);
 end $$;
 
 -- ---------- дані фірми, умови, документи рейсу ----------
@@ -450,7 +465,7 @@ create or replace function public.tb_load_pod(p_id uuid, p_files jsonb) returns 
 declare o uuid;
 begin
   if jsonb_typeof(p_files) <> 'array' or jsonb_array_length(p_files) > 10 or exists (select 1 from jsonb_array_elements(p_files) e where coalesce(e->>'url', '') !~ '^https://drive\.google\.com/') then raise exception 'bad_file'; end if;
-  update tb_loads set pod = case when jsonb_array_length(p_files) = 0 then null else p_files end, pod_at = now(), updated_at = now() where id = p_id and driver_id = auth.uid() and status in ('loaded', 'delivered') returning logist_id into o;
+  update tb_loads set pod = case when jsonb_array_length(p_files) = 0 then null else p_files end, pod_at = now(), updated_at = now() where id = p_id and auth.uid() in (driver_id, crew_id) and status in ('loaded', 'delivered') returning logist_id into o;
   if o is null then raise exception 'gone'; end if;
   if jsonb_array_length(p_files) > 0 then perform tb_event(o, p_id, 'pod'); end if;
 end $$;
@@ -558,10 +573,10 @@ revoke all on function public.tb_firm_apply(text, text, text, text), public.tb_f
 grant execute on function public.tb_firm_apply(text, text, text, text), public.tb_firms(), public.tb_firm_decide(uuid, boolean) to authenticated;
 revoke all on function public.tb_me(), public.tb_me_set(text, text, text, text, text), public.tb_free_set(double precision, double precision, text, integer), public.tb_free_me(), public.tb_free_drivers(),
   public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_bids_lost(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
-  public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) from public, anon;
+  public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer, text) from public, anon;
 grant execute on function public.tb_me(), public.tb_me_set(text, text, text, text, text), public.tb_free_set(double precision, double precision, text, integer), public.tb_free_me(), public.tb_free_drivers(),
   public.tb_load_post(jsonb), public.tb_loads_board(), public.tb_loads_mine(), public.tb_bids_lost(), public.tb_load_take(uuid, numeric), public.tb_load_bid(uuid, numeric), public.tb_bid_drop(uuid), public.tb_load_decline(uuid),
-  public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) to authenticated;
+  public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer, text) to authenticated;
 grant execute on function public.tb_market_on() to anon, authenticated;
 revoke all on function public.tb_pay(uuid), public.tb_trust(uuid) from public, anon, authenticated;
 revoke all on function public.tb_partner_set(uuid, boolean), public.tb_partners_list(), public.tb_load_paysent(uuid, boolean), public.tb_logist_invoices(), public.tb_logist_stats(date, date), public.tb_load_share(uuid) from public, anon;
@@ -584,7 +599,7 @@ begin
   select user_id, loads_only into u, only_load from tb_devices where key_hash = encode(sha256(convert_to(coalesce(p_key, ''), 'UTF8')), 'hex');
   if u is null then return json_build_object('gone', true); end if;
   if p_lat is null or p_lng is null or not (p_lat between -90 and 90) or not (p_lng between -180 and 180) then raise exception 'bad position'; end if;
-  update tb_loads set pos_lat = p_lat, pos_lng = p_lng, pos_at = now() where driver_id = u and status = 'loaded';
+  update tb_loads set pos_lat = p_lat, pos_lng = p_lng, pos_at = now(), at_to = coalesce(at_to, case when tb_km(p_lat, p_lng, to_lat, to_lng) < 1.5 then now() end) where u = coalesce(crew_id, driver_id) and status = 'loaded';
   has_load := found;
   if only_load then return json_build_object(case when has_load then 'near' else 'gone' end, case when has_load then '[]'::jsonb else 'true'::jsonb end); end if; -- доставлено: телефон вимикає службу сам
   if not exists (select 1 from tb_group_members where user_id = u) then
@@ -666,3 +681,224 @@ end $$;
 drop trigger if exists tb_bids_ping on public.tb_bids;
 create trigger tb_bids_ping after insert or update or delete on public.tb_bids for each row execute function public.tb_bids_ping();
 revoke all on function public.tb_loads_ping(), public.tb_bids_ping() from public, anon, authenticated;
+
+-- ================= біржа 2: збережені пошуки, чат, торг, флот, відгуки, нагадування =================
+
+-- ---------- збережені пошуки: новий вантаж підходить – водієві пуш ----------
+create table if not exists public.tb_alerts (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  q text, kmin numeric(6, 2), body text, wmax integer, lat double precision, lng double precision, r integer,
+  created_at timestamptz not null default now()
+);
+create index if not exists tb_alerts_user on public.tb_alerts (user_id);
+alter table public.tb_alerts enable row level security;
+create or replace function public.tb_alert_add(p jsonb) returns bigint language plpgsql security definer set search_path = public as $$
+declare r bigint;
+begin
+  perform tb_role_is('driver');
+  if (select count(*) from tb_alerts where user_id = auth.uid()) >= 10 then raise exception 'too_many'; end if;
+  insert into tb_alerts (user_id, q, kmin, body, wmax, lat, lng, r)
+    values (auth.uid(), left(nullif(trim(p->>'q'), ''), 80), nullif(p->>'kmin', '')::numeric, nullif(nullif(p->>'body', ''), 'any'), nullif(p->>'wmax', '')::int,
+      case when coalesce((p->>'r')::int, 0) > 0 then round((p->>'lat')::numeric, 2) end, case when coalesce((p->>'r')::int, 0) > 0 then round((p->>'lng')::numeric, 2) end, nullif((p->>'r')::int, 0))
+    returning id into r;
+  return r;
+end $$;
+create or replace function public.tb_alerts_list() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(to_jsonb(a) - 'user_id' - 'lat' - 'lng' order by a.created_at), '[]') from tb_alerts a where a.user_id = auth.uid()
+$$;
+create or replace function public.tb_alert_del(p_id bigint) returns void language sql security definer set search_path = public as $$
+  delete from tb_alerts where id = p_id and user_id = auth.uid()
+$$;
+-- кожне слово пошуку – початок слова в місті, країні чи вантажі
+create or replace function public.tb_alert_hit(a tb_alerts, l tb_loads) returns boolean language sql stable set search_path = public as $$
+  select (a.q is null or not exists (select 1 from regexp_split_to_table(lower(a.q), '\s+') w where w <> '' and
+      lower(concat_ws(' ', l.from_label, l.to_label, l.info->>'cargo', (select string_agg(x->>'label', ' ') from jsonb_array_elements(case when jsonb_typeof(l.info->'stops') = 'array' then l.info->'stops' else '[]' end) x)))
+        !~ ('\m' || regexp_replace(w, '([^[:alnum:]])', '\\\1', 'g'))))
+    and (a.kmin is null or (l.price is not null and l.km > 0 and l.price / l.km >= a.kmin))
+    and (a.body is null or coalesce(l.info->>'body', 'any') in ('any', a.body))
+    and (a.wmax is null or l.weight is null or l.weight <= a.wmax)
+    and (a.r is null or tb_km(a.lat, a.lng, l.from_lat, l.from_lng) <= a.r)
+$$;
+create or replace function public.tb_alerts_fire() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'open' and new.target_id is null and new.partners_until is null and tb_firm_ok(new.logist_id) then
+    begin
+      insert into tb_load_events (user_id, load_id, kind)
+        select distinct a.user_id, new.id, 'alert' from tb_alerts a join tb_people p on p.user_id = a.user_id and p.role = 'driver'
+        where a.user_id <> new.logist_id and tb_alert_hit(a, new) limit 500;
+    exception when others then null; -- пошук лише підказка: вантаж викладається будь-що
+    end;
+  end if;
+  return null;
+end $$;
+drop trigger if exists tb_alerts_fire on public.tb_loads;
+create trigger tb_alerts_fire after insert on public.tb_loads for each row execute function public.tb_alerts_fire();
+
+-- ---------- торг: логіст відповідає на ставку своєю ціною, водій погоджується ----------
+create or replace function public.tb_bid_counter(p_id uuid, p_driver uuid, p_price numeric) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform tb_role_is('logist');
+  if p_price is null or p_price <= 0 or p_price >= 1000000 then raise exception 'bad_price'; end if;
+  update tb_bids b set counter = p_price from tb_loads l where l.id = p_id and l.logist_id = auth.uid() and l.status = 'open' and b.load_id = l.id and b.driver_id = p_driver and not b.declined;
+  if not found then raise exception 'gone'; end if;
+  perform tb_event(p_driver, p_id, 'counter');
+end $$;
+create or replace function public.tb_counter_ok(p_id uuid, p_price numeric) returns void language plpgsql security definer set search_path = public as $$
+declare o uuid;
+begin
+  perform tb_ready('driver');
+  update tb_loads l set status = 'taken', driver_id = auth.uid(), agreed = b.counter, updated_at = now()
+    from tb_bids b where l.id = p_id and l.status = 'open' and b.load_id = l.id and b.driver_id = auth.uid() and not b.declined and b.counter = p_price and tb_firm_ok(l.logist_id)
+    returning l.logist_id into o;
+  if o is null then raise exception 'gone'; end if;
+  delete from tb_free where user_id = auth.uid();
+  perform tb_event(o, p_id, 'taken');
+end $$;
+
+-- ---------- чат по вантажу: окрема розмова логіста з кожним водієм ----------
+create table if not exists public.tb_msgs (
+  id bigint generated always as identity primary key,
+  load_id uuid not null references public.tb_loads on delete cascade,
+  driver_id uuid not null references auth.users on delete cascade, -- з ким розмова
+  from_user uuid not null references auth.users on delete cascade,
+  txt text not null check (length(txt) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index if not exists tb_msgs_thread on public.tb_msgs (load_id, driver_id, id);
+create table if not exists public.tb_msg_seen (
+  load_id uuid not null references public.tb_loads on delete cascade, driver_id uuid not null, user_id uuid not null references auth.users on delete cascade,
+  last_id bigint not null default 0, primary key (load_id, driver_id, user_id)
+);
+alter table public.tb_msgs enable row level security;
+alter table public.tb_msg_seen enable row level security;
+-- хто може бути в розмові: логіст вантажу і водій, який узяв, якому запропоновано або який дав ціну
+create or replace function public.tb_msg_side(p_id uuid, p_driver uuid) returns uuid language sql stable security definer set search_path = public as $$
+  select case when auth.uid() = l.logist_id then p_driver when auth.uid() = p_driver then l.logist_id end
+  from tb_loads l where l.id = p_id and (p_driver in (l.driver_id, l.target_id, l.crew_id) or exists (select 1 from tb_bids b where b.load_id = l.id and b.driver_id = p_driver))
+$$;
+create or replace function public.tb_msg_send(p_id uuid, p_driver uuid, p_text text) returns void language plpgsql security definer set search_path = public as $$
+declare o uuid := tb_msg_side(p_id, p_driver); quiet boolean;
+begin
+  if o is null then raise exception 'gone'; end if;
+  if coalesce(trim(p_text), '') = '' then return; end if;
+  if (select count(*) from tb_msgs where from_user = auth.uid() and created_at > now() - interval '1 hour') >= 120 then raise exception 'too_many'; end if;
+  quiet := exists (select 1 from tb_msgs where load_id = p_id and driver_id = p_driver and from_user = auth.uid() and created_at > now() - interval '3 minutes');
+  insert into tb_msgs (load_id, driver_id, from_user, txt) values (p_id, p_driver, auth.uid(), left(trim(p_text), 1000));
+  if not quiet then perform tb_event(o, p_id, 'msg'); end if; -- кілька повідомлень підряд – один пуш
+  begin perform realtime.send(jsonb_build_object('chat', p_id), 'ping', 'tb-u-' || o::text, false); exception when others then null; end;
+end $$;
+create or replace function public.tb_msgs_get(p_id uuid, p_driver uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare r jsonb; m bigint;
+begin
+  if tb_msg_side(p_id, p_driver) is null then raise exception 'gone'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'me', from_user = auth.uid(), 'txt', txt, 'at', created_at) order by id), '[]'), max(id) into r, m
+    from (select * from tb_msgs where load_id = p_id and driver_id = p_driver order by id desc limit 200) x;
+  if m is not null then insert into tb_msg_seen values (p_id, p_driver, auth.uid(), m) on conflict (load_id, driver_id, user_id) do update set last_id = greatest(tb_msg_seen.last_id, excluded.last_id); end if;
+  return r;
+end $$;
+-- скільки нових: по вантажу й водію
+create or replace function public.tb_msg_unread() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('load', x.load_id, 'driver', x.driver_id, 'n', x.n)), '[]') from (
+    select m.load_id, m.driver_id, count(*) as n from tb_msgs m join tb_loads l on l.id = m.load_id
+    where m.from_user <> auth.uid() and (l.logist_id = auth.uid() or m.driver_id = auth.uid()) and m.created_at > now() - interval '60 days'
+      and m.id > coalesce((select s.last_id from tb_msg_seen s where s.load_id = m.load_id and s.driver_id = m.driver_id and s.user_id = auth.uid()), 0)
+    group by m.load_id, m.driver_id) x
+$$;
+
+-- ---------- відгуки: про іншу сторону вантажу ----------
+create or replace function public.tb_reviews(p_id uuid, p_driver uuid default null) returns jsonb language sql stable security definer set search_path = public as $$
+  with u as (select case when auth.uid() = l.logist_id then coalesce(p_driver, l.driver_id) else l.logist_id end as id from tb_loads l
+    where l.id = p_id and (auth.uid() = l.logist_id or auth.uid() in (l.driver_id, l.target_id, l.crew_id) or (l.status = 'open' and l.target_id is null)))
+  select jsonb_build_object('stars', tb_stars(u.id), 'trust', tb_trust(u.id), 'list', coalesce((select jsonb_agg(jsonb_build_object('stars', r.stars, 'txt', r.txt, 'at', r.created_at) order by r.created_at desc)
+    from (select * from tb_ratings r where r.to_user = u.id and r.txt is not null order by r.created_at desc limit 30) r), '[]')) from u
+$$;
+
+-- ---------- флот: фірма водія з кількома водіями й машинами ----------
+create table if not exists public.tb_fleet (
+  owner_id uuid not null references auth.users on delete cascade,
+  driver_id uuid not null references auth.users on delete cascade unique, -- водій – лише в одному флоті
+  vehicle text, created_at timestamptz not null default now(),
+  primary key (owner_id, driver_id)
+);
+alter table public.tb_fleet enable row level security;
+alter table public.tb_people add column if not exists fleet_code text unique; -- код, за яким водій приєднується до флоту
+create or replace function public.tb_fleet_code() returns text language plpgsql security definer set search_path = public as $$
+declare c text;
+begin
+  perform tb_role_is('driver');
+  if exists (select 1 from tb_fleet where driver_id = auth.uid()) then raise exception 'in_fleet'; end if;
+  c := upper(substr(md5(gen_random_uuid()::text), 1, 8));
+  update tb_people set fleet_code = c where user_id = auth.uid();
+  return c;
+end $$;
+create or replace function public.tb_fleet_join(p_code text) returns text language plpgsql security definer set search_path = public as $$
+declare o uuid;
+begin
+  perform tb_role_is('driver');
+  select user_id into o from tb_people where fleet_code = upper(trim(p_code)) and user_id <> auth.uid();
+  if o is null then raise exception 'bad_code'; end if;
+  if exists (select 1 from tb_fleet where owner_id = auth.uid()) then raise exception 'has_fleet'; end if;
+  insert into tb_fleet (owner_id, driver_id) values (o, auth.uid()) on conflict (driver_id) do update set owner_id = excluded.owner_id, created_at = now();
+  return (select company from tb_people where user_id = o);
+end $$;
+create or replace function public.tb_fleet_list() returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('code', (select fleet_code from tb_people where user_id = auth.uid()),
+    'owner', (select jsonb_build_object('name', p.name, 'company', p.company) from tb_fleet f join tb_people p on p.user_id = f.owner_id where f.driver_id = auth.uid()),
+    'crew', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'name', p.name, 'phone', p.phone, 'vehicle', coalesce(f.vehicle, p.vehicle),
+        'load', (select jsonb_build_object('from', l.from_label, 'to', l.to_label, 'status', l.status) from tb_loads l where l.crew_id = p.user_id and l.status in ('taken', 'onway', 'loaded') order by l.load_date limit 1)) order by p.name)
+      from tb_fleet f join tb_people p on p.user_id = f.driver_id where f.owner_id = auth.uid()), '[]'))
+$$;
+create or replace function public.tb_fleet_set(p_driver uuid, p_vehicle text, p_remove boolean default false) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_remove then delete from tb_fleet where driver_id = p_driver and (owner_id = auth.uid() or driver_id = auth.uid());
+    update tb_loads set crew_id = null where crew_id = p_driver and driver_id <> p_driver and status in ('taken', 'onway', 'loaded') and (driver_id = auth.uid() or p_driver = auth.uid());
+  else update tb_fleet set vehicle = left(nullif(trim(p_vehicle), ''), 60) where owner_id = auth.uid() and driver_id = p_driver;
+  end if;
+end $$;
+-- власник флоту вибирає, хто їде (або сам)
+create or replace function public.tb_load_crew(p_id uuid, p_driver uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_driver is not null and p_driver <> auth.uid() and not exists (select 1 from tb_fleet where owner_id = auth.uid() and driver_id = p_driver) then raise exception 'gone'; end if;
+  update tb_loads set crew_id = nullif(p_driver, auth.uid()), updated_at = now() where id = p_id and driver_id = auth.uid() and status in ('taken', 'onway', 'loaded');
+  if not found then raise exception 'gone'; end if;
+  if p_driver is not null and p_driver <> auth.uid() then perform tb_event(p_driver, p_id, 'crew'); end if;
+end $$;
+-- realtime: водієві з флоту теж «перевір»
+create or replace function public.tb_crew_ping() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  begin
+    if new.crew_id is not null then perform realtime.send('{}'::jsonb, 'ping', 'tb-u-' || new.crew_id::text, false); end if;
+    if tg_op = 'UPDATE' and old.crew_id is not null and old.crew_id is distinct from new.crew_id then perform realtime.send('{}'::jsonb, 'ping', 'tb-u-' || old.crew_id::text, false); end if;
+  exception when others then null;
+  end;
+  return null;
+end $$;
+drop trigger if exists tb_crew_ping on public.tb_loads;
+create trigger tb_crew_ping after insert or update of crew_id, status, at_from, at_to on public.tb_loads for each row execute function public.tb_crew_ping();
+
+-- ---------- строки документів водія: нагадування за 30 і 7 днів ----------
+alter table public.tb_people add column if not exists lic_until date; -- ліцензія ЄС на перевезення
+alter table public.tb_people add column if not exists dl_until date; -- посвідчення водія
+create or replace function public.tb_dates_set(p_lic date, p_dl date) returns void language sql security definer set search_path = public as $$
+  update tb_people set lic_until = p_lic, dl_until = p_dl where user_id = auth.uid()
+$$;
+create or replace function public.tb_doc_remind() returns void language sql security definer set search_path = public as $$
+  insert into tb_load_events (user_id, kind)
+    select user_id, 'doc_exp' from tb_people
+    where (select bool_or(d - current_date in (30, 7, 1)) from unnest(array[ins_until, lic_until, dl_until]) d where d is not null)
+$$;
+do $$ begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule('tb-doc-remind') where exists (select 1 from cron.job where jobname = 'tb-doc-remind');
+  perform cron.schedule('tb-doc-remind', '0 7 * * *', 'select public.tb_doc_remind()');
+exception when others then raise notice 'pg_cron: %', sqlerrm; end $$;
+
+revoke all on function public.tb_alert_add(jsonb), public.tb_alerts_list(), public.tb_alert_del(bigint), public.tb_bid_counter(uuid, uuid, numeric), public.tb_counter_ok(uuid, numeric),
+  public.tb_msg_send(uuid, uuid, text), public.tb_msgs_get(uuid, uuid), public.tb_msg_unread(), public.tb_reviews(uuid, uuid), public.tb_fleet_code(), public.tb_fleet_join(text), public.tb_fleet_list(),
+  public.tb_fleet_set(uuid, text, boolean), public.tb_load_crew(uuid, uuid), public.tb_dates_set(date, date) from public, anon;
+grant execute on function public.tb_alert_add(jsonb), public.tb_alerts_list(), public.tb_alert_del(bigint), public.tb_bid_counter(uuid, uuid, numeric), public.tb_counter_ok(uuid, numeric),
+  public.tb_msg_send(uuid, uuid, text), public.tb_msgs_get(uuid, uuid), public.tb_msg_unread(), public.tb_reviews(uuid, uuid), public.tb_fleet_code(), public.tb_fleet_join(text), public.tb_fleet_list(),
+  public.tb_fleet_set(uuid, text, boolean), public.tb_load_crew(uuid, uuid), public.tb_dates_set(date, date) to authenticated;
+revoke all on function public.tb_msg_side(uuid, uuid), public.tb_alert_hit(tb_alerts, tb_loads), public.tb_alerts_fire(), public.tb_doc_remind(), public.tb_crew_ping() from public, anon, authenticated;
+grant select on public.tb_msgs to service_role;
