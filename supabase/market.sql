@@ -772,39 +772,6 @@ create table if not exists public.tb_msg_seen (
 );
 alter table public.tb_msgs enable row level security;
 alter table public.tb_msg_seen enable row level security;
--- хто може бути в розмові: логіст вантажу і водій, який узяв, якому запропоновано або який дав ціну
-create or replace function public.tb_msg_side(p_id uuid, p_driver uuid) returns uuid language sql stable security definer set search_path = public as $$
-  select case when auth.uid() = l.logist_id then p_driver when auth.uid() = p_driver then l.logist_id end
-  from tb_loads l where l.id = p_id and (p_driver in (l.driver_id, l.target_id, l.crew_id) or exists (select 1 from tb_bids b where b.load_id = l.id and b.driver_id = p_driver))
-$$;
-create or replace function public.tb_msg_send(p_id uuid, p_driver uuid, p_text text) returns void language plpgsql security definer set search_path = public as $$
-declare o uuid := tb_msg_side(p_id, p_driver); quiet boolean;
-begin
-  if o is null then raise exception 'gone'; end if;
-  if coalesce(trim(p_text), '') = '' then return; end if;
-  if (select count(*) from tb_msgs where from_user = auth.uid() and created_at > now() - interval '1 hour') >= 120 then raise exception 'too_many'; end if;
-  quiet := exists (select 1 from tb_msgs where load_id = p_id and driver_id = p_driver and from_user = auth.uid() and created_at > now() - interval '3 minutes');
-  insert into tb_msgs (load_id, driver_id, from_user, txt) values (p_id, p_driver, auth.uid(), left(trim(p_text), 1000));
-  if not quiet then perform tb_event(o, p_id, 'msg'); end if; -- кілька повідомлень підряд – один пуш
-  begin perform realtime.send(jsonb_build_object('chat', p_id), 'ping', 'tb-u-' || o::text, false); exception when others then null; end;
-end $$;
-create or replace function public.tb_msgs_get(p_id uuid, p_driver uuid) returns jsonb language plpgsql security definer set search_path = public as $$
-declare r jsonb; m bigint;
-begin
-  if tb_msg_side(p_id, p_driver) is null then raise exception 'gone'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'me', from_user = auth.uid(), 'txt', txt, 'at', created_at) order by id), '[]'), max(id) into r, m
-    from (select * from tb_msgs where load_id = p_id and driver_id = p_driver order by id desc limit 200) x;
-  if m is not null then insert into tb_msg_seen values (p_id, p_driver, auth.uid(), m) on conflict (load_id, driver_id, user_id) do update set last_id = greatest(tb_msg_seen.last_id, excluded.last_id); end if;
-  return r;
-end $$;
--- скільки нових: по вантажу й водію
-create or replace function public.tb_msg_unread() returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('load', x.load_id, 'driver', x.driver_id, 'n', x.n)), '[]') from (
-    select m.load_id, m.driver_id, count(*) as n from tb_msgs m join tb_loads l on l.id = m.load_id
-    where m.from_user <> auth.uid() and (l.logist_id = auth.uid() or m.driver_id = auth.uid()) and m.created_at > now() - interval '60 days'
-      and m.id > coalesce((select s.last_id from tb_msg_seen s where s.load_id = m.load_id and s.driver_id = m.driver_id and s.user_id = auth.uid()), 0)
-    group by m.load_id, m.driver_id) x
-$$;
 
 -- ---------- відгуки: про іншу сторону вантажу ----------
 create or replace function public.tb_reviews(p_id uuid, p_driver uuid default null) returns jsonb language sql stable security definer set search_path = public as $$
@@ -981,3 +948,57 @@ $$;
 revoke all on function public.tb_load_logger(), public.tb_bid_logger() from public, anon, authenticated;
 revoke all on function public.tb_load_history(uuid), public.tb_market_stats() from public, anon;
 grant execute on function public.tb_load_history(uuid), public.tb_market_stats() to authenticated;
+
+-- ---------- чат у флоті: водій фірми пише в ту саму розмову, що й фірма, і бачить відповіді логіста ----------
+create or replace function public.tb_msg_thread(p_id uuid, p_driver uuid) returns uuid language sql stable security definer set search_path = public as $$
+  select case when auth.uid() = l.crew_id and p_driver = auth.uid() and l.driver_id is not null and l.driver_id <> auth.uid() then l.driver_id else p_driver end from tb_loads l where l.id = p_id
+$$;
+create or replace function public.tb_msg_side(p_id uuid, p_driver uuid) returns uuid language sql stable security definer set search_path = public as $$
+  select case when auth.uid() = l.logist_id then p_driver when auth.uid() = p_driver then l.logist_id when auth.uid() = l.crew_id and p_driver = l.driver_id then l.logist_id end
+  from tb_loads l where l.id = p_id and (p_driver in (l.driver_id, l.target_id, l.crew_id) or exists (select 1 from tb_bids b where b.load_id = l.id and b.driver_id = p_driver))
+$$;
+create or replace function public.tb_msg_send(p_id uuid, p_driver uuid, p_text text) returns void language plpgsql security definer set search_path = public as $$
+declare d uuid := coalesce(tb_msg_thread(p_id, p_driver), p_driver); o uuid := tb_msg_side(p_id, d); quiet boolean; l tb_loads; u uuid;
+begin
+  if o is null then raise exception 'gone'; end if;
+  if coalesce(trim(p_text), '') = '' then return; end if;
+  if (select count(*) from tb_msgs where from_user = auth.uid() and created_at > now() - interval '1 hour') >= 120 then raise exception 'too_many'; end if;
+  quiet := exists (select 1 from tb_msgs where load_id = p_id and driver_id = d and from_user = auth.uid() and created_at > now() - interval '3 minutes');
+  insert into tb_msgs (load_id, driver_id, from_user, txt) values (p_id, d, auth.uid(), left(trim(p_text), 1000));
+  select * into l from tb_loads where id = p_id;
+  -- хто ще в розмові: фірма і її водій бачать одне одного
+  for u in select distinct x from unnest(array[o, case when l.crew_id is not null and d = l.driver_id then l.crew_id end, case when d = l.driver_id then l.driver_id end]) x where x is not null and x <> auth.uid() loop
+    if not quiet then perform tb_event(u, p_id, 'msg'); end if; -- кілька повідомлень підряд – один пуш
+    begin perform realtime.send(jsonb_build_object('chat', p_id), 'ping', 'tb-u-' || u::text, false); exception when others then null; end;
+  end loop;
+end $$;
+create or replace function public.tb_msgs_get(p_id uuid, p_driver uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare d uuid := coalesce(tb_msg_thread(p_id, p_driver), p_driver); r jsonb; m bigint;
+begin
+  if tb_msg_side(p_id, d) is null then raise exception 'gone'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'me', from_user = auth.uid(), 'txt', txt, 'at', created_at) order by id), '[]'), max(id) into r, m
+    from (select * from tb_msgs where load_id = p_id and driver_id = d order by id desc limit 200) x;
+  if m is not null then insert into tb_msg_seen values (p_id, d, auth.uid(), m) on conflict (load_id, driver_id, user_id) do update set last_id = greatest(tb_msg_seen.last_id, excluded.last_id); end if;
+  return r;
+end $$;
+create or replace function public.tb_msg_unread() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('load', x.load_id, 'driver', x.drv, 'n', x.n)), '[]') from (
+    select m.load_id, case when l.crew_id = auth.uid() and m.driver_id = l.driver_id then auth.uid() else m.driver_id end as drv, count(*) as n from tb_msgs m join tb_loads l on l.id = m.load_id
+    where m.from_user <> auth.uid() and (l.logist_id = auth.uid() or m.driver_id = auth.uid() or (l.crew_id = auth.uid() and m.driver_id = l.driver_id)) and m.created_at > now() - interval '60 days'
+      and m.id > coalesce((select s.last_id from tb_msg_seen s where s.load_id = m.load_id and s.driver_id = m.driver_id and s.user_id = auth.uid()), 0)
+    group by 1, 2) x
+$$;
+revoke all on function public.tb_msg_thread(uuid, uuid) from public, anon, authenticated;
+
+-- ---------- збережені пошуки й вантажі «спершу для своїх»: коли вікно для своїх закінчилось, сповіщаємо решту ----------
+create or replace function public.tb_alerts_late() returns void language sql security definer set search_path = public as $$
+  insert into tb_load_events (user_id, load_id, kind)
+    select distinct a.user_id, l.id, 'alert' from tb_loads l join tb_alerts a on a.user_id <> l.logist_id join tb_people p on p.user_id = a.user_id and p.role = 'driver'
+    where l.status = 'open' and l.target_id is null and l.partners_until > now() - interval '5 minutes' and l.partners_until <= now() and tb_firm_ok(l.logist_id)
+      and not exists (select 1 from tb_partners pp where pp.logist_id = l.logist_id and pp.driver_id = a.user_id) and tb_alert_hit(a, l)
+$$;
+revoke all on function public.tb_alerts_late() from public, anon, authenticated;
+do $$ begin
+  perform cron.unschedule('tb-alerts-late') where exists (select 1 from cron.job where jobname = 'tb-alerts-late');
+  perform cron.schedule('tb-alerts-late', '*/5 * * * *', 'select public.tb_alerts_late()');
+exception when others then raise notice 'pg_cron: %', sqlerrm; end $$;

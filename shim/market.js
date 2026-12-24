@@ -51,7 +51,7 @@ export const MK_CSS = `
 .mk-hl{max-height:60vh;overflow-y:auto;text-align:left}.mk-hi{display:flex;gap:10px;padding:8px 0;border-top:1px solid #eef0f3;font-size:14px;line-height:1.35}.mk-hi>span{flex:none;width:22px;text-align:center}.mk-hi small{display:block;color:#8a8d92;font-size:12px}.mk-hi div small{display:inline}.mk-hi div>small:last-child{display:block}
 .mk-bmap{height:58vh;min-height:320px;border-radius:16px;overflow:hidden;margin-bottom:10px;background:#e9e5dd}.mk-bp{display:inline-block;width:max-content;transform:translate(-50%,-100%);background:#1d4f9c;color:#fff;font:800 13px/1 Manrope,system-ui,sans-serif;padding:6px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}.mk-bp.me{background:#b87300}.mk-bp.on{background:#1f7a3f;transform:translate(-50%,-100%) scale(1.12)}
 .mk-inv{background:#f4f8ff;border-color:#d9e5f7}
-@media (min-width:1000px){.mk{max-width:1240px;padding-left:24px;padding-right:24px}
+@media (min-width:1000px){.mk{max-width:1240px;padding-left:24px;padding-right:24px}.mk-fm{max-width:760px;margin:0 auto}
   .mk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:start}.mk-list>.mk-c{margin:0}.mk-list>.mk-s,.mk-list>.mk-bmap,.mk-list>.mk-bsel,.mk-list>.mk-e{grid-column:1/-1}
   .mk-bsel{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:start}.mk-bsel>.mk-c{margin:0}.mk-bmap{height:62vh}
   .mk-home{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "c b";gap:0 24px;align-items:start}.mk-ha{grid-area:a}.mk-hb{grid-area:b;position:sticky;top:12px}.mk-hc{grid-area:c}.mk-hb .mk-map{height:52vh}
@@ -88,6 +88,7 @@ export function makeMarket(X) {
       try {
         r = await rpc('tb_me');
         if (!r) r = await rpc('tb_me_set', { p_role: ((USER.user_metadata || {}).tb_role === 'logist') ? 'logist' : 'driver' });
+        if (!r || !r.role) { host.tbMkP = null; return on(); } /* no answer yet: try again next time instead of breaking the page */
       } catch (e) { if (noTable(e)) { ls.set(KEY_ON, ''); ls.set(KEY_ROLE, ''); } else host.tbMkP = null; return on(); }
       const was = role(); ls.set(KEY_ON, '1'); ls.set(KEY_ROLE, r.role);
       if (was !== r.role) reloadAll(); /* other pages and another menu */
@@ -693,7 +694,7 @@ export function makeMarket(X) {
         <div style="height:12px"></div>${btn('alertnow', '🔔 ' + H('Сповістити, коли з’явиться вантаж'), 'g')}<div style="height:8px"></div>${btn('free', '🟢 ' + H('Увімкнути «Я вільний»'), 'w')}<div class="mk-s" style="margin:6px 0 0">${H('Логісти побачать тебе на карті й запропонують вантаж самі.')}</div></div>` + inviteCard('logist');
     }
     async function invite() {
-      const base = (CFG.PUBLIC_BASE_URL || new URL('.', location.href).href).replace(/\/$/, '') + '/?ref=' + encodeURIComponent(user().id.slice(0, 8));
+      const base = (CFG.LINK_BASE_URL || CFG.PUBLIC_BASE_URL || new URL('.', location.href).href).replace(/\/$/, '') + '/?ref=' + encodeURIComponent(user().id.slice(0, 8)); /* the landing page explains the app and where to get it */
       await shareUrl('TB Transport', tr(LG ? 'Я викладаю вантажі на TB Transport – біржі для бусів до 3,5 т. Реєструйся, і зможеш брати мої вантажі:' : 'Я на TB Transport – біржі вантажів для бусів до 3,5 т. Виклади вантаж, і водії поруч одразу його побачать:'), base);
     }
     async function paintBoard() {
@@ -793,7 +794,7 @@ export function makeMarket(X) {
       const full = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded';
         return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}${l.other ? esc(stars(l.other.stars)) + ` <button type="button" class="ml" style="padding:0" data-m="revs" data-id="${l.id}">${H('Відгуки')}</button>` : ''}</div>${trustTxt(l.other && l.other.trust)}${note(l)}${docsHTML(l)}${crewSel(l)}
         ${n ? `${contact(l)}${load0 ? '' : live ? `<div class="mk-s">📡 ${H('Логіст бачить, де ти, навіть коли додаток закритий')}</div>` : bg.can() ? `<div class="mk-s">📡 ${H('Логіст бачить тебе, лише поки додаток відкритий.')} <button type="button" class="ml" style="padding:0" data-m="live">${H('Показувати постійно')}</button></div>` : ''}<div class="mk-b"><a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${l.crew && l.status === 'taken' && !l.order_ok_at ? '' : btn('step', H(n[1]), 'g', l.id)}</div>${load0 && !l.crew ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : l.crew ? '' : rate(l)}</div>`; };
-      return (A.length ? A.map(card).join('') : empty('Тут будуть вантажі, для яких логіст вибрав тебе.')) + ((data.lost || []).length ? `<h2>${H('Не цього разу')}</h2>` + data.lost.map((l) => `<div class="mk-c"><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div><div class="mk-s">${esc(day(l.load_date))} · ${eur(l.price)}<br>${H(l.cancelled ? 'Логіст скасував вантаж' : 'Логіст вибрав іншого водія')}</div></div>`).join('') : '') + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
+      return (A.length ? '<div class="mk-list">' + A.map(card).join('') + '</div>' : empty('Тут будуть вантажі, для яких логіст вибрав тебе.')) + ((data.lost || []).length ? `<h2>${H('Не цього разу')}</h2>` + data.lost.map((l) => `<div class="mk-c"><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div><div class="mk-s">${esc(day(l.load_date))} · ${eur(l.price)}<br>${H(l.cancelled ? 'Логіст скасував вантаж' : 'Логіст вибрав іншого водія')}</div></div>`).join('') : '') + (Z.length ? `<h2>${H('Завершені')}</h2><div class="mk-list">` + Z.map(card).join('') + '</div>' : '');
     }
     function loadsHTML() {
       const O = data.mine.filter((l) => l.status === 'open' || active(l)), Z = data.mine.filter((l) => !O.includes(l));
@@ -961,7 +962,7 @@ export function makeMarket(X) {
     const num = (s) => { const n = parseFloat(String(s || '').replace(/[\s€]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) && n > 0 && n < 1e6 ? n : null; };
     async function act(fn, a, ok) { try { await rpc(fn, a); if (ok) tbxToast('✓ ' + tr(ok), 2500); return true; } catch (e) { await fail(e); return false; } finally { await load(true); } }
     function openForm(f) {
-      form = Object.assign({ date: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), stops: [] }, f); dropMap(); root.innerHTML = formHTML(); ldmShow(); wayCalc(); window.scrollTo(0, 0);
+      form = Object.assign({ date: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), stops: [] }, f); dropMap(); root.innerHTML = '<div class="mk-fm">' + formHTML() + '</div>'; ldmShow(); wayCalc(); window.scrollTo(0, 0);
       if (LG && !LX.tpl) tplLoad().then(() => { if (form && LX.tpl.length && !root.querySelector('#mk-tpl')) { const h = root.querySelector('h1'); h.insertAdjacentHTML('afterend', `<div class="mk-tpl"><select id="mk-tpl" aria-label="${H('Шаблони')}"><option value="">📋 ${H('Із шаблону…')}</option>${LX.tpl.map((t, j) => `<option value="${j}">${esc(t.name)}</option>`).join('')}</select><button type="button" class="mb w" data-m="tpldel" style="width:auto;min-width:48px" aria-label="${H('Видалити шаблон')}">🗑</button></div>`); } });
     }
     const closeForm = () => { form = null; draw(); window.scrollTo(0, 0); };
