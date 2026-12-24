@@ -352,6 +352,8 @@ begin
 end $$;
 create or replace function public.tb_load_step(p_id uuid, p_status text) returns void language plpgsql security definer set search_path = public as $$
 begin
+  -- спершу водій підтверджує заявку, потім їде
+  if exists (select 1 from tb_loads where id = p_id and driver_id = auth.uid() and status = 'taken' and order_ok_at is null) then raise exception 'need_order'; end if;
   update tb_loads set status = p_status, updated_at = now(), delivered_at = case when p_status = 'delivered' then now() else delivered_at end,
       pos_lat = case when p_status = 'delivered' then null else pos_lat end, pos_lng = case when p_status = 'delivered' then null else pos_lng end, pos_at = case when p_status = 'delivered' then null else pos_at end
     where id = p_id and driver_id = auth.uid() and (status, p_status) in (('taken', 'onway'), ('onway', 'loaded'), ('loaded', 'delivered'));

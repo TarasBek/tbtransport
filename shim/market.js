@@ -43,7 +43,7 @@ export function makeMarket(X) {
   let me = null;
   const on = () => ls.get(KEY_ON) === '1', role = () => (on() && ls.get(KEY_ROLE) === 'logist' ? 'logist' : 'driver');
   const rpc = async (fn, a) => { const { data, error } = await sb.rpc(fn, a); if (error) throw error; return data; };
-  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.', bad_vat: 'UID починається з коду країни, наприклад ATU12345678.', role_fixed: 'Роль вибирають при реєстрації, змінити її не можна.', vat_used: 'Цей UID уже має інший логіст.' };
+  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.', bad_vat: 'UID починається з коду країни, наприклад ATU12345678.', role_fixed: 'Роль вибирають при реєстрації, змінити її не можна.', vat_used: 'Цей UID уже має інший логіст.', need_order: 'Спершу підтверди заявку.' };
   const errText = (e) => { const m = String((e && e.message) || e); return ERR[m] || (isNetErr(e) ? 'Немає інтернету.' : 'Не вдалося. Спробуй ще раз.'); };
   const fail = (e) => { console.warn('loads', e); return tbDialog({ title: 'Не вдалося', text: errText(e), ok: 'Зрозуміло', center: true }); };
 
@@ -640,7 +640,12 @@ export function makeMarket(X) {
       if (a === 'no') { if (await tbDialog({ title: 'Відмовитися від вантажу?', ok: 'Відмовитися', cancel: 'Скасувати', danger: true, center: true })) return act('tb_load_decline', { p_id: id }); return; }
       if (a === 'live') { await bgStart(true); return load(true); }
       if (a === 'step') {
-        b.disabled = true; posAt = 0; const to = { taken: 'onway', onway: 'loaded', loaded: 'delivered' }[l.status], ok = await act('tb_load_step', { p_id: id, p_status: to });
+        b.disabled = true; posAt = 0; const to = { taken: 'onway', onway: 'loaded', loaded: 'delivered' }[l.status];
+        if (l.status === 'taken' && !l.order_ok_at) { /* first the transport order, then the road */
+          if (!(await tbDialog({ title: '✍️ ' + tr('Спершу підтверди заявку'), text: orderNo(l) + '\n' + l.from_label + ' → ' + l.to_label + ' · ' + eur(l.agreed || l.price) + '\n\n' + tr('Ти погоджуєшся виконати перевезення на цих умовах. Логіст отримає сповіщення.'), ok: 'Підтверджую й їду', cancel: 'Скасувати', center: true }))) { b.disabled = false; return; }
+          try { await rpc('tb_order_ok', { p_id: id }); } catch (e) { b.disabled = false; await fail(e); return load(true); }
+        }
+        const ok = await act('tb_load_step', { p_id: id, p_status: to });
         if (ok && to === 'delivered') {
           const dl = Object.assign({}, l, { status: 'delivered', delivered_at: new Date().toISOString() }); await tripSync(dl);
           if (await tbDialog({ title: '📷 ' + tr('Сфотографуй підписаний CMR'), text: 'Логіст одразу побачить фото, а воно збережеться у твоїй поїздці.', ok: 'Сфотографувати', cancel: 'Пізніше', center: true })) await podAdd(dl);
