@@ -47,6 +47,7 @@ export const MK_CSS = `
 .mk-pg .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;border-bottom:1px solid #dcd8d0;padding-bottom:10px;margin-bottom:12px}.mk-pg .lb{font-size:10px;font-weight:800;color:#6b6e73;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}.mk-pg .bl{overflow-wrap:anywhere;margin-bottom:6px}
 .mk-pg .price{font-size:20px;font-weight:800}.mk-pg ul{margin:4px 0 0;padding-left:16px;font-size:12px}.mk-pg table{width:100%;border-collapse:collapse;margin:6px 0}.mk-pg td{padding:5px 0;vertical-align:top}.mk-pg td.n{text-align:right;white-space:nowrap}.mk-pg .tot td{border-top:1px solid #dcd8d0;font-weight:800;font-size:15px}.mk-pg .ft{color:#6b6e73;font-size:11px;text-align:center;margin-top:16px}
 .mk-short .mk-r{font-size:16px}.mk-plus{display:inline-block;font-size:12px;font-weight:800;background:#eef3fb;color:#1d4f9c;border-radius:8px;padding:2px 6px;vertical-align:middle}.mk .mk-more{display:block;width:100%;text-align:center;padding:10px 0 0;font-size:14px;color:#6b6e73}
+.mk .mk-chip{display:block;width:100%;text-align:left;border:1px solid #d8dbe0;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;font-weight:700;color:#1d4f9c}.mk .mk-chip.on{background:#1d4f9c;color:#fff;border-color:#1d4f9c}
 .mk-fbar{display:flex;gap:8px;margin-bottom:10px}.mk-fbar input{flex:1}.mk-fp{padding-top:2px}
 .mk-pf .chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;font-weight:700}.mk-pf .chk input{width:22px;height:22px;flex:none}.mk-pf h4{margin:16px 0 0;font-size:13px;font-weight:800;color:#1c1d1f}`;
 
@@ -514,7 +515,8 @@ export function makeMarket(X) {
     const fCount = () => [F.date !== 'all', +F.kmin > 0, F.body !== 'any', !!F.wmax, F.sort !== 'near'].filter(Boolean).length;
     function boardList() {
       const R = +ls.get('tb_mk_km') || 0, q = F.q.trim().toLowerCase(), td = today(), tm = iso(new Date(Date.now() + 864e5)), wk = iso(new Date(Date.now() + 7 * 864e5));
-      let L = data.board.map((l) => ({ l, d: pos ? dist(pos, [l.from_lat, l.from_lng]) : null })).filter((x) => x.l.direct || !R || (x.d != null && x.d <= R));
+      const bk = backOf(); /* return load: start near where the current trip ends */
+      let L = data.board.map((l) => ({ l, d: bk && F.back ? dist([bk.to_lat, bk.to_lng], [l.from_lat, l.from_lng]) : pos ? dist(pos, [l.from_lat, l.from_lng]) : null })).filter((x) => (bk && F.back ? x.d != null && x.d <= 150 && (!bk.unload_date || !x.l.load_date || x.l.load_date >= bk.unload_date) : x.l.direct || !R || (x.d != null && x.d <= R)));
       L = L.filter(({ l }) => { const i = l.info || {}, pk = l.price && l.km ? l.price / l.km : null;
         if (q && !q.split(/\s+/).every((w) => hay(l).includes(w))) return false;
         if (F.date === 'today' && l.load_date > td) return false; if (F.date === 'tomorrow' && l.load_date !== tm) return false; if (F.date === 'week' && l.load_date > wk) return false;
@@ -524,6 +526,7 @@ export function makeMarket(X) {
         return true; });
       const by = { near: (a, b) => (pos ? a.d - b.d : 0), new: (a, b) => String(b.l.created_at).localeCompare(String(a.l.created_at)), price: (a, b) => (b.l.price || 0) - (a.l.price || 0), pkm: (a, b) => ((b.l.price || 0) / (b.l.km || 1e9)) - ((a.l.price || 0) / (a.l.km || 1e9)), date: (a, b) => String(a.l.load_date).localeCompare(String(b.l.load_date)) }[F.sort] || (() => 0);
       L.sort((a, b) => (b.l.direct - a.l.direct) || by(a, b));
+      if (bk && F.back) L.sort((a, b) => a.d - b.d);
       const tagOf = (l) => (l.direct ? `<span class="mk-tag b">${H('Особисто тобі')}</span>` : l.first ? `<span class="mk-tag g">⭐ ${H('Спершу для своїх водіїв')}</span>` : '');
       const bidLine = (l) => (l.my_bid ? `<div class="mk-s"><b>${H('Ти запропонував')} ${eur(l.my_bid)}</b> · ${l.my_bid_no ? `<span style="color:#c93c3c">${H('логіст відхилив, можеш запропонувати іншу')}</span>` : H('логіст вибирає водія')}</div>` : '');
       const acts = (l) => `<div class="mk-b">${l.price && Number(l.my_bid) !== Number(l.price) ? btn('take', H('Беру'), 'g', l.id) : ''}${btn('bid', H(l.my_bid ? 'Змінити ціну' : 'Своя ціна'), l.price ? 'w' : '', l.id)}${l.direct ? btn('no', H('Ні'), 'w', l.id) : ''}</div>`;
@@ -534,10 +537,12 @@ export function makeMarket(X) {
         sumHTML(l, tagOf(l), netHTML(l, d) + (d != null ? `<div class="mk-s">${H('До завантаження')} ~${Math.round(d)} km · 🏢 ${esc(l.company || '')}</div>` : '')) + bidLine(l) + acts(l), l.direct ? 'me' : '')).join('')
         : empty(R || q || fCount() ? 'Нічого не знайдено. Спробуй інші фільтри.' : 'Поки немає вантажів. Увімкни «Я вільний», і логісти запропонують вантаж самі.'));
     }
+    const backOf = () => (data.mine || []).filter((l) => l.status === 'taken' || l.status === 'loaded').sort((a, b) => String(b.unload_date || b.load_date).localeCompare(String(a.unload_date || a.load_date)))[0] || null;
     function boardHTML() {
+      const bk = backOf(), backH = bk ? `<button type="button" class="mk-chip${F.back ? ' on' : ''}" data-m="fback">🔁 ${H('Зворотний вантаж')}: ${H('біля')} ${esc(bk.to_label)}</button>` : '';
       const R = +ls.get('tb_mk_km') || 0, o = (k, v, t) => `<option value="${v}"${String(F[k]) === String(v) ? ' selected' : ''}>${H(t)}</option>`, n = fCount();
       return `<div class="mk-fbar"><input id="mk-q" type="search" autocomplete="off" value="${esc(F.q)}" placeholder="${H('Пошук: місто, країна, вантаж')}" aria-label="${H('Пошук')}"><button type="button" class="mb w" data-m="fopen" style="width:auto">⚙️${n ? ' ' + n : ''}</button></div>
-        <select data-f="km" aria-label="${H('Відстань')}" style="margin-bottom:10px">${[0, 50, 100, 200, 500].map((x) => `<option value="${x}"${x === R ? ' selected' : ''}>${x ? H('Завантаження ближче ніж') + ' ' + x + ' km' : H('Будь-яка відстань')}</option>`).join('')}</select>
+        ${backH}<select data-f="km" aria-label="${H('Відстань')}" style="margin-bottom:10px">${[0, 50, 100, 200, 500].map((x) => `<option value="${x}"${x === R ? ' selected' : ''}>${x ? H('Завантаження ближче ніж') + ' ' + x + ' km' : H('Будь-яка відстань')}</option>`).join('')}</select>
         ${F.open ? `<div class="mk-c mk-fp"><div class="g2"><div><label>${H('Дата завантаження')}</label><select data-ff2="date">${o('date', 'all', 'Будь-яка')}${o('date', 'today', 'Сьогодні')}${o('date', 'tomorrow', 'Завтра')}${o('date', 'week', 'Найближчі 7 днів')}</select></div>
           <div><label>${H('Мінімум €/км')}</label><select data-ff2="kmin">${o('kmin', 0, 'Будь-яка ціна')}${[0.8, 1, 1.2, 1.5, 2].map((x) => `<option value="${x}"${+F.kmin === x ? ' selected' : ''}>≥ ${x.toFixed(2)} €/km</option>`).join('')}</select></div></div>
           <div class="g2"><div><label>${H('Кузов')}</label><select data-ff2="body">${o('body', 'any', 'Будь-який')}${['van', 'tent', 'box', 'reefer'].map((k) => o('body', k, BODY[k])).join('')}</select></div>
@@ -833,6 +838,7 @@ export function makeMarket(X) {
       if (a === 'netinfo') return netInfo(l);
       if (a === 'new') { if (await ready()) openForm({}); return; }
       if (a === 'exp') { OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); const c = root.querySelector(`[data-card="${id}"]`); draw(); const n = root.querySelector(`[data-card="${id}"]`); if (n && c && !OPEN.has(id)) n.scrollIntoView({ block: 'nearest' }); return; }
+      if (a === 'fback') { F.back = !F.back; fsave(); return draw(); }
       if (a === 'fopen') { F.open = !F.open; return draw(); }
       if (a === 'freset') { Object.assign(F, FD, { q: F.q, open: true }); fsave(); return draw(); }
       if (a === 'go') { view = id; draw(); load(true); window.scrollTo(0, 0); return; }
