@@ -34,4 +34,7 @@ const arr=[...keys.keys()].sort((a,b)=>a.localeCompare(b,'uk'));
 // strings that are not yet in the English dictionary
 const en=JSON.parse(fs.readFileSync(__dirname+'/../www/i18n/en.json','utf8'));
 const miss=arr.filter(k=>en[k]===undefined);
-console.log('strings',arr.length,'missing in i18n/en.json:',miss.length); miss.forEach(k=>console.log('  '+k));
+const OK=new Set(['Українська', '"Як бачить логіст" as a small button, not an underlined link']); /* names a language in its own words */
+const real=miss.filter(k=>!OK.has(k)&&/[а-яіїєґ]/i.test(k));
+console.log('strings',arr.length,'missing in i18n/en.json:',real.length); real.forEach(k=>console.log('  '+k));
+if(process.argv.includes('--check')&&real.length) process.exit(1);

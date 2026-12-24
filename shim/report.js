@@ -16,10 +16,10 @@ export function reportSheets({ a, b, trips, exps, urls, num, vatBack }) {
   const heads = (L, label, n) => L.concat(Array.from({ length: n }, (_, i) => label + ' ' + (i + 1))).map((v) => ({ v, s: S.head }));
   /* trips */
   const nc = maxF(T, 'cmr', 'cmrOn'); let km = 0, inc = 0, open = 0;
-  const tr = [heads(['Datum', 'Von', 'Nach', 'Zwischenstopps', 'km', 'Preis netto EUR', 'Kunde', 'Bezahlt', 'Notiz'], 'CMR', nc)];
+  const tr = [heads(['Datum', 'Von', 'Nach', 'Zwischenstopps', 'km', 'Preis netto EUR', 'Kunde', 'Bezahlt', 'Rechnung', 'Notiz'], 'CMR', nc)];
   const place = (c, s) => [s, c].map((x) => String(x || '').trim()).filter(Boolean).join(', ');
   T.forEach((r) => { const d = r.data, k = Math.round(num(d.km)), p = r2(num(d.price)); km += k; inc += p; if (!d.paid) open += p;
-    tr.push([{ v: excelDate(d.date), s: S.date }, place(d.from, d.fromA), place(d.to, d.toA), (Array.isArray(d.via) ? d.via : []).map((v) => place(v && v.c, v && v.a)).filter(Boolean).join(' → '), { v: k, s: S.int }, eur(p), d.client || '', d.paid ? 'ja' : 'nein', d.note || '', ...fcells(r, 'cmr', 'cmrOn', 'CMR')]); });
+    tr.push([{ v: excelDate(d.date), s: S.date }, place(d.from, d.fromA), place(d.to, d.toA), (Array.isArray(d.via) ? d.via : []).map((v) => place(v && v.c, v && v.a)).filter(Boolean).join(' → '), { v: k, s: S.int }, eur(p), d.client || '', d.paid ? 'ja' : 'nein', d.inv || '', d.note || '', ...fcells(r, 'cmr', 'cmrOn', 'CMR')]); });
   if (T.length) tr.push([bold('Summe'), null, null, null, sum(4, T.length, km, S.intB), sum(5, T.length, inc, S.eurB)]);
   /* expenses */
   const nf = maxF(E, 'files', 'fileOn'); let br = 0, ne = 0, us = 0, vo = 0; const cats = {};
@@ -36,7 +36,7 @@ export function reportSheets({ a, b, trips, exps, urls, num, vatBack }) {
     ['Kategorie', 'Brutto EUR', 'Netto EUR', 'Vorsteuer EUR'].map((v) => ({ v, s: S.head })), ...Object.entries(cats).sort((x, y) => y[1][0] - x[1][0]).map(([c, v]) => [c, eur(v[0]), eur(v[1]), eur(v[2])])];
   return { trips: T.length, exps: E.length, sheets: [
     { name: 'Übersicht', widths: [32, 24, 14, 14], rows: su },
-    { name: 'Fahrten', freeze: true, widths: [12, 34, 34, 30, 9, 16, 24, 9, 28].concat(Array(nc).fill(16)), rows: tr },
+    { name: 'Fahrten', freeze: true, widths: [12, 34, 34, 30, 9, 16, 24, 9, 14, 28].concat(Array(nc).fill(16)), rows: tr },
     { name: 'Ausgaben', freeze: true, widths: [12, 18, 28, 12, 8, 12, 11, 14, 14, 9, 11, 28].concat(Array(nf).fill(16)), rows: ex }] };
 }
 export const reportFile = (o) => { const r = reportSheets(o); return { trips: r.trips, exps: r.exps, bytes: buildXlsx(r.sheets) }; };

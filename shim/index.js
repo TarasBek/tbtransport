@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '457eb5ae'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '43efdb37'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -119,6 +119,16 @@ const sb = createClient(CFG.SUPABASE_URL || 'https://invalid.supabase.co', CFG.S
   auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, detectSessionInUrl: false },
   global: { fetch: (...a) => window.fetch(...a) }   /* goes through the loader below */
 });
+/* PDF documents (transport order, invoice): jsPDF and the font are loaded on first use from pdf.js */
+let PDFP = null;
+function pdfLib() {
+  return PDFP || (PDFP = new Promise((res, rej) => {
+    if (window.TBPDF) return res(window.TBPDF);
+    const v = (() => { try { return new URL(document.querySelector('script[src*="shim.js"]').src).searchParams.get('v') || ''; } catch (e) { return ''; } })();
+    const s = document.createElement('script'); s.src = 'pdf.js' + (v ? '?v=' + v : ''); s.onload = () => (window.TBPDF ? res(window.TBPDF) : (PDFP = null, rej(new Error('pdf_missing')))); s.onerror = () => { PDFP = null; rej(new Error('pdf_load')); };
+    document.head.appendChild(s);
+  }));
+}
 /* the TomTom SDK (fallback only) is loaded on first use from tomtom-sdk.js */
 let SDKP = null;
 function tomtomSdk() {
@@ -405,12 +415,28 @@ function analyticsView(ov) {
       ${CLI.length ? `<div class="ana-h">Клієнти за період</div><div class="card">${CLI.map(([c, a]) => `<div class="ana-bar"><div class="l">${esc(c)}<span>${anaEur(a[0])} · ${a[1]} рейс.</span></div><div class="t"><div class="f" style="width:${a[0] / clmax * 100}%"></div></div></div>`).join('')}</div>` : ''}
       <div class="ana-h">Неоплачені рейси (за весь час)</div>
       <div class="card" style="padding-top:4px;padding-bottom:4px">${unN ? `<div class="ana-li"><span>Тобі винні</span><b style="color:#c93c3c">${anaEur(unS)} · ${unN} рейс.</b></div>` + Object.entries(un).sort((a, b) => b[1][0] - a[1][0]).map(([c, a]) => `<div class="ana-li"><span>${esc(c)}</span><b>${anaEur(a[0])} · ${a[1]}</b></div>`).join('') : '<div class="ana-li"><span>Усі рейси оплачені</span><b>✓</b></div>'}</div>
+      ${caboHTML()}
       ${empty ? '' : '<button class="btn" data-an="csv" style="margin-top:14px">📤 Звіт за період (Excel)</button>'}
       <div class="sm" style="margin:12px 4px 0;line-height:1.5">Заробіток – ціни рейсів без ПДВ з «Поїздок». Витрати – без ПДВ, якщо ПДВ повертаєш, інакше повна сума (перемикач у формі витрати).</div>`;
     const f = v.querySelector('#ana-f'), t = v.querySelector('#ana-t');
     if (f) f.onchange = () => { cf = f.value; if (ct && cf > ct) ct = cf; draw(); };
     if (t) t.onchange = () => { ct = t.value; if (cf && ct < cf) cf = ct; draw(); };
     v.__R = R; chart(MS, MN);
+  }
+  /* cabotage: trips that start and end in the same foreign country. EU rule: at most 3 within 7 days after an international unloading there */
+  let HOME = (() => { try { return localStorage.getItem('tb_home_cc') || ''; } catch (e) { return ''; } })();
+  if (!HOME) sb.rpc('tb_me').then(({ data }) => { const v = data && (String(data.vat || '').slice(0, 2) || (data.firm || {}).country); if (/^[A-Z]{2}$/.test(v || '')) { HOME = v; try { localStorage.setItem('tb_home_cc', v); } catch (e) {} if (D) draw(); } }).catch(() => {});
+  function caboHTML() {
+    const ccOf = (s) => { const m = String(s || '').match(/,\s*([A-Z]{2})\s*$/); return m ? m[1] : ''; }, home = HOME || 'AT';
+    const since = anaIso(new Date(Date.now() - 6 * 864e5)), C = {};
+    let abroad = false;
+    D.trips.forEach((r) => { const a = ccOf(r.from), b = ccOf(r.to); if ((a && a !== home) || (b && b !== home)) abroad = true; if (!a || a !== b || a === home || r.date < since) return; (C[a] = C[a] || []).push(r.date); });
+    if (!abroad) return '';
+    const L = Object.entries(C).sort((x, y) => y[1].length - x[1].length);
+    return '<div class="ana-h">🚚 Каботаж за 7 днів</div><div class="card" style="padding-top:4px;padding-bottom:4px">' + (L.length ? L.map(([c, d]) => {
+      const n = d.length, first = d.sort()[0], till = new Date(new Date(first + 'T12:00:00').getTime() + 6 * 864e5);
+      return '<div class="ana-li"><span>' + c + ' · ' + (n >= 3 ? '<b style="color:#c93c3c">' + tr('ліміт вичерпано') + '</b>' : tr('ще можна') + ' ' + (3 - n)) + '</span><b' + (n >= 3 ? ' style="color:#c93c3c"' : '') + '>' + n + ' / 3 · ' + tr('до') + ' ' + till.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) + '</b></div>';
+    }).join('') : '<div class="ana-li"><span>Каботажних рейсів не було</span><b>0 / 3</b></div>') + '</div><div class="sm" style="margin:6px 4px 0;line-height:1.5">Рейс усередині чужої країни. За правилами ЄС – до 3 за 7 днів після міжнародного вивантаження в цій країні, потім 4 дні перерви. Країну беру з адрес поїздок.</div>';
   }
   /* sums above the bars: mouse over, tap, or slide a finger along the chart */
   function chart(MS, MN) {
@@ -2504,8 +2530,8 @@ window.TB_FILES = cloudFiles;
 
 /* ---------------- 📤 export: one Excel file for a period ---------------- */
 const LINK_DAYS = 365;
-async function saveBytes(name, bytes) {
-  const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', blob = new Blob([bytes], { type });
+async function saveBytes(name, bytes, mime) {
+  const type = mime || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', blob = new Blob([bytes], { type });
   if (isNative()) {
     const { Filesystem, Directory } = await import('@capacitor/filesystem');
     const { Share } = await import('@capacitor/share');
@@ -2694,6 +2720,12 @@ async function backupSheet(ov) {
 }
 /* «Що нового»: один раз після оновлення. Новий запис – на початок списку, id завжди новий. */
 const NEWS_ALL = [
+  { id: '2026-12-24a', mk: 1, lg: 1, title: 'Що нового в TB Transport', items: [
+    "📄 Коли водія вибрано, з вантажу виходить заявка на перевезення (PDF) з даними обох фірм. Водій підтверджує її одним дотиком.",
+    "📷 Після доставки водій фотографує підписаний CMR – логіст одразу бачить фото, а рейс сам з’являється в «Поїздках».",
+    "🧾 Рахунок з доставленого вантажу за хвилину: номер, ПДВ або reverse charge, IBAN. Потім позначаєш, коли гроші прийшли.",
+    "💶 На профілі логіста видно, чи він платить вчасно, а на вантажі – скільки залишиться чистими після дизелю й мита.",
+    "🏢 «Моя фірма» вгорі у «Вантажах»: адреса, UID, CMR-страховка. Аналітика тепер рахує каботаж за 7 днів."] },
   { id: '2026-12-23f', mk: 1, lg: 1, title: 'Що нового в TB Transport', items: [
     '👥 «Беру» на дошці тепер є заявкою: логіст бачить усіх охочих із цінами й оцінками і сам вибирає водія.',
     "✏️ У «Своїх на трасі» можна змінити своє ім'я."] },
@@ -2841,6 +2873,7 @@ async function mkTown(q) {
   return [];
 }
 const MK = makeMarket({ bg: { can: () => !!nbCap(), runs: nbRuns, forLoad: () => !!localStorage.getItem(NB_LOAD), start: () => nbStart(true), stop: nbStop, keep: () => nbCall('keepAlive').catch(() => {}) }, sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: cvKm, ago: cvAgo, gps: cvPos, leaflet: cvLeaflet, PAGE, TOP, CFG, OFF, isNative, reloadAll, myName: cvMyName,
+  user: () => USER, pdf: pdfLib, save: saveBytes, drive, driveConnect, pickFiles, shrinkPhoto,
   /* → [{ label: 'DE-10115 Berlin' (shown to everybody), addr: the whole address, p: [lat, lng] }] */
   search: async (q) => mkPlaces(await classicSearch('tomtom-fuzzy-search', { query: q, limit: 6, typeahead: true, language: 'de-DE' }), q),
   town: (q) => mkTown(q),

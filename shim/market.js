@@ -28,10 +28,16 @@ export const MK_CSS = `
 .mk-rq{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mk-rq button{border:1px solid #e6e2da;background:#fff;border-radius:999px;min-height:42px;padding:6px 14px;font-weight:700;font-size:14px;color:#6b6e73}.mk-rq button.on{background:#1c1d1f;border-color:#1c1d1f;color:#fff}
 .mk .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.mk .g3>div{min-width:0}.mk h3{font-size:16px;font-weight:800;margin:0}.mk input.bad{border-color:#c93c3c}
 .mk-st{display:flex;gap:2px;margin-top:8px}.mk-st button{border:0;background:none;font-size:30px;line-height:1;padding:4px 6px;color:#d5d0c6}.mk-st button.on{color:#e0a100}
-.tbx-dlg .mk-pf input{margin:0}.mk-pf{margin:0 0 6px}`;
+.tbx-dlg .mk-pf input{margin:0}.mk-pf{margin:0 0 6px}
+.mk-doc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mk-doc button,.mk-doc a{border:1px solid #e6e2da;background:#fff;border-radius:10px;min-height:40px;padding:6px 12px;font:inherit;font-size:14px;font-weight:800;color:#1c1d1f;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.mk-doc .hot{background:#178a4c;border-color:#178a4c;color:#fff}.mk-doc .warn{border-color:#e0a100;background:#fff8e1}
+.mk-pay{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #efebe4;margin-top:10px;padding-top:10px;font-size:14px;font-weight:700;color:#6b6e73}.mk-pay b{color:#1c1d1f}.mk-pay.late b{color:#c93c3c}.mk-pay .mb{width:auto;min-height:40px;font-size:14px}
+.mk-tr{font-size:13px;font-weight:700;color:#6b6e73;margin-top:4px;line-height:1.5}.mk-net{display:block;font-size:12px;font-weight:800;color:#178a4c}
+.mk-firm{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e6e2da;border-radius:14px;padding:10px 12px;margin:-4px 0 12px;font-size:14px;font-weight:700;color:#1c1d1f;width:100%;text-align:left}.mk-firm small{color:#c27c00;font-weight:800}
+.mk-pf .chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;font-weight:700}.mk-pf .chk input{width:22px;height:22px;flex:none}.mk-pf h4{margin:16px 0 0;font-size:13px;font-weight:800;color:#1c1d1f}`;
 
 export function makeMarket(X) {
-  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, town, route, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative, bg } = X;
+  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, town, route, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative, bg, user, pdf, save, drive, driveConnect, pickFiles, shrinkPhoto } = X;
   const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   const host = TOP || window, H = (s) => esc(tr(s));
   let me = null;
@@ -87,10 +93,10 @@ export function makeMarket(X) {
   function firms(ov) {
     const main = ov.querySelector('.w'); main.style.display = 'none';
     const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0; let L = null;
-    const top = '<button class="tbx-link" data-ia="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button><h1>🏢 Логісти</h1>';
+    const top = '<button class="tbx-link" data-ia="back" style="margin:0 0 10px;font-size:15px">‹ Кабінет</button><h1>🏢 Фірми</h1>';
     const draw = () => {
       const wait = L.filter((x) => /pending|review/.test(x.status)), rest = L.filter((x) => !wait.includes(x));
-      const card = (x) => `<div class="card mk" style="max-width:none;padding:14px" data-noi18n><div class="mk-r">${esc(x.company || '')}</div>
+      const card = (x) => `<div class="card mk" style="max-width:none;padding:14px" data-noi18n><div class="mk-r">${x.role === 'driver' ? '🚐 ' : '🏢 '}${esc(x.company || '')}</div>
         <div class="mk-s">${x.vat ? '<b>' + esc(x.vat) + '</b> · ' : ''}${x.status === 'blocked' ? '🚫 ' + H('Заблоковано') : ({ vies: '✅ ', no_name: '☑️ ', owner: '' }[x.note] ?? (x.status === 'pending' ? '' : '⚠️ ')) + H(x.status === 'pending' ? 'Перевіряємо UID у базі ЄС…' : NOTE[x.note] || '')}${x.address ? '<br>📍 ' + esc(x.address) : ''}<br>${esc(x.name || '')} · +${esc(x.phone || '')}<br>${esc(x.email || '')}<br>📦 ${x.loads}${x.stars && x.stars.n ? ' · ⭐ ' + Number(x.stars.avg).toFixed(1) : ''}</div>
         <div class="mk-b">${x.status !== 'ok' ? `<button type="button" class="mb g" data-fd="1" data-id="${x.id}">${H('Підтвердити')}</button>` : ''}${x.status !== 'blocked' ? `<button type="button" class="mb w" style="color:#c93c3c" data-fd="0" data-id="${x.id}">${H(x.status === 'ok' ? 'Заблокувати' : 'Відхилити')}</button>` : ''}</div></div>`;
       v.innerHTML = top + (wait.length ? wait.map(card).join('') : '<div class="card pk-empty">Нових заявок немає.</div>') + (rest.length ? '<div class="sm" style="margin:16px 4px 8px">Перевірені</div>' + rest.map(card).join('') : '');
@@ -104,7 +110,65 @@ export function makeMarket(X) {
     });
     v.innerHTML = top + '<div class="card pk-empty">⏳</div>'; load();
   }
-  const ready = async () => { if (!me) { try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; } } return (me && me.phone && me.name && (role() === 'driver' || me.company)) ? true : profile(true); };
+  const ready = async () => { if (!me) { try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; } } if (!(me && me.phone && me.name && (role() === 'driver' || me.company)) && !(await profile(true))) return false; return terms(); };
+  /* ---------- documents of a load: firm data, terms of the exchange (the rest lives in boot) ---------- */
+  const EU = 'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
+  const VAT_STD = { AT: 20, DE: 19, PL: 23, CZ: 21, SK: 23, HU: 27, SI: 22, HR: 25, IT: 22, FR: 20, NL: 21, BE: 21, LU: 17, ES: 21, PT: 23, RO: 21, BG: 20, LT: 21, LV: 21, EE: 24, FI: 25.5, SE: 25, DK: 25, IE: 23, EL: 24, CY: 19, MT: 18 };
+  const firmOf = (p) => (p && p.firm) || {};
+  const ccOf = (p) => { const v = String((p && p.vat) || '').slice(0, 2).toUpperCase(); return /^[A-Z]{2}$/.test(v) ? v : (firmOf(p).country || ''); };
+  const firmReady = (p) => !!(p && (p.company || p.name) && firmOf(p).addr && firmOf(p).city && firmOf(p).country);
+  const orderNo = (l) => 'TB-' + String(l.created_at || '').slice(2, 10).replace(/-/g, '') + '-' + String(l.id).slice(0, 4).toUpperCase();
+  const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const dmy = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('.') : '');
+  const fname = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const docsGet = async (ns, id) => { const { data, error } = await sb.from('docs').select('data').eq('user_id', user().id).eq('ns', ns).eq('id', id).maybeSingle(); if (error) throw error; return data ? data.data : null; };
+  const docsPut = async (ns, id, data) => { const { error } = await sb.from('docs').upsert({ user_id: user().id, ns, id, data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,ns,id' }); if (error) throw error; };
+  const partyOf = (p) => { const f = firmOf(p); return { company: p.company || '', name: p.name || '', phone: p.phone || '', vat: p.vat || '', email: f.email || '', addr: f.addr || '', zip: f.zip || '', city: f.city || '', country: f.country || '', vies: f.vies || p.vat_address || '', gisa: f.gisa || '' }; };
+  /* company address, UID, e-mail; for drivers also licence, CMR insurance and bank details (bank stays in the driver's own data) */
+  async function firmDialog(why) {
+    try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; }
+    if (!me) { await profile(true); return false; }
+    const lg = role() === 'logist', f = firmOf(me), bank = (await docsGet('_profile', 'bank').catch(() => null)) || {};
+    const v = { company: me.company || '', addr: f.addr || '', zip: f.zip || '', city: f.city || '', country: f.country || ccOf(me) || 'AT', email: f.email || (user().email || ''), vat: me.vat || '', gisa: f.gisa || '', ins_company: me.ins_company || '', ins_until: me.ins_until || '', iban: bank.iban || '', bic: bank.bic || '', small: !!bank.small };
+    let err = '';
+    for (;;) {
+      const fixed = /^(ok|pending|review|blocked)$/.test(me.vat_status || '');
+      const f1 = (k, l, ph, x) => `<label>${H(l)}</label><input data-ff="${k}" maxlength="${k === 'addr' ? 120 : 80}" value="${esc(v[k])}" placeholder="${esc(ph || '')}" ${x || ''}>`;
+      const st = me.vat_status === 'ok' ? '✅ ' + tr('Фірму перевірено') : me.vat_status === 'pending' ? '🔎 ' + tr('Перевіряємо UID у базі ЄС…') : me.vat_status === 'review' ? '📨 ' + tr('UID перевіряє власник додатка') : me.vat_status === 'no' ? '⚠️ ' + tr('UID не підтверджено') : '';
+      const d = tbDialog({ title: '🏢 ' + tr('Моя фірма'), text: why || 'Ці дані потрапляють у заявку на перевезення й рахунок. Бачить їх лише той, з ким ти домовився про вантаж.', center: true, ok: 'Зберегти', cancel: 'Закрити',
+        html: `<div class="mk-pf" data-noi18n>${f1('company', 'Назва фірми', 'Bek Transport', fixed ? 'readonly' : '')}${f1('addr', 'Вулиця, будинок', 'Hauptstraße 1/5')}<div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px"><div>${f1('zip', 'Індекс', '1100')}</div><div>${f1('city', 'Місто', 'Wien')}</div><div>${f1('country', 'Країна', 'AT', 'maxlength="2" style="text-transform:uppercase"')}</div></div>
+          ${f1('vat', 'UID (номер ПДВ)', 'ATU12345678', lg || fixed ? 'readonly' : '')}${st ? `<div class="mk-s" style="margin-top:6px">${esc(st)}</div>` : ''}${f1('email', 'E-mail для рахунків', 'office@firma.at', 'type="email"')}
+          ${lg ? '' : `${f1('gisa', 'GISA або номер ліцензії', '12345678')}<h4>🛡 ${H('CMR-страховка')}</h4>${f1('ins_company', 'Страхова компанія', 'Zurich, Allianz …')}${f1('ins_until', 'Дійсна до', '', 'type="date"')}
+          <h4>🏦 ${H('Для рахунків')}</h4>${f1('iban', 'IBAN', 'AT12 3456 7890 1234 5678')}${f1('bic', 'BIC', 'BKAUATWW')}<label class="chk"><input type="checkbox" data-ff="small"${v.small ? ' checked' : ''}> ${H('Малий підприємець (Kleinunternehmer): рахунки без ПДВ')}</label>`}
+          <div class="mk-err" style="color:#c93c3c;font-weight:700;font-size:14px">${err ? H(err) : ''}</div></div>` });
+      const box = [...document.querySelectorAll('.tbx-dlg')].pop(), F = {}; box.querySelectorAll('[data-ff]').forEach((x) => { F[x.getAttribute('data-ff')] = x; });
+      if (!(await d)) return false;
+      Object.keys(F).forEach((k) => { v[k] = F[k].type === 'checkbox' ? F[k].checked : F[k].value.trim(); });
+      v.country = v.country.toUpperCase(); v.iban = v.iban.replace(/\s+/g, '').toUpperCase(); v.bic = v.bic.replace(/\s+/g, '').toUpperCase();
+      if (v.country && !/^[A-Z]{2}$/.test(v.country)) { err = 'Країна – дві літери, наприклад AT.'; continue; }
+      if (v.iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v.iban)) { err = 'Перевір IBAN.'; continue; }
+      try {
+        me = await rpc('tb_firm_set', { p: { company: v.company, addr: v.addr, zip: v.zip, city: v.city, country: v.country, email: v.email, gisa: v.gisa, ins_company: v.ins_company, ins_until: v.ins_until } });
+        if (!lg) await docsPut('_profile', 'bank', { iban: v.iban, bic: v.bic, small: !!v.small });
+        const nv = v.vat.toUpperCase().replace(/[^A-Z0-9+*]/g, '');
+        if (!lg && !fixed && nv && nv !== (me.vat || '')) {
+          if (!me.phone || !me.name) { err = 'Спершу заповни профіль: ім’я й телефон.'; continue; }
+          await rpc('tb_firm_apply', { p_vat: nv, p_company: v.company || me.company || me.name, p_name: me.name, p_phone: me.phone }); me = await rpc('tb_me');
+        }
+      } catch (e) { err = errText(e); continue; }
+      tbxToast('✓ Збережено', 1500); return true;
+    }
+  }
+  /* once: the exchange only connects people; the contract of carriage is between them */
+  async function terms() {
+    if (!me) { try { me = await rpc('tb_me'); } catch (e) { return true; } }
+    if (!me || me.terms_at || !('terms_at' in me)) return true;
+    const ok = await tbDialog({ title: '📜 ' + tr('Умови біржі'), text: 'TB Transport лише з’єднує логістів і водіїв. Договір перевезення укладаєте ви між собою: за ліцензію, страховку, податки й оплату відповідає кожна сторона сама.', html: `<div class="mk-s" style="margin:0 0 10px"><a href="terms.html" target="_blank" rel="noopener" style="color:#1d4f9c;font-weight:800">${H('Прочитати повністю')} ↗</a></div>`, ok: 'Погоджуюсь', cancel: 'Пізніше', center: true });
+    if (!ok) return false;
+    try { await rpc('tb_terms_ok'); me.terms_at = new Date().toISOString(); } catch (e) { await fail(e); return false; }
+    return true;
+  }
+
   async function switchRole(r) {
     if (r === role()) return;
     if (!(await tbDialog({ title: r === 'logist' ? 'Перейти на логіста?' : 'Перейти на водія?', text: r === 'logist' ? 'Спершу треба підтвердити фірму. Твої дані залишаться, повернутися можна тут само.' : 'Меню зміниться, твої дані залишаться. Повернутися можна тут само.', ok: 'Перейти', cancel: 'Скасувати', center: true }))) return;
@@ -151,14 +215,14 @@ export function makeMarket(X) {
     async function load(force) {
       if (busy && !force) return; busy = true;
       try {
-        const who = LG ? await rpc('tb_me') : null; gate = LG && locked(who) ? who : null; if (who) me = who;
+        const who = await rpc('tb_me'); gate = LG && locked(who) ? who : null; if (who) me = who;
         const [mine, a, b, lost] = gate ? [[], [], null] : await Promise.all([rpc('tb_loads_mine'), LG ? rpc('tb_free_drivers') : rpc('tb_loads_board'), LG ? null : rpc('tb_free_me'), LG ? null : rpc('tb_bids_lost').catch(() => [])]);
         data = { mine: (mine || []).filter((l) => l.own === LG), board: LG ? [] : a || [], drivers: LG ? a || [] : [], free: b, lost: lost || [] }; err = ''; loaded = true;
         if (LG) news();
         else { live = bg.can() && await bg.runs(); if (live && bg.forLoad() && !data.mine.some((l) => l.status === 'loaded')) { await bg.stop(); live = false; } }
         OFF.set('loads', data);
       } catch (e) { err = errText(e); if (!loaded) { const c = await OFF.get('loads'); if (c) { data = c; loaded = true; } } }
-      busy = false; const s = JSON.stringify([data, err, view, gate, live]); if (s !== stamp || force) draw(); follow().catch(() => {});
+      busy = false; const s = JSON.stringify([data, err, view, gate, live, me, !!ST]); if (s !== stamp || force) draw(); follow().catch(() => {}); if (!LG && loaded) { remind(); stats(); }
     }
     /* a logist often sits at a computer, where there are no push notifications */
     function news() {
@@ -192,12 +256,147 @@ export function makeMarket(X) {
     const tag = (l) => `<span class="mk-tag ${TAG[l.status][1]}">${H(TAG[l.status][0])}</span>`;
     const empty = (t) => `<div class="mk-c mk-e">${loaded ? H(t) : '⏳'}</div>`;
 
+    /* ---------- documents: transport order, CMR photo, invoice, payment, what a load earns ---------- */
+    const PACK_EN = { euro: 'Euro pallets', pallet: 'pallets', box: 'boxes', piece: 'pieces', other: 'units' }, BODY_EN = { van: 'Van', tent: 'Curtainsider', box: 'Box van', reefer: 'Reefer' };
+    const REQ_EN = { direct: 'Direct delivery', lift: 'Tail lift', exchange: 'Pallet exchange', side: 'Side loading', nostack: 'Do not stack', straps: 'Straps required', adr: 'ADR', customs: 'Customs' };
+    const cargoLines = (l) => { const i = l.info || {}; return [[i.cargo, i.qty && i.qty + ' × ' + (PACK_EN[i.pack] || PACK_EN.other), i.l && i.w && [i.l, i.w, i.h].filter(Boolean).join('×') + ' cm'].filter(Boolean).join(' · '),
+      [l.weight && l.weight + ' kg', ldm(i) && ldm(i) + ' LDM'].filter(Boolean).join(' · '), [i.body && i.body !== 'any' && BODY_EN[i.body], i.temp].concat((Array.isArray(i.req) ? i.req : []).map((r) => REQ_EN[r])).filter(Boolean).join(', ')].filter(Boolean); };
+    async function makePdf(kind, o, name) {
+      tbxToast('⏳ ' + tr('Готую PDF…'), 0);
+      try { const P = await pdf(), bytes = await P[kind](o); tbxToast('…', 1); await save(fname(name) + '.pdf', bytes, 'application/pdf'); return true; }
+      catch (e) { console.warn('pdf', e); tbxToast('…', 1); await tbDialog({ title: 'Не вдалося', text: isNetErr(e) || /pdf_load|fetch/i.test(String(e && e.message)) ? 'Немає інтернету.' : 'Не вдалося. Спробуй ще раз.', ok: 'Зрозуміло', center: true }); return false; }
+    }
+    const myParty = () => partyOf(me || {});
+    async function orderPdf(l) {
+      if (!firmReady(me) && !(await firmDialog('Для заявки потрібні дані твоєї фірми: назва, адреса, країна.'))) return;
+      const oth = partyOf(l.other || {}), mine = myParty();
+      const o = { no: orderNo(l), date: String(l.created_at).slice(0, 10), logist: LG ? mine : oth, driver: LG ? oth : mine,
+        from: { label: l.from_label, addr: l.from_addr || l.from_label, date: l.load_date, time: l.load_time }, to: { label: l.to_label, addr: l.to_addr || l.to_label, date: l.unload_date, time: l.unload_time },
+        cargo: cargoLines(l), km: l.km, price: l.agreed || l.price, pay: (l.info || {}).pay ?? 30, note: l.note, priv: l.priv, ok: { logist: l.created_at, driver: l.order_ok_at } };
+      return makePdf('order', o, 'Transportauftrag ' + o.no);
+    }
+    async function orderOk(l) {
+      if (!(await tbDialog({ title: '✍️ ' + tr('Підтвердити заявку?'), text: orderNo(l) + '\n' + l.from_label + ' → ' + l.to_label + ' · ' + eur(l.agreed || l.price) + '\n\n' + tr('Ти погоджуєшся виконати перевезення на цих умовах. Логіст отримає сповіщення.'), ok: 'Підтверджую', cancel: 'Скасувати', center: true }))) return;
+      return act('tb_order_ok', { p_id: l.id }, 'Заявку підтверджено');
+    }
+    /* a delivered load becomes a trip in the logbook by itself (once; what the driver changes there stays) */
+    const tripId = (l) => 'ld' + String(l.id).replace(/-/g, '').slice(0, 12);
+    async function tripSync(l, patch) {
+      try {
+        const id = tripId(l), cur = await docsGet('fahrtenbuch', id);
+        if (cur && !patch) return;
+        const base = cur || { date: l.load_date, from: l.from_label, fromA: l.from_addr && l.from_addr !== l.from_label ? l.from_addr : '', to: l.to_label, toA: l.to_addr && l.to_addr !== l.to_label ? l.to_addr : '', km: l.km || 0, price: Number(l.agreed || l.price) || 0,
+          client: (l.other && l.other.company) || '', paid: false, note: tr('Заявка') + ' ' + orderNo(l), via: [], created: new Date().toISOString(), load: l.id };
+        await docsPut('fahrtenbuch', id, Object.assign(base, patch || {}));
+      } catch (e) { console.warn('trip', e); }
+    }
+    /* signed CMR: to the driver's own Google Drive, opened by link for the dispatcher of this load */
+    async function podAdd(l) {
+      let t = null; try { t = await drive.token(); } catch (e) { return fail(e); }
+      if (!t) { await driveConnect(() => podAdd(l)); return; }
+      const files = await pickFiles(); if (!files.length) return;
+      tbxToast('⏳ ' + tr('Надсилаю фото CMR…'), 0);
+      const L = (l.pod || []).slice(), cmr = [];
+      try {
+        for (let i = 0; i < files.length && L.length < 10; i++) {
+          const f = files[i], isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''), blob = isPdf ? f : await shrinkPhoto(f), type = isPdf ? 'application/pdf' : (blob.type || 'image/jpeg');
+          const nm = fname([l.load_date, 'CMR', l.from_label, '-', l.to_label, orderNo(l), L.length + 1].join(' ')) + (isPdf ? '.pdf' : '.jpg');
+          const r = await drive.upload(blob, { type, kind: 'cmr', name: nm }); await drive.share(r.id);
+          L.push({ url: drive.link(r.id), type }); cmr.push({ id: r.id, type, name: nm });
+        }
+        await rpc('tb_load_pod', { p_id: l.id, p_files: L });
+        await tripSync(l); const id = tripId(l), cur = await docsGet('fahrtenbuch', id);
+        if (cur) await docsPut('fahrtenbuch', id, Object.assign(cur, { cmr: (Array.isArray(cur.cmr) ? cur.cmr : []).concat(cmr) }));
+        tbxToast('✓ ' + tr('Логіст бачить фото CMR'), 3000);
+      } catch (e) { tbxToast('…', 1); await fail(e); }
+      load(true);
+    }
+    /* the driver's invoice for a delivered load: VAT by the two countries, number counted per year, PDF for the dispatcher */
+    async function invoice(l) {
+      let bank = (await docsGet('_profile', 'bank').catch(() => null)) || {};
+      if (!firmReady(me) || !bank.iban) { if (!(await firmDialog('Для рахунку потрібні адреса фірми й IBAN.'))) return; bank = (await docsGet('_profile', 'bank').catch(() => null)) || {}; if (!firmReady(me) || !bank.iban) return; }
+      const oth = partyOf(l.other || {}), sc = ccOf(me) || 'AT', bc = ccOf(l.other || {}), net = Number(l.agreed || l.price) || 0;
+      let rate = VAT_STD[sc] ?? 20, why = '', note = '';
+      if (bank.small) { rate = 0; why = 'без ПДВ'; note = sc === 'AT' ? 'Umsatzsteuerbefreit – Kleinunternehmer gem. § 6 Abs. 1 Z 27 UStG. / VAT exempt (small business).' : 'Umsatzsteuerbefreit (Kleinunternehmer). / VAT exempt (small business).'; }
+      else if (bc && bc !== sc && EU.includes(bc) && oth.vat) { rate = 0; why = 'reverse charge, 0 % ПДВ'; note = 'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge). / Reverse charge: VAT to be accounted for by the recipient.'; }
+      else if (bc && bc !== sc && !EU.includes(bc)) { rate = 0; why = 'поза ЄС, 0 % ПДВ'; note = 'Nicht im Inland steuerbar. / Not subject to VAT in ' + sc + '.'; }
+      let inv = l.inv;
+      if (!inv) {
+        const td = iso(new Date()), pay = +((l.info || {}).pay ?? 30), due = iso(new Date(Date.now() + pay * 864e5));
+        const cnt = (await docsGet('_profile', 'invoice').catch(() => null)) || {}, y = td.slice(0, 4), n = cnt.y === y ? (cnt.n || 0) + 1 : 1, no0 = y + '-' + String(n).padStart(3, '0');
+        const no = await tbDialog({ title: '🧾 ' + tr('Новий рахунок'), text: (oth.company || '') + '\n' + l.from_label + ' → ' + l.to_label + '\n' + eur(net) + ' ' + tr('нетто') + (rate ? ' + ' + rate + ' % ' + tr('ПДВ') : ' · ' + tr(why)) + '\n' + tr('Оплата до') + ' ' + dmy(due) + '\n\n' + tr('Номер рахунку'), input: no0, ok: 'Створити PDF', cancel: 'Скасувати', center: true });
+        if (no === null) return; const num = String(no).trim() || no0, vat = Math.round(net * rate) / 100;
+        inv = { no: num, date: td, due, net, vat, total: Math.round((net + vat) * 100) / 100 };
+        try { await rpc('tb_load_invoice', { p_id: l.id, p: inv }); if (num === no0) await docsPut('_profile', 'invoice', { y, n }); } catch (e) { return fail(e); }
+        await tripSync(l); await tripSync(l, { inv: num });
+      }
+      const r = inv.net ? Math.round(inv.vat / inv.net * 1000) / 10 : 0;
+      const o = { no: inv.no, date: inv.date, due: inv.due, service: String(l.delivered_at || l.unload_date || inv.date).slice(0, 10), seller: myParty(), buyer: oth,
+        lines: [{ text: 'Transport ' + l.from_label + ' → ' + l.to_label + ' (' + dmy(l.load_date) + (l.unload_date && l.unload_date !== l.load_date ? ' – ' + dmy(l.unload_date) : '') + ')' + (l.km ? ', ~' + l.km + ' km' : '') + '\nAuftrag / Order ' + orderNo(l), net: inv.net }],
+        rate: r, note: r ? '' : note, net: inv.net, vat: inv.vat, total: inv.total, ref: 'Auftrag ' + orderNo(l), bank: { iban: bank.iban, bic: bank.bic, name: me.company || me.name } };
+      await makePdf('invoice', o, 'Rechnung ' + inv.no); load(true);
+    }
+    async function paid(l, v) {
+      if (!v && !(await tbDialog({ title: 'Позначити як неоплачений?', ok: 'Так', cancel: 'Скасувати', center: true }))) return;
+      if (await act('tb_load_paid', { p_id: l.id, p_paid: v }, v ? 'Позначено як оплачений' : '')) { await tripSync(l); tripSync(l, { paid: v }); }
+    }
+    /* what a load earns after diesel and tolls, from the driver's own trips and expenses of the last 4 months */
+    let ST = null;
+    async function stats() {
+      if (ST || LG) return; ST = { busy: 1 };
+      const D = { cons: 8.5, lp: 1.55, tollKm: 0.03, own: false };
+      try {
+        const since = iso(new Date(Date.now() - 120 * 864e5)), { data, error } = await sb.from('docs').select('ns,data').eq('user_id', user().id).in('ns', ['fahrtenbuch', 'ausgaben']); if (error) throw error;
+        const n = (v) => parseFloat(String(v ?? '').replace(',', '.')) || 0; let km = 0, dl = 0, de = 0, toll = 0;
+        (data || []).forEach((r) => { const x = r.data || {}; if (String(x.date || '').slice(0, 10) < since) return; const netv = n(x.amount) / (1 + (x.vat == null ? 20 : n(x.vat)) / 100);
+          if (r.ns === 'fahrtenbuch') km += n(x.km); else if (x.cat === 'Diesel') { dl += n(x.liters); de += netv; } else if (x.cat === 'Maut/Vignette') toll += netv; });
+        const cons = km > 500 && dl ? dl / km * 100 : 0, lp = dl ? de / dl : 0, own = cons >= 4 && cons <= 25;
+        ST = { cons: own ? cons : D.cons, lp: lp >= 0.9 && lp <= 2.5 ? lp : D.lp, tollKm: km > 500 && toll / km <= 0.25 ? toll / km : D.tollKm, own };
+      } catch (e) { ST = D; }
+      draw();
+    }
+    const costs = () => (ST && !ST.busy ? { diesel: ST.cons / 100 * ST.lp, toll: ST.tollKm } : null);
+    const netCalc = (l, d) => { const p = Number(l.price), c = costs(); if (!p || !l.km || !c) return null; const dk = Math.max(0, Math.round(d || 0)), fuel = (l.km + dk) * c.diesel, toll = l.km * c.toll; return { p, dk, fuel, toll, net: p - fuel - toll }; };
+    const netHTML = (l, d) => { const x = netCalc(l, d); return x ? `<div class="mk-tr" style="color:#178a4c">≈ ${eur(x.net)} ${H('чистими')} · ${(x.net / l.km).toFixed(2)} €/km <button type="button" class="ml" style="padding:0 4px;font-size:13px" data-m="netinfo" data-id="${l.id}" aria-label="${H('Як пораховано')}">ⓘ</button></div>` : ''; };
+    function netInfo(l) {
+      const d = pos ? dist(pos, [l.from_lat, l.from_lng]) : 0, x = netCalc(l, d); if (!x) return;
+      return tbDialog({ title: '≈ ' + eur(x.net) + ' ' + tr('чистими'), center: true, ok: 'Зрозуміло',
+        text: tr('Ціна') + ': ' + eur(x.p) + '\n− ' + tr('Дизель') + ': ' + eur(x.fuel) + ' (' + (l.km + x.dk) + ' km' + (x.dk ? ', ' + tr('з них до завантаження') + ' ' + x.dk : '') + ' · ' + ST.cons.toFixed(1) + ' l/100 km · ' + ST.lp.toFixed(2) + ' €/l)\n− ' + tr('Мито') + ': ' + eur(x.toll) + '\n\n' + tr(ST.own ? 'Пораховано з твоїх поїздок і витрат за 4 місяці, без ПДВ.' : 'Поки мало твоїх даних – беру середні значення для буса.') });
+    }
+    /* who the other side is: checked company, CMR insurance, how a dispatcher pays, cancellations */
+    const payTxt = (p) => (!p ? '' : (p.n ? '💶 ' + tr('оплачує вчасно') + ' ' + p.ontime + '/' + p.n : '💶 ' + tr('ще без оплат через біржу')) + (p.late ? ' · ⚠️ ' + p.late + ' ' + tr('прострочено') : ''));
+    const trustArr = (t) => (!t ? [] : [t.verified && '✅ ' + tr('фірму перевірено'), t.ins_until && '🛡 CMR ' + tr('до') + ' ' + dmy(t.ins_until).slice(3), payTxt(t.pay), t.cancels ? '↩️ ' + tr('скасувань') + ': ' + t.cancels : ''].filter(Boolean));
+    const trustTxt = (t) => { const a = trustArr(t); return a.length ? `<div class="mk-tr">${esc(a.join(' · '))}</div>` : ''; };
+    const docsHTML = (l) => {
+      if (!['taken', 'onway', 'loaded', 'delivered'].includes(l.status) || !l.other) return '';
+      const B = [], pod = Array.isArray(l.pod) ? l.pod : [];
+      if (!LG && !l.order_ok_at) B.push(`<button type="button" class="hot" data-m="orderok" data-id="${l.id}">✍️ ${H('Підтвердити заявку')}</button>`);
+      B.push(`<button type="button" data-m="order" data-id="${l.id}">📄 ${H('Заявка')}${l.order_ok_at ? ' ✓' : LG ? ' · ' + H('не підтверджено') : ''}</button>`);
+      pod.forEach((f, i) => B.push(`<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 CMR${pod.length > 1 ? ' ' + (i + 1) : ''}</a>`));
+      if (!LG && ['loaded', 'delivered'].includes(l.status)) B.push(`<button type="button"${l.status === 'delivered' && !pod.length ? ' class="warn"' : ''} data-m="pod" data-id="${l.id}">📷 ${H(pod.length ? 'Ще фото CMR' : 'Фото CMR')}</button>`);
+      if (!LG && l.status === 'delivered') B.push(`<button type="button"${l.inv ? '' : ' class="hot"'} data-m="inv" data-id="${l.id}">🧾 ${l.inv ? H('Рахунок') + ' ' + esc(l.inv.no) : H('Виставити рахунок')}</button>`);
+      let pay = '';
+      if (l.inv) {
+        const late = !l.paid_at && l.inv.due < today(), days = Math.round((Date.now() - new Date(l.inv.due + 'T12:00:00')) / 864e5);
+        pay = `<div class="mk-pay${late ? ' late' : ''}"><div>${LG ? '🧾 ' + H('Рахунок') + ' ' + esc(l.inv.no) + ' · ' + eur(l.inv.total) + '<br>' : ''}${l.paid_at ? '✓ <b>' + H('Оплачено') + '</b> ' + dmy(l.paid_at) : late ? '⚠️ <b>' + H('Прострочено на') + ' ' + days + ' ' + H('дн.') + '</b>' : '💶 ' + H('Оплата до') + ' <b>' + dmy(l.inv.due) + '</b>'}</div>${LG ? '' : l.paid_at ? `<button type="button" class="ml" style="padding:0" data-m="unpaid" data-id="${l.id}">${H('Скасувати')}</button>` : btn('paid', '✓ ' + H('Гроші прийшли'), 'g', l.id)}</div>`;
+      } else if (LG && l.status === 'delivered') pay = `<div class="mk-tr">🧾 ${H(pod.length ? 'Рахунку від водія ще немає' : 'Чекаємо фото CMR і рахунок від водія')}</div>`;
+      return `<div class="mk-doc">${B.join('')}</div>${pay}`;
+    };
+    /* once a day: overdue invoices, CMR insurance that runs out within 30 days */
+    function remind() {
+      const t = today(); if (ls.get('tb_mk_rem') === t) return;
+      const late = data.mine.filter((l) => l.inv && !l.paid_at && l.inv.due < t).length, ins = me && me.ins_until && me.ins_until <= iso(new Date(Date.now() + 30 * 864e5));
+      if (!late && !ins) return; ls.set('tb_mk_rem', t);
+      setTimeout(() => tbxToast([late && '⚠️ ' + tr('Прострочені рахунки') + ': ' + late, ins && '🛡 ' + tr('CMR-страховка закінчується') + ' ' + dmy(me.ins_until)].filter(Boolean).join(' · '), 6000), 900);
+    }
+    const firmBtn = () => (me ? `<button type="button" class="mk-firm" data-m="firm"><span>🏢 ${esc(me.company || tr('Моя фірма'))}</span>${firmReady(me) ? '<span>›</span>' : `<small>${H('заповни для заявок і рахунків')} ›</small>`}</button>` : '');
+
     function boardHTML() {
       const R = +ls.get('tb_mk_km') || 0, L = data.board.map((l) => ({ l, d: pos ? dist(pos, [l.from_lat, l.from_lng]) : null })).filter((x) => x.l.direct || !R || (x.d != null && x.d <= R));
       L.sort((a, b) => (b.l.direct - a.l.direct) || (pos ? a.d - b.d : 0));
       return `<select data-f="km" aria-label="${H('Відстань')}" style="margin-bottom:12px">${[0, 50, 100, 200, 500].map((n) => `<option value="${n}"${n === R ? ' selected' : ''}>${n ? H('Завантаження ближче ніж') + ' ' + n + ' km' : H('Усі вантажі')}</option>`).join('')}</select>` +
         (L.length ? L.map(({ l, d }) => `<div class="mk-c${l.direct ? ' me' : ''}">${head(l, l.direct ? `<span class="mk-tag b">${H('Особисто тобі')}</span>` : '')}
-          <div class="mk-s">${d != null ? H('До завантаження') + ' ~' + Math.round(d) + ' km<br>' : ''}🏢 ${esc(l.company || '')}${esc(stars(l.stars))}</div>${note(l)}
+          ${netHTML(l, d)}<div class="mk-s">${d != null ? H('До завантаження') + ' ~' + Math.round(d) + ' km<br>' : ''}🏢 ${esc(l.company || '')}${esc(stars(l.stars))}</div>${trustTxt(l.trust)}${note(l)}
           ${l.my_bid ? `<div class="mk-s"><b>${H('Ти запропонував')} ${eur(l.my_bid)}</b> · ${l.my_bid_no ? `<span style="color:#c93c3c">${H('логіст відхилив, можеш запропонувати іншу')}</span>` : H('логіст вибирає водія')}</div>` : ''}
           <div class="mk-b">${l.price && Number(l.my_bid) !== Number(l.price) ? btn('take', H('Беру'), 'g', l.id) : ''}${btn('bid', H(l.my_bid ? 'Змінити ціну' : 'Своя ціна'), l.price ? 'w' : '', l.id)}${l.direct ? btn('no', H('Ні'), 'w', l.id) : ''}</div>${l.my_bid && !l.my_bid_no ? link('unbid', 'Забрати пропозицію', l.id, 1) : ''}</div>`).join('') : empty(R ? 'Поруч вантажів немає. Спробуй більшу відстань.' : 'Поки немає вантажів. Увімкни «Я вільний», і логісти запропонують вантаж самі.'));
     }
@@ -209,16 +408,16 @@ export function makeMarket(X) {
       const A = data.mine.filter(active), Z = data.mine.filter((l) => !active(l));
       const NEXT = { taken: ['onway', 'Їду на завантаження'], onway: ['loaded', 'Завантажився'], loaded: ['delivered', 'Доставив'] };
       const card = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded';
-        return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}</div>${note(l)}
+        return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}</div>${trustTxt(l.other && l.other.trust)}${note(l)}${docsHTML(l)}
         ${n ? `${contact(l)}${load0 ? '' : live ? `<div class="mk-s">📡 ${H('Логіст бачить, де ти, навіть коли додаток закритий')}</div>` : bg.can() ? `<div class="mk-s">📡 ${H('Логіст бачить тебе, лише поки додаток відкритий.')} <button type="button" class="ml" style="padding:0" data-m="live">${H('Показувати постійно')}</button></div>` : ''}<div class="mk-b"><a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}</div>${load0 ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : rate(l)}</div>`; };
       return (A.length ? A.map(card).join('') : empty('Тут будуть вантажі, для яких логіст вибрав тебе.')) + ((data.lost || []).length ? `<h2>${H('Не цього разу')}</h2>` + data.lost.map((l) => `<div class="mk-c"><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div><div class="mk-s">${esc(day(l.load_date))} · ${eur(l.price)}<br>${H(l.cancelled ? 'Логіст скасував вантаж' : 'Логіст вибрав іншого водія')}</div></div>`).join('') : '') + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
     }
     function loadsHTML() {
       const O = data.mine.filter((l) => l.status === 'open' || active(l)), Z = data.mine.filter((l) => !O.includes(l));
       const card = (l) => `<div class="mk-c">${head(l, l.status === 'open' && l.bids.length ? `<span class="mk-tag g">${H('Вибери водія')} · ${l.bids.length}</span>` : tag(l))}${note(l)}
-        ${l.other ? `<div class="mk-s">🚐 <b>${esc(l.other.name || '')}</b>${l.other.vehicle ? ' · ' + esc(l.other.vehicle) : ''}${esc(stars(l.other.stars))}</div>` : ''}
+        ${l.other ? `<div class="mk-s">🚐 <b>${esc(l.other.name || '')}</b>${l.other.company ? ' · ' + esc(l.other.company) : ''}${l.other.vehicle ? ' · ' + esc(l.other.vehicle) : ''}${esc(stars(l.other.stars))}</div>${trustTxt(l.other.trust)}` : ''}${docsHTML(l)}
         ${active(l) ? (l.pos_at ? `<div class="mk-s">📍 <a href="https://www.google.com/maps/search/?api=1&query=${l.pos_lat},${l.pos_lng}" target="_blank" rel="noopener" style="color:#1d4f9c;font-weight:800">${H('Де водій')}</a> · ${esc(tr(ago(l.pos_at)))}</div>` : '') + contact(l) : ''}
-        ${l.bids.map((b) => `<div class="mk-bid"><div>${esc(b.name || '')} · ${eur(b.price)}${l.price && Number(b.price) === Number(l.price) ? ' ✓' : ''}<small>${esc(b.vehicle || '')}${esc(stars(b.stars))}${b.away != null ? '<br>📍 ~' + b.away + ' km ' + H('до завантаження') : ''}${b.busy ? '<br>⚠️ ' + H('уже має інший вантаж') : ''}</small></div><button type="button" class="mb g" data-m="accept" data-id="${l.id}" data-d="${b.driver}" data-p="${b.price}">${H('Вибрати')}</button><button type="button" class="mb w mk-x" data-m="refuse" data-id="${l.id}" data-d="${b.driver}" aria-label="${H('Відхилити')}">✕</button></div>`).join('')}
+        ${l.bids.map((b) => `<div class="mk-bid"><div>${esc(b.name || '')} · ${eur(b.price)}${l.price && Number(b.price) === Number(l.price) ? ' ✓' : ''}<small>${esc(b.vehicle || '')}${esc(stars(b.stars))}${trustArr(b.trust).length ? '<br>' + esc(trustArr(b.trust).join(' · ')) : ''}${b.away != null ? '<br>📍 ~' + b.away + ' km ' + H('до завантаження') : ''}${b.busy ? '<br>⚠️ ' + H('уже має інший вантаж') : ''}</small></div><button type="button" class="mb g" data-m="accept" data-id="${l.id}" data-d="${b.driver}" data-p="${b.price}">${H('Вибрати')}</button><button type="button" class="mb w mk-x" data-m="refuse" data-id="${l.id}" data-d="${b.driver}" aria-label="${H('Відхилити')}">✕</button></div>`).join('')}
         ${rate(l)}${['open', 'taken', 'onway'].includes(l.status) ? link('cancel', 'Скасувати вантаж', l.id, 1) : ''}${!O.includes(l) ? link('again', 'Викласти ще раз', l.id) : ''}</div>`;
       return btn('new', '＋ ' + H('Новий вантаж'), '') + '<div style="height:12px"></div>' + (O.length ? O.map(card).join('') : empty('Виклади перший вантаж, і водії зможуть його взяти.')) + (Z.length ? `<h2>${H('Завершені')}</h2>` + Z.map(card).join('') : '');
     }
@@ -290,7 +489,7 @@ export function makeMarket(X) {
       fast = setTimeout(async () => { const was = gate && gate.vat_status; await load(false); if (was && !gate) tbxToast('✓ ' + tr('Фірму підтверджено'), 4000); watch(); }, Date.now() - new Date(gate.vat_at) < 6e4 ? 2000 : 20000);
     }
     function draw() {
-      if (form) return; stamp = JSON.stringify([data, err, view, gate, live]);
+      if (form) return; stamp = JSON.stringify([data, err, view, gate, live, me, !!ST]);
       const e = err ? `<div class="mk-err" style="margin:0 2px 10px">${H(err)}</div>` : '';
       if (gate) { const k = JSON.stringify([gate, err]); if (root._gate === k && root.querySelector('#mk-vat')) return; /* what is typed stays, also after a look at another app */
         root._gate = k; dropMap(); root.innerHTML = e + gateHTML(); navMark(); watch(); return; }
@@ -299,8 +498,8 @@ export function makeMarket(X) {
         root.querySelector('.mk-l').innerHTML = e + driversList(); paint();
       } else {
         dropMap();
-        root.innerHTML = LG ? `<h1>${H('Мої вантажі')}</h1>${e}${loadsHTML()}`
-          : `<h1>${H('Вантажі')}</h1>${e}${freeHTML()}<div class="mk-g"><button type="button" data-v="board"${view === 'board' ? ' class="on"' : ''}>${H('Дошка')}${data.board.length ? ' · ' + data.board.length : ''}</button><button type="button" data-v="mine"${view === 'mine' ? ' class="on"' : ''}>${H('Мої')}${data.mine.filter(active).length ? ' · ' + data.mine.filter(active).length : ''}</button></div>${view === 'board' ? boardHTML() : myHTML()}`;
+        root.innerHTML = LG ? `<h1>${H('Мої вантажі')}</h1>${firmBtn()}${e}${loadsHTML()}`
+          : `<h1>${H('Вантажі')}</h1>${firmBtn()}${e}${freeHTML()}<div class="mk-g"><button type="button" data-v="board"${view === 'board' ? ' class="on"' : ''}>${H('Дошка')}${data.board.length ? ' · ' + data.board.length : ''}</button><button type="button" data-v="mine"${view === 'mine' ? ' class="on"' : ''}>${H('Мої')}${data.mine.filter(active).length ? ' · ' + data.mine.filter(active).length : ''}</button></div>${view === 'board' ? boardHTML() : myHTML()}`;
       }
       navMark();
     }
@@ -359,6 +558,13 @@ export function makeMarket(X) {
       const rq = ev.target.closest('[data-rq]'); if (rq) { rq.setAttribute('aria-pressed', rq.classList.toggle('on')); return; }
       const b = ev.target.closest('[data-m]'); if (!b || b.disabled) return;
       const a = b.getAttribute('data-m'), id = b.getAttribute('data-id'), l = data.board.concat(data.mine).find((x) => x.id === id);
+      if (a === 'firm') { if (await firmDialog()) load(true); return; }
+      if (a === 'order') return orderPdf(l);
+      if (a === 'orderok') return orderOk(l);
+      if (a === 'pod') return podAdd(l);
+      if (a === 'inv') return invoice(l);
+      if (a === 'paid' || a === 'unpaid') return paid(l, a === 'paid');
+      if (a === 'netinfo') return netInfo(l);
       if (a === 'new') { if (await ready()) openForm({}); return; }
       if (a === 'offer') { const d = data.drivers.find((x) => x.id === id); if (await ready()) openForm({ target: id, name: d ? d.name : '' }); return; }
       if (a === 'again') { const f = (k) => ({ label: l[k + '_label'], addr: l[k + '_addr'] || l[k + '_label'], p: [l[k + '_lat'], l[k + '_lng']], manual: !!(l.info || {})[k[0] + 'm'] }); return openForm({ from: f('from'), to: f('to'), info: l.info, priv: l.priv, weight: l.weight, note: l.note, price: l.price ? Number(l.price) : '' }); }
@@ -389,7 +595,15 @@ export function makeMarket(X) {
       if (a === 'unbid') return act('tb_bid_drop', { p_id: id });
       if (a === 'no') { if (await tbDialog({ title: 'Відмовитися від вантажу?', ok: 'Відмовитися', cancel: 'Скасувати', danger: true, center: true })) return act('tb_load_decline', { p_id: id }); return; }
       if (a === 'live') { await bgStart(true); return load(true); }
-      if (a === 'step') { b.disabled = true; posAt = 0; const to = { taken: 'onway', onway: 'loaded', loaded: 'delivered' }[l.status]; if ((await act('tb_load_step', { p_id: id, p_status: to })) && to === 'loaded' && !live && (await bgStart(true))) return load(true); return; }
+      if (a === 'step') {
+        b.disabled = true; posAt = 0; const to = { taken: 'onway', onway: 'loaded', loaded: 'delivered' }[l.status], ok = await act('tb_load_step', { p_id: id, p_status: to });
+        if (ok && to === 'delivered') {
+          const dl = Object.assign({}, l, { status: 'delivered', delivered_at: new Date().toISOString() }); await tripSync(dl);
+          if (await tbDialog({ title: '📷 ' + tr('Сфотографуй підписаний CMR'), text: 'Логіст одразу побачить фото, а воно збережеться у твоїй поїздці.', ok: 'Сфотографувати', cancel: 'Пізніше', center: true })) await podAdd(dl);
+          return;
+        }
+        if (ok && to === 'loaded' && !live && (await bgStart(true))) return load(true); return;
+      }
       if (a === 'refuse') {
         const x = l.bids.find((q) => q.driver === b.getAttribute('data-d'));
         if (await tbDialog({ title: tr('Відхилити ціну') + ' ' + eur(x.price) + '?', text: (x.name ? x.name + '\n' : '') + tr('Водій зможе запропонувати іншу.'), ok: 'Відхилити', cancel: 'Скасувати', danger: true, center: true })) return act('tb_bid_decline', { p_id: id, p_driver: x.driver, p_price: x.price }, 'Ціну відхилено');

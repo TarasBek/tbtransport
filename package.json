@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "build:shim": "esbuild shim/index.js --bundle --minify --format=iife --target=es2019 --outfile=www/shim.js",
-    "build": "npm run build:shim && npm run build:sdk",
-    "build:sdk": "esbuild shim/tomtom-sdk.js --bundle --minify --format=iife --target=es2019 --outfile=www/tomtom-sdk.js"
+    "build": "npm run build:shim && npm run build:sdk && npm run build:pdf",
+    "build:sdk": "esbuild shim/tomtom-sdk.js --bundle --minify --format=iife --target=es2019 --outfile=www/tomtom-sdk.js",
+    "build:pdf": "esbuild shim/pdf.js --bundle --minify --format=iife --target=es2019 --external:html2canvas --external:dompurify --external:canvg --outfile=www/pdf.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -21,6 +22,8 @@
     "@capacitor/cli": "^7.0.0",
     "acorn": "^8.19.2",
     "acorn-walk": "^8.3.5",
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "jspdf": "^2.5.2",
+    "playwright-core": "^1.66.1"
   }
 }
