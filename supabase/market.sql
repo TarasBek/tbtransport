@@ -122,7 +122,7 @@ create or replace function public.tb_pay(u uuid) returns jsonb language sql stab
 $$;
 -- що бачить інша сторона: фірма перевірена, CMR-страховка, скасування, оплати (для логіста)
 create or replace function public.tb_trust(u uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('verified', p.vat_status = 'ok', 'ins_until', case when p.ins_until >= current_date then p.ins_until end, 'cancels', p.cancels, 'pay', case when p.role = 'logist' then tb_pay(u) end)
+  select jsonb_build_object('verified', p.vat_status = 'ok' and p.vat is not null, 'ins_until', case when p.ins_until >= current_date then p.ins_until end, 'cancels', p.cancels, 'pay', case when p.role = 'logist' then tb_pay(u) end)
   from tb_people p where p.user_id = u
 $$;
 create or replace function public.tb_event(u uuid, l uuid, k text) returns void language sql security definer set search_path = public as $$
