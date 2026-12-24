@@ -1,5 +1,5 @@
 name: Build APK
-# push notifications: android/app/google-services.json comes from the GOOGLE_SERVICES_JSON secret; «new version» push via TB_NOTIFY_SECRET
+# push notifications: android/app/google-services.json comes from the GOOGLE_SERVICES_JSON secret; no «new version» push any more (the app shows a bar when a newer file exists)
 
 on:
   push:
@@ -66,11 +66,3 @@ jobs:
           files: |
             TB-Transport.apk
             TB-Transport.aab
-      - name: Push notification «new version» to the phones (needs secret TB_NOTIFY_SECRET; skipped without it)
-        env:
-          TB_NOTIFY_SECRET: ${{ secrets.TB_NOTIFY_SECRET }}
-        run: |
-          if [ -z "$TB_NOTIFY_SECRET" ]; then echo "no TB_NOTIFY_SECRET – no push"; exit 0; fi
-          curl -sS -m 30 -X POST "https://uftcnjfqkazlertwsrfx.supabase.co/functions/v1/notify-update" \
-            -H "Content-Type: application/json" -H "x-tb-secret: $TB_NOTIFY_SECRET" \
-            -d "{\"version\": ${APP_VERSION}}" || echo "push failed (the release itself is fine)"
