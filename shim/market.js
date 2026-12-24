@@ -1090,7 +1090,8 @@ export function makeMarket(X) {
   const tab = () => { const a = document.createElement('a'); a.href = 'loads.html'; a.className = 'mk-tab'; a.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.box + '</svg></span>Вантажі'; return a; };
   function addTab() { const n = document.getElementById('tbnav'); if (!on() || role() === 'logist' || PAGE === 'loads' || !n || n.querySelector('.mk-tab')) return; n.insertBefore(tab(), n.querySelector('.tbx-tab')); }
   /* a tapped notification */
-  const fromPush = (d) => { if (d.what === 'firm') return window.tbOpenFirms(); ls.set(KEY_VIEW, /^(accepted|cancelled)$/.test(d.what) ? 'mine' : 'board'); if (PAGE === 'loads') { if (window.tbMkEnter) window.tbMkEnter(); } else if (TOP) TOP.tbShow('loads'); else window.location.href = 'loads.html'; };
+  const fromPush = (d) => { if (d.what === 'firm') return window.tbOpenFirms(); if (d.what === 'doc_exp' && window.tbProfile) return window.tbProfile(); /* a document runs out: straight to the profile */
+    ls.set(KEY_VIEW, /^(offer|alert|counter|bid)$/.test(d.what) ? 'board' : 'mine'); /* a new or counter offer is on the board; chat, trip, order, CMR and invoice are in «Мої» */ if (PAGE === 'loads') { if (window.tbMkEnter) window.tbMkEnter(); } else if (TOP) TOP.tbShow('loads'); else window.location.href = 'loads.html'; };
   const meGet = () => rpc('tb_me');
   const meSave = (v) => rpc('tb_me_set', { p_role: role(), p_name: v.name, p_company: v.company || null, p_phone: v.phone, p_vehicle: v.vehicle || null });
   return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, bgKeep, addTab, fromPush, firms, firmsCount, firm: firmDialog, fleet: fleetDialog, meGet, meSave, phoneOf };
