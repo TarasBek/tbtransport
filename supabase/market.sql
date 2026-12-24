@@ -461,6 +461,7 @@ begin
   begin d := (p->>'date')::date; du := (p->>'due')::date; exception when others then raise exception 'bad_date'; end;
   if du < d or coalesce(trim(p->>'no'), '') = '' or (p->>'total')::numeric <= 0 then raise exception 'bad_date'; end if;
   if p ? 'doc' and (jsonb_typeof(p->'doc') <> 'object' or length((p->'doc')::text) > 8000) then raise exception 'bad_info'; end if;
+  if exists (select 1 from tb_loads where id = p_id and driver_id = auth.uid() and pod is null) then raise exception 'need_pod'; end if; -- спершу фото підписаного CMR
   -- doc: знімок рахунку (сторони, рядки, IBAN), щоб логіст бачив його в додатку таким, як його склав водій
   update tb_loads set inv = jsonb_build_object('no', left(trim(p->>'no'), 30), 'date', d, 'due', du, 'net', round((p->>'net')::numeric, 2), 'vat', round(coalesce((p->>'vat')::numeric, 0), 2), 'total', round((p->>'total')::numeric, 2))
       || case when p ? 'doc' then jsonb_build_object('doc', p->'doc') else '{}' end, updated_at = now()

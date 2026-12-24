@@ -55,7 +55,7 @@ export function makeMarket(X) {
   let me = null;
   const on = () => ls.get(KEY_ON) === '1', role = () => (on() && ls.get(KEY_ROLE) === 'logist' ? 'logist' : 'driver');
   const rpc = async (fn, a) => { const { data, error } = await sb.rpc(fn, a); if (error) throw error; return data; };
-  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.', bad_vat: 'UID починається з коду країни, наприклад ATU12345678.', role_fixed: 'Роль вибирають при реєстрації, змінити її не можна.', vat_used: 'Цей UID уже має інший логіст.', need_order: 'Спершу підтверди заявку.' };
+  const ERR = { gone: 'Уже неактуально: вантаж забрали або змінили.', busy: 'Спершу заверши або скасуй активні вантажі.', not_free: 'Цей водій уже не вільний.', too_many: 'Забагато вантажів за день. Спробуй пізніше.', bad_phone: 'Почни з + і коду країни, наприклад +43 660 1234567.', bad_date: 'Перевір дату.', bad_vat: 'UID починається з коду країни, наприклад ATU12345678.', role_fixed: 'Роль вибирають при реєстрації, змінити її не можна.', vat_used: 'Цей UID уже має інший логіст.', need_order: 'Спершу підтверди заявку.', need_pod: 'Спершу додай фото підписаного CMR.' };
   const errText = (e) => { const m = String((e && e.message) || e); return ERR[m] || (isNetErr(e) ? 'Немає інтернету.' : 'Не вдалося. Спробуй ще раз.'); };
   const fail = (e) => { console.warn('loads', e); return tbDialog({ title: 'Не вдалося', text: errText(e), ok: 'Зрозуміло', center: true }); };
 
@@ -398,6 +398,10 @@ export function makeMarket(X) {
     /* the driver's invoice for a delivered load: VAT by the two countries, number counted per year, PDF for the dispatcher */
     async function invoice(l) {
       if (l.inv && l.inv.doc) return docOpen('invoice', l.inv.doc, 'Rechnung ' + l.inv.no); /* as it was made */
+      if (!l.inv && !(Array.isArray(l.pod) && l.pod.length)) { /* the invoice goes with the signed CMR */
+        if (await tbDialog({ title: '📷 ' + tr('Спершу фото CMR'), text: 'Рахунок можна виставити, коли додано фото підписаного CMR: логіст платить за рахунком і CMR.', ok: 'Сфотографувати', cancel: 'Пізніше', center: true })) await podAdd(l);
+        return;
+      }
       let bank = (await docsGet('_profile', 'bank').catch(() => null)) || {};
       if (!firmReady(me) || !bank.iban) { if (!(await firmDialog('Для рахунку потрібні адреса фірми й IBAN.'))) return; bank = (await docsGet('_profile', 'bank').catch(() => null)) || {}; if (!firmReady(me) || !bank.iban) return; }
       const oth = partyOf(l.other || {}), sc = ccOf(me) || 'AT', bc = ccOf(l.other || {}), net = Number(l.agreed || l.price) || 0;
@@ -464,7 +468,7 @@ export function makeMarket(X) {
       if (LG && l.other.firm && l.other.firm.ins) B.push(`<a href="${esc(l.other.firm.ins)}" target="_blank" rel="noopener">🛡 ${H('Поліс CMR')}</a>`);
       pod.forEach((f, i) => B.push(`<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 CMR${pod.length > 1 ? ' ' + (i + 1) : ''}</a>`));
       if (!LG && ['loaded', 'delivered'].includes(l.status)) B.push(`<button type="button"${l.status === 'delivered' && !pod.length ? ' class="warn"' : ''} data-m="pod" data-id="${l.id}">📷 ${H(pod.length ? 'Ще фото CMR' : 'Фото CMR')}</button>`);
-      if (!LG && l.status === 'delivered') B.push(`<button type="button"${l.inv ? '' : ' class="hot"'} data-m="inv" data-id="${l.id}">🧾 ${l.inv ? H('Рахунок') + ' ' + esc(l.inv.no) : H('Виставити рахунок')}</button>`);
+      if (!LG && l.status === 'delivered') B.push(`<button type="button"${l.inv || !pod.length ? '' : ' class="hot"'} data-m="inv" data-id="${l.id}">🧾 ${l.inv ? H('Рахунок') + ' ' + esc(l.inv.no) : H('Виставити рахунок')}</button>`);
       if (LG && l.inv && l.inv.doc) B.push(`<button type="button" data-m="invview" data-id="${l.id}">🧾 ${H('Рахунок')} ${esc(l.inv.no)}</button>`);
       let pay = '';
       if (l.inv) {
