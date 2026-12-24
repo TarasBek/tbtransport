@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'ea460cf6'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'a8e46ba1'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -250,6 +250,8 @@ function loginScreen() {
         /* the confirmation link from the e-mail opens reset.html, which says "пошту підтверджено" */
         const r = mode === 'in' ? await sb.auth.signInWithPassword({ email: e, password: p }) : await sb.auth.signUp({ email: e, password: p, options: { emailRedirectTo: base + '/reset.html', data: mkUp ? { tb_role: asRole } : undefined } });
         if (r.error) { m.textContent = r.error.message === 'Invalid login credentials' ? 'Невірний e-mail або пароль.' : 'Помилка: ' + r.error.message; return; }
+        /* the e-mail already has an account (also one made with Google): Supabase answers without an error, but with no new identity */
+        if (mode === 'up' && r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) { mode = 'in'; draw('Ця пошта вже зареєстрована. Увійди через Google або паролем; якщо пароля немає, натисни «Забув пароль».'); return; }
         if (!r.data.session) { m.textContent = 'Акаунт створено. Підтверди e-mail з листа, потім увійди.'; mode = 'in'; return; }
         ov.remove(); resolve(r.data.session.user);
       };
