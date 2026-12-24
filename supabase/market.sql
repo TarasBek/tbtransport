@@ -132,7 +132,7 @@ $$;
 -- ---------- профіль ----------
 create or replace function public.tb_market_on() returns boolean language sql immutable as $$ select true $$;
 create or replace function public.tb_me() returns jsonb language sql stable security definer set search_path = public as $$
-  select to_jsonb(p) || jsonb_build_object('stars', tb_stars(p.user_id), 'v', 2) from tb_people p where user_id = auth.uid()
+  select to_jsonb(p) || jsonb_build_object('stars', tb_stars(p.user_id), 'v', 2, 'admin', is_app_admin()) from tb_people p where user_id = auth.uid()
 $$;
 create or replace function public.tb_me_set(p_role text, p_name text default null, p_company text default null, p_phone text default null, p_vehicle text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -164,7 +164,7 @@ begin
   select * into p from tb_people where user_id = me for update; -- водії теж можуть підтвердити фірму
   if not found then raise exception 'wrong_role'; end if;
   if p.vat_status = 'blocked' then raise exception 'blocked'; end if;
-  if p.vat_status in ('ok', 'review') then raise exception 'gone'; end if;
+  if p.vat_status in ('ok', 'review') and not is_app_admin() then raise exception 'gone'; end if; -- власник може перевірити свій UID ще раз
   if v like 'GR%' then v := 'EL' || substr(v, 3); end if;
   if v is not null and v !~ '^[A-Z]{2}[A-Z0-9+*]{2,13}$' then raise exception 'bad_vat'; end if;
   if coalesce(p_phone, '') !~ '^[1-9][0-9]{7,14}$' then raise exception 'bad_phone'; end if;
@@ -180,10 +180,13 @@ declare st text := p_status; nt text := p_note;
 begin
   if st not in ('no', 'review') then raise exception 'bad_status'; end if;
   if st = 'review' and exists (select 1 from tb_people where vat = p_vat and user_id <> p_user and vat_status in ('ok', 'blocked')) then nt := 'used'; end if;
+  -- водій: дійсний у базі ЄС UID підтверджується одразу; логістів і все інше вирішує власник додатка
+  if st = 'review' and nt in ('vies', 'no_name') and exists (select 1 from tb_people where user_id = p_user and role = 'driver') then st := 'ok'; end if;
   update tb_people set vat_status = st, vat_note = nt, company = case when p_company is null then company else left(p_company, 80) end, vat_address = left(p_address, 300), updated_at = now()
     where user_id = p_user and vat = p_vat and vat_status = 'pending';
   if not found then return 'gone'; end if;
   if st = 'review' then perform tb_firm_admins('firm'); end if;
+  if st = 'ok' then insert into tb_load_events (user_id, kind) values (p_user, 'firm_ok'); end if;
   return st;
 end $$;
 -- власник додатка: список фірм і рішення
@@ -382,7 +385,8 @@ end $$;
 
 -- ---------- дані фірми, умови, документи рейсу ----------
 create or replace function public.tb_firm_set(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid(); f jsonb := '{}'; k text; cc text := upper(left(coalesce(p->>'country', ''), 2)); iu date;
+declare me uuid := auth.uid(); f jsonb := '{}'; k text; cc text := upper(left(coalesce(p->>'country', ''), 2)); iu date; adm boolean := is_app_admin();
+  v text := nullif(upper(regexp_replace(coalesce(p->>'vat', ''), '[^A-Za-z0-9+*]', '', 'g')), '');
 begin
   if me is null then raise exception 'not_signed_in'; end if;
   foreach k in array array['addr', 'zip', 'city', 'email', 'gisa'] loop
@@ -390,8 +394,10 @@ begin
   end loop;
   if cc ~ '^[A-Z]{2}$' then f := f || jsonb_build_object('country', cc); end if;
   begin iu := nullif(p->>'ins_until', '')::date; exception when others then raise exception 'bad_date'; end;
+  if adm and v is not null and v !~ '^[A-Z]{2}[A-Z0-9+*]{2,13}$' then raise exception 'bad_vat'; end if;
   update tb_people set firm = f, ins_company = left(nullif(trim(p->>'ins_company'), ''), 80), ins_until = iu,
-    company = case when vat_status in ('ok', 'pending', 'review', 'blocked') or coalesce(trim(p->>'company'), '') = '' then company else left(trim(p->>'company'), 80) end, updated_at = now()
+    company = case when coalesce(trim(p->>'company'), '') = '' or (vat_status in ('ok', 'pending', 'review', 'blocked') and not adm) then company else left(trim(p->>'company'), 80) end, -- перевірену назву змінює лише власник додатка
+    vat = case when adm and p ? 'vat' then v else vat end, updated_at = now()
     where user_id = me;
   if not found then raise exception 'need_profile'; end if;
   return tb_me();

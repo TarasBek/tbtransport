@@ -132,12 +132,12 @@ export function makeMarket(X) {
     const v = { company: me.company || '', addr: f.addr || '', zip: f.zip || '', city: f.city || '', country: f.country || ccOf(me) || 'AT', email: f.email || (user().email || ''), vat: me.vat || '', gisa: f.gisa || '', ins_company: me.ins_company || '', ins_until: me.ins_until || '', iban: bank.iban || '', bic: bank.bic || '', small: !!bank.small };
     let err = '';
     for (;;) {
-      const fixed = /^(ok|pending|review|blocked)$/.test(me.vat_status || '');
+      const adm = !!me.admin, fixed = /^(ok|pending|review|blocked)$/.test(me.vat_status || '') && !adm; /* a checked name stays; the app owner can change his own */
       const f1 = (k, l, ph, x) => `<label>${H(l)}</label><input data-ff="${k}" maxlength="${k === 'addr' ? 120 : 80}" value="${esc(v[k])}" placeholder="${esc(ph || '')}" ${x || ''}>`;
       const st = me.vat_status === 'ok' ? '✅ ' + tr('Фірму перевірено') : me.vat_status === 'pending' ? '🔎 ' + tr('Перевіряємо UID у базі ЄС…') : me.vat_status === 'review' ? '📨 ' + tr('UID перевіряє власник додатка') : me.vat_status === 'no' ? '⚠️ ' + tr('UID не підтверджено') : '';
       const d = tbDialog({ title: '🏢 ' + tr('Моя фірма'), text: why || 'Ці дані потрапляють у заявку на перевезення й рахунок. Бачить їх лише той, з ким ти домовився про вантаж.', center: true, ok: 'Зберегти', cancel: 'Закрити',
-        html: `<div class="mk-pf" data-noi18n>${f1('company', 'Назва фірми', 'Bek Transport', fixed ? 'readonly' : '')}${f1('addr', 'Вулиця, будинок', 'Hauptstraße 1/5')}<div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px"><div>${f1('zip', 'Індекс', '1100')}</div><div>${f1('city', 'Місто', 'Wien')}</div><div>${f1('country', 'Країна', 'AT', 'maxlength="2" style="text-transform:uppercase"')}</div></div>
-          ${f1('vat', 'UID (номер ПДВ)', 'ATU12345678', lg || fixed ? 'readonly' : '')}${st ? `<div class="mk-s" style="margin-top:6px">${esc(st)}</div>` : ''}${f1('email', 'E-mail для рахунків', 'office@firma.at', 'type="email"')}
+        html: `<div class="mk-pf" data-noi18n>${f1('company', 'Назва фірми', 'Bek Transport', fixed ? 'readonly' : '')}${fixed ? `<div class="mk-s" style="margin-top:6px">🔒 ${H('Назву й UID перевіреної фірми змінити не можна. Якщо вони неправильні, напиши через «Є ідея» в Кабінеті.')}</div>` : ''}${f1('addr', 'Вулиця, будинок', 'Hauptstraße 1/5')}<div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px"><div>${f1('zip', 'Індекс', '1100')}</div><div>${f1('city', 'Місто', 'Wien')}</div><div>${f1('country', 'Країна', 'AT', 'maxlength="2" style="text-transform:uppercase"')}</div></div>
+          ${f1('vat', 'UID (номер ПДВ)', 'ATU12345678', (lg && !adm) || fixed ? 'readonly' : '')}${st ? `<div class="mk-s" style="margin-top:6px">${esc(st)}</div>` : ''}${f1('email', 'E-mail для рахунків', 'office@firma.at', 'type="email"')}
           ${lg ? '' : `${f1('gisa', 'GISA або номер ліцензії', '12345678')}<h4>🛡 ${H('CMR-страховка')}</h4>${f1('ins_company', 'Страхова компанія', 'Zurich, Allianz …')}${f1('ins_until', 'Дійсна до', '', 'type="date"')}
           <h4>🏦 ${H('Для рахунків')}</h4>${f1('iban', 'IBAN', 'AT12 3456 7890 1234 5678')}${f1('bic', 'BIC', 'BKAUATWW')}<label class="chk"><input type="checkbox" data-ff="small"${v.small ? ' checked' : ''}> ${H('Малий підприємець (Kleinunternehmer): рахунки без ПДВ')}</label>`}
           <div class="mk-err" style="color:#c93c3c;font-weight:700;font-size:14px">${err ? H(err) : ''}</div></div>` });
@@ -147,13 +147,26 @@ export function makeMarket(X) {
       v.country = v.country.toUpperCase(); v.iban = v.iban.replace(/\s+/g, '').toUpperCase(); v.bic = v.bic.replace(/\s+/g, '').toUpperCase();
       if (v.country && !/^[A-Z]{2}$/.test(v.country)) { err = 'Країна – дві літери, наприклад AT.'; continue; }
       if (v.iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v.iban)) { err = 'Перевір IBAN.'; continue; }
+      /* everything is needed before the loads open (bank details only for the first invoice) */
+      if (['company', 'addr', 'zip', 'city', 'country', 'email'].concat(lg ? [] : ['vat', 'gisa', 'ins_company', 'ins_until']).some((k) => !v[k])) { err = 'Заповни всі поля.'; continue; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) { err = 'Перевір e-mail.'; continue; }
+      if (!lg && v.ins_until < iso(new Date())) { err = 'CMR-страховка вже не дійсна.'; continue; }
       try {
-        me = await rpc('tb_firm_set', { p: { company: v.company, addr: v.addr, zip: v.zip, city: v.city, country: v.country, email: v.email, gisa: v.gisa, ins_company: v.ins_company, ins_until: v.ins_until } });
+        const P = { company: v.company, addr: v.addr, zip: v.zip, city: v.city, country: v.country, email: v.email, gisa: v.gisa, ins_company: v.ins_company, ins_until: v.ins_until };
+        me = await rpc('tb_firm_set', { p: P });
         if (!lg) await docsPut('_profile', 'bank', { iban: v.iban, bic: v.bic, small: !!v.small });
         const nv = v.vat.toUpperCase().replace(/[^A-Z0-9+*]/g, '');
-        if (!lg && !fixed && nv && nv !== (me.vat || '')) {
+        if ((!lg || adm) && !fixed && nv && (nv !== (me.vat || '') || me.vat_status === 'no' || !me.vat_status)) {
           if (!me.phone || !me.name) { err = 'Спершу заповни профіль: ім’я й телефон.'; continue; }
-          await rpc('tb_firm_apply', { p_vat: nv, p_company: v.company || me.company || me.name, p_name: me.name, p_phone: me.phone }); me = await rpc('tb_me');
+          await rpc('tb_firm_apply', { p_vat: nv, p_company: v.company || me.company || me.name, p_name: me.name, p_phone: me.phone });
+          /* the EU database (VIES) usually answers within seconds */
+          tbxToast('🔎 ' + tr('Перевіряю UID у базі ЄС…'), 0);
+          for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 2000)); me = await rpc('tb_me'); if (me.vat_status !== 'pending') break; }
+          tbxToast('…', 1);
+          if (me.vat_status === 'no') { err = me.vat_note === 'invalid' ? 'Цей UID не дійсний у базі ЄС. Перевір номер.' : 'UID не підтверджено'; continue; }
+          if (me.vat_status === 'ok') { tbxToast('✅ ' + tr('UID дійсний, фірму перевірено'), 4000); return true; }
+          if (me.vat_status === 'review') { tbxToast('📨 ' + tr('UID перевіряє власник додатка'), 4000); return true; }
+          tbxToast('🔎 ' + tr('Перевіряємо UID у базі ЄС…'), 4000); return true;
         }
       } catch (e) { err = errText(e); continue; }
       tbxToast('✓ Збережено', 1500); return true;
@@ -389,6 +402,13 @@ export function makeMarket(X) {
       if (!late && !ins) return; ls.set('tb_mk_rem', t);
       setTimeout(() => tbxToast([late && '⚠️ ' + tr('Прострочені рахунки') + ': ' + late, ins && '🛡 ' + tr('CMR-страховка закінчується') + ' ' + dmy(me.ins_until)].filter(Boolean).join(' · '), 6000), 900);
     }
+    /* the loads open only with complete company data and a VAT number checked in the EU database */
+    const dataOk = () => { if (!me) return true; if (me.admin) return true; const f = firmOf(me), base = me.name && me.phone && firmReady(me) && f.email;
+      return LG ? !!base : !!(base && me.vat && me.vat_status === 'ok' && f.gisa && me.ins_company && me.ins_until && me.ins_until >= today()); };
+    const needHTML = () => { const s = me.vat_status, f = firmOf(me), insOld = me.ins_until && me.ins_until < today();
+      const msg = !LG && s === 'pending' ? ['🔎', 'Перевіряємо UID у базі ЄС…'] : !LG && s === 'review' ? ['📨', 'UID перевіряє власник додатка. Коли його підтвердять, прийде сповіщення.'] : !LG && s === 'no' ? ['⚠️', 'Цей UID не дійсний у базі ЄС. Перевір номер.']
+        : insOld ? ['🛡', 'CMR-страховка вже не дійсна. Онови дату, щоб далі бачити вантажі.'] : ['📋', LG ? 'Щоб викладати вантажі, заповни дані фірми: адреса й e-mail. Вони потрапляють у заявку на перевезення.' : 'Щоб бачити вантажі, заповни дані фірми: адреса, UID, GISA, CMR-страховка. UID перевіряємо в базі ЄС.'];
+      return `<div class="mk-c mk-e"><div style="font-size:34px;line-height:1.3">${msg[0]}</div>${H(msg[1])}<div style="height:14px"></div>${!LG && s === 'pending' ? '' : btn('firm', H(f.addr ? 'Перевірити дані' : 'Заповнити дані'), 'g')}</div>`; };
     const firmBtn = () => (me ? `<button type="button" class="mk-firm" data-m="firm"><span>🏢 ${esc(me.company || tr('Моя фірма'))}</span>${firmReady(me) ? '<span>›</span>' : `<small>${H('заповни для заявок і рахунків')} ›</small>`}</button>` : '');
 
     function boardHTML() {
@@ -498,7 +518,9 @@ export function makeMarket(X) {
         root.querySelector('.mk-l').innerHTML = e + driversList(); paint();
       } else {
         dropMap();
-        root.innerHTML = LG ? `<h1>${H('Мої вантажі')}</h1>${firmBtn()}${e}${loadsHTML()}`
+        const need = loaded && !dataOk() && !data.mine.some(active);
+        if (need && !LG && me.vat_status === 'pending') { clearTimeout(fast); fast = setTimeout(() => load(false), 3000); }
+        root.innerHTML = need ? `<h1>${H(LG ? 'Мої вантажі' : 'Вантажі')}</h1>${e}${needHTML()}` : LG ? `<h1>${H('Мої вантажі')}</h1>${firmBtn()}${e}${loadsHTML()}`
           : `<h1>${H('Вантажі')}</h1>${firmBtn()}${e}${freeHTML()}<div class="mk-g"><button type="button" data-v="board"${view === 'board' ? ' class="on"' : ''}>${H('Дошка')}${data.board.length ? ' · ' + data.board.length : ''}</button><button type="button" data-v="mine"${view === 'mine' ? ' class="on"' : ''}>${H('Мої')}${data.mine.filter(active).length ? ' · ' + data.mine.filter(active).length : ''}</button></div>${view === 'board' ? boardHTML() : myHTML()}`;
       }
       navMark();
@@ -558,7 +580,7 @@ export function makeMarket(X) {
       const rq = ev.target.closest('[data-rq]'); if (rq) { rq.setAttribute('aria-pressed', rq.classList.toggle('on')); return; }
       const b = ev.target.closest('[data-m]'); if (!b || b.disabled) return;
       const a = b.getAttribute('data-m'), id = b.getAttribute('data-id'), l = data.board.concat(data.mine).find((x) => x.id === id);
-      if (a === 'firm') { if (await firmDialog()) load(true); return; }
+      if (a === 'firm') { if (me && (!me.name || !me.phone) && !(await profile(true))) return; if (await firmDialog()) load(true); else load(true); return; }
       if (a === 'order') return orderPdf(l);
       if (a === 'orderok') return orderOk(l);
       if (a === 'pod') return podAdd(l);
