@@ -630,3 +630,38 @@ end $$;
 revoke all on function public.tb_load_push() from public, anon, authenticated;
 drop trigger if exists tb_load_push on public.tb_load_events;
 create trigger tb_load_push after insert on public.tb_load_events for each row execute function public.tb_load_push();
+
+-- ---------- миттєве оновлення: база штовхає «перевір» у телефони обох сторін (Realtime broadcast, без даних) ----------
+-- Тема – «tb-u-<id користувача>», для дошки водіїв – «tb-board». У повідомленні нічого немає, додаток сам перечитує свої вантажі.
+create or replace function public.tb_loads_ping() returns trigger language plpgsql security definer set search_path = public as $$
+declare u uuid;
+begin
+  begin
+    for u in select distinct x from unnest(array[new.logist_id, new.driver_id, new.target_id,
+        case when tg_op = 'UPDATE' then old.driver_id end, case when tg_op = 'UPDATE' then old.target_id end]) x where x is not null loop
+      perform realtime.send('{}'::jsonb, 'ping', 'tb-u-' || u::text, false);
+    end loop;
+    if (tg_op = 'INSERT' and new.status = 'open') or (tg_op = 'UPDATE' and (old.status = 'open') <> (new.status = 'open')) or (tg_op = 'UPDATE' and old.partners_until is distinct from new.partners_until) then
+      perform realtime.send('{}'::jsonb, 'ping', 'tb-board', false);
+    end if;
+  exception when others then null; -- оновлення лише прискорює екран; вантаж від цього не залежить
+  end;
+  return null;
+end $$;
+drop trigger if exists tb_loads_ping on public.tb_loads;
+create trigger tb_loads_ping after insert or update on public.tb_loads for each row execute function public.tb_loads_ping();
+create or replace function public.tb_bids_ping() returns trigger language plpgsql security definer set search_path = public as $$
+declare r record; o uuid;
+begin
+  if tg_op = 'DELETE' then r := old; else r := new; end if;
+  begin
+    select logist_id into o from tb_loads where id = r.load_id;
+    if o is not null then perform realtime.send('{}'::jsonb, 'ping', 'tb-u-' || o::text, false); end if;
+    perform realtime.send('{}'::jsonb, 'ping', 'tb-u-' || r.driver_id::text, false);
+  exception when others then null;
+  end;
+  return null;
+end $$;
+drop trigger if exists tb_bids_ping on public.tb_bids;
+create trigger tb_bids_ping after insert or update or delete on public.tb_bids for each row execute function public.tb_bids_ping();
+revoke all on function public.tb_loads_ping(), public.tb_bids_ping() from public, anon, authenticated;

@@ -887,7 +887,11 @@ export function makeMarket(X) {
     window.tbShown = enter; window.tbMkEnter = enter;
     draw(); if (visible()) enter(); else load(true);
     document.addEventListener('visibilitychange', () => { if (visible()) enter(); });
-    setInterval(() => { if (visible() && !document.querySelector('.tbx-dlg')) load(false); else follow().catch(() => {}); }, 30e3);
+    setInterval(() => { if (visible() && !document.querySelector('.tbx-dlg')) load(false); else follow().catch(() => {}); }, 20e3);
+    /* instant refresh: the database pings both sides of a load (Realtime broadcast with nothing inside); the poll above is only the fallback */
+    let rtT = null;
+    const rtGo = () => { clearTimeout(rtT); rtT = setTimeout(() => { if (!visible()) return; if (busy) { rtT = setTimeout(rtGo, 500); return; } if (LG) { LX.stats = null; if (view === 'inv') lxInv(true); } load(false); }, 250); };
+    try { const u = user(); if (u) { sb.channel('tb-u-' + u.id).on('broadcast', { event: 'ping' }, rtGo).subscribe(); if (!LG) sb.channel('tb-board').on('broadcast', { event: 'ping' }, rtGo).subscribe(); } } catch (e) {}
     /* still free after a while: keep the approximate place fresh, without changing until when */
     setInterval(() => { const f = data.free; if (LG || !f || document.hidden || Date.now() - new Date(f.updated_at) < 30 * 6e4) return; const h = Math.floor((new Date(f.until) - Date.now()) / 36e5); if (h >= 1 && ls.get('tb_geo_ok')) sendFree(h).then(() => load(false)).catch(() => {}); }, 5 * 6e4);
   }
