@@ -203,6 +203,34 @@ export function makeMarket(X) {
     }
   }
 
+  /* my fleet: the drivers of my company (Кабінет → Профіль and the loads page). after() reloads the caller */
+  async function fleetDialog(after) {
+    for (;;) {
+      let Fl; try { Fl = await rpc('tb_fleet_list'); } catch (e) { return fail(e); }
+      if (Fl.owner) {
+        if (await tbDialog({ title: '🚚 ' + (Fl.owner.company || Fl.owner.name || ''), text: tr('Ти водій цієї фірми. Рейси тобі призначає фірма, ціни й рахунки бачить лише вона.'), ok: 'Вийти з флоту', cancel: 'Закрити', danger: true, center: true })
+          && (await tbDialog({ title: 'Вийти з флоту?', ok: 'Вийти', cancel: 'Скасувати', danger: true, center: true }))) { try { await rpc('tb_fleet_set', { p_driver: user().id, p_vehicle: null, p_remove: true }); tbxToast('✓ ' + tr('Готово'), 2000); } catch (e) { await fail(e); } }
+        return after && after();
+      }
+      const C = Fl.crew || []; let pick = null;
+      const d = tbDialog({ title: '🚚 ' + tr('Мій флот'), text: 'Твої водії й машини. Ти береш вантаж, а потім вибираєш, хто їде: водій бачить рейс без ціни, а ти – де він.', center: true, ok: 'Закрити',
+        html: `<div data-noi18n>${C.length ? C.map((c) => `<div class="mk-rv"><b>${esc(c.name || '')}</b>${c.vehicle ? ' · 🚐 ' + esc(c.vehicle) : ''}${c.phone ? ' · +' + esc(c.phone) : ''}<br><small>${c.load ? esc(c.load.from + ' → ' + c.load.to) : H('вільний')}</small>
+            <span class="mk-bl"><button type="button" class="ml" data-r="0" data-fl="veh:${c.id}">✏️ ${H('Машина')}</button> <button type="button" class="ml r" data-r="0" data-fl="rm:${c.id}">${H('Прибрати')}</button></span></div>`).join('') : `<div class="mk-s" style="margin:4px 0 8px">${H('Поки нікого. Надішли водієві код: він вводить його у себе в «Мій флот».')}</div>`}
+          <h4 style="margin:14px 0 6px">➕ ${H('Додати водія')}</h4>${Fl.code ? `<div style="font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;margin:4px 0">${esc(Fl.code)}</div>` : ''}
+          <div class="mk-b"><button type="button" class="mb ${Fl.code ? 'w' : 'g'}" data-r="0" data-fl="${Fl.code ? 'share' : 'code'}">${H(Fl.code ? 'Надіслати код' : 'Отримати код')}</button>${Fl.code ? `<button type="button" class="mb w" data-r="0" data-fl="code">${H('Новий код')}</button>` : ''}</div>
+          ${C.length ? '' : `<div style="text-align:center;margin-top:10px"><button type="button" class="ml" data-r="0" data-fl="join">${H('Я водій фірми – маю код')}</button></div>`}</div>` });
+      [...document.querySelectorAll('.tbx-dlg')].pop().addEventListener('click', (ev) => { const b = ev.target.closest('[data-fl]'); if (b) pick = b.getAttribute('data-fl'); }, true);
+      await d; if (!pick) return after && after();
+      try {
+        if (pick === 'code') { await rpc('tb_fleet_code'); continue; }
+        if (pick === 'share') { await shareUrl('TB Transport', tr('Приєднуйся до мого флоту в TB Transport: «Вантажі» → «Мій флот» → «Я водій фірми – маю код». Код') + ': ' + Fl.code, (CFG.PUBLIC_BASE_URL || '').replace(/\/$/, '') || location.origin); continue; }
+        if (pick === 'join') { const c = await tbDialog({ title: '🚚 ' + tr('Код від фірми'), input: '', placeholder: 'AB12CD34', ok: 'Приєднатися', cancel: 'Скасувати' }); if (!c) continue; const co = await rpc('tb_fleet_join', { p_code: c }); tbxToast('✓ ' + tr('Ти у флоті') + ' ' + (co || ''), 3000); return after && after(); }
+        const [k, uid] = pick.split(':'), cr = C.find((x) => x.id === uid);
+        if (k === 'veh') { const v = await tbDialog({ title: '🚐 ' + (cr ? cr.name : ''), text: 'Машина й номер, наприклад: Fiat Doblo · W-1234AB', input: (cr && cr.vehicle) || '', ok: 'Зберегти', cancel: 'Скасувати' }); if (v !== null) await rpc('tb_fleet_set', { p_driver: uid, p_vehicle: v, p_remove: false }); continue; }
+        if (k === 'rm' && (await tbDialog({ title: tr('Прибрати з флоту') + '?', text: cr ? cr.name : '', ok: 'Прибрати', cancel: 'Скасувати', danger: true, center: true }))) await rpc('tb_fleet_set', { p_driver: uid, p_vehicle: null, p_remove: true });
+      } catch (e) { await fail(e); }
+    }
+  }
   /* documents open inside the app first (the same content as the PDF); «PDF» saves or shares the file */
   const money = (n) => Number(n || 0).toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const pty = (p) => [p.company || p.name, p.addr, [p.zip, p.city].filter(Boolean).join(' ') + (p.country ? (p.zip || p.city ? ', ' : '') + p.country : ''), p.vies && !p.addr ? p.vies : '', p.vat ? 'UID / VAT: ' + p.vat : '', p.gisa ? 'GISA: ' + p.gisa : '', [p.name && p.company ? p.name : '', p.phone ? '+' + String(p.phone).replace(/^\+/, '') : ''].filter(Boolean).join(' · '), p.email].filter((x) => x && String(x).trim());
@@ -511,7 +539,8 @@ export function makeMarket(X) {
       const vs = me.admin ? '' : s, msg = !LG && vs === 'pending' ? ['🔎', 'Перевіряємо UID у базі ЄС…'] : !LG && vs === 'review' ? ['📨', 'UID перевіряє власник додатка. Коли його підтвердять, прийде сповіщення.'] : !LG && vs === 'no' ? ['⚠️', 'Цей UID не дійсний у базі ЄС. Перевір номер.']
         : insOld ? ['🛡', 'CMR-страховка вже не дійсна. Онови дату, щоб далі бачити вантажі.'] : ['📋', LG ? 'Щоб викладати вантажі, заповни дані фірми: адреса й e-mail. Вони потрапляють у заявку на перевезення.' : 'Щоб бачити вантажі, заповни дані фірми: адреса, UID, GISA, CMR-страховка з файлом поліса. UID перевіряємо в базі ЄС.'];
       return `<div class="mk-c mk-e"><div style="font-size:34px;line-height:1.3">${msg[0]}</div>${H(msg[1])}<div style="height:14px"></div>${!LG && vs === 'pending' ? '' : btn('firm', H(f.addr ? 'Перевірити дані' : 'Заповнити дані'), 'g')}</div>`; };
-    const firmBtn = () => (me ? `<button type="button" class="mk-firm" data-m="firm"><span>🏢 ${esc(me.company || tr('Моя фірма'))}</span>${firmReady(me) ? '<span>›</span>' : `<small>${H('заповни для заявок і рахунків')} ›</small>`}</button>` : '');
+    /* one entry to the profile (company, fleet, phone …) instead of several buttons */
+    const firmBtn = () => (me ? `<button type="button" class="mk-firm" data-m="prof"><span>🏢 ${esc(me.company || tr('Моя фірма'))}${!LG && crewList().length ? ' · 🚚 ' + crewList().length : ''}</span>${firmReady(me) ? '<span>›</span>' : `<small>${H('заповни для заявок і рахунків')} ›</small>`}</button>` : '');
 
     /* ---------- chat, arrival by GPS, fleet ---------- */
     const myId = () => (user() || {}).id;
@@ -526,7 +555,7 @@ export function makeMarket(X) {
     const inFleet = () => !LG && data.fleet && data.fleet.owner;
     const crewList = () => (!LG && data.fleet && data.fleet.crew) || [];
     const fleetBtn = () => (LG || !me ? '' : inFleet() ? `<button type="button" class="mk-firm" data-m="fleet"><span>🚚 ${esc(data.fleet.owner.company || data.fleet.owner.name || '')}</span><small>${H('водій фірми')} ›</small></button>`
-      : `<button type="button" class="mk-firm" data-m="fleet"><span>🚚 ${H('Мій флот')}${crewList().length ? ' · ' + crewList().length : ''}</span><small>${H(crewList().length ? 'водії й машини' : 'додай своїх водіїв')} ›</small></button>`);
+      : '');
     const crewSel = (l) => (!LG && !l.crew && crewList().length && active(l) ? `<label style="margin-top:6px">👤 ${H('Хто їде')}</label><select data-crew="${l.id}"><option value="">${H('Я сам')}</option>${crewList().map((c) => `<option value="${c.id}"${l.crew_of && l.crew_of.id === c.id ? ' selected' : ''}>${esc(c.name || '')}${c.vehicle ? ' · ' + esc(c.vehicle) : ''}</option>`).join('')}</select>` : '');
     let CH = null;
     async function chatOpen(id, d, title) {
@@ -550,33 +579,6 @@ export function makeMarket(X) {
       if (!r) return; const L = r.list || [];
       return tbDialog({ title: '⭐ ' + (r.stars && r.stars.n ? Number(r.stars.avg).toFixed(1) + ' · ' + r.stars.n + ' ' + tr('оцінок') : tr('ще без оцінок')), center: true, ok: 'Зрозуміло',
         html: `<div data-noi18n>${trustTxt(r.trust)}${L.length ? L.map((x) => `<div class="mk-rv">${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)} <small>${dmy(x.at)}</small><br>${esc(x.txt)}</div>`).join('') : `<div class="mk-s" style="margin:8px 0">${H('Відгуків словами ще немає.')}</div>`}</div>` });
-    }
-    async function fleetDialog() {
-      for (;;) {
-        let Fl; try { Fl = await rpc('tb_fleet_list'); } catch (e) { return fail(e); }
-        if (Fl.owner) {
-          if (await tbDialog({ title: '🚚 ' + (Fl.owner.company || Fl.owner.name || ''), text: tr('Ти водій цієї фірми. Рейси тобі призначає фірма, ціни й рахунки бачить лише вона.'), ok: 'Вийти з флоту', cancel: 'Закрити', danger: true, center: true })
-            && (await tbDialog({ title: 'Вийти з флоту?', ok: 'Вийти', cancel: 'Скасувати', danger: true, center: true }))) await act('tb_fleet_set', { p_driver: myId(), p_vehicle: null, p_remove: true }, 'Готово');
-          return;
-        }
-        const C = Fl.crew || []; let pick = null;
-        const d = tbDialog({ title: '🚚 ' + tr('Мій флот'), text: 'Твої водії й машини. Ти береш вантаж, а потім вибираєш, хто їде: водій бачить рейс без ціни, а ти – де він.', center: true, ok: 'Закрити',
-          html: `<div data-noi18n>${C.length ? C.map((c) => `<div class="mk-rv"><b>${esc(c.name || '')}</b>${c.vehicle ? ' · 🚐 ' + esc(c.vehicle) : ''}${c.phone ? ' · +' + esc(c.phone) : ''}<br><small>${c.load ? esc(c.load.from + ' → ' + c.load.to) : H('вільний')}</small>
-              <span class="mk-bl"><button type="button" class="ml" data-r="0" data-fl="veh:${c.id}">✏️ ${H('Машина')}</button> <button type="button" class="ml r" data-r="0" data-fl="rm:${c.id}">${H('Прибрати')}</button></span></div>`).join('') : `<div class="mk-s" style="margin:4px 0 8px">${H('Поки нікого. Надішли водієві код: він вводить його у себе в «Мій флот».')}</div>`}
-            <h4 style="margin:14px 0 6px">➕ ${H('Додати водія')}</h4>${Fl.code ? `<div style="font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;margin:4px 0">${esc(Fl.code)}</div>` : ''}
-            <div class="mk-b"><button type="button" class="mb ${Fl.code ? 'w' : 'g'}" data-r="0" data-fl="${Fl.code ? 'share' : 'code'}">${H(Fl.code ? 'Надіслати код' : 'Отримати код')}</button>${Fl.code ? `<button type="button" class="mb w" data-r="0" data-fl="code">${H('Новий код')}</button>` : ''}</div>
-            ${C.length ? '' : `<div style="text-align:center;margin-top:10px"><button type="button" class="ml" data-r="0" data-fl="join">${H('Я водій фірми – маю код')}</button></div>`}</div>` });
-        [...document.querySelectorAll('.tbx-dlg')].pop().addEventListener('click', (ev) => { const b = ev.target.closest('[data-fl]'); if (b) pick = b.getAttribute('data-fl'); }, true);
-        await d; if (!pick) return load(true);
-        try {
-          if (pick === 'code') { await rpc('tb_fleet_code'); continue; }
-          if (pick === 'share') { await shareUrl('TB Transport', tr('Приєднуйся до мого флоту в TB Transport: «Вантажі» → «Мій флот» → «Я водій фірми – маю код». Код') + ': ' + Fl.code, (CFG.PUBLIC_BASE_URL || '').replace(/\/$/, '') || location.origin); continue; }
-          if (pick === 'join') { const c = await tbDialog({ title: '🚚 ' + tr('Код від фірми'), input: '', placeholder: 'AB12CD34', ok: 'Приєднатися', cancel: 'Скасувати' }); if (!c) continue; const co = await rpc('tb_fleet_join', { p_code: c }); tbxToast('✓ ' + tr('Ти у флоті') + ' ' + (co || ''), 3000); load(true); return; }
-          const [k, uid] = pick.split(':'), cr = C.find((x) => x.id === uid);
-          if (k === 'veh') { const v = await tbDialog({ title: '🚐 ' + (cr ? cr.name : ''), text: 'Машина й номер, наприклад: Fiat Doblo · W-1234AB', input: (cr && cr.vehicle) || '', ok: 'Зберегти', cancel: 'Скасувати' }); if (v !== null) await rpc('tb_fleet_set', { p_driver: uid, p_vehicle: v, p_remove: false }); continue; }
-          if (k === 'rm' && (await tbDialog({ title: tr('Прибрати з флоту') + '?', text: cr ? cr.name : '', ok: 'Прибрати', cancel: 'Скасувати', danger: true, center: true }))) await rpc('tb_fleet_set', { p_driver: uid, p_vehicle: null, p_remove: true });
-        } catch (e) { await fail(e); }
-      }
     }
     const alertTxt = (x) => [x.q && '«' + x.q + '»', x.r && '≤ ' + x.r + ' km', x.kmin && '≥ ' + Number(x.kmin).toFixed(2) + ' €/km', x.body && tr(BODY[x.body] || ''), x.wmax && '≤ ' + x.wmax + ' kg'].filter(Boolean).join(' · ') || tr('Усі нові вантажі');
     let ALR = null;
@@ -920,6 +922,7 @@ export function makeMarket(X) {
       const rq = ev.target.closest('[data-rq]'); if (rq) { rq.setAttribute('aria-pressed', rq.classList.toggle('on')); return; }
       const b = ev.target.closest('[data-m]'); if (!b || b.disabled) return;
       const a = b.getAttribute('data-m'), id = b.getAttribute('data-id'), l = data.board.concat(data.mine).find((x) => x.id === id);
+      if (a === 'prof') { if (window.tbProfile) { window.tbProfile(); return; } if (await firmDialog()) load(true); return; }
       if (a === 'firm') { if (me && (!me.name || !me.phone) && !(await profile(true))) return; if (await firmDialog()) load(true); else load(true); return; }
       if (a === 'order') return orderPdf(l);
       if (a === 'orderok') return orderOk(l);
@@ -939,7 +942,7 @@ export function makeMarket(X) {
       if (a === 'chat') { const dd = b.getAttribute('data-d'), x = l || {}, bb = (x.bids || []).find((y) => y.driver === dd);
         return chatOpen(id, dd, (LG ? (bb ? bb.name : x.other && x.other.name) || '' : (x.company || (x.other && x.other.company) || '')) + ' · ' + (x.from_label || '').split(',')[0] + ' → ' + (x.to_label || '').split(',')[0]); }
       if (a === 'revs') return reviews(id, b.getAttribute('data-d'));
-      if (a === 'fleet') return fleetDialog();
+      if (a === 'fleet') return fleetDialog(() => load(true));
       if (a === 'counter') { const dd = b.getAttribute('data-d'), x = l && l.bids.find((y) => y.driver === dd); if (!x) return;
         const t = await tbDialog({ title: '↔️ ' + tr('Твоя ціна для') + ' ' + (x.name || ''), text: tr('Водій запропонував') + ' ' + eur(x.price) + '. ' + tr('Якщо він погодиться, вантаж одразу його.'), input: x.counter ? String(Number(x.counter)) : '', placeholder: '800', ok: 'Запропонувати', cancel: 'Скасувати' });
         if (t === null) return; const nn = num(t); if (!nn) return tbDialog({ title: 'Перевір ціну.', ok: 'Зрозуміло', center: true });
@@ -1088,7 +1091,9 @@ export function makeMarket(X) {
   function addTab() { const n = document.getElementById('tbnav'); if (!on() || role() === 'logist' || PAGE === 'loads' || !n || n.querySelector('.mk-tab')) return; n.insertBefore(tab(), n.querySelector('.tbx-tab')); }
   /* a tapped notification */
   const fromPush = (d) => { if (d.what === 'firm') return window.tbOpenFirms(); ls.set(KEY_VIEW, /^(accepted|cancelled)$/.test(d.what) ? 'mine' : 'board'); if (PAGE === 'loads') { if (window.tbMkEnter) window.tbMkEnter(); } else if (TOP) TOP.tbShow('loads'); else window.location.href = 'loads.html'; };
-  return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, bgKeep, addTab, fromPush, firms, firmsCount };
+  const meGet = () => rpc('tb_me');
+  const meSave = (v) => rpc('tb_me_set', { p_role: role(), p_name: v.name, p_company: v.company || null, p_phone: v.phone, p_vehicle: v.vehicle || null });
+  return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, bgKeep, addTab, fromPush, firms, firmsCount, firm: firmDialog, fleet: fleetDialog, meGet, meSave, phoneOf };
 }
 const ICON = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',

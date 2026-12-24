@@ -68,6 +68,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 .prow .x{position:absolute;top:8px;right:8px;border:0;background:#f3f1ec;border-radius:8px;width:30px;height:30px;font-size:16px;cursor:pointer}
 .prow .ptype{font-weight:800;font-size:13px;margin-top:10px}
 .add{display:flex;gap:8px;flex-wrap:wrap}
+.btn2{display:block;width:100%;margin-top:12px;font:inherit;font-weight:800;font-size:15px;padding:12px;border-radius:12px;border:1px solid #d8d3c8;background:#fff;color:#1d4f9c;cursor:pointer}
 .add button{font:inherit;font-weight:700;font-size:14px;padding:10px 12px;border-radius:12px;border:1px dashed #bdb7ab;background:transparent;cursor:pointer}
 .savebar{position:sticky;bottom:0;padding:12px 0 6px;background:linear-gradient(transparent,var(--bg) 30%)}
 .savebar .btn{width:100%;background:var(--ink);color:#fff;font-size:16px}
@@ -641,7 +642,9 @@ function stripEdit(d){
 }
 var FOLD={firm:false,car:false,days:false,log:false,plan:false};
 function f(label,key,val,type,ph){return '<label>'+label+'</label><input data-k="'+key+'" type="'+(type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(ph||'')+'">';}
+function ro(label,val){return '<label>'+label+'</label><input readonly value="'+esc(val||'')+'" placeholder="—" style="background:#f6f4ef;color:#6b6e73">';}
 function renderEdit(){
+ var PRO=!!(window.tbProfileOn&&window.tbProfileOn());
  if(!draft) draft = JSON.parse(JSON.stringify(state));
  var d=draft, v=d.vehicle=d.vehicle||{}, c=d.firm=d.firm||{}; d.photos=d.photos||[];
  var ef=effective(d), auto='', ut=unloadTarget(d);
@@ -684,13 +687,17 @@ function renderEdit(){
    '<div class="phedit">'+d.photos.map(function(src,i){return '<div><img src="'+src+'" alt=""><button data-pdel="'+i+'">✕</button></div>';}).join('')+'</div>'+
    (d.photos.length<4?'<label>Додати фото</label><input type="file" accept="image/*" multiple id="phin">':'')+
   '</div>'+
+  (PRO ? '<details class="card fold" data-fold="firm"'+(FOLD.firm?' open':'')+'><summary><h2>Фірма</h2></summary><div class="hint" style="margin:0">Береться з профілю, щоб не вписувати двічі. Логісти бачать блок, якщо щось заповнено.</div>'+
+   ro('Назва фірми',c.name)+ro('Адреса / місто',c.addr)+ro('UID-номер',c.uid)+ro('CMR-страховка',c.cmr)+
+   f('Інше (ліцензія, досвід тощо)','c.other',c.other,'text','')+
+   '<button type="button" class="btn2" data-toprof>✏️ Змінити в профілі</button></details>' :
   '<details class="card fold" data-fold="firm"'+(FOLD.firm?' open':'')+'><summary><h2>Фірма</h2></summary><div class="hint" style="margin:0">Логісти бачать блок, якщо щось заповнено.</div>'+
    f('Назва фірми','c.name',c.name,'text','Taras Bek Transporte')+
    f('Адреса / місто','c.addr',c.addr,'text','1100 Wien, AT')+
    f('UID-номер','c.uid',c.uid,'text','ATU…')+
    f('CMR-страховка','c.cmr',c.cmr,'text','z.B. 150.000 €, Versicherer')+
    f('Інше (ліцензія, досвід тощо)','c.other',c.other,'text','')+
-  '</details>'+
+  '</details>')+
   '<details class="card fold" data-fold="car"'+(FOLD.car?' open':'')+'><summary><h2>Автомобіль і контакт</h2></summary>'+
    f('Модель','v.model',v.model)+
    '<div class="g2"><div>'+f('Вантажність, кг','v.payload',v.payload,'text')+'</div><div>'+f('Обʼєм, м³','v.volume',v.volume,'text')+'</div></div>'+
@@ -700,12 +707,13 @@ function renderEdit(){
    '<div class="g2"><div>'+f('Бічні двері: ширина, см','v.sideW',v.sideW)+'</div><div>'+f('Бічні двері: висота, см','v.sideH',v.sideH)+'</div></div>'+
    f('Висота порога завантаження, см','v.sill',v.sill)+
    f('Обладнання','v.equipment',v.equipment,'text','z.B. Spanngurte, Decken')+
-   f('Телефон / WhatsApp','phone',d.phone,'tel')+
+   (PRO ? ro('Телефон / WhatsApp',d.phone)+'<div class="hint" style="margin:-4px 0 8px">Телефон теж з профілю. <a href="#" data-toprof>Змінити</a></div>' : f('Телефон / WhatsApp','phone',d.phone,'tel'))+
    f('Посилання на сторінку для логістів (для скопійованого тексту)','publicUrl',pubUrl(d),'url')+
    '<label>Мови, якими ти говориш (бачать логісти)</label><div class="chips">'+['DE','EN','UA','RU','PL','IT','FR','CZ','SK','HU','RO','HR'].map(function(c){return '<button type="button" data-sp="'+c+'" class="'+((d.speaks||[]).indexOf(c)>=0?'on':'')+'">'+c+'</button>';}).join('')+'</div>'+
   '</details>'+
   '<div class="savebar"><button class="btn" id="save">Зберегти й оновити для логістів</button><div class="msg" id="msg"></div></div>'+
  '</div>';
+ root.querySelectorAll('[data-toprof]').forEach(function(el){el.onclick=function(e){e.preventDefault(); if(window.tbProfile) window.tbProfile();};});
  root.querySelectorAll('[data-fold]').forEach(function(el){ el.addEventListener('toggle',function(){ FOLD[el.getAttribute('data-fold')]=el.open; }); });
  root.querySelectorAll('[data-k]').forEach(function(el){el.oninput=function(){var k=el.getAttribute('data-k'); if(k.indexOf('v.')===0) d.vehicle[k.slice(2)]=el.value; else if(k.indexOf('c.')===0) d.firm[k.slice(2)]=el.value; else d[k]=el.value;};});
  root.querySelectorAll('[data-p]').forEach(function(el){el.oninput=function(){d.plan[+el.getAttribute('data-p')][el.getAttribute('data-pk')]=el.value;};});
