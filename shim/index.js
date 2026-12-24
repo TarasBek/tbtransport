@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'c3d43cc2'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'ea460cf6'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -170,6 +170,8 @@ const CSS = `
 .tbx-box input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff}
 .tbx-btn{display:block;width:100%;margin-top:16px;font:inherit;font-weight:800;font-size:15px;padding:12px;border-radius:14px;border:0;cursor:pointer;background:#1c1d1f;color:#fff}
 .tbx-role{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tbx-role button{font:inherit;font-weight:800;font-size:15px;min-height:48px;border-radius:12px;border:2px solid #e6e2da;background:#fff;color:#6b6e73;cursor:pointer}.tbx-role button.on{border-color:#1c1d1f;color:#1c1d1f;background:#f3f1ec}
+.tbx-g{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;font:inherit;font-weight:800;font-size:15px;padding:12px;border-radius:14px;border:1px solid #dadce0;cursor:pointer;background:#fff;color:#1c1d1f}
+.tbx-or{display:flex;align-items:center;gap:10px;color:#8a8d92;font-size:13px;margin:14px 0 2px}.tbx-or::before,.tbx-or::after{content:"";flex:1;height:1px;background:#e6e2da}
 .tbx-link{background:none;border:0;color:#1d4f9c;font:inherit;font-weight:700;font-size:14px;margin-top:12px;cursor:pointer;padding:0}
 .tbx-msg{min-height:20px;margin-top:10px;font-size:14px;font-weight:700;color:#b87300}
 .tbx-fab{position:fixed;bottom:96px;right:12px;opacity:.9;z-index:9000;border:1px solid #e6e2da;background:#fff;border-radius:999px;width:42px;height:42px;font-size:19px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -183,6 +185,29 @@ function configMissing() {
   return !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
 }
 
+/* Google: in the app – the Android account picker (native TbGoogle plugin, an ID token for Supabase);
+   on the website – the usual Google page and back. The client ID is public (it is the Web client in Google Cloud). */
+const GOOGLE_WEB_ID = '670388610607-bsv7mosfbivedkvj1qsohtt2rhphbo7q.apps.googleusercontent.com';
+async function googleSignIn(role) {
+  const C = window.Capacitor;
+  if (C && C.isNativePlatform && C.isNativePlatform()) {
+    if (!C.isPluginAvailable || !C.isPluginAvailable('TbGoogle')) throw new Error('old_apk');
+    const raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const hashed = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))), (b) => b.toString(16).padStart(2, '0')).join('');
+    const r = await C.nativePromise('TbGoogle', 'signIn', { clientId: GOOGLE_WEB_ID, nonce: hashed });
+    const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token: r.idToken, nonce: raw });
+    if (error) throw error;
+    if (role && data.user && !(data.user.user_metadata || {}).tb_role) { try { await sb.auth.updateUser({ data: { tb_role: role } }); } catch (e) {} }
+    return data.user;
+  }
+  /* back to this page on its own (not in the app shell): it stores the sign-in and opens the shell again */
+  const back = location.href.split('#')[0].replace(/[?&]tbg=1/, '') + (location.search ? '&' : '?') + 'tbg=1';
+  const { data, error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back, skipBrowserRedirect: true } });
+  if (error) throw error;
+  (window.top || window).location.href = data.url; /* Google does not open inside a frame */
+  return null;
+}
+
 function loginScreen() {
   return new Promise((resolve) => {
     const ov = document.createElement('div'); ov.className = 'tbx-ov';
@@ -192,6 +217,8 @@ function loginScreen() {
         <p>${mode === 'in' ? 'Увійди у свій акаунт. Дані зберігаються в хмарі – на будь-якому телефоні все те саме.' : 'Створи акаунт – у тебе будуть свої поїздки, витрати, маршрути й сторінка статусу.'}</p>
         ${mode === 'up' && mkUp ? `<label>Хто ти?</label><div class="tbx-role">${[['driver', '🚐 Водій'], ['logist', '📦 Логіст']].map((r) => `<button type="button" data-ro="${r[0]}"${r[0] === asRole ? ' class="on"' : ''}>${r[1]}</button>`).join('')}</div>` : ''}
         ${configMissing() ? '<p style="color:#c93c3c;font-weight:700">Додаток ще не налаштований: у www/config.js немає даних Supabase.</p>' : ''}
+        <button type="button" class="tbx-g" id="tbx-gg"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>Увійти через Google</span></button>
+        <div class="tbx-or">або e-mail</div>
         <label>E-mail</label><input id="tbx-e" type="email" autocomplete="email" inputmode="email">
         <label>Пароль</label><input id="tbx-p" type="password" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}">
         <button class="tbx-btn" id="tbx-go">${mode === 'in' ? 'Увійти' : 'Створити акаунт'}</button>
@@ -202,6 +229,11 @@ function loginScreen() {
       ov.querySelector('#tbx-sw').onclick = () => { mode = mode === 'in' ? 'up' : 'in'; draw(); if (mode === 'up' && !mkUp) MK.signUpOn().then((y) => { if (!y || !ov.isConnected) return; mkUp = true; if (mode !== 'up') return; const e = ov.querySelector('#tbx-e').value, p = ov.querySelector('#tbx-p').value; draw(); ov.querySelector('#tbx-e').value = e; ov.querySelector('#tbx-p').value = p; }); };
       ov.querySelectorAll('[data-ro]').forEach((b) => { b.onclick = () => { asRole = b.getAttribute('data-ro'); ov.querySelectorAll('[data-ro]').forEach((x) => x.classList.toggle('on', x === b)); }; });
       { const ls = ov.querySelector('#tbx-lang0'); if (ls) ls.onchange = () => { if (ls.value !== LANG) setLang(ls.value); }; }
+      ov.querySelector('#tbx-gg').onclick = async () => {
+        m.textContent = '⏳ …';
+        try { const u = await googleSignIn(mkUp && mode === 'up' ? asRole : null); if (u) { ov.remove(); resolve(u); } }
+        catch (e) { const c = String((e && (e.message || e.code)) || e); m.textContent = /cancel/i.test(c) ? '' : /old_apk/.test(c) ? 'Онови додаток, щоб увійти через Google.' : /network|fetch/i.test(c) ? 'Немає інтернету.' : 'Не вдалося увійти через Google: ' + c; }
+      };
       const fg = ov.querySelector('#tbx-fg');
       if (fg) fg.onclick = async () => {
         const e = ov.querySelector('#tbx-e').value.trim(); if (!e) { m.textContent = 'Впиши e-mail.'; return; }
@@ -3154,6 +3186,9 @@ async function start() {
   if (PAGE === 'reset') { readyResolve(); resetFlow(); return; }
   addCss();
   nicerSelects();
+  /* back from the Google page on the website: the sign-in comes in the address (#access_token=…) */
+  try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token') && h.get('refresh_token')) { history.replaceState(null, '', location.pathname + location.search); await sb.auth.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token') }); } } catch (e) { console.warn('google back', e); }
+  if (/[?&]tbg=1/.test(location.search) && window.top === window) { location.replace(location.pathname.replace(/[^/]*$/, '')); return; }
   const { data } = await sb.auth.getSession();
   USER = data && data.session ? data.session.user : null;
   if (!USER && navigator.onLine === false) USER = savedUser(); /* offline: sign-in can't be refreshed now, it will be later */

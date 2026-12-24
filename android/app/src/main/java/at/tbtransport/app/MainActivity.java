@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TbThemePlugin.class);
         registerPlugin(TbScannerPlugin.class);
         registerPlugin(NearbyPlugin.class);
+        registerPlugin(TbGooglePlugin.class);
         super.onCreate(savedInstanceState);
         SharedPreferences sp = getSharedPreferences("tb_theme", MODE_PRIVATE);
         dark = sp.getBoolean("dark", false);
