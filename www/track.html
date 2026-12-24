@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shipment tracking – TB Transport</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="config.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1ec;color:#1c1d1f;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px 12px 30px}h1{font-size:21px;margin:4px 0 2px}.sub{color:#6b6e73;font-size:13px;font-weight:600}
+.c{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:14px;margin-top:12px}.r{font-size:18px;font-weight:800}.r i{font-style:normal;color:#a19c93}
+.steps{display:flex;gap:4px;margin-top:12px}.steps div{flex:1;text-align:center;font-size:11px;font-weight:800;color:#a19c93}.steps div::before{content:'';display:block;height:6px;border-radius:3px;background:#e6e2da;margin-bottom:6px}.steps .on{color:#178a4c}.steps .on::before{background:#178a4c}
+.big{font-size:17px;font-weight:800;margin-top:12px}.li{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;margin-top:10px}.li i{font-style:normal}.li small{grid-column:2;color:#6b6e73;font-weight:600}
+#map{height:46vh;min-height:260px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-top:12px;background:#e9e6df}.e{text-align:center;color:#6b6e73;padding:40px 10px}
+.ft{color:#a19c93;font-size:12px;text-align:center;margin-top:16px}.pin{background:#178a4c;color:#fff;border:3px solid #fff;border-radius:50%;width:22px;height:22px;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+</style>
+</head>
+<body><main id="m"><div class="e">…</div></main>
+<script>
+/* Public page for a dispatcher's customer: where the shipment is now. No phone numbers or exact addresses; the position only while it is on the way. */
+(function () {
+  var CFG = window.TB_CONFIG || {}, t = new URLSearchParams(location.search).get('t') || '', L0 = (navigator.language || 'en').slice(0, 2);
+  var T = {
+    en: ['Shipment tracking', 'Waiting', 'To loading', 'On the way', 'Delivered', 'Loading', 'Unloading', 'Stop', 'Now about', 'to unloading', 'to loading', 'Updated', 'Delivered on', 'This link is not valid.', 'Position is shown while the shipment is on the way.', 'Carrier arranged by', 'Cancelled', 'arrived'],
+    de: ['Sendungsverfolgung', 'Wartet', 'Zur Beladung', 'Unterwegs', 'Zugestellt', 'Beladung', 'Entladung', 'Zwischenstopp', 'Jetzt ca.', 'bis zur Entladung', 'bis zur Beladung', 'Aktualisiert', 'Zugestellt am', 'Dieser Link ist ungültig.', 'Die Position ist sichtbar, solange die Sendung unterwegs ist.', 'Transport organisiert von', 'Storniert', 'angekommen'],
+    pl: ['Śledzenie przesyłki', 'Oczekuje', 'Do załadunku', 'W drodze', 'Dostarczono', 'Załadunek', 'Rozładunek', 'Przystanek', 'Teraz ok.', 'do rozładunku', 'do załadunku', 'Aktualizacja', 'Dostarczono', 'Ten link jest nieważny.', 'Pozycja jest widoczna, gdy przesyłka jest w drodze.', 'Transport organizuje', 'Anulowano', 'na miejscu'],
+    uk: ['Відстеження вантажу', 'Очікує', 'До завантаження', 'У дорозі', 'Доставлено', 'Завантаження', 'Вивантаження', 'Зупинка', 'Зараз приблизно', 'до вивантаження', 'до завантаження', 'Оновлено', 'Доставлено', 'Посилання недійсне.', 'Місце видно, поки вантаж у дорозі.', 'Перевезення організовує', 'Скасовано', 'на місці']
+  };
+  var W = T[L0] || T.en, LOC = { en: 'en-GB', de: 'de-AT', pl: 'pl-PL', uk: 'uk-UA' }[L0] || 'en-GB', m = document.getElementById('m'), map = null, layer = null;
+  document.documentElement.lang = T[L0] ? L0 : 'en'; document.title = W[0] + ' – TB Transport';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var day = function (d, tm) { return d ? new Date(d + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + (tm ? ', ' + esc(tm) : '') : ''; };
+  var km = function (a, b) { var R = 6371, r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2), y = Math.sin((b[1] - a[1]) * r / 2); return 2 * R * Math.asin(Math.sqrt(x * x + Math.cos(a[0] * r) * Math.cos(b[0] * r) * y * y)); };
+  function load() {
+    fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/tb_track', { method: 'POST', headers: { apikey: CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_t: t }) })
+      .then(function (r) { return r.json(); }).then(draw).catch(function () { if (!m.querySelector('.c')) m.innerHTML = '<div class="e">…</div>'; });
+  }
+  function draw(d) {
+    if (!d || !d.status) { m.innerHTML = '<h1>' + esc(W[0]) + '</h1><div class="c e">' + esc(W[13]) + '</div>'; return; }
+    var st = { open: 0, taken: 0, onway: 1, loaded: 2, delivered: 3 }[d.status], cx = d.status === 'cancelled' || d.status === 'declined';
+    var eta = '';
+    if (d.pos) { var tgt = d.status === 'loaded' ? [d.to_lat, d.to_lng] : [d.from_lat, d.from_lng], k = km([d.pos.lat, d.pos.lng], tgt) * 1.25, min = Math.round(k / 70 * 60);
+      eta = k < 3 ? W[17] : W[8] + ' ' + (min >= 60 ? Math.floor(min / 60) + ' h ' : '') + (min % 60) + ' min ' + (d.status === 'loaded' ? W[9] : W[10]); }
+    var stops = (d.stops || []).map(function (s) { return '<i>' + (s.t === 'u' ? '⤵️' : '⤴️') + '</i><b>' + esc(s.label) + '</b><small>' + esc(s.t === 'u' ? W[6] : W[5]) + (s.date ? ' · ' + day(s.date, s.time) : '') + '</small>'; }).join('');
+    m.innerHTML = '<h1>📦 ' + esc(W[0]) + '</h1>' + (d.company ? '<div class="sub">' + esc(W[15]) + ' ' + esc(d.company) + '</div>' : '') +
+      '<div class="c"><div class="r">' + esc(d.from) + ' <i>→</i> ' + esc(d.to) + '</div>' +
+      (cx ? '<div class="big" style="color:#c93c3c">' + esc(W[16]) + '</div>' : '<div class="steps">' + [W[1], W[2], W[3], W[4]].map(function (x, i) { return '<div class="' + (i <= st ? 'on' : '') + '">' + esc(x) + '</div>'; }).join('') + '</div>') +
+      (d.status === 'delivered' && d.delivered_at ? '<div class="big">✅ ' + esc(W[12]) + ' ' + new Date(d.delivered_at).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div>' : eta ? '<div class="big">🚐 ' + esc(eta) + '</div>' : '') +
+      '<div class="li"><i>⬆️</i><b>' + esc(d.from) + '</b><small>' + esc(W[5]) + ' · ' + day(d.load_date, d.load_time) + '</small>' + stops + '<i>⬇️</i><b>' + esc(d.to) + '</b><small>' + esc(W[6]) + (d.unload_date ? ' · ' + day(d.unload_date, d.unload_time) : '') + '</small></div></div>' +
+      '<div id="map"></div><div class="sub" style="margin:6px 4px 0">' + esc(W[14]) + (d.pos ? ' ' + esc(W[11]) + ': ' + new Date(d.pos.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) : '') + '</div>' +
+      '<div class="ft">TB Transport</div>';
+    paint(d);
+  }
+  function paint(d) {
+    var el = document.getElementById('map'); if (!window.L) return;
+    map = L.map(el, { zoomControl: false, attributionControl: true });
+    L.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(CFG.TOMTOM_KEY || ''), { maxZoom: 18, attribution: '© TomTom' }).addTo(map);
+    var P = [[d.from_lat, d.from_lng], [d.to_lat, d.to_lng]];
+    L.marker(P[0], { icon: L.divIcon({ className: '', html: '<div style="font-size:22px">⬆️</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
+    L.marker(P[1], { icon: L.divIcon({ className: '', html: '<div style="font-size:22px">⬇️</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
+    (d.stops || []).forEach(function (s) { if (s.lat) { P.push([s.lat, s.lng]); L.circleMarker([s.lat, s.lng], { radius: 6, color: '#257de0' }).addTo(map); } });
+    if (d.pos) { P.push([d.pos.lat, d.pos.lng]); L.marker([d.pos.lat, d.pos.lng], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map); }
+    map.fitBounds(P, { padding: [30, 30], maxZoom: 11 });
+  }
+  var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = load; s.onerror = load; document.head.appendChild(s);
+  setInterval(function () { if (!document.hidden) load(); }, 60000);
+})();
+</script>
+</body>
+</html>

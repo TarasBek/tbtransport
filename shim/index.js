@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'ef7c230a'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'f20c3000'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -1236,6 +1236,15 @@ async function cabHeader(ov) {
   ov.querySelector('#tbx-co').textContent = co || USER.email;
   const S = { free: ['🟢 Вільний', 'free'], busy: ['🔴 В рейсі', 'busy'], off: ['⚪ Не працюю', 'off'] }[st.status];
   const c = ov.querySelector('#tbx-chip'); if (S && c) { c.textContent = S[0]; c.className = 'chip ' + S[1]; c.style.display = ''; }
+}
+/* any link through the phone's share menu, otherwise copied */
+async function shareUrl(title, text, url) {
+  try {
+    if (isNative()) { const { Share } = await import('@capacitor/share'); await Share.share({ title, text, url, dialogTitle: title }); return; }
+    if (navigator.share) { await navigator.share({ title, text, url }); return; }
+  } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return; }
+  let ok = true; try { await navigator.clipboard.writeText(text + '\n' + url); } catch (e) { ok = false; }
+  tbDialog({ title: ok ? 'Посилання скопійовано ✓' : 'Посилання', text: ok ? 'Встав його в чат.' : 'Скопіюй його:', value: url, ok: 'Готово' });
 }
 /* «Поділитися статусом»: the phone's own share menu (Telegram, WhatsApp, …), otherwise copy */
 async function shareStatus() {
@@ -2877,11 +2886,11 @@ async function mkTown(q) {
   return [];
 }
 const MK = makeMarket({ bg: { can: () => !!nbCap(), runs: nbRuns, forLoad: () => !!localStorage.getItem(NB_LOAD), start: () => nbStart(true), stop: nbStop, keep: () => nbCall('keepAlive').catch(() => {}) }, sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: cvKm, ago: cvAgo, gps: cvPos, leaflet: cvLeaflet, PAGE, TOP, CFG, OFF, isNative, reloadAll, myName: cvMyName,
-  user: () => USER, pdf: pdfLib, save: saveBytes, drive, driveConnect, pickFiles, shrinkPhoto,
+  user: () => USER, pdf: pdfLib, save: saveBytes, drive, driveConnect, pickFiles, shrinkPhoto, shareUrl,
   /* → [{ label: 'DE-10115 Berlin' (shown to everybody), addr: the whole address, p: [lat, lng] }] */
   search: async (q) => mkPlaces(await classicSearch('tomtom-fuzzy-search', { query: q, limit: 6, typeahead: true, language: 'de-DE' }), q),
   town: (q) => mkTown(q),
-  route: async (a, b) => { const j = await ttGet('/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json', { travelMode: 'car', routeType: 'fast' }); const s = j.routes[0].summary; return { km: Math.round(s.lengthInMeters / 1000), min: Math.round((s.travelTimeInSeconds || 0) / 60) }; },
+  route: async (a, b, via) => { const j = await ttGet('/routing/1/calculateRoute/' + [a].concat(via || [], [b]).map((p) => p.join(',')).join(':') + '/json', { travelMode: 'car', routeType: 'fast' }); const s = j.routes[0].summary; return { km: Math.round(s.lengthInMeters / 1000), min: Math.round((s.travelTimeInSeconds || 0) / 60) }; },
   revGeo: async (p) => { const j = await ttGet('/search/2/reverseGeocode/' + p[0] + ',' + p[1] + '.json', { language: 'de-DE' }); return (j.addresses && j.addresses[0] && j.addresses[0].address) || {}; } });
 
 /* ---------------- start ---------------- */

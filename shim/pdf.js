@@ -56,6 +56,7 @@ export async function order(o) {
   P.line();
   two(P, ['Beladung / Loading', [o.from.label, o.from.addr !== o.from.label ? o.from.addr : '', dmy(o.from.date) + (o.from.time ? ', ' + o.from.time : '')]],
     ['Entladung / Unloading', [o.to.label, o.to.addr !== o.to.label ? o.to.addr : '', dmy(o.to.date) + (o.to.time ? ', ' + o.to.time : '')]]);
+  if ((o.stops || []).length) { P.line(); P.y = P.block(L, W, 'Zwischenstopps / Stops', o.stops.map((x) => (x.type === 'l' ? 'Beladung / Loading: ' : 'Entladung / Unloading: ') + [x.label, x.addr && x.addr !== x.label ? x.addr : '', dmy(x.date) + (x.time ? ', ' + x.time : '')].filter(Boolean).join(' · ')), true) + 1; }
   P.line();
   const y0 = P.y, y1 = P.block(L, 110, 'Ladung / Cargo', o.cargo.length ? o.cargo : ['–']);
   P.y = y0; P.block(L + 120, 54, 'Strecke / Distance', [o.km ? '~' + o.km + ' km' : '–']); P.y = Math.max(y1, P.y + 10) + 2;

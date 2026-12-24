@@ -86,6 +86,19 @@ alter table public.tb_loads add column if not exists pod_at timestamptz;
 alter table public.tb_loads add column if not exists inv jsonb; -- рахунок водія: no, date, due, net, vat, total
 alter table public.tb_loads add column if not exists paid_at timestamptz; -- водій позначив, що гроші прийшли
 alter table public.tb_loads add column if not exists delivered_at timestamptz;
+-- логіст: свої водії, вантаж спершу їм, проміжні точки, «я оплатив», посилання для клієнта
+alter table public.tb_loads add column if not exists partners_until timestamptz; -- до цього часу вантаж бачать лише свої водії логіста
+alter table public.tb_loads add column if not exists stops_addr jsonb; -- точні адреси проміжних точок (лише для водія, який узяв); міста й дати – у info.stops
+alter table public.tb_loads add column if not exists pay_sent_at timestamptz; -- логіст позначив, що оплатив рахунок
+alter table public.tb_loads add column if not exists share_token text unique; -- посилання для клієнта логіста: track.html?t=…
+create table if not exists public.tb_partners (
+  logist_id uuid not null references auth.users on delete cascade,
+  driver_id uuid not null references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (logist_id, driver_id)
+);
+alter table public.tb_partners enable row level security;
+revoke all on public.tb_partners from anon, authenticated;
 alter table public.tb_people enable row level security;
 alter table public.tb_free enable row level security;
 alter table public.tb_loads enable row level security;
@@ -248,17 +261,22 @@ begin
   if (select count(*) from tb_loads where logist_id = me and created_at > now() - interval '1 day') >= 100 then raise exception 'too_many'; end if;
   if (p->>'date')::date < current_date - 1 then raise exception 'bad_date'; end if;
   if nullif(p->>'unload_date', '') is not null and (p->>'unload_date')::date < (p->>'date')::date then raise exception 'bad_date'; end if;
-  if p ? 'info' and (jsonb_typeof(p->'info') <> 'object' or length((p->'info')::text) > 2000) then raise exception 'bad_info'; end if;
+  if p ? 'info' and (jsonb_typeof(p->'info') <> 'object' or length((p->'info')::text) > 4000) then raise exception 'bad_info'; end if;
+  if p ? 'stops_addr' and jsonb_typeof(p->'stops_addr') = 'array' and (jsonb_array_length(p->'stops_addr') > 6 or length((p->'stops_addr')::text) > 1500) then raise exception 'bad_info'; end if;
   if coalesce(trim(p->>'from'), '') = '' or coalesce(trim(p->>'to'), '') = '' then raise exception 'bad_place'; end if;
   if t is not null then
-    if not exists (select 1 from tb_free where user_id = t and until > now()) then raise exception 'not_free'; end if;
+    if not exists (select 1 from tb_free where user_id = t and until > now()) and not exists (select 1 from tb_partners where logist_id = me and driver_id = t) then raise exception 'not_free'; end if;
     if (select count(*) from tb_loads where logist_id = me and target_id = t and status in ('open', 'declined') and created_at > now() - interval '1 day') >= 5 then raise exception 'too_many'; end if;
   end if;
-  insert into tb_loads (logist_id, target_id, from_label, from_lat, from_lng, to_label, to_lat, to_lng, from_addr, to_addr, km, load_date, load_time, unload_date, unload_time, info, priv, weight, note, price)
+  insert into tb_loads (logist_id, target_id, from_label, from_lat, from_lng, to_label, to_lat, to_lng, from_addr, to_addr, km, load_date, load_time, unload_date, unload_time, info, priv, weight, note, price, stops_addr, partners_until)
     values (me, t, left(p->>'from', 120), (p->>'from_lat')::float8, (p->>'from_lng')::float8, left(p->>'to', 120), (p->>'to_lat')::float8, (p->>'to_lng')::float8,
-      left(nullif(trim(p->>'from_addr'), ''), 200), left(nullif(trim(p->>'to_addr'), ''), 200), (p->>'km')::int, (p->>'date')::date, left(nullif(trim(p->>'time'), ''), 40), nullif(p->>'unload_date', '')::date, left(nullif(trim(p->>'unload_time'), ''), 40), coalesce(p->'info', '{}'), left(nullif(trim(p->>'priv'), ''), 400), (p->>'weight')::int, left(nullif(trim(p->>'note'), ''), 600), (p->>'price')::numeric)
+      left(nullif(trim(p->>'from_addr'), ''), 200), left(nullif(trim(p->>'to_addr'), ''), 200), (p->>'km')::int, (p->>'date')::date, left(nullif(trim(p->>'time'), ''), 40), nullif(p->>'unload_date', '')::date, left(nullif(trim(p->>'unload_time'), ''), 40), coalesce(p->'info', '{}'), left(nullif(trim(p->>'priv'), ''), 400), (p->>'weight')::int, left(nullif(trim(p->>'note'), ''), 600), (p->>'price')::numeric,
+      case when jsonb_typeof(p->'stops_addr') = 'array' then p->'stops_addr' end,
+      case when t is null and coalesce((p->>'partners')::int, 0) between 1 and 240 and exists (select 1 from tb_partners where logist_id = me) then now() + make_interval(mins => (p->>'partners')::int) end)
     returning id into r;
-  if t is not null then perform tb_event(t, r, 'offer'); end if;
+  if t is not null then perform tb_event(t, r, 'offer');
+  elsif coalesce((p->>'partners')::int, 0) > 0 then insert into tb_load_events (user_id, load_id, kind) select driver_id, r, 'offer' from tb_partners where logist_id = me;
+  end if;
   return r;
 end $$;
 
@@ -268,11 +286,12 @@ begin
   perform tb_role_is('driver');
   return (select coalesce(jsonb_agg(x), '[]') from (
     select l.id, l.from_label, round(l.from_lat::numeric, 1) as from_lat, round(l.from_lng::numeric, 1) as from_lng, l.to_label, round(l.to_lat::numeric, 1) as to_lat, round(l.to_lng::numeric, 1) as to_lng, l.km, l.load_date, l.load_time, l.unload_date, l.unload_time, l.info, l.weight, l.note, l.price, l.created_at,
-      l.target_id is not null as direct, p.company, tb_stars(l.logist_id) as stars, tb_trust(l.logist_id) as trust,
+      l.target_id is not null as direct, p.company, tb_stars(l.logist_id) as stars, tb_trust(l.logist_id) as trust, l.partners_until > now() as first,
       (select b.price from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid,
       (select b.declined from tb_bids b where b.load_id = l.id and b.driver_id = auth.uid()) as my_bid_no
     from tb_loads l join tb_people p on p.user_id = l.logist_id
     where l.status = 'open' and p.vat_status = 'ok' and l.load_date >= current_date - 1 and l.logist_id <> auth.uid() and (l.target_id is null or l.target_id = auth.uid())
+      and (l.partners_until is null or l.partners_until <= now() or exists (select 1 from tb_partners pp where pp.logist_id = l.logist_id and pp.driver_id = auth.uid()))
     order by (l.target_id is null), l.created_at desc limit 300) x);
 end $$;
 
@@ -283,15 +302,17 @@ begin
   if me is null then raise exception 'not_signed_in'; end if;
   return (select coalesce(jsonb_agg(x), '[]') from (
     select l.id, l.status, l.from_label, l.from_lat, l.from_lng, l.to_label, l.to_lat, l.to_lng, l.from_addr, l.to_addr, l.km, l.load_date, l.load_time, l.unload_date, l.unload_time, l.info, l.priv, l.weight, l.note, l.price, l.agreed,
-      l.order_ok_at, l.pod, l.pod_at, l.inv, l.paid_at, l.delivered_at,
+      l.order_ok_at, l.pod, l.pod_at, l.inv, l.paid_at, l.delivered_at, l.pay_sent_at, l.partners_until, l.stops_addr,
+      case when l.logist_id = me then l.share_token end as share_token,
+      case when l.logist_id = me then exists (select 1 from tb_partners pp where pp.logist_id = me and pp.driver_id = coalesce(l.driver_id, l.target_id)) end as partner,
       l.created_at, l.updated_at, l.target_id is not null as direct, l.logist_id = me as own,
       case when l.logist_id = me then l.pos_lat end as pos_lat, case when l.logist_id = me then l.pos_lng end as pos_lng, case when l.logist_id = me then l.pos_at end as pos_at,
-      (select jsonb_build_object('name', o.name, 'company', o.company, 'vehicle', o.vehicle, 'stars', tb_stars(o.user_id), 'trust', tb_trust(o.user_id),
+      (select jsonb_build_object('id', case when l.logist_id = me then o.user_id end, 'name', o.name, 'company', o.company, 'vehicle', o.vehicle, 'stars', tb_stars(o.user_id), 'trust', tb_trust(o.user_id),
           'vat', case when o.user_id = l.logist_id or (l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered')) then o.vat end,
           'phone', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.phone end,
           'firm', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.firm || jsonb_build_object('vies', o.vat_address, 'ins', o.ins_file->>'url', 'ins_company', o.ins_company) end)
         from tb_people o where o.user_id = case when l.logist_id = me then coalesce(l.driver_id, l.target_id) else l.logist_id end) as other,
-      case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id), 'trust', tb_trust(b.driver_id),
+      case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id), 'trust', tb_trust(b.driver_id), 'partner', exists (select 1 from tb_partners pp where pp.logist_id = me and pp.driver_id = b.driver_id),
           'busy', exists (select 1 from tb_loads o where o.driver_id = b.driver_id and o.status in ('taken', 'onway', 'loaded')),
           'away', (select round(tb_km(f.lat, f.lng, l.from_lat, l.from_lng)) from tb_free f where f.user_id = b.driver_id and f.until > now())) order by b.price, b.created_at), '[]')
         from tb_bids b join tb_people q on q.user_id = b.driver_id where b.load_id = l.id and not b.declined) else '[]' end as bids,
@@ -439,7 +460,10 @@ declare o uuid; d date; du date;
 begin
   begin d := (p->>'date')::date; du := (p->>'due')::date; exception when others then raise exception 'bad_date'; end;
   if du < d or coalesce(trim(p->>'no'), '') = '' or (p->>'total')::numeric <= 0 then raise exception 'bad_date'; end if;
-  update tb_loads set inv = jsonb_build_object('no', left(trim(p->>'no'), 30), 'date', d, 'due', du, 'net', round((p->>'net')::numeric, 2), 'vat', round(coalesce((p->>'vat')::numeric, 0), 2), 'total', round((p->>'total')::numeric, 2)), updated_at = now()
+  if p ? 'doc' and (jsonb_typeof(p->'doc') <> 'object' or length((p->'doc')::text) > 8000) then raise exception 'bad_info'; end if;
+  -- doc: знімок рахунку (сторони, рядки, IBAN), щоб логіст бачив його в додатку таким, як його склав водій
+  update tb_loads set inv = jsonb_build_object('no', left(trim(p->>'no'), 30), 'date', d, 'due', du, 'net', round((p->>'net')::numeric, 2), 'vat', round(coalesce((p->>'vat')::numeric, 0), 2), 'total', round((p->>'total')::numeric, 2))
+      || case when p ? 'doc' then jsonb_build_object('doc', p->'doc') else '{}' end, updated_at = now()
     where id = p_id and driver_id = auth.uid() and status = 'delivered' returning logist_id into o;
   if o is null then raise exception 'gone'; end if;
   perform tb_event(o, p_id, 'invoice');
@@ -449,6 +473,82 @@ begin
   update tb_loads set paid_at = case when p_paid then now() end, updated_at = now() where id = p_id and driver_id = auth.uid() and status = 'delivered';
   if not found then raise exception 'gone'; end if;
 end $$;
+
+-- ---------- логіст: свої водії, рахунки, огляд, посилання для клієнта ----------
+create or replace function public.tb_partner_set(p_driver uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform tb_role_is('logist');
+  if p_on then
+    if not exists (select 1 from tb_people where user_id = p_driver and role = 'driver') then raise exception 'gone'; end if;
+    if (select count(*) from tb_partners where logist_id = auth.uid()) >= 200 then raise exception 'too_many'; end if;
+    insert into tb_partners (logist_id, driver_id) values (auth.uid(), p_driver) on conflict do nothing;
+  else delete from tb_partners where logist_id = auth.uid() and driver_id = p_driver; end if;
+end $$;
+-- свої водії: де вільний (приблизно), чи зайнятий, скільки рейсів разом; телефон – якщо вже возив для цього логіста
+create or replace function public.tb_partners_list() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  perform tb_role_is('logist');
+  return (select coalesce(jsonb_agg(x order by x.free_at is null, x.n desc), '[]') from (
+    select d.user_id as id, coalesce(d.name, '?') as name, d.company, d.vehicle, tb_stars(d.user_id) as stars, tb_trust(d.user_id) as trust,
+      f.place, f.lat, f.lng, f.updated_at as free_at, f.until as free_until,
+      exists (select 1 from tb_loads o where o.driver_id = d.user_id and o.status in ('taken', 'onway', 'loaded')) as busy,
+      (select count(*) from tb_loads o where o.driver_id = d.user_id and o.logist_id = me and o.status = 'delivered') as n,
+      (select max(o.load_date) from tb_loads o where o.driver_id = d.user_id and o.logist_id = me and o.status = 'delivered') as last,
+      case when exists (select 1 from tb_loads o where o.driver_id = d.user_id and o.logist_id = me and o.status in ('taken', 'onway', 'loaded', 'delivered')) then d.phone end as phone
+    from tb_partners pt join tb_people d on d.user_id = pt.driver_id left join tb_free f on f.user_id = d.user_id and f.until > now()
+    where pt.logist_id = me) x);
+end $$;
+create or replace function public.tb_load_paysent(p_id uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform tb_role_is('logist');
+  update tb_loads set pay_sent_at = case when p_on then now() end, updated_at = now() where id = p_id and logist_id = auth.uid() and inv is not null;
+  if not found then raise exception 'gone'; end if;
+end $$;
+-- усі рахунки водіїв за весь час (для екрана «Рахунки» й Excel)
+create or replace function public.tb_logist_invoices() returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  perform tb_role_is('logist');
+  return (select coalesce(jsonb_agg(x), '[]') from (
+    select l.id, l.inv, l.paid_at, l.pay_sent_at, l.from_label, l.to_label, l.load_date, l.agreed, l.km, l.created_at, d.name, d.company, d.vat
+    from tb_loads l left join tb_people d on d.user_id = l.driver_id where l.logist_id = auth.uid() and l.inv is not null
+    order by (l.inv->>'date') desc limit 1000) x);
+end $$;
+-- огляд логіста за період: рейси, оборот, €/км, водії; 12 місяців для графіка
+create or replace function public.tb_logist_stats(p_from date, p_to date) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  perform tb_role_is('logist');
+  return jsonb_build_object(
+    'posted', (select count(*) from tb_loads where logist_id = me and created_at::date between p_from and p_to),
+    'done', (select count(*) from tb_loads where logist_id = me and status = 'delivered' and delivered_at::date between p_from and p_to),
+    'sum', (select coalesce(sum(agreed), 0) from tb_loads where logist_id = me and status = 'delivered' and delivered_at::date between p_from and p_to),
+    'km', (select coalesce(sum(km), 0) from tb_loads where logist_id = me and status = 'delivered' and delivered_at::date between p_from and p_to and agreed is not null),
+    'cancelled', (select count(*) from tb_loads where logist_id = me and status = 'cancelled' and updated_at::date between p_from and p_to),
+    'open_sum', (select coalesce(sum((inv->>'total')::numeric), 0) from tb_loads where logist_id = me and inv is not null and paid_at is null),
+    'late', (select count(*) from tb_loads where logist_id = me and inv is not null and paid_at is null and (inv->>'due')::date < current_date),
+    'drivers', (select coalesce(jsonb_agg(y), '[]') from (select coalesce(d.company, d.name) as name, count(*) as n, sum(l.agreed) as sum from tb_loads l join tb_people d on d.user_id = l.driver_id
+        where l.logist_id = me and l.status = 'delivered' and l.delivered_at::date between p_from and p_to group by 1 order by 2 desc, 3 desc limit 5) y),
+    'months', (select coalesce(jsonb_agg(z order by z.m), '[]') from (select to_char(date_trunc('month', delivered_at), 'YYYY-MM') as m, count(*) as n, sum(agreed) as sum from tb_loads
+        where logist_id = me and status = 'delivered' and delivered_at >= date_trunc('month', current_date) - interval '11 months' group by 1) z));
+end $$;
+-- посилання для клієнта логіста: без телефонів і точних адрес, місце лише поки вантаж у дорозі
+create or replace function public.tb_load_share(p_id uuid) returns text language plpgsql security definer set search_path = public as $$
+declare t text;
+begin
+  perform tb_role_is('logist');
+  update tb_loads set share_token = coalesce(share_token, substr(md5(random()::text || clock_timestamp()::text || p_id::text), 1, 12) || substr(md5(random()::text), 1, 12))
+    where id = p_id and logist_id = auth.uid() returning share_token into t;
+  if t is null then raise exception 'gone'; end if;
+  return t;
+end $$;
+create or replace function public.tb_track(p_t text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('status', l.status, 'from', l.from_label, 'to', l.to_label, 'from_lat', l.from_lat, 'from_lng', l.from_lng, 'to_lat', l.to_lat, 'to_lng', l.to_lng,
+    'load_date', l.load_date, 'load_time', l.load_time, 'unload_date', l.unload_date, 'unload_time', l.unload_time, 'km', l.km, 'stops', l.info->'stops',
+    'company', p.company, 'delivered_at', l.delivered_at, 'updated_at', l.updated_at,
+    'pos', case when l.status in ('onway', 'loaded') and l.pos_at > now() - interval '12 hours' then jsonb_build_object('lat', l.pos_lat, 'lng', l.pos_lng, 'at', l.pos_at) end)
+  from tb_loads l join tb_people p on p.user_id = l.logist_id where length(p_t) = 24 and l.share_token = p_t
+$$;
 
 -- ---------- хто що може викликати ----------
 revoke all on function public.tb_stars(uuid), public.tb_role_is(text), public.tb_ready(text), public.tb_event(uuid, uuid, text), public.tb_firm_ok(uuid), public.tb_firm_admins(text), public.tb_firm_result(uuid, text, text, text, text, text) from public, anon, authenticated;
@@ -463,6 +563,10 @@ grant execute on function public.tb_me(), public.tb_me_set(text, text, text, tex
   public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) to authenticated;
 grant execute on function public.tb_market_on() to anon, authenticated;
 revoke all on function public.tb_pay(uuid), public.tb_trust(uuid) from public, anon, authenticated;
+revoke all on function public.tb_partner_set(uuid, boolean), public.tb_partners_list(), public.tb_load_paysent(uuid, boolean), public.tb_logist_invoices(), public.tb_logist_stats(date, date), public.tb_load_share(uuid) from public, anon;
+grant execute on function public.tb_partner_set(uuid, boolean), public.tb_partners_list(), public.tb_load_paysent(uuid, boolean), public.tb_logist_invoices(), public.tb_logist_stats(date, date), public.tb_load_share(uuid) to authenticated;
+revoke all on function public.tb_track(text) from public;
+grant execute on function public.tb_track(text) to anon, authenticated;
 revoke all on function public.tb_ins_file(jsonb) from public, anon;
 grant execute on function public.tb_ins_file(jsonb) to authenticated;
 revoke all on function public.tb_firm_set(jsonb), public.tb_terms_ok(), public.tb_order_ok(uuid), public.tb_load_pod(uuid, jsonb), public.tb_load_invoice(uuid, jsonb), public.tb_load_paid(uuid, boolean) from public, anon;
