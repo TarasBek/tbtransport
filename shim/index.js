@@ -1783,7 +1783,10 @@ function chooserSheet(inp, acc) {
 /* ---------------- 🖨 scanner (Canon LiDE 210 over USB-C, native TbScanner plugin) ---------------- */
 /* only in an APK that has the plugin (older APKs get the option after updating) */
 const scanCap = () => { try { if (TOP && TOP.Capacitor && TOP.Capacitor.isPluginAvailable) return TOP.Capacitor; } catch (e) {} return window.Capacitor; };
-const hasScanner = () => { try { const C = scanCap(); return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable('TbScanner')); } catch (e) { return false; } };
+/* the Canon scanner is the app owner's own tool: the button shows only for him (answer kept, checked again at each start) */
+let OWNER = (() => { try { return localStorage.getItem('tb_owner') === '1'; } catch (e) { return false; } })(), ownerAsked = false;
+function ownerCheck() { if (ownerAsked || !USER) return; ownerAsked = true; sb.rpc('is_app_admin').then(({ data, error }) => { if (error) return; OWNER = data === true; try { localStorage.setItem('tb_owner', OWNER ? '1' : ''); } catch (e) {} }).catch(() => {}); }
+const hasScanner = () => { ownerCheck(); if (!OWNER) return false; try { const C = scanCap(); return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable('TbScanner')); } catch (e) { return false; } };
 function b64File(b64, name, mime) {
   const bin = atob(b64), u = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -1912,6 +1915,7 @@ function clrAttach(inp) {
 /* ---------------- profile (per-user settings outside the pages) ---------------- */
 let PROFILE = {};
 async function loadProfile() {
+  ownerCheck();
   const { data, error } = await sb.from('docs').select('data').eq('ns', '_profile').eq('id', 'me').maybeSingle();
   if (error && isNetErr(error)) PROFILE = (await OFF.get('profile')) || {};
   else { PROFILE = (data && data.data) || {}; OFF.set('profile', PROFILE); }
