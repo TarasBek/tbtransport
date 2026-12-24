@@ -902,3 +902,82 @@ grant execute on function public.tb_alert_add(jsonb), public.tb_alerts_list(), p
   public.tb_fleet_set(uuid, text, boolean), public.tb_load_crew(uuid, uuid), public.tb_dates_set(date, date) to authenticated;
 revoke all on function public.tb_msg_side(uuid, uuid), public.tb_alert_hit(tb_alerts, tb_loads), public.tb_alerts_fire(), public.tb_doc_remind(), public.tb_crew_ping() from public, anon, authenticated;
 grant select on public.tb_msgs to service_role;
+
+-- ================= історія вантажу й лічильники біржі =================
+-- хроніка: що сталося з вантажем і коли (для суперечок про оплату чи запізнення). Пише база сама – тригером, тож нічого не пропускає
+create table if not exists public.tb_load_log (
+  id bigint generated always as identity primary key,
+  load_id uuid not null references public.tb_loads on delete cascade,
+  at timestamptz not null default now(),
+  kind text not null, by_user uuid, data jsonb
+);
+create index if not exists tb_load_log_load on public.tb_load_log (load_id, id);
+alter table public.tb_load_log enable row level security;
+create or replace function public.tb_load_logger() returns trigger language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid();
+begin
+  begin
+    if tg_op = 'INSERT' then
+      insert into tb_load_log (load_id, kind, by_user, data) values (new.id, 'posted', u, jsonb_build_object('price', new.price, 'direct', new.target_id is not null));
+      return null;
+    end if;
+    if old.status is distinct from new.status then
+      insert into tb_load_log (load_id, kind, by_user, data) values (new.id, case when new.status = 'open' and old.status <> 'open' then 'returned' else new.status end, u,
+        jsonb_build_object('price', coalesce(new.agreed, new.price)));
+    end if;
+    if old.price is distinct from new.price and new.status = 'open' then insert into tb_load_log (load_id, kind, by_user, data) values (new.id, 'price', u, jsonb_build_object('old', old.price, 'new', new.price)); end if;
+    if old.order_ok_at is null and new.order_ok_at is not null then insert into tb_load_log (load_id, kind, by_user) values (new.id, 'order_ok', u); end if;
+    if old.at_from is null and new.at_from is not null then insert into tb_load_log (load_id, at, kind) values (new.id, new.at_from, 'at_from'); end if;
+    if old.at_to is null and new.at_to is not null then insert into tb_load_log (load_id, at, kind) values (new.id, new.at_to, 'at_to'); end if;
+    if coalesce(jsonb_array_length(new.pod), 0) > coalesce(jsonb_array_length(old.pod), 0) then insert into tb_load_log (load_id, kind, by_user, data) values (new.id, 'pod', u, jsonb_build_object('n', jsonb_array_length(new.pod))); end if;
+    if new.inv is not null and (old.inv is null or old.inv->>'no' is distinct from new.inv->>'no' or old.inv->>'total' is distinct from new.inv->>'total') then
+      insert into tb_load_log (load_id, kind, by_user, data) values (new.id, 'invoice', u, jsonb_build_object('no', new.inv->>'no', 'total', new.inv->>'total', 'due', new.inv->>'due')); end if;
+    if old.pay_sent_at is distinct from new.pay_sent_at then insert into tb_load_log (load_id, kind, by_user) values (new.id, case when new.pay_sent_at is null then 'pay_sent_off' else 'pay_sent' end, u); end if;
+    if old.paid_at is distinct from new.paid_at then insert into tb_load_log (load_id, kind, by_user) values (new.id, case when new.paid_at is null then 'paid_off' else 'paid' end, u); end if;
+    if old.crew_id is distinct from new.crew_id then insert into tb_load_log (load_id, kind, by_user, data) values (new.id, 'crew', u, jsonb_build_object('name', (select name from tb_people where user_id = new.crew_id))); end if;
+  exception when others then null; -- хроніка не має заважати самому вантажу
+  end;
+  return null;
+end $$;
+drop trigger if exists tb_load_logger on public.tb_loads;
+create trigger tb_load_logger after insert or update on public.tb_loads for each row execute function public.tb_load_logger();
+create or replace function public.tb_bid_logger() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  begin
+    if tg_op = 'INSERT' or old.price is distinct from new.price then
+      insert into tb_load_log (load_id, kind, by_user, data) values (new.load_id, 'bid', new.driver_id, jsonb_build_object('driver', new.driver_id, 'price', new.price, 'name', (select name from tb_people where user_id = new.driver_id))); end if;
+    if tg_op = 'UPDATE' and old.counter is distinct from new.counter and new.counter is not null then
+      insert into tb_load_log (load_id, kind, by_user, data) values (new.load_id, 'counter', auth.uid(), jsonb_build_object('driver', new.driver_id, 'price', new.counter, 'name', (select name from tb_people where user_id = new.driver_id))); end if;
+    if tg_op = 'UPDATE' and not old.declined and new.declined then
+      insert into tb_load_log (load_id, kind, by_user, data) values (new.load_id, 'bid_no', auth.uid(), jsonb_build_object('driver', new.driver_id, 'price', new.price, 'name', (select name from tb_people where user_id = new.driver_id))); end if;
+  exception when others then null;
+  end;
+  return null;
+end $$;
+drop trigger if exists tb_bid_logger on public.tb_bids;
+create trigger tb_bid_logger after insert or update on public.tb_bids for each row execute function public.tb_bid_logger();
+-- хто що бачить: логіст – усе; водій – своє (чужі ставки й торг з іншими водіями не бачить)
+create or replace function public.tb_load_history(p_id uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare l tb_loads; me uuid := auth.uid();
+begin
+  select * into l from tb_loads where id = p_id and (logist_id = me or driver_id = me or crew_id = me or target_id = me);
+  if not found then raise exception 'gone'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('at', x.at, 'kind', x.kind, 'me', x.by_user = me, 'data', x.data) order by x.at, x.id), '[]') from (
+    select g.id, g.at, g.kind, g.by_user, case when me = l.crew_id and me <> l.driver_id then g.data - 'price' - 'total' - 'old' - 'new' else g.data end as data from tb_load_log g
+    where g.load_id = p_id and (me = l.logist_id or g.kind not in ('bid', 'counter', 'bid_no') or g.data->>'driver' = me::text)
+      and not (me = l.crew_id and me <> l.driver_id and g.kind in ('invoice', 'pay_sent', 'pay_sent_off', 'paid', 'paid_off'))
+    union all -- вантажі, викладені до появи хроніки
+    select 0, l.created_at, 'posted', l.logist_id, null where not exists (select 1 from tb_load_log g where g.load_id = p_id and g.kind = 'posted')) x);
+end $$;
+-- лічильники біржі для нових людей: щоб порожня дошка не виглядала мертвою (лише числа, нічиїх даних)
+create or replace function public.tb_market_stats() returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'drivers', (select count(*) from tb_people where role = 'driver'),
+    'free', (select count(*) from tb_free where until > now()),
+    'logists', (select count(*) from tb_people where role = 'logist' and vat_status = 'ok'),
+    'open', (select count(*) from tb_loads where status = 'open' and load_date >= current_date - 1),
+    'week', (select count(*) from tb_loads where created_at > now() - interval '7 days'))
+$$;
+revoke all on function public.tb_load_logger(), public.tb_bid_logger() from public, anon, authenticated;
+revoke all on function public.tb_load_history(uuid), public.tb_market_stats() from public, anon;
+grant execute on function public.tb_load_history(uuid), public.tb_market_stats() to authenticated;

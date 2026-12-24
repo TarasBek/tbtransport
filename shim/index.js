@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '7ddcecf1'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '40c24687'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -2994,6 +2994,19 @@ const MK = makeMarket({ bg: { can: () => !!nbCap(), runs: nbRuns, forLoad: () =>
   /* → [{ label: 'DE-10115 Berlin' (shown to everybody), addr: the whole address, p: [lat, lng] }] */
   search: async (q) => mkPlaces(await classicSearch('tomtom-fuzzy-search', { query: q, limit: 6, typeahead: true, language: 'de-DE' }), q),
   town: (q) => mkTown(q),
+  /* tolls along the real route for a van up to 3.5 t: TomTom marks the toll roads, vignette roads and countries;
+     km on toll roads (not vignette) × the country's rate. Vignettes (AT, CZ, SK, HU, SI, CH …) are a yearly cost, not per trip. */
+  tolls: async (a, b, via) => {
+    const j = await ttGet('/routing/1/calculateRoute/' + [a].concat(via || [], [b]).map((p) => p.join(',')).join(':') + '/json', { travelMode: 'car', routeType: 'fast', sectionType: ['country', 'tollRoad', 'tollVignette'], routeRepresentation: 'polyline' });
+    const r = j.routes[0], P = [].concat(...r.legs.map((g) => g.points)), n = P.length, cc = new Array(n).fill(''), toll = new Uint8Array(n), vig = new Uint8Array(n);
+    (r.sections || []).forEach((x) => { for (let i = x.startPointIndex; i < x.endPointIndex && i < n; i++) { if (x.sectionType === 'COUNTRY') cc[i] = x.countryCode; else if (x.sectionType === 'TOLL_ROAD') toll[i] = 1; else if (x.sectionType === 'TOLL_VIGNETTE') vig[i] = 1; } });
+    const R = { FRA: 0.13, ITA: 0.09, ESP: 0.11, PRT: 0.12, POL: 0.07, HRV: 0.09, GRC: 0.07, IRL: 0.08, NOR: 0.15, SRB: 0.06, MKD: 0.05, MNE: 0.05, TUR: 0.04, AUT: 0.2, CHE: 0, DEU: 0, NLD: 0, BEL: 0, LUX: 0, DNK: 0.1, SWE: 0.05, GBR: 0.1 };
+    const by = {}; let tk = 0, eur = 0;
+    for (let i = 0; i < n - 1; i++) { if (!toll[i] || vig[i]) continue; const d = cvKm([P[i].latitude, P[i].longitude], [P[i + 1].latitude, P[i + 1].longitude]), c = cc[i] || '?', rt = R[c] ?? 0.09; tk += d; eur += d * rt; by[c] = (by[c] || 0) + d; }
+    const I2 = { PRT: 'PT', ESP: 'ES', FRA: 'FR', ITA: 'IT', DEU: 'DE', AUT: 'AT', POL: 'PL', CZE: 'CZ', SVK: 'SK', HUN: 'HU', SVN: 'SI', HRV: 'HR', CHE: 'CH', BEL: 'BE', NLD: 'NL', LUX: 'LU', DNK: 'DK', SWE: 'SE', NOR: 'NO', GBR: 'GB', IRL: 'IE', GRC: 'GR', ROU: 'RO', BGR: 'BG', SRB: 'RS', MKD: 'MK', MNE: 'ME', TUR: 'TR', LTU: 'LT', LVA: 'LV', EST: 'EE', FIN: 'FI', UKR: 'UA', MDA: 'MD', BIH: 'BA', ALB: 'AL' }, i2 = (c) => I2[c] || String(c).slice(0, 2);
+    const vg = [...new Set(cc.filter((c, i) => c && vig[i]).map(i2))];
+    return { km: Math.round(r.summary.lengthInMeters / 1000), tollKm: Math.round(tk), toll: Math.round(eur * 100) / 100, by: Object.fromEntries(Object.entries(by).map(([k, v]) => [i2(k), Math.round(v)])), vig: vg };
+  },
   route: async (a, b, via) => { const j = await ttGet('/routing/1/calculateRoute/' + [a].concat(via || [], [b]).map((p) => p.join(',')).join(':') + '/json', { travelMode: 'car', routeType: 'fast' }); const s = j.routes[0].summary; return { km: Math.round(s.lengthInMeters / 1000), min: Math.round((s.travelTimeInSeconds || 0) / 60) }; },
   revGeo: async (p) => { const j = await ttGet('/search/2/reverseGeocode/' + p[0] + ',' + p[1] + '.json', { language: 'de-DE' }); return (j.addresses && j.addresses[0] && j.addresses[0].address) || {}; } });
 

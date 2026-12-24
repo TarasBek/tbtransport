@@ -48,6 +48,15 @@ export const MK_CSS = `
 .mk-pg .price{font-size:20px;font-weight:800}.mk-pg ul{margin:4px 0 0;padding-left:16px;font-size:12px}.mk-pg table{width:100%;border-collapse:collapse;margin:6px 0}.mk-pg td{padding:5px 0;vertical-align:top}.mk-pg td.n{text-align:right;white-space:nowrap}.mk-pg .tot td{border-top:1px solid #dcd8d0;font-weight:800;font-size:15px}.mk-pg .ft{color:#6b6e73;font-size:11px;text-align:center;margin-top:16px}
 .mk-short .mk-r{font-size:16px}.mk-plus{display:inline-block;font-size:12px;font-weight:800;background:#eef3fb;color:#1d4f9c;border-radius:8px;padding:2px 6px;vertical-align:middle}.mk .mk-more{display:block;width:100%;text-align:center;padding:10px 0 0;font-size:14px;color:#6b6e73}
 .mk .mk-chip{display:block;width:100%;text-align:left;border:1px solid #d8dbe0;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;font-weight:700;color:#1d4f9c}.mk .mk-chip.on{background:#1d4f9c;color:#fff;border-color:#1d4f9c}
+.mk-hl{max-height:60vh;overflow-y:auto;text-align:left}.mk-hi{display:flex;gap:10px;padding:8px 0;border-top:1px solid #eef0f3;font-size:14px;line-height:1.35}.mk-hi>span{flex:none;width:22px;text-align:center}.mk-hi small{display:block;color:#8a8d92;font-size:12px}.mk-hi div small{display:inline}.mk-hi div>small:last-child{display:block}
+.mk-bmap{height:58vh;min-height:320px;border-radius:16px;overflow:hidden;margin-bottom:10px;background:#e9e5dd}.mk-bp{display:inline-block;width:max-content;transform:translate(-50%,-100%);background:#1d4f9c;color:#fff;font:800 13px/1 Manrope,system-ui,sans-serif;padding:6px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}.mk-bp.me{background:#b87300}.mk-bp.on{background:#1f7a3f;transform:translate(-50%,-100%) scale(1.12)}
+.mk-inv{background:#f4f8ff;border-color:#d9e5f7}
+@media (min-width:1000px){.mk{max-width:1240px;padding-left:24px;padding-right:24px}
+  .mk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:start}.mk-list>.mk-c{margin:0}.mk-list>.mk-s,.mk-list>.mk-bmap,.mk-list>.mk-bsel,.mk-list>.mk-e{grid-column:1/-1}
+  .mk-bsel{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:start}.mk-bsel>.mk-c{margin:0}.mk-bmap{height:62vh}
+  .mk-home{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "c b";gap:0 24px;align-items:start}.mk-ha{grid-area:a}.mk-hb{grid-area:b;position:sticky;top:12px}.mk-hc{grid-area:c}.mk-hb .mk-map{height:52vh}
+  .mk-drv{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}.mk-drv .mk-map{position:sticky;top:12px;height:calc(100vh - 150px);margin:0}
+}
 .mk-badge{display:inline-block;min-width:18px;padding:1px 5px;border-radius:9px;background:#c93c3c;color:#fff;font-size:11px;font-weight:800;text-align:center;line-height:16px}
 .mk-chat{position:fixed;inset:0;z-index:9800;background:#f4f5f7;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .mk-chh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid #e3e5e8;font-size:15px}.mk-chh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mk-chh button{border:0;background:#eef0f3;border-radius:10px;width:40px;height:40px;font-size:18px}
@@ -62,7 +71,7 @@ export const MK_CSS = `
 .mk-pf .chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;font-weight:700}.mk-pf .chk input{width:22px;height:22px;flex:none}.mk-pf h4{margin:16px 0 0;font-size:13px;font-weight:800;color:#1c1d1f}`;
 
 export function makeMarket(X) {
-  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, town, route, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative, bg, user, pdf, save, drive, driveConnect, pickFiles, shrinkPhoto, shareUrl } = X;
+  const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, town, route, tolls, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative, bg, user, pdf, save, drive, driveConnect, pickFiles, shrinkPhoto, shareUrl } = X;
   const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   const host = TOP || window, H = (s) => esc(tr(s));
   let me = null;
@@ -493,12 +502,29 @@ export function makeMarket(X) {
       draw();
     }
     const costs = () => (ST && !ST.busy ? { diesel: ST.cons / 100 * ST.lp, toll: ST.tollKm } : null);
-    const netCalc = (l, d) => { const p = Number(l.price), c = costs(); if (!p || !l.km || !c) return null; const dk = Math.max(0, Math.round(d || 0)), fuel = (l.km + dk) * c.diesel, toll = l.km * c.toll; return { p, dk, fuel, toll, net: p - fuel - toll }; };
+    /* tolls of the real route (country by country), counted once per load and kept on the phone; until then the average from own expenses */
+    const TK = 'tb_toll2', TOLL = (() => { try { return JSON.parse(ls.get(TK) || '{}'); } catch (e) { return {}; } })(), tollQ = [], tollBusy = new Set(), tollFail = new Set();
+    const tollOf = (l) => TOLL[l.id + ':' + l.from_lat + ',' + l.to_lat];
+    function tollWant(l) {
+      if (LG || !tolls || !l || !l.km || tollOf(l) || tollBusy.has(l.id) || tollFail.has(l.id)) return; tollBusy.add(l.id); tollQ.push(l); if (tollQ.length === 1) tollRun();
+    }
+    async function tollRun() {
+      while (tollQ.length) {
+        const l = tollQ[0], st = ((l.info || {}).stops || []).filter((x) => x.lat != null).map((x) => [x.lat, x.lng]);
+        try { const r = await tolls([l.from_lat, l.from_lng], [l.to_lat, l.to_lng], st); TOLL[l.id + ':' + l.from_lat + ',' + l.to_lat] = Object.assign(r, { at: Date.now() });
+          const keys = Object.keys(TOLL).sort((a, b) => TOLL[b].at - TOLL[a].at); keys.slice(300).forEach((k) => delete TOLL[k]); ls.set(TK, JSON.stringify(TOLL)); } catch (e) { console.warn('tolls', e); tollFail.add(l.id); }
+        tollQ.shift(); tollBusy.delete(l.id); await new Promise((r) => setTimeout(r, 250));
+      }
+      draw();
+    }
+    const netCalc = (l, d) => { const p = Number(l.price), c = costs(); if (!p || !l.km || !c) return null; const dk = Math.max(0, Math.round(d || 0)), fuel = (l.km + dk) * c.diesel, t = tollOf(l), toll = t ? t.toll : l.km * c.toll; return { p, dk, fuel, toll, t, net: p - fuel - toll }; };
     const netHTML = (l, d) => { const x = netCalc(l, d); return x ? `<div class="mk-tr" style="color:#178a4c">≈ ${eur(x.net)} ${H('чистими')} · ${(x.net / l.km).toFixed(2)} €/km <button type="button" class="ml" style="padding:0 4px;font-size:13px" data-m="netinfo" data-id="${l.id}" aria-label="${H('Як пораховано')}">ⓘ</button></div>` : ''; };
     function netInfo(l) {
-      const d = pos ? dist(pos, [l.from_lat, l.from_lng]) : 0, x = netCalc(l, d); if (!x) return;
+      tollWant(l); const d = pos ? dist(pos, [l.from_lat, l.from_lng]) : 0, x = netCalc(l, d); if (!x) return;
       return tbDialog({ title: '≈ ' + eur(x.net) + ' ' + tr('чистими'), center: true, ok: 'Зрозуміло',
-        text: tr('Ціна') + ': ' + eur(x.p) + '\n− ' + tr('Дизель') + ': ' + eur(x.fuel) + ' (' + (l.km + x.dk) + ' km' + (x.dk ? ', ' + tr('з них до завантаження') + ' ' + x.dk : '') + ' · ' + ST.cons.toFixed(1) + ' l/100 km · ' + ST.lp.toFixed(2) + ' €/l)\n− ' + tr('Мито') + ': ' + eur(x.toll) + '\n\n' + tr(ST.own ? 'Пораховано з твоїх поїздок і витрат за 4 місяці, без ПДВ.' : 'Поки мало твоїх даних – беру середні значення для буса.') });
+        text: tr('Ціна') + ': ' + eur(x.p) + '\n− ' + tr('Дизель') + ': ' + eur(x.fuel) + ' (' + (l.km + x.dk) + ' km' + (x.dk ? ', ' + tr('з них до завантаження') + ' ' + x.dk : '') + ' · ' + ST.cons.toFixed(1) + ' l/100 km · ' + ST.lp.toFixed(2) + ' €/l)\n− ' + tr('Мито') + ': ' + eur(x.toll) + (x.t ? ' (' + (x.t.tollKm ? Object.entries(x.t.by).map(([c, k]) => c + ' ' + k + ' km').join(', ') : tr('платних доріг немає')) + ')' : ' (' + tr('середнє з твоїх витрат, точне рахується…') + ')')
+          + (x.t && x.t.vig.length ? '\n' + tr('Віньєтки') + ' (' + x.t.vig.join(', ') + ') ' + tr('не враховано: це річна витрата, а не за рейс.') : '')
+          + '\n\n' + tr(ST.own ? 'Дизель – з твоїх поїздок і витрат за 4 місяці, без ПДВ.' : 'Дизель: поки мало твоїх даних – беру середні значення для буса.') + (x.t ? ' ' + tr('Мито – по реальному маршруту для буса до 3,5 т.') : '') });
     }
     /* who the other side is: checked company, CMR insurance, how a dispatcher pays, cancellations */
     const payTxt = (p) => (!p ? '' : (p.n ? '💶 ' + tr('оплачує вчасно') + ' ' + p.ontime + '/' + p.n : '💶 ' + tr('ще без оплат через біржу')) + (p.late ? ' · ⚠️ ' + p.late + ' ' + tr('прострочено') : ''));
@@ -509,6 +535,7 @@ export function makeMarket(X) {
       if (!LG && l.crew && l.status === 'taken' && !l.order_ok_at) return `<div class="mk-doc">${chatBtn(l, myId())}</div><div class="mk-tr">⏳ ${H('Фірма ще не підтвердила заявку. Їхати можна після підтвердження.')}</div>`;
       const B = [], pod = Array.isArray(l.pod) ? l.pod : [];
       B.push(chatBtn(l, LG ? l.other.id : myId()));
+      if (!LG) B.push(`<button type="button" data-m="hist" data-id="${l.id}">🕓 ${H('Історія')}</button>`);
       if (!LG && !l.crew && !l.order_ok_at) B.push(`<button type="button" class="hot" data-m="orderok" data-id="${l.id}">✍️ ${H('Підтвердити заявку')}</button>`);
       if (!l.crew) B.push(`<button type="button" data-m="order" data-id="${l.id}">📄 ${H('Заявка')}${l.order_ok_at ? ' ✓' : LG ? ' · ' + H('не підтверджено') : ''}</button>`);
       if (LG && l.other.firm && l.other.firm.ins) B.push(`<a href="${esc(l.other.firm.ins)}" target="_blank" rel="noopener">🛡 ${H('Поліс CMR')}</a>`);
@@ -574,6 +601,25 @@ export function makeMarket(X) {
       w.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); const t = inp.value; inp.value = ''; send(t); inp.focus(); });
       paint(); await c.pull();
     }
+    /* what happened to the load and when – for disputes about payment or delay */
+    const HIST = { posted: ['📦', 'Вантаж викладено'], bid: ['🙋', 'Ставка'], counter: ['↔️', 'Логіст запропонував'], bid_no: ['✕', 'Ставку відхилено'], price: ['✏️', 'Ціну змінено'],
+      taken: ['🤝', 'Водія вибрано'], onway: ['🚐', 'Водій їде на завантаження'], at_from: ['🟢', 'Водій на місці завантаження (GPS)'], loaded: ['📦', 'Завантажено, в дорозі'], at_to: ['🟢', 'Водій на місці розвантаження (GPS)'],
+      delivered: ['✅', 'Доставлено'], order_ok: ['✍️', 'Водій підтвердив заявку'], pod: ['📷', 'Додано фото CMR'], invoice: ['🧾', 'Виставлено рахунок'], pay_sent: ['💸', 'Логіст позначив оплату'], pay_sent_off: ['↩️', 'Логіст зняв позначку оплати'],
+      paid: ['💶', 'Водій отримав гроші'], paid_off: ['↩️', 'Позначку «оплачено» знято'], crew: ['👤', 'Рейс призначено'], cancelled: ['⛔', 'Вантаж скасовано'], declined: ['✕', 'Водій відмовився'], returned: ['↩️', 'Водій повернув вантаж на дошку'] };
+    async function history(l) {
+      if (!l) return; let L; try { L = await rpc('tb_load_history', { p_id: l.id }); } catch (e) { return fail(e); }
+      const at = (t) => new Date(t).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const line = (x) => { const d = x.data || {}, h = HIST[x.kind] || ['•', x.kind]; let t = H(h[1]);
+        if (x.kind === 'posted' && d.direct) t = H('Вантаж запропоновано водієві');
+        if (x.kind === 'crew' && !d.name) t = H('Фірма їде сама');
+        if (d.name && /^(bid|counter|bid_no|crew)$/.test(x.kind)) t += ' · ' + esc(d.name);
+        if (d.price != null && !/^(onway|loaded|delivered|cancelled|declined|returned)$/.test(x.kind)) t += ' · ' + eur(d.price);
+        if (x.kind === 'price' && d.old != null) t += ': ' + eur(d.old) + ' → ' + eur(d.new);
+        if (x.kind === 'invoice') t += ' ' + esc(d.no || '') + (d.total ? ' · ' + eur(d.total) : '') + (d.due ? ' · ' + H('до') + ' ' + dmy(d.due) : '');
+        if (x.kind === 'pod' && d.n > 1) t += ' (' + d.n + ')';
+        return `<div class="mk-hi"><span>${h[0]}</span><div>${t}${x.me ? ` <small>(${H('ти')})</small>` : ''}<small>${esc(at(x.at))}</small></div></div>`; };
+      return tbDialog({ title: '🕓 ' + tr('Історія вантажу'), text: l.from_label + ' → ' + l.to_label, center: true, ok: 'Зрозуміло', html: `<div class="mk-hl" data-noi18n>${(L || []).map(line).join('')}</div>` });
+    }
     async function reviews(id, d) {
       let r; try { r = await rpc('tb_reviews', { p_id: id, p_driver: d || null }); } catch (e) { return fail(e); }
       if (!r) return; const L = r.list || [];
@@ -599,7 +645,7 @@ export function makeMarket(X) {
     const fsave = () => ls.set('tb_mk_f', JSON.stringify(Object.assign({}, F, { open: undefined })));
     const hay = (l) => [l.from_label, l.to_label, l.company, (l.other || {}).company, (l.other || {}).name, (l.info || {}).cargo].concat(((l.info || {}).stops || []).map((x) => x.label)).filter(Boolean).join(' ').toLowerCase();
     const fCount = () => [F.date !== 'all', +F.kmin > 0, F.body !== 'any', !!F.wmax, F.sort !== 'near'].filter(Boolean).length;
-    function boardList() {
+    function boardItems() {
       const R = +ls.get('tb_mk_km') || 0, q = F.q.trim().toLowerCase(), td = today(), tm = iso(new Date(Date.now() + 864e5)), wk = iso(new Date(Date.now() + 7 * 864e5));
       const bk = backOf(); /* return load: start near where the current trip ends */
       let L = data.board.map((l) => ({ l, d: bk && F.back ? dist([bk.to_lat, bk.to_lng], [l.from_lat, l.from_lng]) : pos ? dist(pos, [l.from_lat, l.from_lng]) : null })).filter((x) => (bk && F.back ? x.d != null && x.d <= 150 && (!bk.unload_date || !x.l.load_date || x.l.load_date >= bk.unload_date) : x.l.direct || !R || (x.d != null && x.d <= R)));
@@ -612,24 +658,65 @@ export function makeMarket(X) {
         return true; });
       const by = { near: (a, b) => (pos ? a.d - b.d : 0), new: (a, b) => String(b.l.created_at).localeCompare(String(a.l.created_at)), price: (a, b) => (b.l.price || 0) - (a.l.price || 0), pkm: (a, b) => ((b.l.price || 0) / (b.l.km || 1e9)) - ((a.l.price || 0) / (a.l.km || 1e9)), date: (a, b) => String(a.l.load_date).localeCompare(String(b.l.load_date)) }[F.sort] || (() => 0);
       L.sort((a, b) => (b.l.direct - a.l.direct) || by(a, b));
+      L.slice(0, 8).forEach((x) => tollWant(x.l)); /* the first cards get the exact tolls by themselves */
       if (bk && F.back) L.sort((a, b) => a.d - b.d);
-      const tagOf = (l) => (l.direct ? `<span class="mk-tag b">${H('Особисто тобі')}</span>` : l.first ? `<span class="mk-tag g">⭐ ${H('Спершу для своїх водіїв')}</span>` : '');
+      return L;
+    }
+    const tagOf = (l) => (l.direct ? `<span class="mk-tag b">${H('Особисто тобі')}</span>` : l.first ? `<span class="mk-tag g">⭐ ${H('Спершу для своїх водіїв')}</span>` : '');
       const bidLine = (l) => (l.my_bid ? `<div class="mk-s"><b>${H('Ти запропонував')} ${eur(l.my_bid)}</b> · ${l.my_bid_no ? `<span style="color:#c93c3c">${H('логіст відхилив, можеш запропонувати іншу')}</span>` : H('логіст вибирає водія')}</div>` : '')
         + (l.my_counter ? `<div class="mk-pay"><div>↔️ ${H('Логіст пропонує')} <b>${eur(l.my_counter)}</b></div>${btn('cok', H('Погоджуюсь'), 'g', l.id)}</div>` : '')
         + (l.my_bid || l.direct ? `<div class="mk-doc">${chatBtn(l, myId())}</div>` : '');
       const acts = (l) => `<div class="mk-b">${l.price && Number(l.my_bid) !== Number(l.price) ? btn('take', H('Беру'), 'g', l.id) : ''}${btn('bid', H(l.my_bid ? 'Змінити ціну' : 'Своя ціна'), l.price ? 'w' : '', l.id)}${l.direct ? btn('no', H('Ні'), 'w', l.id) : ''}</div>`;
-      return (L.length ? `<div class="mk-s" style="margin:0 4px 8px">${H('Знайдено')}: ${L.length}</div>` : '') + (L.length ? L.map(({ l, d }) => wrap(l,
+    const bcard = ({ l, d }) => wrap(l,
         `<div class="mk-c${l.direct ? ' me' : ''}">${head(l, tagOf(l))}
           ${netHTML(l, d)}<div class="mk-s">${d != null ? H('До завантаження') + ' ~' + Math.round(d) + ' km<br>' : ''}🏢 ${esc(l.company || '')}${esc(stars(l.stars))} <button type="button" class="ml" style="padding:0" data-m="revs" data-id="${l.id}">${H('Відгуки')}</button></div>${trustTxt(l.trust)}${note(l)}
           ${bidLine(l)}${acts(l)}${l.my_bid && !l.my_bid_no ? link('unbid', 'Забрати пропозицію', l.id, 1) : ''}</div>`,
-        sumHTML(l, tagOf(l), netHTML(l, d) + (d != null ? `<div class="mk-s">${H('До завантаження')} ~${Math.round(d)} km · 🏢 ${esc(l.company || '')}</div>` : '')) + bidLine(l) + acts(l), l.direct ? 'me' : '')).join('')
-        : empty(R || q || fCount() ? 'Нічого не знайдено. Спробуй інші фільтри.' : 'Поки немає вантажів. Увімкни «Я вільний», і логісти запропонують вантаж самі.'));
+        sumHTML(l, tagOf(l), netHTML(l, d) + (d != null ? `<div class="mk-s">${H('До завантаження')} ~${Math.round(d)} km · 🏢 ${esc(l.company || '')}</div>` : '')) + bidLine(l) + acts(l), l.direct ? 'me' : '');
+    const bkey = (l) => l.from_lat + ',' + l.from_lng;
+    let BSEL = null, bmap = null, bmView = null, MS = null;
+    function boardList() {
+      const L = boardItems(), R = +ls.get('tb_mk_km') || 0, q = F.q.trim();
+      if (!L.length) return emptyBoard(R || q || fCount() || F.back);
+      const cnt = `<div class="mk-s" style="margin:0 4px 8px">${H('Знайдено')}: ${L.length}</div>`;
+      if (F.map) { const sel = BSEL ? L.filter((x) => bkey(x.l) === BSEL) : [];
+        return cnt + `<div class="mk-bmap"></div><div class="mk-bsel">${sel.length ? sel.map(bcard).join('') : `<div class="mk-s" style="text-align:center;margin:8px 0 14px">${H('Натисни на ціну на карті, щоб побачити вантаж')}</div>`}</div>`; }
+      return cnt + L.map(bcard).join('') + (L.length < 5 ? inviteCard('logist') : '');
+    }
+    /* a new exchange: an empty board must not look dead – what is there, an alert for new loads, and an invite */
+    const statsLine = () => (MS ? `<div class="mk-kpi" style="margin:10px 0 0"><div><small>${H('Водіїв')}</small><b>${MS.drivers}</b></div><div><small>${H('Логістів')}</small><b>${MS.logists}</b></div><div><small>${H('Вантажів за 7 днів')}</small><b>${MS.week}</b></div></div>` : '');
+    function statsLoad() { if (MS) return; MS = { drivers: '…', logists: '…', week: '…', free: '…', open: '…' }; rpc('tb_market_stats').then((r) => { MS = r || null; draw(); }).catch(() => { MS = null; }); }
+    const inviteCard = (who) => `<div class="mk-c mk-inv"><b>📨 ${H(who === 'logist' ? 'Знаєш логіста?' : 'Знаєш водіїв з бусами?')}</b><div class="mk-s" style="margin:4px 0 10px">${H(who === 'logist' ? 'Надішли йому посилання: його вантажі побачиш першим, а біржа швидше наповниться.' : 'Надішли їм посилання: що більше водіїв, то швидше беруть твої вантажі.')}</div>${btn('invite', H('Запросити'), 'w')}</div>`;
+    function emptyBoard(filtered) {
+      if (filtered) return empty('Нічого не знайдено. Спробуй інші фільтри.');
+      statsLoad();
+      return `<div class="mk-c mk-e" style="text-align:left"><div style="font-size:30px">📭</div><b>${H('Зараз вантажів немає')}</b><div class="mk-s" style="margin:4px 0 0">${H('Біржа нова й росте. Ось що можна зробити:')}</div>${statsLine()}
+        <div style="height:12px"></div>${btn('alertnow', '🔔 ' + H('Сповістити, коли з’явиться вантаж'), 'g')}<div style="height:8px"></div>${btn('free', '🟢 ' + H('Увімкнути «Я вільний»'), 'w')}<div class="mk-s" style="margin:6px 0 0">${H('Логісти побачать тебе на карті й запропонують вантаж самі.')}</div></div>` + inviteCard('logist');
+    }
+    async function invite() {
+      const base = (CFG.PUBLIC_BASE_URL || new URL('.', location.href).href).replace(/\/$/, '') + '/?ref=' + encodeURIComponent(user().id.slice(0, 8));
+      await shareUrl('TB Transport', tr(LG ? 'Я викладаю вантажі на TB Transport – біржі для бусів до 3,5 т. Реєструйся, і зможеш брати мої вантажі:' : 'Я на TB Transport – біржі вантажів для бусів до 3,5 т. Виклади вантаж, і водії поруч одразу його побачать:'), base);
+    }
+    async function paintBoard() {
+      const el = root.querySelector('.mk-bmap'); if (!el) return; let Lf;
+      try { Lf = await leaflet(); } catch (e) { el.innerHTML = `<div class="mk-e">${H('Карта не завантажилась – перевір інтернет.')}</div>`; return; }
+      if (!el.isConnected || el._done) return; el._done = 1;
+      if (bmap) { try { bmap.remove(); } catch (e) {} }
+      bmap = Lf.map(el, { zoomControl: false, zoomAnimation: false });
+      Lf.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(CFG.TOMTOM_KEY), { maxZoom: 18, attribution: '© TomTom' }).addTo(bmap);
+      const G = new Map(); boardItems().forEach((x) => { const k = bkey(x.l); if (!G.has(k)) G.set(k, []); G.get(k).push(x); }); const P = [];
+      G.forEach((g, k) => { const p = [g[0].l.from_lat, g[0].l.from_lng]; P.push(p);
+        const lab = g.length > 1 ? g.length + ' · ' + tr('вантажі') : g[0].l.price ? eur(g[0].l.price) : tr('Твоя ціна');
+        const m = Lf.marker(p, { icon: Lf.divIcon({ className: '', iconSize: [0, 0], html: `<div class="mk-bp${BSEL === k ? ' on' : ''}${g.some((x) => x.l.direct) ? ' me' : ''}" data-noi18n data-bk="${k}">${esc(lab)}</div>` }) }).addTo(bmap);
+        m.on('click', () => { BSEL = k; root.querySelectorAll('.mk-bp').forEach((x) => x.classList.toggle('on', x.getAttribute('data-bk') === k)); const box = root.querySelector('.mk-bsel'); if (box) box.innerHTML = g.map(bcard).join(''); }); });
+      if (pos) { Lf.circleMarker(pos, { radius: 7, color: '#fff', weight: 2, fillColor: '#1d4f9c', fillOpacity: 1 }).addTo(bmap); P.push(pos); }
+      if (bmView) bmap.setView(bmView[0], bmView[1]); else if (P.length > 1) bmap.fitBounds(P, { padding: [40, 40], maxZoom: 9 }); else bmap.setView(P[0] || [48.8, 14], P.length ? 8 : 5);
+      bmap.on('moveend', () => { bmView = [bmap.getCenter(), bmap.getZoom()]; });
     }
     const backOf = () => (data.mine || []).filter((l) => l.status === 'taken' || l.status === 'loaded').sort((a, b) => String(b.unload_date || b.load_date).localeCompare(String(a.unload_date || a.load_date)))[0] || null;
     function boardHTML() {
       const bk = backOf(), backH = bk ? `<button type="button" class="mk-chip${F.back ? ' on' : ''}" data-m="fback">🔁 ${H('Зворотний вантаж')}: ${H('біля')} ${esc(bk.to_label)}</button>` : '';
       const R = +ls.get('tb_mk_km') || 0, o = (k, v, t) => `<option value="${v}"${String(F[k]) === String(v) ? ' selected' : ''}>${H(t)}</option>`, n = fCount();
-      return `<div class="mk-fbar"><input id="mk-q" type="search" autocomplete="off" value="${esc(F.q)}" placeholder="${H('Пошук: місто, країна, вантаж')}" aria-label="${H('Пошук')}"><button type="button" class="mb w" data-m="fopen" style="width:auto">⚙️${n ? ' ' + n : ''}</button></div>
+      return `<div class="mk-fbar"><input id="mk-q" type="search" autocomplete="off" value="${esc(F.q)}" placeholder="${H('Пошук: місто, країна, вантаж')}" aria-label="${H('Пошук')}"><button type="button" class="mb w" data-m="fmap" style="width:auto" aria-label="${H(F.map ? 'Список' : 'Карта')}">${F.map ? '☰' : '🗺'}</button><button type="button" class="mb w" data-m="fopen" style="width:auto">⚙️${n ? ' ' + n : ''}</button></div>
         ${backH}<select data-f="km" aria-label="${H('Відстань')}" style="margin-bottom:10px">${[0, 50, 100, 200, 500].map((x) => `<option value="${x}"${x === R ? ' selected' : ''}>${x ? H('Завантаження ближче ніж') + ' ' + x + ' km' : H('Будь-яка відстань')}</option>`).join('')}</select>
         ${F.open ? `<div class="mk-c mk-fp"><div class="g2"><div><label>${H('Дата завантаження')}</label><select data-ff2="date">${o('date', 'all', 'Будь-яка')}${o('date', 'today', 'Сьогодні')}${o('date', 'tomorrow', 'Завтра')}${o('date', 'week', 'Найближчі 7 днів')}</select></div>
           <div><label>${H('Мінімум €/км')}</label><select data-ff2="kmin">${o('kmin', 0, 'Будь-яка ціна')}${[0.8, 1, 1.2, 1.5, 2].map((x) => `<option value="${x}"${+F.kmin === x ? ' selected' : ''}>≥ ${x.toFixed(2)} €/km</option>`).join('')}</select></div></div>
@@ -659,24 +746,25 @@ export function makeMarket(X) {
         if (l.inv && !l.paid_at && !l.pay_sent_at) T.push([l.inv.due < td ? '⚠️' : '🧾', tr('Рахунок') + ' ' + esc(l.inv.no) + ' · ' + eur(l.inv.total) + ' · ' + (l.inv.due < td ? tr('прострочено') : tr('до') + ' ' + dmy(l.inv.due)), r, 'inv']); });
       const S = LX.stats, PER = [['m', 'Місяць'], ['q', 'Квартал'], ['y', 'Рік']];
       const bars = S && S.months && S.months.length ? (() => { const mx = Math.max(1, ...S.months.map((x) => Number(x.sum) || 0)); return `<div class="mk-bars">${S.months.map((x) => `<div><i style="height:${Math.round((Number(x.sum) || 0) / mx * 100)}%"></i><span>${esc(x.m.slice(5))}</span></div>`).join('')}</div>`; })() : '';
-      return `<h2>${H('Потребує уваги')}</h2>` + (T.length ? T.map((t) => `<button type="button" class="mk-c mk-att" data-m="go" data-id="${t[3]}"><b>${t[0]} ${esc(t[1])}</b><span>${t[2]}</span></button>`).join('') : `<div class="mk-c mk-e" style="padding:16px">✓ ${H('Усе під контролем')}</div>`)
-        + `<h2>${H('Рейси в дорозі')} · ${A.length}</h2>` + (A.length ? (A.some((l) => l.pos_at) ? '<div class="mk-map"></div>' : '') + A.map((l) => `<div class="mk-c"><div class="mk-top"><div>${tag(l)}</div><div class="mk-p">${eur(l.agreed || l.price)}</div></div><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div>
+      if (!M.length) statsLoad();
+      return `<div class="mk-home"><div class="mk-ha"><h2>${H('Потребує уваги')}</h2>` + (!M.length ? `<div class="mk-c"><b>👋 ${H('Виклади перший вантаж – водії поруч побачать його одразу')}</b>${statsLine()}<div style="height:10px"></div>${btn('new', '＋ ' + H('Новий вантаж'), '')}</div>` + inviteCard('driver') : '') + (T.length ? T.map((t) => `<button type="button" class="mk-c mk-att" data-m="go" data-id="${t[3]}"><b>${t[0]} ${esc(t[1])}</b><span>${t[2]}</span></button>`).join('') : `<div class="mk-c mk-e" style="padding:16px">✓ ${H('Усе під контролем')}</div>`)
+        + `</div><div class="mk-hb"><h2>${H('Рейси в дорозі')} · ${A.length}</h2>` + (A.length ? (A.some((l) => l.pos_at) ? '<div class="mk-map"></div>' : '') + A.map((l) => `<div class="mk-c"><div class="mk-top"><div>${tag(l)}</div><div class="mk-p">${eur(l.agreed || l.price)}</div></div><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div>
           <div class="mk-s">🚐 <b>${esc((l.other && l.other.name) || '')}</b>${l.other && l.other.company ? ' · ' + esc(l.other.company) : ''}${l.pos_at ? '<br>📍 ' + esc(eta(l)) + ' · ' + esc(tr(ago(l.pos_at))) : ''}</div>
           <div class="mk-doc"><button type="button" data-m="share" data-id="${l.id}">🔗 ${H('Посилання для клієнта')}</button>${l.pos_at ? `<a href="https://www.google.com/maps/search/?api=1&query=${l.pos_lat},${l.pos_lng}" target="_blank" rel="noopener">📍 ${H('Де водій')}</a>` : ''}${l.other && l.other.phone ? `<a href="tel:+${esc(l.other.phone)}">📞</a>` : ''}</div></div>`).join('') : empty('Зараз немає вантажів у дорозі.'))
-        + `<h2>${H('Статистика')}</h2><div class="mk-g3">${PER.map((x) => `<button type="button" data-per="${x[0]}"${LX.per === x[0] ? ' class="on"' : ''}>${H(x[1])}</button>`).join('')}</div>`
+        + `</div><div class="mk-hc"><h2>${H('Статистика')}</h2><div class="mk-g3">${PER.map((x) => `<button type="button" data-per="${x[0]}"${LX.per === x[0] ? ' class="on"' : ''}>${H(x[1])}</button>`).join('')}</div>`
         + (!S ? empty('') : S.err ? `<div class="mk-err">${esc(S.err)}</div>` : `<div class="mk-kpi"><div><small>${H('Доставлено')}</small><b>${S.done}</b></div><div><small>${H('Оборот')}</small><b>${eur(S.sum)}</b></div><div><small>€/km</small><b>${S.km ? (S.sum / S.km).toFixed(2) : '–'}</b></div>
           <div><small>${H('Викладено')}</small><b>${S.posted}</b></div><div><small>${H('Скасовано')}</small><b>${S.cancelled}</b></div><div><small>${H('До оплати')}</small><b${S.late ? ' style="color:#c93c3c"' : ''}>${eur(S.open_sum)}</b></div></div>
-          ${bars ? `<div class="mk-c"><div class="mk-s" style="margin:0 0 8px">${H('Оборот за 12 місяців')}</div>${bars}</div>` : ''}${S.drivers.length ? `<div class="mk-c"><div class="mk-s" style="margin:0 0 4px">${H('Найкращі водії')}</div>${S.drivers.map((d) => `<div class="mk-li"><span>${esc(d.name)}</span><b>${d.n} · ${eur(d.sum)}</b></div>`).join('')}</div>` : ''}`);
+          ${bars ? `<div class="mk-c"><div class="mk-s" style="margin:0 0 8px">${H('Оборот за 12 місяців')}</div>${bars}</div>` : ''}${S.drivers.length ? `<div class="mk-c"><div class="mk-s" style="margin:0 0 4px">${H('Найкращі водії')}</div>${S.drivers.map((d) => `<div class="mk-li"><span>${esc(d.name)}</span><b>${d.n} · ${eur(d.sum)}</b></div>`).join('')}</div>` : ''}`) + '</div></div>';
     }
     function invHTML() {
       const L = Array.isArray(LX.inv) ? LX.inv : [], td = today(), st = (x) => (x.paid_at ? 'paid' : x.inv.due < td ? 'late' : 'open');
       const F = { open: ['До оплати', (x) => st(x) !== 'paid'], late: ['Прострочені', (x) => st(x) === 'late'], paid: ['Оплачені', (x) => st(x) === 'paid'], all: ['Усі', () => true] };
       const V = L.filter(F[LX.f][1]), sum = V.reduce((a, x) => a + (Number(x.inv.total) || 0), 0);
       return `<div class="mk-g4">${Object.keys(F).map((k) => `<button type="button" data-if="${k}"${LX.f === k ? ' class="on"' : ''}>${H(F[k][0])}</button>`).join('')}</div>`
-        + (LX.inv && LX.inv.err ? `<div class="mk-err">${esc(LX.inv.err)}</div>` : !LX.inv ? empty('') : V.length ? `<div class="mk-s" style="margin:0 4px 10px">${V.length} · <b>${eur(sum)}</b></div>` + V.map((x) => { const s = st(x), d = x.inv.doc || {};
+        + (LX.inv && LX.inv.err ? `<div class="mk-err">${esc(LX.inv.err)}</div>` : !LX.inv ? empty('') : V.length ? `<div class="mk-s" style="margin:0 4px 10px">${V.length} · <b>${eur(sum)}</b></div><div class="mk-list">` + V.map((x) => { const s = st(x), d = x.inv.doc || {};
           return `<div class="mk-c"><div class="mk-top"><div><span class="mk-tag ${s === 'paid' ? 'g' : s === 'late' ? 'r' : 'b'}">${H(s === 'paid' ? 'Оплачено' : s === 'late' ? 'Прострочено' : 'До оплати')}</span></div><div class="mk-p">${eur(x.inv.total)}<small>${H('до')} ${dmy(x.inv.due)}</small></div></div>
           <div class="mk-r">🧾 ${esc(x.inv.no)} · ${esc(x.company || x.name || '')}</div><div class="mk-s">${esc(x.from_label)} → ${esc(x.to_label)} · ${dmy(x.load_date)}${x.vat ? '<br>UID ' + esc(x.vat) : ''}${d.bank && d.bank.iban ? '<br>IBAN ' + esc(d.bank.iban) : ''}${x.paid_at ? '<br>✓ ' + H('водій отримав гроші') + ' ' + dmy(x.paid_at) : x.pay_sent_at ? '<br>💸 ' + H('ти позначив оплату') + ' ' + dmy(x.pay_sent_at) : ''}</div>
-          <div class="mk-doc">${x.inv.doc ? `<button type="button" data-m="invview" data-id="${x.id}">👁 ${H('Переглянути')}</button>` : ''}${x.paid_at ? '' : `<button type="button"${x.pay_sent_at ? '' : ' class="hot"'} data-m="paysent" data-id="${x.id}">${x.pay_sent_at ? '↩️ ' + H('Скасувати позначку') : '💸 ' + H('Я оплатив')}</button>`}</div></div>`; }).join('') : empty('Рахунків тут немає.'))
+          <div class="mk-doc">${x.inv.doc ? `<button type="button" data-m="invview" data-id="${x.id}">👁 ${H('Переглянути')}</button>` : ''}${x.paid_at ? '' : `<button type="button"${x.pay_sent_at ? '' : ' class="hot"'} data-m="paysent" data-id="${x.id}">${x.pay_sent_at ? '↩️ ' + H('Скасувати позначку') : '💸 ' + H('Я оплатив')}</button>`}</div></div>`; }).join('') + '</div>' : empty('Рахунків тут немає.'))
         + (L.length ? '<div style="height:8px"></div>' + btn('invxls', '📤 ' + H('Excel для бухгалтера'), 'w') : '');
     }
     async function invXls() {
@@ -718,7 +806,7 @@ export function makeMarket(X) {
         ${active(l) ? (l.pos_at ? `<div class="mk-s">📍 <a href="https://www.google.com/maps/search/?api=1&query=${l.pos_lat},${l.pos_lng}" target="_blank" rel="noopener" style="color:#1d4f9c;font-weight:800">${H('Де водій')}</a> · ${esc(tr(ago(l.pos_at)))}</div>` : '') + contact(l) : ''}
         ${l.bids.map((b) => `<div class="mk-bid"><div>${b.partner ? '⭐ ' : ''}${esc(b.name || '')} · ${eur(b.price)}${l.price && Number(b.price) === Number(l.price) ? ' ✓' : ''}<small>${esc(b.vehicle || '')}${esc(stars(b.stars))}${trustArr(b.trust).length ? '<br>' + esc(trustArr(b.trust).join(' · ')) : ''}${b.away != null ? '<br>📍 ~' + b.away + ' km ' + H('до завантаження') : ''}${b.busy ? '<br>⚠️ ' + H('уже має інший вантаж') : ''}${b.counter ? '<br>↔️ ' + H('ти запропонував') + ' ' + eur(b.counter) : ''}</small></div>${b.partner ? '' : `<button type="button" class="mb w" data-m="star" data-id="${b.driver}" aria-label="${H('Додати водія до моїх')}" style="min-width:44px">☆</button>`}<button type="button" class="mb g" data-m="accept" data-id="${l.id}" data-d="${b.driver}" data-p="${b.price}">${H('Вибрати')}</button><button type="button" class="mb w mk-x" data-m="refuse" data-id="${l.id}" data-d="${b.driver}" aria-label="${H('Відхилити')}">✕</button></div><div class="mk-bl" style="margin:-4px 0 8px">${`<button type="button" class="ml" data-m="counter" data-id="${l.id}" data-d="${b.driver}">↔️ ${H('Своя ціна')}</button> <button type="button" class="ml" data-m="chat" data-id="${l.id}" data-d="${b.driver}">💬 ${H('Чат')}${badge(unread(l.id, b.driver))}</button> <button type="button" class="ml" data-m="revs" data-id="${l.id}" data-d="${b.driver}">⭐ ${H('Відгуки')}</button>`}</div>`).join('')}
         ${l.other && l.other.id && !isPartner(l.other.id) && l.status !== 'open' ? link('star', '⭐ ' + tr('Додати водія до моїх'), l.other.id) : ''}
-        ${rate(l)}${['open', 'taken', 'onway'].includes(l.status) ? link('cancel', 'Скасувати вантаж', l.id, 1) : ''}${link('again', O.includes(l) ? 'Копіювати' : 'Викласти ще раз', l.id)}</div>`;
+        ${rate(l)}${['open', 'taken', 'onway'].includes(l.status) ? link('cancel', 'Скасувати вантаж', l.id, 1) : ''}${link('again', O.includes(l) ? 'Копіювати' : 'Викласти ще раз', l.id)}${link('hist', '🕓 ' + tr('Історія'), l.id)}</div>`;
       return btn('new', '＋ ' + H('Новий вантаж'), '') + `<div style="height:12px"></div><div class="mk-fbar"><input id="mk-q" type="search" autocomplete="off" value="${esc(LF.q)}" placeholder="${H('Пошук: місто, водій, вантаж')}" aria-label="${H('Пошук')}"></div>
         <div class="mk-g4">${[['act', 'Активні'], ['open', 'Відкриті'], ['done', 'Завершені'], ['all', 'Усі']].map((x) => `<button type="button" data-lst="${x[0]}"${LF.st === x[0] ? ' class="on"' : ''}>${H(x[1])}</button>`).join('')}</div><div class="mk-list">${logistList(card, O)}</div>`;
     }
@@ -831,7 +919,7 @@ export function makeMarket(X) {
     function draw() {
       if (form) return; stamp = JSON.stringify([data, err, view, gate, live, me, !!ST]);
       const qa = document.activeElement && document.activeElement.id === 'mk-q' ? root.querySelector('.mk-list') : null; /* typing in the search box: only the list changes */
-      if (qa && (LG ? view === 'loads' : view === 'board')) { qa.innerHTML = LG ? logistList() : boardList(); return; }
+      if (qa && (LG ? view === 'loads' : view === 'board')) { qa.innerHTML = LG ? logistList() : boardList(); if (!LG && F.map) paintBoard(); return; }
       const e = err ? `<div class="mk-err" style="margin:0 2px 10px">${H(err)}</div>` : '';
       if (gate) { const k = JSON.stringify([gate, err]); if (root._gate === k && root.querySelector('#mk-vat')) return; /* what is typed stays, also after a look at another app */
         root._gate = k; dropMap(); root.innerHTML = e + gateHTML(); navMark(); watch(); return; }
@@ -841,7 +929,7 @@ export function makeMarket(X) {
         root.innerHTML = view === 'home' ? `<h1>${H('Огляд')}</h1>${firmBtn()}${e}${homeHTML()}` : `<h1>🧾 ${H('Рахунки водіїв')}</h1>${e}${invHTML()}`;
         if (view === 'home' && root.querySelector('.mk-map')) paint();
       } else if (view === 'drivers' && !needL) {
-        if (!root.querySelector('.mk-map')) { root.innerHTML = `<h1>${H('Водії')}</h1><div class="mk-map"></div><div class="mk-l"></div>`; map = null; fitted = false; }
+        if (!root.querySelector('.mk-map')) { root.innerHTML = `<h1>${H('Водії')}</h1><div class="mk-drv"><div class="mk-map"></div><div class="mk-l"></div></div>`; map = null; fitted = false; }
         root.querySelector('.mk-l').innerHTML = e + driversList(); paint();
       } else {
         dropMap();
@@ -851,6 +939,7 @@ export function makeMarket(X) {
         root.innerHTML = need ? `<h1>${H(LG ? 'Мої вантажі' : 'Вантажі')}</h1>${e}${needHTML()}` : LG ? `<h1>${H('Мої вантажі')}</h1>${firmBtn()}${e}${loadsHTML()}`
           : `<h1>${H('Вантажі')}</h1>${firmBtn()}${fleetBtn()}${e}${freeHTML()}<div class="mk-g"><button type="button" data-v="board"${view === 'board' ? ' class="on"' : ''}>${H('Дошка')}${data.board.length ? ' · ' + data.board.length : ''}</button><button type="button" data-v="mine"${view === 'mine' ? ' class="on"' : ''}>${H('Мої')}${data.mine.filter(active).length ? ' · ' + data.mine.filter(active).length : ''}</button></div>${view === 'board' ? boardHTML() : myHTML()}`;
       }
+      if (!LG && view === 'board' && F.map && root.querySelector('.mk-bmap')) paintBoard();
       navMark();
     }
     function dropMap() { if (map) { try { map.remove(); } catch (e) {} map = null; } }
@@ -931,7 +1020,11 @@ export function makeMarket(X) {
       if (a === 'paid' || a === 'unpaid') return paid(l, a === 'paid');
       if (a === 'netinfo') return netInfo(l);
       if (a === 'new') { if (await ready()) openForm({}); return; }
-      if (a === 'exp') { OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); const c = root.querySelector(`[data-card="${id}"]`); draw(); const n = root.querySelector(`[data-card="${id}"]`); if (n && c && !OPEN.has(id)) n.scrollIntoView({ block: 'nearest' }); return; }
+      if (a === 'exp') { if (!OPEN.has(id)) tollWant(l); OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); const c = root.querySelector(`[data-card="${id}"]`); draw(); const n = root.querySelector(`[data-card="${id}"]`); if (n && c && !OPEN.has(id)) n.scrollIntoView({ block: 'nearest' }); return; }
+      if (a === 'fmap') { F.map = !F.map; BSEL = null; fsave(); return draw(); }
+      if (a === 'invite') return invite();
+      if (a === 'alertnow') { try { await rpc('tb_alert_add', { p: { q: '', kmin: '', body: 'any', wmax: '', r: 0 } }); ALR = null; tbxToast('🔔 ' + tr('Готово: щойно з’явиться такий вантаж, прийде сповіщення'), 4000); } catch (e) { fail(e); } return; }
+      if (a === 'hist') return history(l);
       if (a === 'fback') { F.back = !F.back; fsave(); return draw(); }
       if (a === 'fopen') { F.open = !F.open; if (F.open && !ALR) rpc('tb_alerts_list').then((r) => { ALR = r || []; draw(); }).catch(() => {}); return draw(); }
       if (a === 'alertadd') { const R = +ls.get('tb_mk_km') || 0;
@@ -1035,7 +1128,7 @@ export function makeMarket(X) {
     root.addEventListener('change', async (ev) => {
       if (ev.target.id === 'mk-tpl' && ev.target.value !== '') { const t = LX.tpl[+ev.target.value]; if (t) { const F = JSON.parse(JSON.stringify(t.f)); openForm(Object.assign(F, { target: form.target, name: form.name })); tbxToast('✓ ' + t.name, 1500); } return; }
       const cw = ev.target.getAttribute && ev.target.getAttribute('data-crew'); if (cw) { act('tb_load_crew', { p_id: cw, p_driver: ev.target.value || null }, ev.target.value ? 'Водієві надіслано рейс' : 'Готово'); return; }
-      const f2 = ev.target.getAttribute && ev.target.getAttribute('data-ff2'); if (f2) { F[f2] = ev.target.value.trim(); fsave(); const l2 = root.querySelector('.mk-list'); if (l2) l2.innerHTML = boardList(); draw(); return; }
+      const f2 = ev.target.getAttribute && ev.target.getAttribute('data-ff2'); if (f2) { F[f2] = ev.target.value.trim(); fsave(); const l2 = root.querySelector('.mk-list'); if (l2) l2.innerHTML = boardList(); if (F.map) paintBoard(); draw(); return; }
       if (ev.target.id === 'mk-body') root.querySelector('.mk-tw').style.display = ev.target.value === 'reefer' ? '' : 'none';
       if (ev.target.id === 'mk-pack' && ev.target.value === 'euro') { [['l', 120], ['w', 80]].forEach((x) => { root.querySelector('#mk-' + x[0]).value = x[1]; }); ldmShow(); }
       if (ev.target.getAttribute('data-f') !== 'km') return;
@@ -1045,7 +1138,7 @@ export function makeMarket(X) {
     });
     let st = null, seq = 0;
     root.addEventListener('input', (ev) => {
-      if (ev.target.id === 'mk-q') { const l2 = root.querySelector('.mk-list'); if (LG) { LF.q = ev.target.value; if (l2) l2.innerHTML = logistList(); } else { F.q = ev.target.value; fsave(); if (l2) l2.innerHTML = boardList(); } return; }
+      if (ev.target.id === 'mk-q') { const l2 = root.querySelector('.mk-list'); if (LG) { LF.q = ev.target.value; if (l2) l2.innerHTML = logistList(); } else { F.q = ev.target.value; fsave(); if (l2) l2.innerHTML = boardList(); if (F.map) paintBoard(); } return; }
       const inp = ev.target, k = inp.getAttribute('data-pl'); if (/^mk-(qty|l|w)$/.test(inp.id)) ldmShow(); if (inp.id === 'mk-price') wayShow(); const t2 = inp.getAttribute('data-town'); if (!k && !t2) return;
       if (k) { if (form[k]) { form[k] = null; wayCalc(); } root.querySelector(`[data-ap="${k}"]`).innerHTML = ''; }
       clearTimeout(st); const mine = ++seq, q = inp.value.trim();
