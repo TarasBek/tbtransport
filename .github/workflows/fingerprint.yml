@@ -1,0 +1,16 @@
+# Показує відбиток (SHA-1, SHA-256) ключа, яким підписується APK. Відбиток не секретний:
+# його вписують у Google Cloud (Android OAuth client) для входу через Google.
+name: Key fingerprint
+on: workflow_dispatch
+jobs:
+  fp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fingerprint
+        env:
+          TB_KEYSTORE_B64: ${{ secrets.TB_KEYSTORE_B64 }}
+          TB_KEYSTORE_PASSWORD: ${{ secrets.TB_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$TB_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > k.jks
+          keytool -list -v -keystore k.jks -storepass "$TB_KEYSTORE_PASSWORD" | grep -E 'Alias|SHA1|SHA256'
+          rm k.jks
