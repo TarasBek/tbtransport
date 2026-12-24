@@ -1002,3 +1002,88 @@ do $$ begin
   perform cron.unschedule('tb-alerts-late') where exists (select 1 from cron.job where jobname = 'tb-alerts-late');
   perform cron.schedule('tb-alerts-late', '*/5 * * * *', 'select public.tb_alerts_late()');
 exception when others then raise notice 'pg_cron: %', sqlerrm; end $$;
+-- ================= запрошення й електронний CMR =================
+-- ---------- хто прийшов за чиїм запрошенням (посилання з ?ref=перші 8 знаків id) ----------
+alter table public.tb_people add column if not exists ref_by uuid references auth.users on delete set null;
+create or replace function public.tb_ref_set(p_code text) returns boolean language plpgsql security definer set search_path = public as $$
+declare o uuid;
+begin
+  if auth.uid() is null or p_code !~ '^[0-9a-f]{8}$' then return false; end if;
+  if not exists (select 1 from auth.users where id = auth.uid() and created_at > now() - interval '14 days') then return false; end if; -- лише новий акаунт
+  select user_id into o from tb_people where user_id::text like p_code || '%' and user_id <> auth.uid() limit 1;
+  if o is null then return false; end if;
+  update tb_people set ref_by = o where user_id = auth.uid() and ref_by is null;
+  return found;
+end $$;
+create or replace function public.tb_ref_stats() returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('n', count(*), 'active', count(*) filter (where exists (select 1 from tb_loads l where l.logist_id = p.user_id or l.driver_id = p.user_id)))
+  from tb_people p where p.ref_by = auth.uid()
+$$;
+
+-- ---------- e-CMR: відправник і отримувач підписують на СВОЄМУ телефоні за посиланням / QR ----------
+-- водій лише показує QR. Разом з підписом зберігаємо, хто й де підписав: ім'я, контакт, час, GPS і IP пристрою, і чи це був телефон водія
+create table if not exists public.tb_ecmr (
+  id uuid primary key default gen_random_uuid(),
+  load_id uuid not null references public.tb_loads on delete cascade,
+  role text not null check (role in ('sender', 'receiver')),
+  token text not null unique,
+  created_by uuid references auth.users on delete set null,
+  created_at timestamptz not null default now(),
+  signed_at timestamptz, name text, company text, contact text, remarks text,
+  strokes jsonb, geo jsonb, ua text, ip text, same_device boolean,
+  unique (load_id, role)
+);
+alter table public.tb_ecmr enable row level security;
+create or replace function public.tb_ecmr_new(p_id uuid, p_role text) returns text language plpgsql security definer set search_path = public as $$
+declare t text := replace(gen_random_uuid()::text, '-', '') || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8);
+begin
+  if p_role not in ('sender', 'receiver') then raise exception 'bad_role'; end if;
+  if not exists (select 1 from tb_loads where id = p_id and auth.uid() in (driver_id, crew_id) and status in ('taken', 'onway', 'loaded', 'delivered')) then raise exception 'gone'; end if;
+  insert into tb_ecmr (load_id, role, token, created_by) values (p_id, p_role, t, auth.uid())
+    on conflict (load_id, role) do update set token = excluded.token, created_at = now(), created_by = excluded.created_by where tb_ecmr.signed_at is null;
+  return (select token from tb_ecmr where load_id = p_id and role = p_role and signed_at is null);
+end $$;
+-- сторінка підпису (без входу): що підписують. Посилання живе 3 дні
+create or replace function public.tb_ecmr_info(p_token text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('role', e.role, 'signed', e.signed_at, 'from', l.from_label, 'to', l.to_label, 'from_addr', l.from_addr, 'to_addr', l.to_addr,
+    'date', l.load_date, 'udate', l.unload_date, 'cargo', l.info->>'cargo', 'weight', l.weight, 'pallets', l.info->>'pallets', 'note', l.note,
+    'carrier', (select coalesce(p.company, p.name) from tb_people p where p.user_id = l.driver_id), 'driver', (select p.name from tb_people p where p.user_id = coalesce(l.crew_id, l.driver_id)),
+    'shipper', (select coalesce(p.company, p.name) from tb_people p where p.user_id = l.logist_id), 'vehicle', (select p.vehicle from tb_people p where p.user_id = coalesce(l.crew_id, l.driver_id)),
+    'lat', case when e.role = 'sender' then l.from_lat else l.to_lat end, 'lng', case when e.role = 'sender' then l.from_lng else l.to_lng end)
+  from tb_ecmr e join tb_loads l on l.id = e.load_id
+  where e.token = p_token and length(p_token) >= 20 and (e.signed_at is not null or e.created_at > now() - interval '3 days')
+$$;
+create or replace function public.tb_ecmr_sign(p_token text, p jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare e tb_ecmr; l tb_loads; h json; ip text;
+begin
+  select * into e from tb_ecmr where token = p_token and length(p_token) >= 20 and signed_at is null and created_at > now() - interval '3 days';
+  if not found then raise exception 'gone'; end if;
+  if coalesce(trim(p->>'name'), '') = '' or coalesce(trim(p->>'contact'), '') = '' then raise exception 'need_name'; end if;
+  if jsonb_typeof(p->'strokes') <> 'array' or jsonb_array_length(p->'strokes') = 0 or length((p->'strokes')::text) > 60000 then raise exception 'need_sign'; end if;
+  select * into l from tb_loads where id = e.load_id;
+  begin h := current_setting('request.headers', true)::json; ip := split_part(coalesce(h->>'x-forwarded-for', h->>'x-real-ip', ''), ',', 1); exception when others then ip := null; end;
+  update tb_ecmr set signed_at = now(), name = left(trim(p->>'name'), 80), company = left(nullif(trim(p->>'company'), ''), 120), contact = left(trim(p->>'contact'), 80),
+      remarks = left(nullif(trim(p->>'remarks'), ''), 500), strokes = p->'strokes',
+      geo = case when jsonb_typeof(p->'geo') = 'object' then jsonb_build_object('lat', (p->'geo'->>'lat')::numeric, 'lng', (p->'geo'->>'lng')::numeric, 'acc', (p->'geo'->>'acc')::numeric) end,
+      ua = left(p->>'ua', 300), ip = nullif(ip, ''),
+      same_device = auth.uid() is not null and auth.uid() in (l.driver_id, l.crew_id) or (p->>'dev') in (l.driver_id::text, l.crew_id::text)
+    where id = e.id;
+  insert into tb_load_log (load_id, kind, data) values (l.id, 'ecmr', jsonb_build_object('role', e.role, 'name', left(trim(p->>'name'), 80)));
+  perform tb_event(coalesce(l.crew_id, l.driver_id), l.id, 'ecmr');
+  if l.crew_id is not null and l.crew_id <> l.driver_id then perform tb_event(l.driver_id, l.id, 'ecmr'); end if;
+  perform tb_event(l.logist_id, l.id, 'ecmr');
+end $$;
+-- для учасників вантажу: що вже підписано (посилання бачить лише водій)
+create or replace function public.tb_ecmr_list(p_id uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare l tb_loads; me uuid := auth.uid();
+begin
+  select * into l from tb_loads where id = p_id and me in (logist_id, driver_id, crew_id);
+  if not found then raise exception 'gone'; end if;
+  return (select coalesce(jsonb_object_agg(e.role, jsonb_build_object('signed', e.signed_at, 'name', e.name, 'company', e.company, 'contact', e.contact, 'remarks', e.remarks,
+      'strokes', e.strokes, 'geo', e.geo, 'ip', e.ip, 'same_device', e.same_device, 'token', case when me in (l.driver_id, l.crew_id) and e.signed_at is null and e.created_at > now() - interval '3 days' then e.token end)), '{}')
+    from tb_ecmr e where e.load_id = p_id);
+end $$;
+revoke all on function public.tb_ref_set(text), public.tb_ref_stats(), public.tb_ecmr_new(uuid, text), public.tb_ecmr_list(uuid) from public, anon;
+grant execute on function public.tb_ref_set(text), public.tb_ref_stats(), public.tb_ecmr_new(uuid, text), public.tb_ecmr_list(uuid) to authenticated;
+revoke all on function public.tb_ecmr_info(text), public.tb_ecmr_sign(text, jsonb) from public;
+grant execute on function public.tb_ecmr_info(text), public.tb_ecmr_sign(text, jsonb) to anon, authenticated;

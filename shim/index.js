@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '40c24687'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = '974e3f86'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -1257,7 +1257,9 @@ async function profileView(ov) {
   const v = document.createElement('div'); v.className = 'w'; ov.appendChild(v); ov.scrollTop = 0;
   const back = () => { v.remove(); main.style.display = ''; cabHeader(ov); };
   const mk = MK.on(), app = USER.app_metadata || {}, prov = app.providers || (app.provider ? [app.provider] : []), google = prov.includes('google'), pass = prov.includes('email') || !google;
-  let me = mk ? await profMe(true) : null, msg = '', pwOpen = false, fl = null;
+  let me = mk ? await profMe(true) : null, msg = '', pwOpen = false, fl = null, refN = null;
+  if (mk) sb.rpc('tb_ref_stats').then(({ data }) => { if (!data) return; refN = data; const sm = v.querySelector('[data-x=invite] small'); /* only the line: what is typed above stays */
+    if (sm) sm.textContent = tr('Запрошено') + ': ' + data.n + (data.active ? ' · ' + tr('активні') + ': ' + data.active : ''); });
   if (mk && me && me.role === 'driver') { try { const { data } = await sb.rpc('tb_fleet_list'); fl = data; } catch (e) {} }
   const LG = MK.role() === 'logist', st = me && me.vat ? (me.vat_status === 'ok' ? '✅ ' + tr('перевірено') : me.vat_status === 'no' ? '⚠️ ' + tr('UID не підтверджено') : '🔎 ' + tr('перевіряється')) : tr('не заповнено');
   const row = (a, i, t, sm) => `<button class="row" data-x="${a}"><span class="i">${i}</span><span class="t">${t}${sm ? `<small>${esc(sm)}</small>` : ''}</span><span class="g">›</span></button>`;
@@ -1274,6 +1276,7 @@ async function profileView(ov) {
         ${mk ? row('firm', '🏢', tr('Моя фірма'), [me && me.company, st].filter(Boolean).join(' · ')) : ''}
         ${mk && !LG ? row('fleet', '🚚', tr('Мій флот'), fl && fl.owner ? tr('водій фірми') + ' ' + (fl.owner.company || fl.owner.name || '') : fl && fl.crew && fl.crew.length ? fl.crew.length + ' ' + tr('водіїв') : tr('додай своїх водіїв')) : ''}
         ${mk && me && me.admin ? `<div class="row" style="cursor:default"><span class="i">🔁</span><span class="t">Я</span><span class="seg">${[['driver', 'Водій'], ['logist', 'Логіст']].map((r) => `<button type="button" data-ro="${r[0]}"${r[0] === MK.role() ? ' class="on"' : ''}>${r[1]}</button>`).join('')}</span></div>` : ''}
+        ${mk ? row('invite', '📨', tr('Запросити людей'), refN == null ? tr('логістів і водіїв, яких знаєш') : tr('Запрошено') + ': ' + refN.n + (refN.active ? ' · ' + tr('активні') + ': ' + refN.active : '')) : ''}
         <button class="row" data-x="pw"${pwOpen ? '' : ' style="border-bottom:0"'}><span class="i">🔑</span><span class="t">${pass ? 'Змінити пароль' : 'Додати пароль'}${pass ? '' : `<small>${tr('щоб входити й без Google')}</small>`}</span><span class="g">${pwOpen ? '⌄' : '›'}</span></button>
         ${pwOpen ? `<div class="pw" style="border-bottom:0"><label>Новий пароль</label><input id="pf-p1" type="password" autocomplete="new-password"><label>Повтори пароль</label><input id="pf-p2" type="password" autocomplete="new-password"><button class="btn" data-x="psave">Зберегти пароль</button><div class="msg" id="pf-pm"></div></div>` : ''}
       </div>
@@ -1296,6 +1299,8 @@ async function profileView(ov) {
     }
     if (a === 'firm') { await MK.firm(); me = await profMe(true); statusSync(); return draw(); }
     if (a === 'fleet') return MK.fleet(async () => { try { const { data } = await sb.rpc('tb_fleet_list'); fl = data; } catch (e) {} draw(); });
+    if (a === 'invite') { const lg = MK.role() === 'logist', u = (CFG.LINK_BASE_URL || CFG.PUBLIC_BASE_URL).replace(/\/$/, '') + '/?ref=' + USER.id.slice(0, 8);
+      return shareUrl('TB Transport', tr(lg ? 'Я викладаю вантажі на TB Transport – біржі для бусів до 3,5 т. Реєструйся, і зможеш брати мої вантажі:' : 'Я на TB Transport – біржі вантажів для бусів до 3,5 т. Виклади вантаж, і водії поруч одразу його побачать:'), u); }
     if (a === 'pw') { pwOpen = !pwOpen; draw(); if (pwOpen) v.querySelector('#pf-p1').focus(); return; }
     if (a === 'psave') {
       const m = v.querySelector('#pf-pm'), p1 = v.querySelector('#pf-p1').value, p2 = v.querySelector('#pf-p2').value; m.style.color = '#b87300';
@@ -3276,6 +3281,7 @@ async function start() {
   try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token') && h.get('refresh_token')) { history.replaceState(null, '', location.pathname + location.search); await sb.auth.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token') }); } } catch (e) { console.warn('google back', e); }
   if (/[?&]tbg=1/.test(location.search) && window.top === window) { location.replace(location.pathname.replace(/[^/]*$/, '')); return; }
   const { data } = await sb.auth.getSession();
+  try { const rf = new URLSearchParams(location.search).get('ref'); if (rf && /^[0-9a-f]{8}$/.test(rf)) localStorage.setItem('tb_ref', rf); } catch (e) {}
   USER = data && data.session ? data.session.user : null;
   if (!USER && navigator.onLine === false) USER = savedUser(); /* offline: sign-in can't be refreshed now, it will be later */
   if (PAGE === 'status' && (PUBLIC_TOKEN || (PUBLIC_UID && (!USER || USER.id !== PUBLIC_UID)))) PUBLIC = true;
@@ -3292,7 +3298,9 @@ async function start() {
       if (PROFILE.lang && !mine && PROFILE.lang !== LANG) { localStorage.setItem(LANG_KEY, PROFILE.lang); reloadAll(); return; }
       if (!PROFILE.lang) saveProfile({ lang: LANG }).catch(() => {});
     } catch (e) {}
-    { const p = MK.init(USER).then(() => MK.addTab()); if (PAGE === 'loads' && !MK.on()) await p; }
+    { const p = MK.init(USER).then(() => MK.addTab()); if (PAGE === 'loads' && !MK.on()) await p;
+      /* came by someone's invite link (?ref=…, kept since the landing page): tell the server once, for a new account only */
+      p.then(() => { const r = localStorage.getItem('tb_ref'); if (r && !localStorage.getItem('tb_ref_done') && MK.on()) sb.rpc('tb_ref_set', { p_code: r }).then(({ error }) => { if (!error) localStorage.setItem('tb_ref_done', '1'); }); }).catch(() => {}); }
   } else window.TB_PUBLIC_URL = PUBLIC && LINK_BASE ? statusLink(PUBLIC_TOKEN ? 's=' + encodeURIComponent(PUBLIC_TOKEN) : 'u=' + encodeURIComponent(PUBLIC_UID)) : location.href.split('#')[0];
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { MK.signedOut(); reloadAll(); } });
   if (PAGE !== 'loads') await placesReady();

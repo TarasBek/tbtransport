@@ -96,4 +96,35 @@ export async function invoice(o) {
   foot(d, [o.seller.company, o.seller.vat ? 'UID ' + o.seller.vat : '', 'Erstellt mit TB Transport'].filter(Boolean).join(' · '));
   return new Uint8Array(d.output('arraybuffer'));
 }
-window.TBPDF = { order, invoice };
+/* electronic CMR (simple): the parties, the goods, and the signatures that sender and receiver drew on their own phone,
+   with who, when and where (GPS of their phone, distance to the address). o.sigs.sender / o.sigs.receiver: { name, company, contact, signed, strokes, geo, dist, ip, same_device, remarks } */
+export async function ecmr(o) {
+  const d = await doc(), P = pen(d);
+  head(d, P, 'Frachtbrief (e-CMR)', 'Consignment note · Lettre de voiture · List przewozowy', 'Nr. ' + o.no, dmy(o.date));
+  two(P, ['1 Absender / Sender', party(o.logist)], ['16 Frachtführer / Carrier', party(o.driver).concat(o.vehicle ? ['Fahrzeug / Vehicle: ' + o.vehicle] : [], o.drv ? ['Fahrer / Driver: ' + o.drv] : [])]);
+  P.line();
+  two(P, ['3 Übernahme / Place of taking over', [o.from.label, o.from.addr !== o.from.label ? o.from.addr : '', dmy(o.from.date)]], ['4 Ablieferung / Place of delivery', [o.to.label, o.to.addr !== o.to.label ? o.to.addr : '', dmy(o.to.date)]]);
+  P.line();
+  P.y = P.block(L, W, '6–12 Güter / Goods', o.cargo.length ? o.cargo : ['–']) + 1;
+  if (o.note) P.y = P.block(L, W, '5 Anweisungen / Instructions', [o.note], true) + 1;
+  P.line();
+  const sig = (x, s, title) => {
+    const y0 = P.y; P.size(7.5, true).color(GREY); d.text(title.toUpperCase(), x, y0);
+    if (!s || !s.signed) { P.size(9.5).color(GREY); d.text('– noch nicht unterschrieben / not signed yet –', x, y0 + 8); return y0 + 14; }
+    const bx = x, by = y0 + 3, bw = 80, bh = 28; d.setDrawColor(LINE[0], LINE[1], LINE[2]); d.setLineWidth(0.2); d.rect(bx, by, bw, bh);
+    d.setDrawColor(INK[0], INK[1], INK[2]); d.setLineWidth(0.45);
+    (s.strokes || []).forEach((st) => { for (let i = 1; i < st.length; i++) d.line(bx + 2 + st[i - 1][0] / 1000 * (bw - 4), by + 2 + st[i - 1][1] / 400 * (bh - 4), bx + 2 + st[i][0] / 1000 * (bw - 4), by + 2 + st[i][1] / 400 * (bh - 4)); });
+    let yy = by + bh + 4.5; P.size(9.5, true).color(INK); d.text(fix(s.name + (s.company ? ', ' + s.company : '')), x, yy); yy += 4.4; P.size(8).color(GREY);
+    [s.contact, new Date(s.signed).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }) + ' · TB Transport',
+      s.geo ? 'GPS ' + Number(s.geo.lat).toFixed(4) + ', ' + Number(s.geo.lng).toFixed(4) + (s.dist != null ? ' (' + s.dist + ' km ' + (s.dist < 3 ? 'vom Ort / from the place' : 'vom Ort entfernt / away from the place') + ')' : '') : 'GPS: nicht freigegeben / not shared',
+      s.same_device ? 'Auf dem Telefon des Fahrers unterschrieben / signed on the driver\u2019s phone' : 'Auf eigenem Gerät unterschrieben / signed on own device',
+      s.remarks ? 'Vorbehalte / Reservations: ' + s.remarks : ''].filter(Boolean).forEach((t) => { d.splitTextToSize(fix(t), 82).forEach((q) => { d.text(q, x, yy); yy += 3.8; }); });
+    return yy;
+  };
+  P.need(70); const y0 = P.y, y1 = sig(L, o.sigs.sender, '22 Absender – Übernahme / Sender – goods taken over'); P.y = y0; const y2 = sig(L + 92, o.sigs.receiver, '24 Empfänger – Gut erhalten / Consignee – goods received'); P.y = Math.max(y1, y2) + 3;
+  P.line();
+  P.para('Für die Beförderung gilt das CMR-Übereinkommen. Die Unterschriften wurden auf dem Gerät der unterzeichnenden Person geleistet; Zeit, GPS-Position und IP-Adresse werden gespeichert. Ein elektronischer Frachtbrief ist rechtlich nur zwischen Staaten des e-CMR-Protokolls gleichwertig – sonst gilt er zusammen mit dem Papier-CMR als Nachweis. / The carriage is subject to the CMR Convention. Signatures were made on the signer\u2019s device; time, GPS position and IP address are stored. An electronic consignment note is legally equal only between states of the e-CMR protocol – otherwise it serves as evidence together with the paper CMR.', 7.8, GREY);
+  foot(d, 'Erstellt mit TB Transport · e-CMR ' + o.no);
+  return new Uint8Array(d.output('arraybuffer'));
+}
+window.TBPDF = { order, invoice, ecmr };

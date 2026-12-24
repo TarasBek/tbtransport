@@ -2,6 +2,7 @@
    Driver: board of loads from all logists, «I'm free», own jobs. Logist: own loads, free drivers on a map.
    Every text goes through tr() itself, the page is marked data-noi18n: what people typed is never translated. */
 import { buildXlsx, excelDate, S as XS } from './xlsx.js';
+import qrcode from 'qrcode-generator';
 const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
 export const MK_CSS = `
 .mk{max-width:640px;margin:0 auto;padding:18px 12px 24px;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;box-sizing:border-box}.mk *{box-sizing:border-box}
@@ -245,7 +246,18 @@ export function makeMarket(X) {
   const money = (n) => Number(n || 0).toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const pty = (p) => [p.company || p.name, p.addr, [p.zip, p.city].filter(Boolean).join(' ') + (p.country ? (p.zip || p.city ? ', ' : '') + p.country : ''), p.vies && !p.addr ? p.vies : '', p.vat ? 'UID / VAT: ' + p.vat : '', p.gisa ? 'GISA: ' + p.gisa : '', [p.name && p.company ? p.name : '', p.phone ? '+' + String(p.phone).replace(/^\+/, '') : ''].filter(Boolean).join(' · '), p.email].filter((x) => x && String(x).trim());
   const blk = (label, lines, plain) => `<div class="bl"><div class="lb">${esc(label)}</div>${lines.filter((x) => x && String(x).trim()).map((x, i) => (i === 0 && !plain ? '<b>' + esc(x) + '</b>' : esc(x).replace(/\n/g, '<br>'))).join('<br>')}</div>`;
+  const sigSvg = (st) => `<svg viewBox="0 0 1000 400" style="width:100%;max-width:300px;height:auto;border:1px solid #dcd8d0;border-radius:8px;background:#fff"><path d="${(st || []).map((q) => q.map((pt, i) => (i ? 'L' : 'M') + pt[0] + ' ' + pt[1]).join('')).join('')}" fill="none" stroke="#1c1d1f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function docHTML(kind, o) {
+    if (kind === 'ecmr') {
+      const sg = (s, t) => blk(t, !s || !s.signed ? ['– noch nicht unterschrieben / not signed yet –'] : [s.name + (s.company ? ', ' + s.company : ''), s.contact, new Date(s.signed).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }),
+        s.geo ? 'GPS ' + Number(s.geo.lat).toFixed(4) + ', ' + Number(s.geo.lng).toFixed(4) + (s.dist != null ? ' · ' + s.dist + ' km' : '') : 'GPS: –', s.same_device ? '⚠️ Auf dem Telefon des Fahrers / on the driver’s phone' : 'Eigenes Gerät / own device', s.remarks ? 'Vorbehalte / Reservations: ' + s.remarks : ''].filter(Boolean)) + (s && s.signed ? sigSvg(s.strokes) : '');
+      return `<div class="mk-pg"><div class="hd"><div><h1>Frachtbrief (e-CMR)</h1><div class="sub">Consignment note</div></div><div class="r"><b>Nr. ${esc(o.no)}</b><div class="sub">${dmy(o.date)}</div></div></div>
+        <div class="two">${blk('Absender / Sender', pty(o.logist))}${blk('Frachtführer / Carrier', pty(o.driver).concat(o.vehicle ? ['Fahrzeug: ' + o.vehicle] : [], o.drv ? ['Fahrer: ' + o.drv] : []))}</div>
+        <div class="two">${blk('Übernahme / Taking over', [o.from.label, o.from.addr !== o.from.label ? o.from.addr : '', dmy(o.from.date)])}${blk('Ablieferung / Delivery', [o.to.label, o.to.addr !== o.to.label ? o.to.addr : '', dmy(o.to.date)])}</div>
+        ${blk('Güter / Goods', o.cargo.length ? o.cargo : ['–'])}${o.note ? blk('Anweisungen / Instructions', [o.note], true) : ''}
+        <div class="two" style="margin-top:12px">${'<div>' + sg(o.sigs.sender, 'Absender – Übernahme / Sender') + '</div><div>' + sg(o.sigs.receiver, 'Empfänger – erhalten / Consignee') + '</div>'}</div>
+        <div class="ft">Erstellt mit TB Transport · e-CMR</div></div>`;
+    }
     if (kind === 'order') {
       const st = (o.stops || []).map((x) => (x.type === 'l' ? 'Beladung / Loading: ' : 'Entladung / Unloading: ') + [x.label, x.addr && x.addr !== x.label ? x.addr : '', dmy(x.date) + (x.time ? ', ' + x.time : '')].filter(Boolean).join(' · '));
       return `<div class="mk-pg"><div class="hd"><div><h1>Transportauftrag</h1><div class="sub">Transport order</div></div><div class="r"><b>Nr. ${esc(o.no)}</b><div class="sub">${dmy(o.date)}</div></div></div>
@@ -358,7 +370,7 @@ export function makeMarket(X) {
         const who = await rpc('tb_me'); gate = LG && locked(who) ? who : null; if (who) me = who;
         const [mine, a, b, lost, prt, un, fl] = gate ? [[], [], null] : await Promise.all([rpc('tb_loads_mine'), LG ? rpc('tb_free_drivers') : rpc('tb_loads_board'), LG ? null : rpc('tb_free_me'), LG ? null : rpc('tb_bids_lost').catch(() => []), LG ? rpc('tb_partners_list').catch(() => []) : null,
           rpc('tb_msg_unread').catch(() => []), LG ? null : rpc('tb_fleet_list').catch(() => null)]);
-        data = { mine: (mine || []).filter((l) => l.own === LG), board: LG ? [] : a || [], drivers: LG ? a || [] : [], free: b, lost: lost || [], partners: prt || [], unread: un || [], fleet: fl }; err = ''; loaded = true;
+        data = { mine: (mine || []).filter((l) => l.own === LG), board: LG ? [] : a || [], drivers: LG ? a || [] : [], free: b, lost: lost || [], partners: prt || [], unread: un || [], fleet: fl }; err = ''; loaded = true; setTimeout(() => chatFlush(), 0);
         if (LG && view === 'home') lxStats(); if (LG && view === 'inv') lxInv();
         if (LG) news();
         else { live = bg.can() && await bg.runs(); if (live && bg.forLoad() && !data.mine.some((l) => l.status === 'loaded')) { await bg.stop(); live = false; } }
@@ -537,6 +549,7 @@ export function makeMarket(X) {
       const B = [], pod = Array.isArray(l.pod) ? l.pod : [];
       B.push(chatBtn(l, LG ? l.other.id : myId()));
       if (!LG) B.push(`<button type="button" data-m="hist" data-id="${l.id}">🕓 ${H('Історія')}</button>`);
+      B.push(`<button type="button" data-m="ecmr" data-id="${l.id}">✍️ e-CMR</button>`);
       if (!LG && !l.crew && !l.order_ok_at) B.push(`<button type="button" class="hot" data-m="orderok" data-id="${l.id}">✍️ ${H('Підтвердити заявку')}</button>`);
       if (!l.crew) B.push(`<button type="button" data-m="order" data-id="${l.id}">📄 ${H('Заявка')}${l.order_ok_at ? ' ✓' : LG ? ' · ' + H('не підтверджено') : ''}</button>`);
       if (LG && l.other.firm && l.other.firm.ins) B.push(`<a href="${esc(l.other.firm.ins)}" target="_blank" rel="noopener">🛡 ${H('Поліс CMR')}</a>`);
@@ -586,6 +599,15 @@ export function makeMarket(X) {
       : '');
     const crewSel = (l) => (!LG && !l.crew && crewList().length && active(l) ? `<label style="margin-top:6px">👤 ${H('Хто їде')}</label><select data-crew="${l.id}"><option value="">${H('Я сам')}</option>${crewList().map((c) => `<option value="${c.id}"${l.crew_of && l.crew_of.id === c.id ? ' selected' : ''}>${esc(c.name || '')}${c.vehicle ? ' · ' + esc(c.vehicle) : ''}</option>`).join('')}</select>` : '');
     let CH = null;
+    /* chat without signal: a message that could not be sent waits on the phone and goes out by itself when the internet is back */
+    const CQK = 'tb_chat_q', cq = () => { try { return JSON.parse(ls.get(CQK) || '[]'); } catch (e) { return []; } }, cqSet = (q) => ls.set(CQK, JSON.stringify(q));
+    let cqBusy = false;
+    async function chatFlush() {
+      if (cqBusy || !navigator.onLine) return; let q = cq(); if (!q.length) return; cqBusy = true;
+      try { while (q.length) { const x = q[0]; try { await rpc('tb_msg_send', { p_id: x.load, p_driver: x.driver, p_text: x.txt }); } catch (e) { if (isNetErr(e)) break; } q = cq().filter((y) => y.id !== x.id); cqSet(q); } }
+      finally { cqBusy = false; } if (CH) CH.pull();
+    }
+    window.addEventListener('online', () => setTimeout(chatFlush, 1500));
     async function chatOpen(id, d, title) {
       if (CH) CH.close();
       const w = document.createElement('div'); w.className = 'mk-chat'; w.setAttribute('data-noi18n', '');
@@ -593,26 +615,32 @@ export function makeMarket(X) {
       w.innerHTML = `<div class="mk-chh"><button type="button" data-x aria-label="${H('Закрити')}">←</button><b>💬 ${esc(title)}</b></div><div class="mk-chl"></div><div class="mk-chq">${Q.map((q) => `<button type="button" data-q>${H(q)}</button>`).join('')}</div><form class="mk-chf"><input maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="${H('Повідомлення')}" aria-label="${H('Повідомлення')}"><button type="submit" aria-label="${H('Надіслати')}">➤</button></form>`;
       document.body.appendChild(w);
       const list = w.querySelector('.mk-chl'), inp = w.querySelector('input'), c = { id, msgs: [] };
-      const paint = () => { list.innerHTML = c.msgs.length ? c.msgs.map((m) => `<div class="mk-m${m.me ? ' me' : ''}">${esc(m.txt).replace(/\n/g, '<br>')}<small>${esc(new Date(m.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</small></div>`).join('') : `<div class="mk-s" style="text-align:center;margin-top:30px">${H('Тут можна домовитися про деталі. Друга сторона отримає сповіщення.')}</div>`; list.scrollTop = list.scrollHeight; };
+      const paint = () => { const W = cq().filter((x) => x.load === id && x.driver === d).map((x) => ({ id: x.id, me: true, txt: x.txt, at: x.at, wait: true })), M = c.msgs.filter((m) => !String(m.id).startsWith('x')).concat(W);
+        list.innerHTML = M.length ? M.map((m) => `<div class="mk-m${m.me ? ' me' : ''}">${esc(m.txt).replace(/\n/g, '<br>')}<small>${m.wait ? '⏳ ' + H('надішлеться, коли буде інтернет') : esc(new Date(m.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</small></div>`).join('') : `<div class="mk-s" style="text-align:center;margin-top:30px">${H('Тут можна домовитися про деталі. Друга сторона отримає сповіщення.')}</div>`; list.scrollTop = list.scrollHeight; };
       c.pull = async () => { try { const m = await rpc('tb_msgs_get', { p_id: id, p_driver: d }); if (JSON.stringify(m.map((x) => x.id)) !== JSON.stringify(c.msgs.map((x) => x.id))) { c.msgs = m; paint(); } } catch (e) { console.warn('chat', e); } };
-      const send = async (t) => { t = t.trim(); if (!t) return; c.msgs.push({ id: 'x' + Date.now(), me: true, txt: t, at: new Date().toISOString() }); paint(); try { await rpc('tb_msg_send', { p_id: id, p_driver: d, p_text: t }); } catch (e) { fail(e); } c.pull(); };
+      const send = async (t) => { t = t.trim(); if (!t) return; const q = { id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6), load: id, driver: d, txt: t, at: new Date().toISOString() };
+        cqSet(cq().concat([q])); paint(); /* first into the waiting list, so nothing is lost if the signal drops right now */
+        try { await rpc('tb_msg_send', { p_id: id, p_driver: d, p_text: t }); cqSet(cq().filter((y) => y.id !== q.id)); } catch (e) { if (!isNetErr(e)) { cqSet(cq().filter((y) => y.id !== q.id)); fail(e); } else tbxToast('⏳ ' + tr('Немає інтернету – повідомлення надішлеться саме'), 3000); }
+        paint(); c.pull(); };
       c.close = () => { clearInterval(c.t); w.remove(); if (window.tbMkDoc === c.close) window.tbMkDoc = null; CH = null; load(true); };
       c.t = setInterval(() => { if (!document.hidden) c.pull(); }, 6000); CH = c; window.tbMkDoc = c.close;
       w.addEventListener('click', (ev) => { if (ev.target.closest('[data-x]')) c.close(); const q = ev.target.closest('[data-q]'); if (q) send(q.textContent); });
       w.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); const t = inp.value; inp.value = ''; send(t); inp.focus(); });
-      paint(); await c.pull();
+      paint(); await c.pull(); chatFlush();
     }
     /* what happened to the load and when – for disputes about payment or delay */
     const HIST = { posted: ['📦', 'Вантаж викладено'], bid: ['🙋', 'Ставка'], counter: ['↔️', 'Логіст запропонував'], bid_no: ['✕', 'Ставку відхилено'], price: ['✏️', 'Ціну змінено'],
       taken: ['🤝', 'Водія вибрано'], onway: ['🚐', 'Водій їде на завантаження'], at_from: ['🟢', 'Водій на місці завантаження (GPS)'], loaded: ['📦', 'Завантажено, в дорозі'], at_to: ['🟢', 'Водій на місці розвантаження (GPS)'],
       delivered: ['✅', 'Доставлено'], order_ok: ['✍️', 'Водій підтвердив заявку'], pod: ['📷', 'Додано фото CMR'], invoice: ['🧾', 'Виставлено рахунок'], pay_sent: ['💸', 'Логіст позначив оплату'], pay_sent_off: ['↩️', 'Логіст зняв позначку оплати'],
-      paid: ['💶', 'Водій отримав гроші'], paid_off: ['↩️', 'Позначку «оплачено» знято'], crew: ['👤', 'Рейс призначено'], cancelled: ['⛔', 'Вантаж скасовано'], declined: ['✕', 'Водій відмовився'], returned: ['↩️', 'Водій повернув вантаж на дошку'] };
+      paid: ['💶', 'Водій отримав гроші'], paid_off: ['↩️', 'Позначку «оплачено» знято'], crew: ['👤', 'Рейс призначено'], cancelled: ['⛔', 'Вантаж скасовано'], declined: ['✕', 'Водій відмовився'], returned: ['↩️', 'Водій повернув вантаж на дошку'], ecmr: ['✍️', 'Підписано e-CMR'] };
     async function history(l) {
       if (!l) return; let L; try { L = await rpc('tb_load_history', { p_id: l.id }); } catch (e) { return fail(e); }
       const at = (t) => new Date(t).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       const line = (x) => { const d = x.data || {}, h = HIST[x.kind] || ['•', x.kind]; let t = H(h[1]);
         if (x.kind === 'posted' && d.direct) t = H('Вантаж запропоновано водієві');
         if (x.kind === 'crew' && !d.name) t = H('Фірма їде сама');
+        if (x.kind === 'ecmr') t = H(d.role === 'sender' ? 'Відправник підписав e-CMR' : 'Отримувач підписав e-CMR');
+        if (x.kind === 'ecmr' && d.name) t += ' · ' + esc(d.name);
         if (d.name && /^(bid|counter|bid_no|crew)$/.test(x.kind)) t += ' · ' + esc(d.name);
         if (d.price != null && !/^(onway|loaded|delivered|cancelled|declined|returned)$/.test(x.kind)) t += ' · ' + eur(d.price);
         if (x.kind === 'price' && d.old != null) t += ': ' + eur(d.old) + ' → ' + eur(d.new);
@@ -620,6 +648,33 @@ export function makeMarket(X) {
         if (x.kind === 'pod' && d.n > 1) t += ' (' + d.n + ')';
         return `<div class="mk-hi"><span>${h[0]}</span><div>${t}${x.me ? ` <small>(${H('ти')})</small>` : ''}<small>${esc(at(x.at))}</small></div></div>`; };
       return tbDialog({ title: '🕓 ' + tr('Історія вантажу'), text: l.from_label + ' → ' + l.to_label, center: true, ok: 'Зрозуміло', html: `<div class="mk-hl" data-noi18n>${(L || []).map(line).join('')}</div>` });
+    }
+    /* e-CMR: sender and receiver sign on THEIR OWN phone (QR or link from the driver). The driver cannot sign for them unnoticed:
+       their name and contact, the time, GPS and IP of their phone are kept, and a signature on the driver's phone is marked as such */
+    const signUrl = (t) => (CFG.LINK_BASE_URL || CFG.PUBLIC_BASE_URL || new URL('.', location.href).href).replace(/\/$/, '') + (CFG.LINK_BASE_URL ? '/app' : '') + '/sign.html?t=' + t;
+    const qrSvg = (u) => { const q = qrcode(0, 'M'); q.addData(u); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
+    async function ecmr(l) {
+      for (;;) {
+        let E; try { E = await rpc('tb_ecmr_list', { p_id: l.id }); } catch (e) { return fail(e); }
+        const can = !LG, row = (r, t) => { const x = E[r] || {}, ok = !!x.signed, km = ok && x.geo ? Math.round(dist([x.geo.lat, x.geo.lng], r === 'sender' ? [l.from_lat, l.from_lng] : [l.to_lat, l.to_lng])) : null;
+          return `<div class="mk-rv"><b>${t}</b><br>${ok ? `✓ ${esc(x.name)}${x.company ? ', ' + esc(x.company) : ''} · ${esc(new Date(x.signed).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}<br><small>${x.geo ? '📍 ' + (km < 3 ? H('на місці') : km + ' km ' + H('від адреси')) : '📍 ' + H('без GPS')} · ${x.same_device ? '⚠️ ' + H('на телефоні водія') : '📱 ' + H('на своєму телефоні')}${x.remarks ? '<br>' + H('Застереження') + ': ' + esc(x.remarks) : ''}</small>`
+            : `<small>${H('ще не підписано')}</small>${can ? `<span class="mk-bl"><button type="button" class="ml" data-r="0" data-ec="qr:${r}">▦ ${H('Показати QR')}</button> <button type="button" class="ml" data-r="0" data-ec="send:${r}">📤 ${H('Надіслати посилання')}</button></span>` : ''}`}</div>`; };
+        const any = E.sender && E.sender.signed || E.receiver && E.receiver.signed; let pick = null;
+        const d = tbDialog({ title: '✍️ e-CMR', text: tr('Відправник і отримувач підписують на своєму телефоні: скануй QR або надішли посилання. Паперовий CMR усе одно бери з собою.'), center: true, ok: 'Закрити',
+          html: `<div data-noi18n>${row('sender', '📦 ' + H('Відправник (завантаження)'))}${row('receiver', '🏁 ' + H('Отримувач (розвантаження)'))}${any ? `<div style="margin-top:12px"><button type="button" class="mb w" data-r="0" data-ec="pdf">📄 ${H('Відкрити e-CMR')}</button></div>` : ''}</div>` });
+        [...document.querySelectorAll('.tbx-dlg')].pop().addEventListener('click', (ev) => { const b = ev.target.closest('[data-ec]'); if (b) pick = b.getAttribute('data-ec'); }, true);
+        await d; if (!pick) return load(true);
+        const [k, r] = pick.split(':');
+        if (k === 'pdf') { const oth = partyOf(l.other || {}), mine = myParty(), sg = {};
+          ['sender', 'receiver'].forEach((x) => { const q = E[x]; if (q && q.signed) sg[x] = Object.assign({}, q, { dist: q.geo ? Math.round(dist([q.geo.lat, q.geo.lng], x === 'sender' ? [l.from_lat, l.from_lng] : [l.to_lat, l.to_lng])) : null }); });
+          const o = { no: orderNo(l), date: l.load_date, logist: LG ? mine : oth, driver: LG ? oth : mine, vehicle: LG ? (l.other || {}).vehicle : me && me.vehicle, drv: l.crew_of ? l.crew_of.name : '',
+            from: { label: l.from_label, addr: l.from_addr || l.from_label, date: l.load_date }, to: { label: l.to_label, addr: l.to_addr || l.to_label, date: l.unload_date }, cargo: cargoLines(l), note: l.note, sigs: sg };
+          docOpen('ecmr', o, 'e-CMR ' + o.no); return; }
+        let t; try { t = (E[r] && E[r].token) || await rpc('tb_ecmr_new', { p_id: l.id, p_role: r }); } catch (e) { await fail(e); continue; }
+        if (!t) continue; const u = signUrl(t);
+        if (k === 'send') { await shareUrl('e-CMR', tr(r === 'sender' ? 'Підпиши, будь ласка, передачу вантажу (e-CMR):' : 'Підпиши, будь ласка, отримання вантажу (e-CMR):') + ' ' + l.from_label + ' → ' + l.to_label, u); continue; }
+        await tbDialog({ title: r === 'sender' ? '📦 ' + tr('Відправник') : '🏁 ' + tr('Отримувач'), center: true, ok: 'Готово', html: `<div data-noi18n style="text-align:center"><div style="max-width:280px;margin:0 auto">${qrSvg(u)}</div><div class="mk-s" style="margin:8px 0 0">${H('Хай людина відкриє камеру свого телефону й наведе на код.')}</div><div class="mk-s" style="word-break:break-all;margin-top:6px">${esc(u)}</div></div>` });
+      }
     }
     async function reviews(id, d) {
       let r; try { r = await rpc('tb_reviews', { p_id: id, p_driver: d || null }); } catch (e) { return fail(e); }
@@ -1026,6 +1081,7 @@ export function makeMarket(X) {
       if (a === 'invite') return invite();
       if (a === 'alertnow') { try { await rpc('tb_alert_add', { p: { q: '', kmin: '', body: 'any', wmax: '', r: 0 } }); ALR = null; tbxToast('🔔 ' + tr('Готово: щойно з’явиться такий вантаж, прийде сповіщення'), 4000); } catch (e) { fail(e); } return; }
       if (a === 'hist') return history(l);
+      if (a === 'ecmr') return ecmr(l);
       if (a === 'fback') { F.back = !F.back; fsave(); return draw(); }
       if (a === 'fopen') { F.open = !F.open; if (F.open && !ALR) rpc('tb_alerts_list').then((r) => { ALR = r || []; draw(); }).catch(() => {}); return draw(); }
       if (a === 'alertadd') { const R = +ls.get('tb_mk_km') || 0;

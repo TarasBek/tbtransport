@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>e-CMR – TB Transport</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1ec;color:#1c1d1f;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 12px 40px}h1{font-size:21px;margin:4px 0 2px}.sub{color:#6b6e73;font-size:13px;font-weight:600}
+.c{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:14px;margin-top:12px}.r{font-size:18px;font-weight:800}.r i{font-style:normal;color:#a19c93}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:10px;font-size:14px}.kv b{color:#6b6e73;font-weight:700}
+label{display:block;font-size:13px;font-weight:800;color:#6b6e73;margin:12px 0 4px}input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #d8d3c8;border-radius:12px;background:#fff;color:inherit}
+textarea{min-height:60px;resize:vertical}#pad{width:100%;height:auto;aspect-ratio:5/2;border:2px dashed #c9c3b6;border-radius:12px;background:#fff;touch-action:none;display:block}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}.lk{background:none;border:0;color:#1d4f9c;font:inherit;font-weight:800;padding:4px 0;cursor:pointer}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px}.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.btn{display:block;width:100%;margin-top:16px;font:inherit;font-size:17px;font-weight:800;padding:14px;border:0;border-radius:14px;background:#1f7a3f;color:#fff;cursor:pointer}.btn:disabled{opacity:.5}
+.msg{margin-top:10px;font-weight:700;color:#c93c3c;min-height:1em}.ok{text-align:center;padding:30px 10px}.ok div{font-size:46px}.e{text-align:center;color:#6b6e73;padding:40px 10px}
+.lang{float:right;display:flex;gap:4px}.lang button{border:1px solid #d8d3c8;background:#fff;border-radius:8px;font:inherit;font-size:12px;font-weight:800;padding:4px 7px;cursor:pointer}.lang .on{background:#1c1d1f;color:#fff;border-color:#1c1d1f}
+.ft{color:#a19c93;font-size:12px;text-align:center;margin-top:16px}.hint{font-size:13px;color:#6b6e73;margin-top:6px}
+</style>
+</head>
+<body><main id="m"><div class="e">…</div></main>
+<script>
+/* e-CMR signature page for the sender (taking over the goods) or the consignee (receiving them). Opened on the SIGNER'S OWN phone
+   from the driver's QR code or link. With the signature: name, contact, time, GPS of this phone (if allowed) and its IP address are kept. */
+(function () {
+  var CFG = window.TB_CONFIG || {}, t = new URLSearchParams(location.search).get('t') || '', L = (localStorage.getItem('tb_sign_lang') || navigator.language || 'en').slice(0, 2);
+  var T = {
+    de: { t1: 'Übernahme der Ware', t2: 'Empfang der Ware', s1: 'Unterschrift des Absenders (e-CMR)', s2: 'Unterschrift des Empfängers (e-CMR)', from: 'Von', to: 'Nach', date: 'Datum', goods: 'Ware', weight: 'Gewicht', carrier: 'Frachtführer', driver: 'Fahrer', vehicle: 'Fahrzeug', shipper: 'Auftraggeber', name: 'Ihr Name *', company: 'Firma', contact: 'Telefon oder E-Mail *', remarks: 'Vorbehalte / Schäden (falls vorhanden)', sign: 'Unterschrift *', clear: 'Löschen', draw: 'Mit dem Finger hier unterschreiben', c1: 'Ich bestätige, dass der Fahrer die oben genannte Ware übernommen hat.', c2: 'Ich bestätige, dass ich die oben genannte Ware erhalten habe.', go: 'Unterschreiben', gps: 'Ihr Standort wird mit der Unterschrift gespeichert, wenn Sie ihn erlauben.', need: 'Bitte Name, Kontakt und Unterschrift ausfüllen und bestätigen.', done: 'Danke – unterschrieben', already: 'Bereits unterschrieben', bad: 'Dieser Link ist ungültig oder abgelaufen.', err: 'Senden fehlgeschlagen. Bitte noch einmal versuchen.', priv: 'Name, Kontakt, Zeit, Standort und IP-Adresse dieses Geräts werden als Nachweis gespeichert und nur den Beteiligten dieses Transports gezeigt.' },
+    en: { t1: 'Goods taken over', t2: 'Goods received', s1: 'Sender signature (e-CMR)', s2: 'Consignee signature (e-CMR)', from: 'From', to: 'To', date: 'Date', goods: 'Goods', weight: 'Weight', carrier: 'Carrier', driver: 'Driver', vehicle: 'Vehicle', shipper: 'Ordered by', name: 'Your name *', company: 'Company', contact: 'Phone or e-mail *', remarks: 'Reservations / damage (if any)', sign: 'Signature *', clear: 'Clear', draw: 'Sign here with your finger', c1: 'I confirm that the driver has taken over the goods above.', c2: 'I confirm that I have received the goods above.', go: 'Sign', gps: 'Your location is saved with the signature if you allow it.', need: 'Please fill in name, contact and signature and confirm.', done: 'Thank you – signed', already: 'Already signed', bad: 'This link is not valid or has expired.', err: 'Could not send. Please try again.', priv: 'Name, contact, time, location and IP address of this device are kept as evidence and shown only to the parties of this transport.' },
+    pl: { t1: 'Przekazanie towaru', t2: 'Odbiór towaru', s1: 'Podpis nadawcy (e-CMR)', s2: 'Podpis odbiorcy (e-CMR)', from: 'Skąd', to: 'Dokąd', date: 'Data', goods: 'Towar', weight: 'Waga', carrier: 'Przewoźnik', driver: 'Kierowca', vehicle: 'Pojazd', shipper: 'Zleceniodawca', name: 'Imię i nazwisko *', company: 'Firma', contact: 'Telefon lub e-mail *', remarks: 'Zastrzeżenia / uszkodzenia (jeśli są)', sign: 'Podpis *', clear: 'Wyczyść', draw: 'Podpisz tutaj palcem', c1: 'Potwierdzam, że kierowca przyjął powyższy towar.', c2: 'Potwierdzam, że otrzymałem powyższy towar.', go: 'Podpisz', gps: 'Twoja lokalizacja zostanie zapisana z podpisem, jeśli na to pozwolisz.', need: 'Wpisz imię, kontakt, złóż podpis i potwierdź.', done: 'Dziękujemy – podpisano', already: 'Już podpisano', bad: 'Ten link jest nieważny lub wygasł.', err: 'Nie udało się wysłać. Spróbuj ponownie.', priv: 'Imię, kontakt, czas, lokalizacja i adres IP tego urządzenia są zapisywane jako dowód i widoczne tylko dla stron tego przewozu.' },
+    uk: { t1: 'Передача вантажу', t2: 'Отримання вантажу', s1: 'Підпис відправника (e-CMR)', s2: 'Підпис отримувача (e-CMR)', from: 'Звідки', to: 'Куди', date: 'Дата', goods: 'Вантаж', weight: 'Вага', carrier: 'Перевізник', driver: 'Водій', vehicle: 'Авто', shipper: 'Замовник', name: 'Ваше ім’я *', company: 'Фірма', contact: 'Телефон або e-mail *', remarks: 'Застереження / пошкодження (якщо є)', sign: 'Підпис *', clear: 'Стерти', draw: 'Підпишіть тут пальцем', c1: 'Підтверджую, що водій прийняв зазначений вантаж.', c2: 'Підтверджую, що отримав зазначений вантаж.', go: 'Підписати', gps: 'Якщо дозволите, з підписом збережеться ваше місце.', need: 'Впишіть ім’я, контакт, поставте підпис і підтвердіть.', done: 'Дякуємо – підписано', already: 'Вже підписано', bad: 'Посилання недійсне або застаріло.', err: 'Не вдалося надіслати. Спробуйте ще раз.', priv: 'Ім’я, контакт, час, місце й IP-адреса цього пристрою зберігаються як доказ і видно лише учасникам цього перевезення.' }
+  };
+  if (!T[L]) L = L === 'ru' || L === 'be' ? 'uk' : L === 'cs' || L === 'sk' ? 'pl' : 'en';
+  var m = document.getElementById('m'), D = null, S = [], geo = null, sent = false;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var dmy = function (s) { return s ? String(s).slice(0, 10).split('-').reverse().join('.') : ''; };
+  function rpc(fn, body) {
+    var h = { apikey: CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
+    return fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(body) }).then(function (r) { return r.text().then(function (x) { if (!r.ok) throw new Error(x); return x ? JSON.parse(x) : null; }); }); /* a function with no result answers with an empty body */
+  }
+  /* signed in on this very phone as the driver? then the signature is marked "on the driver's phone" */
+  function devUser() { try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) { var j = JSON.parse(localStorage.getItem(k)); var tok = j.access_token || (j.currentSession || {}).access_token; return JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } } } catch (e) {} return null; }
+  function langBar() { return '<div class="lang">' + ['de', 'en', 'pl', 'uk'].map(function (x) { return '<button type="button" data-l="' + x + '"' + (x === L ? ' class="on"' : '') + '>' + x.toUpperCase() + '</button>'; }).join('') + '</div>'; }
+  function draw() {
+    var X = T[L];
+    if (!D) { m.innerHTML = langBar() + '<div class="e">' + X.bad + '</div>'; return; }
+    var snd = D.role === 'sender';
+    var head = langBar() + '<h1>' + (snd ? X.t1 : X.t2) + '</h1><div class="sub">' + (snd ? X.s1 : X.s2) + '</div>' +
+      '<div class="c"><div class="r">' + esc(D.from) + ' <i>→</i> ' + esc(D.to) + '</div><div class="kv">' +
+      '<b>' + X.date + '</b><span>' + dmy(snd ? D.date : (D.udate || D.date)) + '</span>' +
+      (D.cargo ? '<b>' + X.goods + '</b><span>' + esc(D.cargo) + (D.pallets ? ' · ' + esc(D.pallets) : '') + '</span>' : '') +
+      (D.weight ? '<b>' + X.weight + '</b><span>' + esc(D.weight) + ' kg</span>' : '') +
+      (D.carrier ? '<b>' + X.carrier + '</b><span>' + esc(D.carrier) + '</span>' : '') +
+      (D.driver ? '<b>' + X.driver + '</b><span>' + esc(D.driver) + '</span>' : '') +
+      (D.vehicle ? '<b>' + X.vehicle + '</b><span>' + esc(D.vehicle) + '</span>' : '') +
+      (D.shipper ? '<b>' + X.shipper + '</b><span>' + esc(D.shipper) + '</span>' : '') + '</div></div>';
+    if (D.signed || sent) { m.innerHTML = head + '<div class="c ok"><div>✅</div><b>' + (sent ? X.done : X.already) + '</b><br><span class="sub">' + new Date(D.signed || Date.now()).toLocaleString() + '</span></div>' + foot(); return; }
+    m.innerHTML = head + '<div class="c">' +
+      '<label>' + X.name + '</label><input id="nm" autocomplete="name" maxlength="80">' +
+      '<label>' + X.company + '</label><input id="co" autocomplete="organization" maxlength="120">' +
+      '<label>' + X.contact + '</label><input id="ct" autocomplete="tel" maxlength="80">' +
+      '<label>' + X.remarks + '</label><textarea id="rm" maxlength="500"></textarea>' +
+      '<label>' + X.sign + '</label><canvas id="pad" width="1000" height="400" aria-label="' + X.sign + '"></canvas><div class="row"><span class="hint">' + X.draw + '</span><button type="button" class="lk" id="clr">' + X.clear + '</button></div>' +
+      '<label class="chk"><input type="checkbox" id="ok"><span>' + (snd ? X.c1 : X.c2) + '</span></label>' +
+      '<div class="hint">📍 ' + X.gps + '</div><button type="button" class="btn" id="go">' + X.go + '</button><div class="msg" id="msg"></div></div>' + foot();
+    pad();
+  }
+  function foot() { return '<div class="ft">' + T[L].priv + '<br>TB Transport · e-CMR</div>'; }
+  function pad() {
+    var c = document.getElementById('pad'), x = c.getContext('2d'), cur = null;
+    x.lineWidth = 7; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#1c1d1f';
+    var pt = function (e) { var r = c.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 400)]; };
+    var paint = function () { x.clearRect(0, 0, 1000, 400); S.forEach(function (s) { x.beginPath(); s.forEach(function (p, i) { i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); if (s.length === 1) x.lineTo(s[0][0] + 0.1, s[0][1]); x.stroke(); }); };
+    c.addEventListener('pointerdown', function (e) { e.preventDefault(); c.setPointerCapture(e.pointerId); cur = [pt(e)]; S.push(cur); paint(); });
+    c.addEventListener('pointermove', function (e) { if (!cur) return; var p = pt(e), q = cur[cur.length - 1]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > 3) { cur.push(p); paint(); } });
+    var end = function () { cur = null; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    document.getElementById('clr').onclick = function () { S = []; paint(); };
+    document.getElementById('go').onclick = submit; paint();
+    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(function (p) { geo = { lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy) }; }, function () {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+  function submit() {
+    var X = T[L], v = function (id) { return document.getElementById(id).value.trim(); }, msg = document.getElementById('msg'), b = document.getElementById('go');
+    var pts = S.reduce(function (n, s) { return n + s.length; }, 0);
+    if (!v('nm') || !v('ct') || pts < 8 || !document.getElementById('ok').checked) { msg.textContent = X.need; return; }
+    b.disabled = true; msg.textContent = '';
+    var strokes = S.map(function (s) { return s.length > 300 ? s.filter(function (_, i) { return i % Math.ceil(s.length / 300) === 0; }) : s; });
+    rpc('tb_ecmr_sign', { p_token: t, p: { name: v('nm'), company: v('co'), contact: v('ct'), remarks: v('rm'), strokes: strokes, geo: geo, ua: navigator.userAgent, dev: devUser() } })
+      .then(function () { sent = true; D.signed = new Date().toISOString(); draw(); })
+      .catch(function (e) { b.disabled = false; msg.textContent = /gone/.test(String(e)) ? X.bad : X.err; });
+  }
+  m.addEventListener('click', function (e) { var b = e.target.closest('[data-l]'); if (!b) return; L = b.getAttribute('data-l'); try { localStorage.setItem('tb_sign_lang', L); } catch (x) {} var keep = saveForm(); draw(); restore(keep); });
+  function saveForm() { var o = {}; ['nm', 'co', 'ct', 'rm'].forEach(function (id) { var el = document.getElementById(id); if (el) o[id] = el.value; }); var k = document.getElementById('ok'); o.ok = k && k.checked; return o; }
+  function restore(o) { ['nm', 'co', 'ct', 'rm'].forEach(function (id) { var el = document.getElementById(id); if (el && o[id]) el.value = o[id]; }); var k = document.getElementById('ok'); if (k) k.checked = !!o.ok; }
+  if (!t || t.length < 20 || !CFG.SUPABASE_URL) { draw(); return; }
+  rpc('tb_ecmr_info', { p_token: t }).then(function (r) { D = r; draw(); }).catch(function () { draw(); });
+})();
+</script>
+</body>
+</html>
