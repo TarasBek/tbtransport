@@ -424,12 +424,13 @@ export function makeMarket(X) {
       setTimeout(() => tbxToast([late && '⚠️ ' + tr('Прострочені рахунки') + ': ' + late, ins && '🛡 ' + tr('CMR-страховка закінчується') + ' ' + dmy(me.ins_until)].filter(Boolean).join(' · '), 6000), 900);
     }
     /* the loads open only with complete company data and a VAT number checked in the EU database */
-    const dataOk = () => { if (!me) return true; if (me.admin) return true; const f = firmOf(me), base = me.name && me.phone && firmReady(me) && f.email;
-      return LG ? !!base : !!(base && me.vat && me.vat_status === 'ok' && f.gisa && me.ins_company && me.ins_until && me.ins_until >= today() && me.ins_file); };
+    /* the same for the app owner, only his UID may still be waiting for the EU database (a new number is often not in VIES yet) */
+    const dataOk = () => { if (!me) return true; const f = firmOf(me), base = me.name && me.phone && firmReady(me) && f.email;
+      return LG ? !!base : !!(base && me.vat && (me.vat_status === 'ok' || me.admin) && f.gisa && me.ins_company && me.ins_until && me.ins_until >= today() && me.ins_file); };
     const needHTML = () => { const s = me.vat_status, f = firmOf(me), insOld = me.ins_until && me.ins_until < today();
-      const msg = !LG && s === 'pending' ? ['🔎', 'Перевіряємо UID у базі ЄС…'] : !LG && s === 'review' ? ['📨', 'UID перевіряє власник додатка. Коли його підтвердять, прийде сповіщення.'] : !LG && s === 'no' ? ['⚠️', 'Цей UID не дійсний у базі ЄС. Перевір номер.']
+      const vs = me.admin ? '' : s, msg = !LG && vs === 'pending' ? ['🔎', 'Перевіряємо UID у базі ЄС…'] : !LG && vs === 'review' ? ['📨', 'UID перевіряє власник додатка. Коли його підтвердять, прийде сповіщення.'] : !LG && vs === 'no' ? ['⚠️', 'Цей UID не дійсний у базі ЄС. Перевір номер.']
         : insOld ? ['🛡', 'CMR-страховка вже не дійсна. Онови дату, щоб далі бачити вантажі.'] : ['📋', LG ? 'Щоб викладати вантажі, заповни дані фірми: адреса й e-mail. Вони потрапляють у заявку на перевезення.' : 'Щоб бачити вантажі, заповни дані фірми: адреса, UID, GISA, CMR-страховка з файлом поліса. UID перевіряємо в базі ЄС.'];
-      return `<div class="mk-c mk-e"><div style="font-size:34px;line-height:1.3">${msg[0]}</div>${H(msg[1])}<div style="height:14px"></div>${!LG && s === 'pending' ? '' : btn('firm', H(f.addr ? 'Перевірити дані' : 'Заповнити дані'), 'g')}</div>`; };
+      return `<div class="mk-c mk-e"><div style="font-size:34px;line-height:1.3">${msg[0]}</div>${H(msg[1])}<div style="height:14px"></div>${!LG && vs === 'pending' ? '' : btn('firm', H(f.addr ? 'Перевірити дані' : 'Заповнити дані'), 'g')}</div>`; };
     const firmBtn = () => (me ? `<button type="button" class="mk-firm" data-m="firm"><span>🏢 ${esc(me.company || tr('Моя фірма'))}</span>${firmReady(me) ? '<span>›</span>' : `<small>${H('заповни для заявок і рахунків')} ›</small>`}</button>` : '');
 
     function boardHTML() {
@@ -540,7 +541,7 @@ export function makeMarket(X) {
       } else {
         dropMap();
         const need = loaded && !dataOk() && !data.mine.some(active);
-        if (need && !LG && me.vat_status === 'pending') { clearTimeout(fast); fast = setTimeout(() => load(false), 3000); }
+        if (need && !LG && me.vat_status === 'pending' && !me.admin) { clearTimeout(fast); fast = setTimeout(() => load(false), 3000); }
         root.innerHTML = need ? `<h1>${H(LG ? 'Мої вантажі' : 'Вантажі')}</h1>${e}${needHTML()}` : LG ? `<h1>${H('Мої вантажі')}</h1>${firmBtn()}${e}${loadsHTML()}`
           : `<h1>${H('Вантажі')}</h1>${firmBtn()}${e}${freeHTML()}<div class="mk-g"><button type="button" data-v="board"${view === 'board' ? ' class="on"' : ''}>${H('Дошка')}${data.board.length ? ' · ' + data.board.length : ''}</button><button type="button" data-v="mine"${view === 'mine' ? ' class="on"' : ''}>${H('Мої')}${data.mine.filter(active).length ? ' · ' + data.mine.filter(active).length : ''}</button></div>${view === 'board' ? boardHTML() : myHTML()}`;
       }
