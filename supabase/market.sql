@@ -77,6 +77,7 @@ alter table public.tb_load_events alter column load_id drop not null; -- под�
 alter table public.tb_people add column if not exists firm jsonb not null default '{}'; -- addr, zip, city, country, email, gisa: бачить лише той, з ким домовились
 alter table public.tb_people add column if not exists ins_company text; -- CMR-страховка водія (зі слів водія)
 alter table public.tb_people add column if not exists ins_until date;
+alter table public.tb_people add column if not exists ins_file jsonb; -- поліс CMR: файл на Google Диску водія, відкритий за посиланням ({url, type, name})
 alter table public.tb_people add column if not exists cancels integer not null default 0; -- скасував уже домовлений вантаж
 alter table public.tb_people add column if not exists terms_at timestamptz; -- погодився з умовами біржі
 alter table public.tb_loads add column if not exists order_ok_at timestamptz; -- водій підтвердив заявку
@@ -122,7 +123,7 @@ create or replace function public.tb_pay(u uuid) returns jsonb language sql stab
 $$;
 -- що бачить інша сторона: фірма перевірена, CMR-страховка, скасування, оплати (для логіста)
 create or replace function public.tb_trust(u uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('verified', p.vat_status = 'ok' and p.vat is not null, 'ins_until', case when p.ins_until >= current_date then p.ins_until end, 'cancels', p.cancels, 'pay', case when p.role = 'logist' then tb_pay(u) end)
+  select jsonb_build_object('verified', p.vat_status = 'ok' and p.vat is not null, 'ins_until', case when p.ins_until >= current_date and p.ins_file is not null then p.ins_until end, 'cancels', p.cancels, 'pay', case when p.role = 'logist' then tb_pay(u) end)
   from tb_people p where p.user_id = u
 $$;
 create or replace function public.tb_event(u uuid, l uuid, k text) returns void language sql security definer set search_path = public as $$
@@ -194,7 +195,7 @@ create or replace function public.tb_firms() returns jsonb language plpgsql stab
 begin
   if not is_app_admin() then raise exception 'not_admin'; end if;
   return (select coalesce(jsonb_agg(x), '[]') from (
-    select p.user_id as id, p.role, u.email, p.name, p.company, p.phone, p.vat, p.vat_status as status, p.vat_note as note, p.vat_address as address, p.vat_at as at, tb_stars(p.user_id) as stars,
+    select p.user_id as id, p.role, u.email, p.name, p.company, p.phone, p.firm, p.ins_company, p.ins_until, p.ins_file->>'url' as ins_url, p.vat, p.vat_status as status, p.vat_note as note, p.vat_address as address, p.vat_at as at, tb_stars(p.user_id) as stars,
       (select count(*) from tb_loads l where l.logist_id = p.user_id) as loads
     from tb_people p join auth.users u on u.id = p.user_id where p.vat_status in ('pending', 'review', 'ok', 'blocked')
     order by p.vat_status in ('pending', 'review') desc, p.vat_at desc limit 500) x);
@@ -288,7 +289,7 @@ begin
       (select jsonb_build_object('name', o.name, 'company', o.company, 'vehicle', o.vehicle, 'stars', tb_stars(o.user_id), 'trust', tb_trust(o.user_id),
           'vat', case when o.user_id = l.logist_id or (l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered')) then o.vat end,
           'phone', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.phone end,
-          'firm', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.firm || jsonb_build_object('vies', o.vat_address) end)
+          'firm', case when l.driver_id is not null and l.status in ('taken', 'onway', 'loaded', 'delivered') then o.firm || jsonb_build_object('vies', o.vat_address, 'ins', o.ins_file->>'url', 'ins_company', o.ins_company) end)
         from tb_people o where o.user_id = case when l.logist_id = me then coalesce(l.driver_id, l.target_id) else l.logist_id end) as other,
       case when l.logist_id = me and l.status = 'open' then (select coalesce(jsonb_agg(jsonb_build_object('driver', b.driver_id, 'price', b.price, 'name', q.name, 'vehicle', q.vehicle, 'stars', tb_stars(b.driver_id), 'trust', tb_trust(b.driver_id),
           'busy', exists (select 1 from tb_loads o where o.driver_id = b.driver_id and o.status in ('taken', 'onway', 'loaded')),
@@ -402,6 +403,14 @@ begin
   if not found then raise exception 'need_profile'; end if;
   return tb_me();
 end $$;
+-- поліс CMR водія: посилання на файл з його Google Диска (порожньо = прибрати)
+create or replace function public.tb_ins_file(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if p is not null and coalesce(p->>'url', '') !~ '^https://drive\.google\.com/' then raise exception 'bad_file'; end if;
+  update tb_people set ins_file = case when p is null then null else jsonb_build_object('url', p->>'url', 'type', left(p->>'type', 40), 'name', left(p->>'name', 120), 'at', now()) end, updated_at = now() where user_id = auth.uid();
+  if not found then raise exception 'need_profile'; end if;
+  return tb_me();
+end $$;
 create or replace function public.tb_terms_ok() returns void language sql security definer set search_path = public as $$
   update tb_people set terms_at = now() where user_id = auth.uid()
 $$;
@@ -452,6 +461,8 @@ grant execute on function public.tb_me(), public.tb_me_set(text, text, text, tex
   public.tb_bid_accept(uuid, uuid, numeric), public.tb_bid_decline(uuid, uuid, numeric), public.tb_load_step(uuid, text), public.tb_load_cancel(uuid), public.tb_load_pos(double precision, double precision), public.tb_load_rate(uuid, integer) to authenticated;
 grant execute on function public.tb_market_on() to anon, authenticated;
 revoke all on function public.tb_pay(uuid), public.tb_trust(uuid) from public, anon, authenticated;
+revoke all on function public.tb_ins_file(jsonb) from public, anon;
+grant execute on function public.tb_ins_file(jsonb) to authenticated;
 revoke all on function public.tb_firm_set(jsonb), public.tb_terms_ok(), public.tb_order_ok(uuid), public.tb_load_pod(uuid, jsonb), public.tb_load_invoice(uuid, jsonb), public.tb_load_paid(uuid, boolean) from public, anon;
 grant execute on function public.tb_firm_set(jsonb), public.tb_terms_ok(), public.tb_order_ok(uuid), public.tb_load_pod(uuid, jsonb), public.tb_load_invoice(uuid, jsonb), public.tb_load_paid(uuid, boolean) to authenticated;
 

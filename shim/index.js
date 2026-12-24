@@ -17,7 +17,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'f4b2013d'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'a504456d'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -1671,7 +1671,7 @@ function tbDialog(o) {
 const SHEET_CSS = `
 *{-webkit-tap-highlight-color:transparent}
 select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6e73' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px!important;padding-right:36px!important}
-.tbx-sh-bg{position:fixed;inset:0;z-index:9600;background:rgba(20,20,22,.42);display:flex;align-items:flex-end;justify-content:center;animation:tbxf .15s ease-out}
+.tbx-sh-bg{position:fixed;inset:0;z-index:9600;background:rgba(20,20,22,.42);display:flex;align-items:flex-end;justify-content:center;animation:tbxf .15s ease-out}.tbx-sh-bg:not(.tbx-files){z-index:9900}
 .tbx-sh{width:100%;max-width:560px;max-height:72vh;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:8px 10px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Manrope,system-ui,-apple-system,Roboto,sans-serif;color:#1c1d1f;animation:tbxu .22s cubic-bezier(.2,.8,.2,1)}
 .tbx-sh .hd{width:40px;height:4px;border-radius:4px;background:#dcd8d0;margin:4px auto 12px}
 .tbx-sh .tt{font-weight:800;font-size:16px;margin:0 8px 8px}

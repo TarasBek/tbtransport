@@ -97,7 +97,7 @@ export function makeMarket(X) {
     const draw = () => {
       const wait = L.filter((x) => /pending|review/.test(x.status)), rest = L.filter((x) => !wait.includes(x));
       const card = (x) => `<div class="card mk" style="max-width:none;padding:14px" data-noi18n><div class="mk-r">${x.role === 'driver' ? '🚐 ' : '🏢 '}${esc(x.company || '')}</div>
-        <div class="mk-s">${x.vat ? '<b>' + esc(x.vat) + '</b> · ' : ''}${x.status === 'blocked' ? '🚫 ' + H('Заблоковано') : ({ vies: '✅ ', no_name: '☑️ ', owner: '' }[x.note] ?? (x.status === 'pending' ? '' : '⚠️ ')) + H(x.status === 'pending' ? 'Перевіряємо UID у базі ЄС…' : NOTE[x.note] || '')}${x.address ? '<br>📍 ' + esc(x.address) : ''}<br>${esc(x.name || '')} · +${esc(x.phone || '')}<br>${esc(x.email || '')}<br>📦 ${x.loads}${x.stars && x.stars.n ? ' · ⭐ ' + Number(x.stars.avg).toFixed(1) : ''}</div>
+        <div class="mk-s">${x.vat ? '<b>' + esc(x.vat) + '</b> · ' : ''}${x.status === 'blocked' ? '🚫 ' + H('Заблоковано') : ({ vies: '✅ ', no_name: '☑️ ', owner: '' }[x.note] ?? (x.status === 'pending' ? '' : '⚠️ ')) + H(x.status === 'pending' ? 'Перевіряємо UID у базі ЄС…' : NOTE[x.note] || '')}${x.address ? '<br>📍 ' + esc(x.address) : x.firm && x.firm.addr ? '<br>📍 ' + esc([x.firm.addr, x.firm.zip, x.firm.city, x.firm.country].filter(Boolean).join(', ')) : ''}${x.firm && x.firm.gisa ? '<br>GISA ' + esc(x.firm.gisa) : ''}${x.role === 'driver' ? '<br>🛡 ' + (x.ins_company ? esc(x.ins_company) + (x.ins_until ? ' · ' + H('до') + ' ' + esc(String(x.ins_until).split('-').reverse().join('.')) : '') : H('страховки немає')) + (x.ins_url ? ` · <a href="${esc(x.ins_url)}" target="_blank" rel="noopener" style="color:#1d4f9c;font-weight:800">${H('поліс')} ↗</a>` : '') : ''}<br>${esc(x.name || '')} · +${esc(x.phone || '')}<br>${esc(x.email || '')}<br>📦 ${x.loads}${x.stars && x.stars.n ? ' · ⭐ ' + Number(x.stars.avg).toFixed(1) : ''}</div>
         <div class="mk-b">${x.status !== 'ok' ? `<button type="button" class="mb g" data-fd="1" data-id="${x.id}">${H('Підтвердити')}</button>` : ''}${x.status !== 'blocked' ? `<button type="button" class="mb w" style="color:#c93c3c" data-fd="0" data-id="${x.id}">${H(x.status === 'ok' ? 'Заблокувати' : 'Відхилити')}</button>` : ''}</div></div>`;
       v.innerHTML = top + (wait.length ? wait.map(card).join('') : '<div class="card pk-empty">Нових заявок немає.</div>') + (rest.length ? '<div class="sm" style="margin:16px 4px 8px">Перевірені</div>' + rest.map(card).join('') : '');
     };
@@ -138,10 +138,11 @@ export function makeMarket(X) {
       const d = tbDialog({ title: '🏢 ' + tr('Моя фірма'), text: why || 'Ці дані потрапляють у заявку на перевезення й рахунок. Бачить їх лише той, з ким ти домовився про вантаж.', center: true, ok: 'Зберегти', cancel: 'Закрити',
         html: `<div class="mk-pf" data-noi18n>${err ? `<div class="mk-err" style="color:#c93c3c;font-weight:700;font-size:14px;margin:0 0 4px">${H(err)}</div>` : ''}${f1('company', 'Назва фірми', 'Bek Transport', fixed ? 'readonly' : '')}${fixed ? `<div class="mk-s" style="margin-top:6px">🔒 ${H('Назву й UID перевіреної фірми змінити не можна. Якщо вони неправильні, напиши через «Є ідея» в Кабінеті.')}</div>` : ''}${f1('addr', 'Вулиця, будинок', 'Hauptstraße 1/5')}<div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px"><div>${f1('zip', 'Індекс', '1100')}</div><div>${f1('city', 'Місто', 'Wien')}</div><div>${f1('country', 'Країна', 'AT', 'maxlength="2" style="text-transform:uppercase"')}</div></div>
           ${f1('vat', 'UID (номер ПДВ)', 'ATU12345678', (lg && !adm) || fixed ? 'readonly' : '')}${st ? `<div class="mk-s" style="margin-top:6px">${esc(st)}</div>` : ''}${f1('email', 'E-mail для рахунків', 'office@firma.at', 'type="email"')}
-          ${lg ? '' : `${f1('gisa', 'GISA або номер ліцензії', '12345678')}<h4>🛡 ${H('CMR-страховка')}</h4>${f1('ins_company', 'Страхова компанія', 'Zurich, Allianz …')}${f1('ins_until', 'Дійсна до', '', 'type="date"')}
+          ${lg ? '' : `${f1('gisa', 'GISA або номер ліцензії', '12345678')}<h4>🛡 ${H('CMR-страховка')}</h4>${f1('ins_company', 'Страхова компанія', 'Zurich, Allianz …')}${f1('ins_until', 'Дійсна до', '', 'type="date"')}<div data-insbox style="margin-top:10px">${insHTML()}</div>
           <h4>🏦 ${H('Для рахунків')}</h4>${f1('iban', 'IBAN', 'AT12 3456 7890 1234 5678')}${f1('bic', 'BIC', 'BKAUATWW')}<label class="chk"><input type="checkbox" data-ff="small"${v.small ? ' checked' : ''}> ${H('Малий підприємець (Kleinunternehmer): рахунки без ПДВ')}</label>`}
           <div class="mk-err" style="color:#c93c3c;font-weight:700;font-size:14px">${err ? H(err) : ''}</div></div>` });
       const box = [...document.querySelectorAll('.tbx-dlg')].pop(), F = {}; box.querySelectorAll('[data-ff]').forEach((x) => { F[x.getAttribute('data-ff')] = x; });
+      box.addEventListener('click', (ev) => { const b = ev.target.closest('[data-insf]'); if (b) { ev.preventDefault(); insUpload(box.querySelector('[data-insbox]'), F.company ? F.company.value : ''); } });
       if (!(await d)) return false;
       Object.keys(F).forEach((k) => { v[k] = F[k].type === 'checkbox' ? F[k].checked : F[k].value.trim(); });
       v.country = v.country.toUpperCase(); v.iban = v.iban.replace(/\s+/g, '').toUpperCase(); v.bic = v.bic.replace(/\s+/g, '').toUpperCase();
@@ -151,6 +152,7 @@ export function makeMarket(X) {
       /* what is typed is always saved; the loads open once everything is there (bank details only for the first invoice) */
       const NAMES = { company: 'Назва фірми', addr: 'Вулиця, будинок', zip: 'Індекс', city: 'Місто', country: 'Країна', email: 'E-mail для рахунків', vat: 'UID (номер ПДВ)', gisa: 'GISA або номер ліцензії', ins_company: 'Страхова компанія', ins_until: 'Дійсна до' };
       const miss = ['company', 'addr', 'zip', 'city', 'country', 'email'].concat(lg ? [] : ['vat', 'gisa', 'ins_company', 'ins_until']).filter((k) => !v[k]).map((k) => tr(NAMES[k]));
+      if (!lg && !me.ins_file) miss.push(tr('поліс CMR (файл)'));
       if (!lg && v.ins_until && v.ins_until < iso(new Date())) miss.push(tr('CMR-страховка вже не дійсна.'));
       try {
         const P = { company: v.company, addr: v.addr, zip: v.zip, city: v.city, country: v.country, email: v.email, gisa: v.gisa, ins_company: v.ins_company, ins_until: v.ins_until };
@@ -172,6 +174,23 @@ export function makeMarket(X) {
       } catch (e) { err = errText(e); continue; }
       tbxToast(miss.length ? '✓ ' + tr('Збережено') + '. ' + tr('Для вантажів ще потрібно') + ': ' + miss.join(', ') : '✓ ' + tr('Збережено'), miss.length ? 6000 : 1500); return true;
     }
+  }
+  /* CMR insurance policy as a file: photo or PDF to the driver's own Google Drive, shared by link (dispatchers of agreed loads and the app owner see it) */
+  const insHTML = () => (me && me.ins_file ? `<div class="mk-s" style="margin:0">📎 <a href="${esc(me.ins_file.url)}" target="_blank" rel="noopener" style="color:#1d4f9c;font-weight:800">${H('Поліс CMR додано')} ↗</a> · <button type="button" class="ml" style="padding:0" data-insf>${H('Замінити')}</button></div>`
+    : `<button type="button" class="mb w" data-insf style="min-height:44px">📎 ${H('Додати поліс CMR (фото або PDF)')}</button>`);
+  async function insUpload(el, company) {
+    let t = null; try { t = await drive.token(); } catch (e) { return fail(e); }
+    if (!t) { await driveConnect(() => tbxToast(tr('Тепер додай поліс ще раз'), 4000)); return; }
+    const files = await pickFiles(); if (!files.length) return; const f = files[0];
+    el.innerHTML = '<div class="mk-s" style="margin:0">⏳ ' + H('Завантажую…') + '</div>';
+    try {
+      const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''), blob = isPdf ? f : await shrinkPhoto(f), type = isPdf ? 'application/pdf' : (blob.type || 'image/jpeg');
+      const name = fname('CMR insurance ' + (company || (me && me.company) || '') + ' ' + iso(new Date())) + (isPdf ? '.pdf' : '.jpg');
+      const r = await drive.upload(blob, { type, kind: 'docs', name }); await drive.share(r.id);
+      me = await rpc('tb_ins_file', { p: { url: drive.link(r.id), type, name } });
+      tbxToast('✓ ' + tr('Поліс CMR додано'), 2500);
+    } catch (e) { await fail(e); }
+    el.innerHTML = insHTML();
   }
   /* once: the exchange only connects people; the contract of carriage is between them */
   async function terms() {
@@ -386,6 +405,7 @@ export function makeMarket(X) {
       const B = [], pod = Array.isArray(l.pod) ? l.pod : [];
       if (!LG && !l.order_ok_at) B.push(`<button type="button" class="hot" data-m="orderok" data-id="${l.id}">✍️ ${H('Підтвердити заявку')}</button>`);
       B.push(`<button type="button" data-m="order" data-id="${l.id}">📄 ${H('Заявка')}${l.order_ok_at ? ' ✓' : LG ? ' · ' + H('не підтверджено') : ''}</button>`);
+      if (LG && l.other.firm && l.other.firm.ins) B.push(`<a href="${esc(l.other.firm.ins)}" target="_blank" rel="noopener">🛡 ${H('Поліс CMR')}</a>`);
       pod.forEach((f, i) => B.push(`<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 CMR${pod.length > 1 ? ' ' + (i + 1) : ''}</a>`));
       if (!LG && ['loaded', 'delivered'].includes(l.status)) B.push(`<button type="button"${l.status === 'delivered' && !pod.length ? ' class="warn"' : ''} data-m="pod" data-id="${l.id}">📷 ${H(pod.length ? 'Ще фото CMR' : 'Фото CMR')}</button>`);
       if (!LG && l.status === 'delivered') B.push(`<button type="button"${l.inv ? '' : ' class="hot"'} data-m="inv" data-id="${l.id}">🧾 ${l.inv ? H('Рахунок') + ' ' + esc(l.inv.no) : H('Виставити рахунок')}</button>`);
@@ -405,10 +425,10 @@ export function makeMarket(X) {
     }
     /* the loads open only with complete company data and a VAT number checked in the EU database */
     const dataOk = () => { if (!me) return true; if (me.admin) return true; const f = firmOf(me), base = me.name && me.phone && firmReady(me) && f.email;
-      return LG ? !!base : !!(base && me.vat && me.vat_status === 'ok' && f.gisa && me.ins_company && me.ins_until && me.ins_until >= today()); };
+      return LG ? !!base : !!(base && me.vat && me.vat_status === 'ok' && f.gisa && me.ins_company && me.ins_until && me.ins_until >= today() && me.ins_file); };
     const needHTML = () => { const s = me.vat_status, f = firmOf(me), insOld = me.ins_until && me.ins_until < today();
       const msg = !LG && s === 'pending' ? ['🔎', 'Перевіряємо UID у базі ЄС…'] : !LG && s === 'review' ? ['📨', 'UID перевіряє власник додатка. Коли його підтвердять, прийде сповіщення.'] : !LG && s === 'no' ? ['⚠️', 'Цей UID не дійсний у базі ЄС. Перевір номер.']
-        : insOld ? ['🛡', 'CMR-страховка вже не дійсна. Онови дату, щоб далі бачити вантажі.'] : ['📋', LG ? 'Щоб викладати вантажі, заповни дані фірми: адреса й e-mail. Вони потрапляють у заявку на перевезення.' : 'Щоб бачити вантажі, заповни дані фірми: адреса, UID, GISA, CMR-страховка. UID перевіряємо в базі ЄС.'];
+        : insOld ? ['🛡', 'CMR-страховка вже не дійсна. Онови дату, щоб далі бачити вантажі.'] : ['📋', LG ? 'Щоб викладати вантажі, заповни дані фірми: адреса й e-mail. Вони потрапляють у заявку на перевезення.' : 'Щоб бачити вантажі, заповни дані фірми: адреса, UID, GISA, CMR-страховка з файлом поліса. UID перевіряємо в базі ЄС.'];
       return `<div class="mk-c mk-e"><div style="font-size:34px;line-height:1.3">${msg[0]}</div>${H(msg[1])}<div style="height:14px"></div>${!LG && s === 'pending' ? '' : btn('firm', H(f.addr ? 'Перевірити дані' : 'Заповнити дані'), 'g')}</div>`; };
     const firmBtn = () => (me ? `<button type="button" class="mk-firm" data-m="firm"><span>🏢 ${esc(me.company || tr('Моя фірма'))}</span>${firmReady(me) ? '<span>›</span>' : `<small>${H('заповни для заявок і рахунків')} ›</small>`}</button>` : '');
 
