@@ -15,6 +15,8 @@ jobs:
           node-version: 20
       - run: npm ci
       - run: npm run build
+      - name: Types (TypeScript parts)
+        run: npm run typecheck
       - name: Every Ukrainian text has a translation
         run: node tools/i18n-extract.js --check
       - name: Pages open without errors, PDFs build

@@ -1,22 +1,30 @@
 /* documents shown inside the app before the PDF: order, invoice, e-CMR, delivery proof – pure functions of their data */
 import { esc } from '../app/ui.js';
+import type { Person, Party, Firm, OrderDoc, InvoiceDoc, EcmrDoc, Signature, Load } from '../types';
 
-const phoneOf = (s) => { const n = String(s).replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(n) ? n.slice(1) : null; };
-const firmOf = (p) => (p && p.firm) || {};
-const ccOf = (p) => { const v = String((p && p.vat) || '').slice(0, 2).toUpperCase(); return /^[A-Z]{2}$/.test(v) ? v : (firmOf(p).country || ''); };
-const firmReady = (p) => !!(p && (p.company || p.name) && firmOf(p).addr && firmOf(p).city && firmOf(p).country);
-const orderNo = (l) => 'TB-' + String(l.created_at || '').slice(2, 10).replace(/-/g, '') + '-' + String(l.id).slice(0, 4).toUpperCase();
-const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-const dmy = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('.') : '');
-const fname = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
-const partyOf = (p) => { const f = firmOf(p); return { company: p.company || '', name: p.name || '', phone: p.phone || '', vat: p.vat || '', email: f.email || '', addr: f.addr || '', zip: f.zip || '', city: f.city || '', country: f.country || '', vies: f.vies || p.vat_address || '', gisa: f.gisa || '' }; };
-const money = (n) => Number(n || 0).toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-const pty = (p) => [p.company || p.name, p.addr, [p.zip, p.city].filter(Boolean).join(' ') + (p.country ? (p.zip || p.city ? ', ' : '') + p.country : ''), p.vies && !p.addr ? p.vies : '', p.vat ? 'UID / VAT: ' + p.vat : '', p.gisa ? 'GISA: ' + p.gisa : '', [p.name && p.company ? p.name : '', p.phone ? '+' + String(p.phone).replace(/^\+/, '') : ''].filter(Boolean).join(' · '), p.email].filter((x) => x && String(x).trim());
-const blk = (label, lines, plain) => `<div class="bl"><div class="lb">${esc(label)}</div>${lines.filter((x) => x && String(x).trim()).map((x, i) => (i === 0 && !plain ? '<b>' + esc(x) + '</b>' : esc(x).replace(/\n/g, '<br>'))).join('<br>')}</div>`;
-const sigSvg = (st) => `<svg viewBox="0 0 1000 400" style="width:100%;max-width:300px;height:auto;border:1px solid #dcd8d0;border-radius:8px;background:#fff"><path d="${(st || []).map((q) => q.map((pt, i) => (i ? 'L' : 'M') + pt[0] + ' ' + pt[1]).join('')).join('')}" fill="none" stroke="#1c1d1f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-function docHTML(kind, o) {
+type Line = string | null | undefined | false;
+
+const phoneOf = (s: string): string | null => { const n = String(s).replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(n) ? n.slice(1) : null; };
+const firmOf = (p: Person | null | undefined): Firm => (p && p.firm) || {};
+const ccOf = (p: Person | null | undefined): string => { const v = String((p && p.vat) || '').slice(0, 2).toUpperCase(); return /^[A-Z]{2}$/.test(v) ? v : (firmOf(p).country || ''); };
+const firmReady = (p: Person | null | undefined): boolean => !!(p && (p.company || p.name) && firmOf(p).addr && firmOf(p).city && firmOf(p).country);
+const orderNo = (l: Pick<Load, 'id' | 'created_at'>): string => 'TB-' + String(l.created_at || '').slice(2, 10).replace(/-/g, '') + '-' + String(l.id).slice(0, 4).toUpperCase();
+const iso = (d: Date): string => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const dmy = (s: string | null | undefined): string => (s ? String(s).slice(0, 10).split('-').reverse().join('.') : '');
+const fname = (s: string): string => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+const partyOf = (p: Person): Party => { const f = firmOf(p); return { company: p.company || '', name: p.name || '', phone: p.phone || '', vat: p.vat || '', email: f.email || '', addr: f.addr || '', zip: f.zip || '', city: f.city || '', country: f.country || '', vies: f.vies || p.vat_address || '', gisa: f.gisa || '' }; };
+const money = (n: number | string | null | undefined): string => Number(n || 0).toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const pty = (p: Partial<Party>): Line[] => [p.company || p.name, p.addr, [p.zip, p.city].filter(Boolean).join(' ') + (p.country ? (p.zip || p.city ? ', ' : '') + p.country : ''), p.vies && !p.addr ? p.vies : '', p.vat ? 'UID / VAT: ' + p.vat : '', p.gisa ? 'GISA: ' + p.gisa : '', [p.name && p.company ? p.name : '', p.phone ? '+' + String(p.phone).replace(/^\+/, '') : ''].filter(Boolean).join(' · '), p.email].filter((x) => x && String(x).trim());
+const blk = (label: string, lines: Line[], plain?: boolean): string => `<div class="bl"><div class="lb">${esc(label)}</div>${lines.filter((x) => x && String(x).trim()).map((x, i) => (i === 0 && !plain ? '<b>' + esc(x) + '</b>' : esc(x).replace(/\n/g, '<br>'))).join('<br>')}</div>`;
+const sigSvg = (st: Signature['strokes']): string => `<svg viewBox="0 0 1000 400" style="width:100%;max-width:300px;height:auto;border:1px solid #dcd8d0;border-radius:8px;background:#fff"><path d="${(st || []).map((q) => q.map((pt, i) => (i ? 'L' : 'M') + pt[0] + ' ' + pt[1]).join('')).join('')}" fill="none" stroke="#1c1d1f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function docHTML(kind: 'order', o: OrderDoc): string;
+function docHTML(kind: 'invoice', o: InvoiceDoc): string;
+function docHTML(kind: 'ecmr', o: EcmrDoc): string;
+function docHTML(kind: string, o: OrderDoc | InvoiceDoc | EcmrDoc): string;
+function docHTML(kind: string, oo: OrderDoc | InvoiceDoc | EcmrDoc): string {
   if (kind === 'ecmr') {
-    const sg = (s, t) => blk(t, !s || !s.signed ? ['– noch nicht unterschrieben / not signed yet –'] : [s.name + (s.company ? ', ' + s.company : ''), s.contact, new Date(s.signed).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }),
+    const o = oo as EcmrDoc;
+    const sg = (s: Signature | undefined, t: string) => blk(t, !s || !s.signed ? ['– noch nicht unterschrieben / not signed yet –'] : [s.name + (s.company ? ', ' + s.company : ''), s.contact, new Date(s.signed).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }),
       s.geo ? 'GPS ' + Number(s.geo.lat).toFixed(4) + ', ' + Number(s.geo.lng).toFixed(4) + (s.dist != null ? ' · ' + s.dist + ' km' : '') : 'GPS: –', s.same_device ? '⚠️ Auf dem Telefon des Fahrers / on the driver’s phone' : 'Eigenes Gerät / own device', s.remarks ? 'Vorbehalte / Reservations: ' + s.remarks : ''].filter(Boolean)) + (s && s.signed ? sigSvg(s.strokes) : '');
     return `<div class="mk-pg"><div class="hd"><div><h1>Frachtbrief (e-CMR)</h1><div class="sub">Consignment note</div></div><div class="r"><b>Nr. ${esc(o.no)}</b><div class="sub">${dmy(o.date)}</div></div></div>
       <div class="two">${blk('Absender / Sender', pty(o.logist))}${blk('Frachtführer / Carrier', pty(o.driver).concat(o.vehicle ? ['Fahrzeug: ' + o.vehicle] : [], o.drv ? ['Fahrer: ' + o.drv] : []))}</div>
@@ -26,6 +34,7 @@ function docHTML(kind, o) {
       <div class="ft">Erstellt mit TB Transport · e-CMR</div></div>`;
   }
   if (kind === 'order') {
+    const o = oo as OrderDoc;
     const st = (o.stops || []).map((x) => (x.type === 'l' ? 'Beladung / Loading: ' : 'Entladung / Unloading: ') + [x.label, x.addr && x.addr !== x.label ? x.addr : '', dmy(x.date) + (x.time ? ', ' + x.time : '')].filter(Boolean).join(' · '));
     return `<div class="mk-pg"><div class="hd"><div><h1>Transportauftrag</h1><div class="sub">Transport order</div></div><div class="r"><b>Nr. ${esc(o.no)}</b><div class="sub">${dmy(o.date)}</div></div></div>
       <div class="two">${blk('Auftraggeber / Client', pty(o.logist))}${blk('Auftragnehmer / Carrier', pty(o.driver))}</div>
@@ -39,6 +48,7 @@ function docHTML(kind, o) {
       <div class="two" style="border:0;margin-top:12px">${blk('Erteilt / Issued', [o.logist.company || o.logist.name, 'in TB Transport · ' + dmy(o.ok.logist)])}${blk('Bestätigt / Confirmed', o.ok.driver ? [o.driver.company || o.driver.name, 'in TB Transport · ' + dmy(o.ok.driver)] : ['–', 'noch nicht bestätigt / not confirmed yet'])}</div>
       <div class="ft">Erstellt mit TB Transport · Created with TB Transport</div></div>`;
   }
+  const o = oo as InvoiceDoc;
   return `<div class="mk-pg"><div class="hd"><div><h1>Rechnung</h1><div class="sub">Invoice</div></div><div class="r"><b>Nr. ${esc(o.no)}</b><div class="sub">${dmy(o.date)}</div></div></div>
     <div class="two">${blk('Rechnungssteller / Seller', pty(o.seller))}${blk('Rechnungsempfänger / Bill to', pty(o.buyer))}</div>
     <div class="sub">Leistungsdatum / Date of service: ${dmy(o.service)}${o.ref ? ' · ' + esc(o.ref) : ''}</div>

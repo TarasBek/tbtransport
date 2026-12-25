@@ -29,7 +29,9 @@ function html(f){
   rest.replace(/>([^<]+)</g,(_,t)=>{add(t,src);});
 }
 ['status','fahrtenbuch','ausgaben','planer','reset','index','offline','404'].forEach(p=>{ const f=__dirname+'/../www/'+p+'.html'; if(fs.existsSync(f)) html(f); });
-['index','market'].concat(fs.existsSync(__dirname+'/../shim/app')?fs.readdirSync(__dirname+'/../shim/app').filter(f=>/\.(js|ts|tsx)$/.test(f)).map(f=>'app/'+f.replace(/\.(js|ts|tsx)$/,'')+(f.endsWith('.js')?'':'.'+f.split('.').pop())):[]).forEach(f=>js(fs.readFileSync(__dirname+'/../shim/'+(/\.(ts|tsx)$/.test(f)?f:f+'.js'),'utf8'),'shim'));
+/* the app's own code: index, market and every module folder (JavaScript or TypeScript) */
+const SHIM=__dirname+'/../shim', walkTs=(d)=>fs.existsSync(d)?fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walkTs(d+'/'+e.name):/\.(js|ts|tsx)$/.test(e.name)?[d+'/'+e.name]:[]):[];
+[SHIM+'/index.js',SHIM+'/market.js'].concat(...['app','market','ui'].map(x=>walkTs(SHIM+'/'+x))).forEach(f=>js(fs.readFileSync(f,'utf8'),'shim'));
 const arr=[...keys.keys()].sort((a,b)=>a.localeCompare(b,'uk'));
 // strings that are not yet in the English dictionary
 const en=JSON.parse(fs.readFileSync(__dirname+'/../www/i18n/en.json','utf8'));

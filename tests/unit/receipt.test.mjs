@@ -1,7 +1,7 @@
 /* Receipt reader: sums, dates, litres and VAT from real-looking receipt texts in several countries. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseReceipt } from '../../shim/receipt.js';
+import { parseReceipt } from '../../shim/receipt.ts';
 const T = '2026-12-25';
 const p = (txt) => parseReceipt(txt, null, T);
 

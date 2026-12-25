@@ -4,7 +4,7 @@
 import { buildXlsx, excelDate, S as XS } from './xlsx.js';
 import qrcode from 'qrcode-generator';
 import { MK_CSS, ICON } from './market/css.js';
-import { firmOf, ccOf, firmReady, orderNo, iso, dmy, fname, partyOf, money, pty, blk, sigSvg, phoneOf, docHTML } from './market/docs.js';
+import { firmOf, ccOf, firmReady, orderNo, iso, dmy, fname, partyOf, money, pty, blk, sigSvg, phoneOf, docHTML } from './market/docs';
 export { MK_CSS };
 const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
 

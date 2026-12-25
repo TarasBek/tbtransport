@@ -1,6 +1,6 @@
 /* files – cut out of shim/index.js; shared names come in through the imports below */
 import { isDrive, makeDrive } from '../drive.js';
-import { parseReceipt } from '../receipt.js';
+import { parseReceipt } from '../receipt';
 import { LANG, PAGE, USER, sb, tr } from './core.js';
 import { anaNum } from './analytics.js';
 import { autoBackup } from './backup.js';
