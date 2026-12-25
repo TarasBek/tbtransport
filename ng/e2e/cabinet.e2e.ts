@@ -86,6 +86,8 @@ test('cabinet: my firm checks the country and IBAN, then saves', async () => {
   await page.fill('[data-f=country]', 'at');
   await page.fill('[data-f=iban]', 'AT61 1904 3002 3457 3201');
   await page.getByRole('button', { name: /Зберегти/ }).click();
+  /* the demo firm is already checked: a new name asks first */
+  await page.getByRole('dialog').getByRole('button', { name: 'Змінити' }).click();
   await page.getByText(/✓ Збережено/).waitFor();
   assert.equal(await page.locator('[data-f=iban]').inputValue(), 'AT611904300234573201');
   assert.deepEqual(errors, []);
