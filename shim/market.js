@@ -8,6 +8,7 @@ import { openChat, flushWaiting } from './ui/Chat';
 import { h } from 'preact';
 import { renderToString as rts } from 'preact-render-to-string';
 import { boardItems as boardPick, BoardScreen, BoardList, BoardCard } from './market/board';
+import { MineScreen, Docs } from './market/mine';
 import { firmOf, ccOf, firmReady, orderNo, iso, dmy, fname, partyOf, money, pty, blk, sigSvg, phoneOf, docHTML } from './market/docs';
 export { MK_CSS };
 const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
@@ -445,27 +446,7 @@ export function makeMarket(X) {
     const payTxt = (p) => (!p ? '' : (p.n ? '💶 ' + tr('оплачує вчасно') + ' ' + p.ontime + '/' + p.n : '💶 ' + tr('ще без оплат через біржу')) + (p.late ? ' · ⚠️ ' + p.late + ' ' + tr('прострочено') : ''));
     const trustArr = (t) => (!t ? [] : [t.done >= 5 && !t.cancels && '🏅 ' + tr('надійний партнер'), t.verified && '✅ ' + tr('фірму перевірено'), t.done && '📦 ' + tr('рейсів') + ': ' + t.done, t.ins_until && '🛡 CMR ' + tr('до') + ' ' + dmy(t.ins_until).slice(3), payTxt(t.pay), t.cancels ? '↩️ ' + tr('скасувань') + ': ' + t.cancels : ''].filter(Boolean));
     const trustTxt = (t) => { const a = trustArr(t); return a.length ? `<div class="mk-tr">${esc(a.join(' · '))}</div>` : ''; };
-    const docsHTML = (l) => {
-      if (!['taken', 'onway', 'loaded', 'delivered'].includes(l.status) || !l.other) return '';
-      if (!LG && l.crew && l.status === 'taken' && !l.order_ok_at) return `<div class="mk-doc">${chatBtn(l, myId())}</div><div class="mk-tr">⏳ ${H('Фірма ще не підтвердила заявку. Їхати можна після підтвердження.')}</div>`;
-      const B = [], pod = Array.isArray(l.pod) ? l.pod : [];
-      B.push(chatBtn(l, LG ? l.other.id : myId()));
-      if (!LG) B.push(`<button type="button" data-m="hist" data-id="${l.id}">🕓 ${H('Історія')}</button>`);
-      B.push(`<button type="button" data-m="ecmr" data-id="${l.id}">✍️ e-CMR</button>`);
-      if (!LG && !l.crew && !l.order_ok_at) B.push(`<button type="button" class="hot" data-m="orderok" data-id="${l.id}">✍️ ${H('Підтвердити заявку')}</button>`);
-      if (!l.crew) B.push(`<button type="button" data-m="order" data-id="${l.id}">📄 ${H('Заявка')}${l.order_ok_at ? ' ✓' : LG ? ' · ' + H('не підтверджено') : ''}</button>`);
-      if (LG && l.other.firm && l.other.firm.ins) B.push(`<a href="${esc(l.other.firm.ins)}" target="_blank" rel="noopener">🛡 ${H('Поліс CMR')}</a>`);
-      pod.forEach((f, i) => B.push(`<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 CMR${pod.length > 1 ? ' ' + (i + 1) : ''}</a>`));
-      if (!LG && ['loaded', 'delivered'].includes(l.status)) B.push(`<button type="button"${l.status === 'delivered' && !pod.length ? ' class="warn"' : ''} data-m="pod" data-id="${l.id}">📷 ${H(pod.length ? 'Ще фото CMR' : 'Фото CMR')}</button>`);
-      if (!LG && !l.crew && l.status === 'delivered') B.push(`<button type="button"${l.inv || !pod.length ? '' : ' class="hot"'} data-m="inv" data-id="${l.id}">🧾 ${l.inv ? H('Рахунок') + ' ' + esc(l.inv.no) : H('Виставити рахунок')}</button>`);
-      if (LG && l.inv && l.inv.doc) B.push(`<button type="button" data-m="invview" data-id="${l.id}">🧾 ${H('Рахунок')} ${esc(l.inv.no)}</button>`);
-      let pay = '';
-      if (l.inv) {
-        const late = !l.paid_at && l.inv.due < today(), days = Math.round((Date.now() - new Date(l.inv.due + 'T12:00:00')) / 864e5);
-        pay = `<div class="mk-pay${late ? ' late' : ''}"><div>${LG ? '🧾 ' + H('Рахунок') + ' ' + esc(l.inv.no) + ' · ' + eur(l.inv.total) + '<br>' : ''}${l.paid_at ? '✓ <b>' + H('Оплачено') + '</b> ' + dmy(l.paid_at) : late ? '⚠️ <b>' + H('Прострочено на') + ' ' + days + ' ' + H('дн.') + '</b>' : '💶 ' + H('Оплата до') + ' <b>' + dmy(l.inv.due) + '</b>'}${!l.paid_at && l.pay_sent_at ? '<br>💸 ' + H(LG ? 'ти позначив оплату' : 'логіст позначив оплату') + ' ' + dmy(l.pay_sent_at) : ''}</div>${LG ? (l.paid_at ? '' : `<button type="button" class="ml" style="padding:0" data-m="paysent" data-id="${l.id}">${H(l.pay_sent_at ? 'Скасувати позначку' : 'Я оплатив')}</button>`) : l.paid_at ? `<button type="button" class="ml" style="padding:0" data-m="unpaid" data-id="${l.id}">${H('Скасувати')}</button>` : btn('paid', '✓ ' + H('Гроші прийшли'), 'g', l.id)}</div>`;
-      } else if (LG && l.status === 'delivered') pay = `<div class="mk-tr">🧾 ${H(pod.length ? 'Рахунку від водія ще немає' : 'Чекаємо фото CMR і рахунок від водія')}</div>`;
-      return `<div class="mk-doc">${B.join('')}</div>${pay}${arrHTML(l)}`;
-    };
+    const docsHTML = (l) => rts(h(Docs, { c: pctx(), l, today: today() }));
     /* once a day: overdue invoices, CMR insurance that runs out within 30 days */
     function remind() {
       const t = today(); if (ls.get('tb_mk_rem') === t) return;
@@ -682,19 +663,9 @@ export function makeMarket(X) {
       const f = data.free;
       return `<div class="mk-c"><div class="mk-f"><div><b style="font-size:16px;font-weight:800">${H('Я вільний, шукаю вантаж')}</b><div class="mk-s" style="margin-top:2px">${f ? '📍 ' + esc(f.place || '') + ' · ' + H('вільний до') + ' ' + esc(new Date(f.until).toLocaleString('uk-UA', { weekday: 'short', hour: '2-digit', minute: '2-digit' })) : H('Логісти побачать тебе на карті, лише приблизно')}</div></div><button type="button" class="mk-sw${f ? ' on' : ''}" role="switch" aria-checked="${!!f}" aria-label="${H('Я вільний, шукаю вантаж')}" data-m="free"></button></div></div>`;
     }
-    function myHTML() {
-      const A = data.mine.filter(active), Z = data.mine.filter((l) => !active(l));
-      const NEXT = { taken: ['onway', 'Їду на завантаження'], onway: ['loaded', 'Завантажився'], loaded: ['delivered', 'Доставив'] };
-      const hint = (l) => { if (l.status !== 'delivered') return ''; const pd = (l.pod || []).length, t = today();
-        return `<div class="mk-s">${!pd ? '📷 ' + H('Додай фото CMR') : !l.inv ? '🧾 ' + H('Виставити рахунок') : l.paid_at ? '✓ ' + H('Оплачено') : l.inv.due < t ? '<b style="color:#c93c3c">⚠️ ' + H('Прострочено') + '</b>' : '💶 ' + H('Оплата до') + ' ' + dmy(l.inv.due)}</div>`; };
-      const short = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded';
-        return sumHTML(l, tag(l), `<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.crew_of ? ' · 👤 ' + esc(l.crew_of.name || '') : ''}</div>` + hint(l)) + (n ? `<div class="mk-b">${l.status === 'taken' && !l.order_ok_at ? (l.crew ? `<div class="mk-s">⏳ ${H('Чекає підтвердження фірми')}</div>` : btn('orderok', '✍️ ' + H('Підтвердити заявку'), 'g', l.id)) : `<a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${btn('step', H(n[1]), 'g', l.id)}`}</div>` : ''); };
-      const card = (l) => wrap(l, full(l), short(l));
-      const full = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded';
-        return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}${l.other ? esc(stars(l.other.stars)) + ` <button type="button" class="ml" style="padding:0" data-m="revs" data-id="${l.id}">${H('Відгуки')}</button>` : ''}</div>${trustTxt(l.other && l.other.trust)}${note(l)}${docsHTML(l)}${crewSel(l)}
-        ${n ? `${contact(l)}${load0 ? '' : live ? `<div class="mk-s">📡 ${H('Логіст бачить, де ти, навіть коли додаток закритий')}</div>` : bg.can() ? `<div class="mk-s">📡 ${H('Логіст бачить тебе, лише поки додаток відкритий.')} <button type="button" class="ml" style="padding:0" data-m="live">${H('Показувати постійно')}</button></div>` : ''}<div class="mk-b"><a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${l.crew && l.status === 'taken' && !l.order_ok_at ? '' : btn('step', H(n[1]), 'g', l.id)}</div>${load0 && !l.crew ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : l.crew ? '' : rate(l)}</div>`; };
-      return (A.length ? '<div class="mk-list">' + attFirst(A).map(card).join('') + '</div>' : empty('Тут будуть вантажі, для яких логіст вибрав тебе.')) + ((data.lost || []).length ? `<h2>${H('Не цього разу')}</h2>` + data.lost.map((l) => `<div class="mk-c"><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div><div class="mk-s">${esc(day(l.load_date))} · ${eur(l.price)}<br>${H(l.cancelled ? 'Логіст скасував вантаж' : 'Логіст вибрав іншого водія')}</div></div>`).join('') : '') + (Z.length ? `<h2>${H('Завершені')}</h2><div class="mk-list">` + Z.map(card).join('') + '</div>' : '');
-    }
+    /* 🚐 the driver's own loads: components in shim/market/mine.tsx */
+    const mctx = () => Object.assign(pctx(), { today, go, live, bgCan: bg.can(), crew: crewList() });
+    function myHTML() { return rts(h(MineScreen, { c: mctx(), mine: data.mine, lost: data.lost || [] })); }
     function loadsHTML() {
       const O = data.mine.filter((l) => l.status === 'open' || active(l)), Z = data.mine.filter((l) => !O.includes(l));
       const tg = (l) => (l.status === 'open' && l.bids.length ? `<span class="mk-tag g">${H('Вибери водія')} · ${l.bids.length}</span>` : tag(l));

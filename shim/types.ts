@@ -3,14 +3,17 @@
 
 export type Iso = string; // '2026-12-24' or a full timestamp
 
-export interface Firm { addr?: string; zip?: string; city?: string; country?: string; email?: string; gisa?: string; vies?: string }
+export interface Firm { addr?: string; zip?: string; city?: string; country?: string; email?: string; gisa?: string; vies?: string; /** link to the CMR insurance policy file */ ins?: string }
+export interface Stars { avg?: number; n: number }
+/** why the other side can be trusted: checked company, insurance, done trips, payments, cancellations */
+export interface Trust { verified?: boolean; ins_until?: Iso | null; done?: number; cancels?: number; pay?: { n: number; ontime: number; late?: number } | null }
 
 /** a person in tb_people (driver or dispatcher) as tb_me / the other side of a load show it */
 export interface Person {
   id?: string; user_id?: string; role?: 'driver' | 'logist';
   name?: string; company?: string; phone?: string; vehicle?: string | null;
   vat?: string | null; vat_status?: 'pending' | 'review' | 'ok' | 'no' | 'blocked' | null; vat_note?: string | null; vat_address?: string | null;
-  firm?: Firm; ins_company?: string | null; ins_until?: Iso | null; admin?: boolean;
+  firm?: Firm; ins_company?: string | null; ins_until?: Iso | null; admin?: boolean; stars?: Stars; trust?: Trust;
 }
 
 /** a party on a document: everything as plain text */
