@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { CapacitorHttp } from '@capacitor/core';
 import { reportFile } from './report.js';
+import { parseReceipt } from './receipt.js';
 import { makeDrive, isDrive } from './drive.js';
 import { makeMarket, MK_CSS } from './market.js';
 
@@ -17,7 +18,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = '974e3f86'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'ec7c37a6'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -2553,6 +2554,38 @@ function pickFiles() {
 /* names on Google Drive are always English, whatever language the app is in */
 const CAT_EN = { 'Diesel': 'Diesel', 'Maut/Vignette': 'Toll', 'Unterkunft': 'Accommodation', 'Parken': 'Parking', 'Service/Reparatur': 'Service', 'Reifen': 'Tyres', 'Versicherung': 'Insurance', 'Telefon/Internet': 'Phone', 'Software/Börse': 'Software', 'Buchhaltung': 'Accounting', 'Spesen/Essen': 'Meals', 'Waschen': 'Car wash', 'Sonstiges': 'Other' };
 const driveName = (d, title, n, pdf) => [String(d.date || '').slice(0, 10), String(title || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80), n].filter(Boolean).join(' ') + (pdf ? '.pdf' : '.jpg');
+/* ---------------- 📷 scan a receipt (Витрати): the text is read on the phone (ML Kit in the app), the form gets the sum, date, litres,
+   VAT, vendor and payment; the person checks and saves. The photo then goes to their Google Drive like any receipt. Only in the app. */
+const ocrOn = () => { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable && C.isPluginAvailable('TbOcr')); };
+function pickOne() {
+  return new Promise((res) => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.display = 'none';
+    inp.onchange = () => { const f = (inp.files || [])[0] || null; inp.remove(); res(f); }; document.body.appendChild(inp); inp.click(); });
+}
+const blobB64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(b); });
+if (PAGE === 'ausgaben') {
+  if (!window.TB_OCR) window.TB_OCR = ocrOn() ? async () => { /* (a test may put its own in first) */
+    const f = await pickOne(); if (!f) return null;
+    tbxToast('⏳ ' + tr('Читаю чек…'), 0);
+    try {
+      const blob = await shrinkPhoto(f), r = await window.Capacitor.nativePromise('TbOcr', 'read', { data: await blobB64(blob) });
+      const out = parseReceipt(r.text, r.lines, new Date().toISOString().slice(0, 10)), n = ['amount', 'date', 'liters', 'vendor'].filter((k) => out[k]).length;
+      tbxToast(n ? '✓ ' + tr('Чек прочитано – перевір дані') : tr('Текст на фото не розібрав – впиши вручну або сфотографуй рівніше й ближче.'), n ? 2500 : 5000);
+      out.blob = blob; return out;
+    } catch (e) { tbxToast(tr('Не вдалося прочитати чек') + ': ' + ((e && (e.message || e.code)) || e), 5000); return null; }
+  } : null;
+  /* after the expense is saved: its receipt photo onto Google Drive and into the expense's "files" */
+  if (!window.TB_ATTACH) window.TB_ATTACH = async (id, blob, row) => {
+    try {
+      const gd = await drive.token(true).catch(() => null);
+      if (!gd) { tbxToast('📎 ' + tr('Фото чека не збережено: підключи Google Диск у Кабінеті → Налаштування.'), 6000); return false; }
+      tbxToast('⏳ ' + tr('Зберігаю фото чека…'), 0);
+      const r = await drive.upload(blob, { type: blob.type || 'image/jpeg', kind: 'beleg', name: driveName(row, [CAT_EN[row.cat] || 'Other', row.vendor, anaNum(row.amount).toFixed(2) + ' EUR'].filter(Boolean).join(' '), 1) });
+      const doc = makeDb().collection().doc(id), cur = ((await doc.get()).data() || {}).files;
+      await doc.update({ files: (Array.isArray(cur) ? cur : []).concat([{ id: r.id, type: r.contentType, name: tr('Чек') }]) });
+      tbxToast('✓ ' + tr('Фото чека на Google Диску'), 2000); return true;
+    } catch (e) { tbxToast(tr('Фото чека не збережено') + ': ' + (isNetErr(e) ? tr('немає інтернету') : (e && (e.message || e.code)) || e), 5000); return false; }
+  };
+}
 async function cloudFiles(id, title) {
   const key = FILE_KEY[PAGE], doc = makeDb().collection().doc(id), cmr = key === 'cmr';
   const what = cmr ? 'CMR' : 'Чеки';
