@@ -1,11 +1,11 @@
 /* In another language no Ukrainian is left on the main screens (keys of the dictionaries are Ukrainian, so a missed one shows). */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { open, stop } from './harness.mjs';
-import { make } from './data.mjs';
+import { open, stop, type App, type OpenOptions } from './harness.ts';
+import { make } from './data.ts';
 after(stop);
 
-const cyr = (s) => (String(s).match(/[^\n]*[А-Яа-яЇїІіЄєҐґ][^\n]*/g) || []).filter((l) => !/Taras|Тарас|Mateusz/.test(l));
+const cyr = (s: string): string[] => (String(s).match(/[^\n]*[А-Яа-яЇїІіЄєҐґ][^\n]*/g) || []).filter((l) => !/Taras|Тарас|Mateusz/.test(l));
 
 for (const lang of ['en', 'de']) {
   test(`driver screens in ${lang}: no Ukrainian left`, async () => {

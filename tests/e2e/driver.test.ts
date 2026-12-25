@@ -1,8 +1,8 @@
 /* The driver's side of the exchange: board, own loads, invoice only for him, tolls from TomTom with valid route parameters. */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { open, stop } from './harness.mjs';
-import { make, ROUTE } from './data.mjs';
+import { open, stop, type App, type OpenOptions } from './harness.ts';
+import { make, ROUTE } from './data.ts';
 after(stop);
 
 test('board shows the open load with price per km', async () => {

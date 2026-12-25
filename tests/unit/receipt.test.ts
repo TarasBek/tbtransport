@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseReceipt } from '../../shim/receipt.ts';
 const T = '2026-12-25';
-const p = (txt) => parseReceipt(txt, null, T);
+const p = (txt: string) => parseReceipt(txt, null, T);
 
 test('Austrian OMV fuel receipt', () => {
   const r = p('OMV Tankstelle\nWien Süd\n24.12.2026 14:32\nDiesel 52,31 l x 1,659\nEUR 86,78\nSUMME EUR 86,78\nMwSt 20% 14,46\nNetto 72,32\nBankomat');

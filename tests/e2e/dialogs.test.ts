@@ -1,8 +1,8 @@
 /* Dialogs of the loads screens: profile, history, reviews, e-CMR, fleet, «I'm free», the dispatcher's company check. */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { open, stop } from './harness.mjs';
-import { make } from './data.mjs';
+import { open, stop, type App, type OpenOptions } from './harness.ts';
+import { make } from './data.ts';
 after(stop);
 
 test('driver: history, reviews and e-CMR dialogs show their data; a QR is drawn for the receiver', async () => {
@@ -33,9 +33,9 @@ test('driver: «I am free» switch and the fleet dialog with a crew', async () =
   d.rpc.tb_fleet_list = { code: 'AB12CD34', crew: [{ id: 'c1', name: 'Ivan', vehicle: 'Ducato', load: { from: 'Linz', to: 'Graz' } }] };
   const app = await open({ role: 'driver', rpc: d.rpc });
   try {
-    assert.equal(await app.pg.$eval('.mk-sw', (e) => e.getAttribute('aria-checked')), 'true');
+    assert.equal(await app.pg.$eval('.mk-sw', (e) => (e as HTMLInputElement).getAttribute('aria-checked')), 'true');
     assert.match(await app.text('.mk-f'), /Linz/);
-    await app.pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-m', 'fleet'); document.querySelector('.mk').appendChild(b); b.click(); }); await app.wait(800);
+    await app.pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-m', 'fleet'); document.querySelector('.mk')!.appendChild(b); b.click(); }); await app.wait(800);
     const f = await app.lastDialog(); assert.match(f, /Ivan/); assert.match(f, /Linz → Graz/); assert.match(f, /AB12CD34/);
     assert.deepEqual(app.errs, []);
   } finally { await app.close(); }
@@ -46,7 +46,7 @@ test('dispatcher without a checked company sees the check form; «pending» show
   const app = await open({ role: 'logist', rpc: d.rpc });
   try {
     assert.match(await app.text('.mk'), /Підтвердь фірму/); assert.match(await app.text('.mk'), /не дійсний у базі ЄС/);
-    assert.equal(await app.pg.$eval('#mk-vat', (e) => e.value), 'ATU1');
+    assert.equal(await app.pg.$eval('#mk-vat', (e) => (e as HTMLInputElement).value), 'ATU1');
     assert.deepEqual(app.errs, []);
   } finally { await app.close(); }
   const d2 = make('logist'); Object.assign(d2.me, { vat_status: 'pending' });

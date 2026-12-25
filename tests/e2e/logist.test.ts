@@ -1,11 +1,11 @@
 /* The dispatcher's side: what needs attention, his company, no invoice button for him, the customer link. */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { open, stop } from './harness.mjs';
-import { make } from './data.mjs';
+import { open, stop, type App, type OpenOptions } from './harness.ts';
+import { make } from './data.ts';
 after(stop);
 
-const lg = (d, o = {}) => open(Object.assign({ role: 'logist', rpc: d.rpc }, o));
+const lg = (d: ReturnType<typeof make>, o: OpenOptions = {}) => open(Object.assign({ role: 'logist', rpc: d.rpc }, o));
 
 test('unread chat and new offers: number on the tab, dots on the filters, those loads first', async () => {
   const d = make('logist'); d.rpc.tb_msg_unread = [{ load: d.mine[2].id, driver: 'd1', n: 2 }];
@@ -13,7 +13,7 @@ test('unread chat and new offers: number on the tab, dots on the filters, those 
   try {
     assert.equal(await app.text('#tbnav [data-n=loads] .mk-nb'), '3', '1 offer + 2 messages');
     await app.click('#tbnav [data-n=loads]'); await app.wait(1200);
-    const cards = await app.pg.$$eval('.mk-list [data-card]', (c) => c.map((x) => [x.classList.contains('mk-att'), x.innerText]));
+    const cards = await app.pg.$$eval('.mk-list [data-card]', (c) => c.map((x): [boolean, string] => [x.classList.contains('mk-att'), (x as HTMLElement).innerText]));
     assert.equal(cards[0][0], true); assert.match(cards[0][1], /🙋 1/);
     assert.equal(cards[1][0], true); assert.match(cards[1][1], /💬 2/);
     assert.equal(cards.slice(2).some((c) => c[0]), false, 'the rest is not marked');
@@ -39,14 +39,14 @@ test('checked company: the name can change after a confirmation (then checked ag
   const d = make('logist'); Object.assign(d.me, { vat: null, vat_note: 'owner', company: 'Test gmbh' });
   const app = await lg(d);
   try {
-    await app.pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-m', 'firm'); document.querySelector('.mk').appendChild(b); b.click(); }); await app.wait(1200);
-    assert.equal(await app.pg.$eval('[data-ff=company]', (e) => e.readOnly), false);
-    assert.equal(await app.pg.$eval('[data-ff=vat]', (e) => e.readOnly), false, 'a firm checked without UID may add it');
+    await app.pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-m', 'firm'); document.querySelector('.mk')!.appendChild(b); b.click(); }); await app.wait(1200);
+    assert.equal(await app.pg.$eval('[data-ff=company]', (e) => (e as HTMLInputElement).readOnly), false);
+    assert.equal(await app.pg.$eval('[data-ff=vat]', (e) => (e as HTMLInputElement).readOnly), false, 'a firm checked without UID may add it');
     await app.pg.fill('[data-ff=company]', 'Bek Logistik GmbH'); await app.dialogOk(); await app.wait(600);
     assert.match(await app.lastDialog(), /Змінити назву фірми\?/);
     await app.dialogOk(); await app.wait(1000);
     const set = app.called('tb_firm_set').pop();
-    assert.equal(set.body.p.company, 'Bek Logistik GmbH');
+    assert.equal(set?.body.p.company, 'Bek Logistik GmbH');
     assert.deepEqual(app.errs, []);
   } finally { await app.close(); }
 });
@@ -54,8 +54,8 @@ test('checked company: the name can change after a confirmation (then checked ag
 test('checked company with a UID: the UID field stays locked', async () => {
   const d = make('logist'), app = await lg(d);
   try {
-    await app.pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-m', 'firm'); document.querySelector('.mk').appendChild(b); b.click(); }); await app.wait(1200);
-    assert.equal(await app.pg.$eval('[data-ff=vat]', (e) => e.readOnly), true);
+    await app.pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-m', 'firm'); document.querySelector('.mk')!.appendChild(b); b.click(); }); await app.wait(1200);
+    assert.equal(await app.pg.$eval('[data-ff=vat]', (e) => (e as HTMLInputElement).readOnly), true);
     assert.deepEqual(app.errs, []);
   } finally { await app.close(); }
 });
@@ -67,17 +67,17 @@ test('chat: messages shown, a quick reply is sent; without internet it waits on 
   try {
     await app.click('#tbnav [data-n=loads]'); await app.wait(800); await app.expandAll(); await app.wait(300);
     await app.click(`[data-m=chat][data-id="${L.id}"]`); await app.wait(900);
-    const msgs = await app.pg.$$eval('.mk-chat .mk-m', (m) => m.map((x) => [x.classList.contains('me'), x.innerText.split('\n')[0]]));
+    const msgs = await app.pg.$$eval('.mk-chat .mk-m', (m) => m.map((x) => [x.classList.contains('me'), (x as HTMLElement).innerText.split('\n')[0]]));
     assert.deepEqual(msgs, [[false, 'Я на місці'], [true, 'Добре,']]);
     await app.click('.mk-chq button'); await app.wait(600);
-    assert.equal(app.called('tb_msg_send').pop().body.p_text, 'Коли будеш на завантаженні?');
+    assert.equal(app.called('tb_msg_send').pop()?.body.p_text, 'Коли будеш на завантаженні?');
     app.offline.add('tb_msg_send');
     await app.pg.fill('.mk-chf input', 'Без звʼязку'); await app.pg.press('.mk-chf input', 'Enter'); await app.wait(700);
     assert.match(await app.text('.mk-chl'), /надішлеться, коли буде інтернет/);
-    assert.equal(JSON.parse(await app.pg.evaluate(() => localStorage.getItem('tb_chat_q'))).length, 1, 'kept on the phone');
+    assert.equal(JSON.parse((await app.pg.evaluate(() => localStorage.getItem('tb_chat_q'))) || '[]').length, 1, 'kept on the phone');
     app.offline.delete('tb_msg_send');
     await app.pg.evaluate(() => window.dispatchEvent(new Event('online'))); await app.wait(2500);
-    assert.equal(app.called('tb_msg_send').pop().body.p_text, 'Без звʼязку');
+    assert.equal(app.called('tb_msg_send').pop()?.body.p_text, 'Без звʼязку');
     assert.equal(await app.pg.evaluate(() => localStorage.getItem('tb_chat_q')), null, 'the waiting list is empty again');
     await app.click('.mk-chh button'); await app.wait(400);
     assert.equal(await app.pg.$$eval('.mk-chat', (c) => c.length), 0, 'closed');
@@ -85,7 +85,7 @@ test('chat: messages shown, a quick reply is sent; without internet it waits on 
   } finally { await app.close(); }
 });
 
-const place = (name, cc, lat, lon) => ({ results: [{ type: 'Geography', entityType: 'Municipality', position: { lat, lon }, address: { freeformAddress: name, municipality: name, country: cc, countryCode: cc, countryCodeISO3: cc === 'AT' ? 'AUT' : 'DEU' } }] });
+const place = (name: string, cc: string, lat: number, lon: number) => ({ results: [{ type: 'Geography', entityType: 'Municipality', position: { lat, lon }, address: { freeformAddress: name, municipality: name, country: cc, countryCode: cc, countryCodeISO3: cc === 'AT' ? 'AUT' : 'DEU' } }] });
 test('new load: addresses from suggestions, kilometres, a stop, reefer temperature, price per km, posting', async () => {
   const d = make('logist');
   const app = await lg(d, { tomtom: (u) => (u.includes('/search/2/search/Linz') ? place('Linz', 'AT', 48.31, 14.29) : u.includes('/search/2/search/M') ? place('München', 'DE', 48.14, 11.58) : u.includes('calculateRoute') ? { routes: [{ summary: { lengthInMeters: 236000, travelTimeInSeconds: 9000 }, legs: [{ points: [] }] }] } : null) });
@@ -100,7 +100,7 @@ test('new load: addresses from suggestions, kilometres, a stop, reefer temperatu
     await app.click('[data-m=stopadd]'); await app.wait(300);
     assert.equal(await pg.$$eval('.mk-stop', (s) => s.length), 1);
     await pg.selectOption('#mk-body', 'reefer'); await app.wait(300);
-    assert.equal(await pg.$eval('.mk-tw', (e) => e.style.display), '', 'temperature appears for a reefer');
+    assert.equal(await pg.$eval('.mk-tw', (e) => (e as HTMLInputElement).style.display), '', 'temperature appears for a reefer');
     await app.click('[data-m=stopdel]'); await app.wait(200);
     const dt = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
     await pg.fill('#mk-ld', dt); await pg.fill('#mk-l1', '08:00'); await pg.fill('#mk-ud', dt); await pg.fill('#mk-u1', '15:00'); await pg.fill('#mk-cargo', 'Möbel'); await pg.fill('#mk-weight', '600'); await pg.fill('#mk-price', '420'); await app.wait(300);

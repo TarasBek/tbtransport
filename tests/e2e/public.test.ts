@@ -1,7 +1,7 @@
 /* Pages for people outside the app: the customer's live tracking and the e-CMR signature page. */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { open, stop } from './harness.mjs';
+import { open, stop, type App, type OpenOptions } from './harness.ts';
 after(stop);
 
 const TRACK = { status: 'loaded', from: 'Porto, PT', to: 'Wien, AT', from_lat: 41.15, from_lng: -8.61, to_lat: 48.21, to_lng: 16.37, load_date: '2026-12-25', load_time: '13:00–14:00', unload_date: '2026-12-28', unload_time: '10:00–11:00', stops: [], company: 'Gamma Transport', at_from: '2026-12-25T12:58:00Z' };
@@ -14,7 +14,7 @@ test('tracking: van on the map, arrival time with traffic, live badge, one map a
   try {
     const eta = await app.text('.eta');
     assert.match(eta, /через\s+45 хв/); assert.match(eta, /заторів/);
-    assert.equal(await app.pg.$eval('#lv', (e) => e.hidden), false);
+    assert.equal(await app.pg.$eval('#lv', (e) => (e as HTMLElement).hidden), false);
     assert.ok(app.tomtom.some((u) => /calculateRoute.*routeType=fastest.*traffic=true/.test(u)));
     await app.pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await app.wait(2000);
     assert.equal(await app.pg.$$eval('.leaflet-container', (m) => m.length), 1);
@@ -35,7 +35,7 @@ test('e-CMR: receiver signs with name, contact and strokes; the language switch 
     const pg = app.pg;
     await pg.click('#go'); assert.ok((await pg.innerText('#msg')).length > 0, 'empty form is refused');
     await pg.fill('#nm', 'Hans Huber'); await pg.fill('#ct', '+49 170 1234567');
-    const bb = await pg.locator('#pad').boundingBox();
+    const bb = (await pg.locator('#pad').boundingBox())!;
     await pg.mouse.move(bb.x + 20, bb.y + 60); await pg.mouse.down(); for (let i = 0; i < 30; i++) await pg.mouse.move(bb.x + 20 + i * 9, bb.y + 60 + (i % 6) * 8); await pg.mouse.up();
     await pg.check('#ok'); await pg.click('[data-l=pl]'); await app.wait(300);
     assert.equal(await pg.inputValue('#nm'), 'Hans Huber');

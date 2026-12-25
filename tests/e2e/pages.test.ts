@@ -1,7 +1,7 @@
 /* The classic pages (Статус, Поїздки, Витрати, Планер): one shared bottom menu, a trip is saved, expenses add up. */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { open, stop } from './harness.mjs';
+import { open, stop, type Json } from './harness.ts';
 after(stop);
 
 const ON = { 'status.html#edit-x': 'Статус', 'fahrtenbuch.html': 'Поїздки', 'ausgaben.html': 'Витрати', 'planer.html': 'Планер' };
@@ -22,10 +22,10 @@ for (const [page, here] of Object.entries(ON)) {
 test('trips: a new trip is saved with date, places, km and price', async () => {
   const app = await open({ page: 'fahrtenbuch.html', wait: 4500, docs: [] });
   try {
-    const pg = app.pg, set = (k, v) => pg.$eval(`[data-j="${k}"]`, (e, val) => { e.value = val; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+    const pg = app.pg, set = (k: string, v: string) => pg.$eval(`[data-j="${k}"]`, (e, val) => { (e as HTMLInputElement).value = val; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
     await set('from', 'Linz, AT'); await set('to', 'München, DE'); await set('km', '236'); await set('price', '420'); await set('client', 'Gamma Transport');
     await app.wait(300); await app.click('#jadd'); await app.wait(1500);
-    const saved = app.calls.filter((c) => c.fn === 'docs.POST').map((c) => [].concat(c.body)[0]).find((r) => r && r.data && r.data.from === 'Linz, AT');
+    const saved = app.calls.filter((c) => c.fn === 'docs.POST').map((c) => ([] as Json[]).concat(c.body)[0]).find((r) => r && r.data && r.data.from === 'Linz, AT');
     assert.ok(saved, 'saved: ' + (await app.text('#jmsg')));
     assert.equal(saved.data.km, 236); assert.equal(saved.data.price, 420); assert.equal(saved.data.to, 'München, DE'); assert.equal(saved.data.client, 'Gamma Transport');
     assert.deepEqual(app.errs, []);

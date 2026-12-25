@@ -12,6 +12,8 @@ import { MineScreen, Docs } from './market/mine';
 import { Home as LgHome, Invoices, LgLoads, LgList, Drivers } from './market/logist';
 import { LoadForm, Stop, Manual } from './market/form';
 import { ProfileFields, FirmFields, FirmsList, FleetBody, History, EcmrBody, QrBody, Reviews, FreeSwitch, Gate } from './market/dialogs';
+import { vatRule, totals, nextNo } from './lib/invoice';
+import { netOfTrip, etaMinutes, ROAD_FACTOR } from './lib/trip';
 import { firmOf, ccOf, firmReady, orderNo, iso, dmy, fname, partyOf, money, pty, blk, sigSvg, phoneOf, docHTML } from './market/docs';
 export { MK_CSS };
 const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
@@ -88,8 +90,6 @@ export function makeMarket(X) {
   }
   const ready = async () => { if (!me) { try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; } } if (!(me && me.phone && me.name && (role() === 'driver' || me.company)) && !(await profile(true))) return false; return terms(); };
   /* ---------- documents of a load: firm data, terms of the exchange (the rest lives in boot) ---------- */
-  const EU = 'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
-  const VAT_STD = { AT: 20, DE: 19, PL: 23, CZ: 21, SK: 23, HU: 27, SI: 22, HR: 25, IT: 22, FR: 20, NL: 21, BE: 21, LU: 17, ES: 21, PT: 23, RO: 21, BG: 20, LT: 21, LV: 21, EE: 24, FI: 25.5, SE: 25, DK: 25, IE: 23, EL: 24, CY: 19, MT: 18 };
   const docsGet = async (ns, id) => { const { data, error } = await sb.from('docs').select('data').eq('user_id', user().id).eq('ns', ns).eq('id', id).maybeSingle(); if (error) throw error; return data ? data.data : null; };
   const docsPut = async (ns, id, data) => { const { error } = await sb.from('docs').upsert({ user_id: user().id, ns, id, data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,ns,id' }); if (error) throw error; };
   /* company address, UID, e-mail; for drivers also licence, CMR insurance and bank details (bank stays in the driver's own data) */
@@ -351,17 +351,14 @@ export function makeMarket(X) {
       let bank = (await docsGet('_profile', 'bank').catch(() => null)) || {};
       if (!firmReady(me) || !bank.iban) { if (!(await firmDialog('Для рахунку потрібні адреса фірми й IBAN.'))) return; bank = (await docsGet('_profile', 'bank').catch(() => null)) || {}; if (!firmReady(me) || !bank.iban) return; }
       const oth = partyOf(l.other || {}), sc = ccOf(me) || 'AT', bc = ccOf(l.other || {}), net = Number(l.agreed || l.price) || 0;
-      let rate = VAT_STD[sc] ?? 20, why = '', note = '';
-      if (bank.small) { rate = 0; why = 'без ПДВ'; note = sc === 'AT' ? 'Umsatzsteuerbefreit – Kleinunternehmer gem. § 6 Abs. 1 Z 27 UStG. / VAT exempt (small business).' : 'Umsatzsteuerbefreit (Kleinunternehmer). / VAT exempt (small business).'; }
-      else if (bc && bc !== sc && EU.includes(bc) && oth.vat) { rate = 0; why = 'reverse charge, 0 % ПДВ'; note = 'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge). / Reverse charge: VAT to be accounted for by the recipient.'; }
-      else if (bc && bc !== sc && !EU.includes(bc)) { rate = 0; why = 'поза ЄС, 0 % ПДВ'; note = 'Nicht im Inland steuerbar. / Not subject to VAT in ' + sc + '.'; }
+      const { rate, why, note } = vatRule(sc, bc, !!oth.vat, !!bank.small); /* shim/lib/invoice.ts */
       let inv = l.inv;
       if (!inv) {
         const td = iso(new Date()), pay = +((l.info || {}).pay ?? 30), due = iso(new Date(Date.now() + pay * 864e5));
-        const cnt = (await docsGet('_profile', 'invoice').catch(() => null)) || {}, y = td.slice(0, 4), n = cnt.y === y ? (cnt.n || 0) + 1 : 1, no0 = y + '-' + String(n).padStart(3, '0');
+        const nx = nextNo(await docsGet('_profile', 'invoice').catch(() => null), td), y = nx.y, n = nx.n, no0 = nx.no;
         const no = await tbDialog({ title: '🧾 ' + tr('Новий рахунок'), text: (oth.company || '') + '\n' + l.from_label + ' → ' + l.to_label + '\n' + eur(net) + ' ' + tr('нетто') + (rate ? ' + ' + rate + ' % ' + tr('ПДВ') : ' · ' + tr(why)) + '\n' + tr('Оплата до') + ' ' + dmy(due) + '\n\n' + tr('Номер рахунку'), input: no0, ok: 'Створити PDF', cancel: 'Скасувати', center: true });
-        if (no === null) return; const num = String(no).trim() || no0, vat = Math.round(net * rate) / 100;
-        inv = { no: num, date: td, due, net, vat, total: Math.round((net + vat) * 100) / 100 };
+        if (no === null) return; const num = String(no).trim() || no0;
+        inv = Object.assign({ no: num, date: td, due }, totals(net, rate));
         inv.doc = invDoc(l, inv, oth, bank, note);
         try { await rpc('tb_load_invoice', { p_id: l.id, p: inv }); if (num === no0) await docsPut('_profile', 'invoice', { y, n }); } catch (e) { return fail(e); }
         await tripSync(l); await tripSync(l, { inv: num });
@@ -410,7 +407,7 @@ export function makeMarket(X) {
       }
       draw();
     }
-    const netCalc = (l, d) => { const p = Number(l.price), c = costs(); if (!p || !l.km || !c) return null; const dk = Math.max(0, Math.round(d || 0)), fuel = (l.km + dk) * c.diesel, t = tollOf(l), toll = t ? t.toll : l.km * c.toll; return { p, dk, fuel, toll, t, net: p - fuel - toll }; };
+    const netCalc = (l, d) => netOfTrip(Number(l.price), l.km, d, costs(), tollOf(l) || null); /* shim/lib/trip.ts */
     function netInfo(l) {
       tollWant(l); const d = pos ? dist(pos, [l.from_lat, l.from_lng]) : 0, x = netCalc(l, d); if (!x) return;
       return tbDialog({ title: '≈ ' + eur(x.net) + ' ' + tr('чистими'), center: true, ok: 'Зрозуміло',
@@ -555,7 +552,7 @@ export function makeMarket(X) {
     const perRange = () => { const d = new Date(), y = d.getFullYear(), m = d.getMonth(); return [iso(LX.per === 'y' ? new Date(y, 0, 1) : LX.per === 'q' ? new Date(y, m - (m % 3), 1) : new Date(y, m, 1)), iso(d)]; };
     async function lxStats(force) { if (LX.sb || (LX.stats && !force)) return; LX.sb = 1; try { const [a, b] = perRange(); LX.stats = await rpc('tb_logist_stats', { p_from: a, p_to: b }); } catch (e) { LX.stats = { err: errText(e) }; } LX.sb = 0; if (view === 'home') draw(); }
     async function lxInv(force) { if (LX.ib || (LX.inv && !force)) return; LX.ib = 1; try { LX.inv = await rpc('tb_logist_invoices'); } catch (e) { LX.inv = { err: errText(e) }; } LX.ib = 0; if (view === 'inv') draw(); }
-    const eta = (l) => { if (!l.pos_at) return ''; const t = l.status === 'loaded' ? [l.to_lat, l.to_lng] : [l.from_lat, l.from_lng], km = dist([l.pos_lat, l.pos_lng], t) * 1.25, min = Math.round(km / 70 * 60);
+    const eta = (l) => { if (!l.pos_at) return ''; const t = l.status === 'loaded' ? [l.to_lat, l.to_lng] : [l.from_lat, l.from_lng], sk = dist([l.pos_lat, l.pos_lng], t), km = sk * ROAD_FACTOR, min = etaMinutes(sk);
       return km < 3 ? tr('на місці') : '~' + (min >= 60 ? Math.floor(min / 60) + ' ' + tr('год') + ' ' : '') + (min % 60) + ' ' + tr('хв') + ' ' + tr(l.status === 'loaded' ? 'до розвантаження' : 'до завантаження'); };
     /* 🏢 dispatcher screens: components in shim/market/logist.tsx */
     const lctx = () => Object.assign(pctx(), { today, ago, eta, isPartner, LF });
