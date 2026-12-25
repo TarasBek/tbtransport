@@ -51,3 +51,22 @@ test('every page script parses', () => {
     for (const m of s.matchAll(/<script(?![^>]*\b(?:src=|type="application\/json"))[^>]*>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new vm.Script(m[1]), f);
   }
 });
+
+/* every database call in the app names a function that exists, with parameter names it has (a typo = «function not found» for users) */
+test('database calls match the SQL functions: names and parameter names', () => {
+  const sql = fs.readdirSync(path.join(ROOT, 'supabase')).filter((f) => f.endsWith('.sql')).map((f) => read('supabase/' + f)).join('\n');
+  const fns = {};
+  for (const m of sql.matchAll(/create or replace function public\.(\w+)\(([^)]*)\)/g)) (fns[m[1]] = fns[m[1]] || []).push(m[2].split(',').map((p) => p.trim().split(/\s+/)[0]).filter(Boolean));
+  const files = ['shim/market.js', ...fs.readdirSync(path.join(ROOT, 'shim/app')).map((f) => 'shim/app/' + f), ...fs.readdirSync(path.join(ROOT, 'shim/market')).map((f) => 'shim/market/' + f), 'shim/ui/Chat.tsx'];
+  const bad = [];
+  for (const f of files) {
+    const s = read(f);
+    for (const m of s.matchAll(/(?:rpc|act|sb\.rpc|nativeRpc)\(\s*'(tb_\w+|get_\w+|new_\w+|is_app_admin)'\s*(?:,\s*\{([^{}]*)\})?/g)) {
+      const name = m[1], sigs = fns[name];
+      if (!sigs) { bad.push(`${f}: ${name} – no such function`); continue; }
+      const keys = [...(m[2] || '').matchAll(/(?:^|,)\s*(p_?\w*|t)\s*:/g)].map((x) => x[1]);
+      if (keys.length && !sigs.some((sig) => keys.every((k) => sig.includes(k)))) bad.push(`${f}: ${name}(${keys.join(', ')}) – SQL has (${sigs.map((s2) => s2.join(', ')).join(' | ')})`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});

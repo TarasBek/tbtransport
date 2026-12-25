@@ -731,21 +731,34 @@ export function makeMarket(X) {
       const rq = ev.target.closest('[data-rq]'); if (rq) { rq.setAttribute('aria-pressed', rq.classList.toggle('on')); return; }
       const b = ev.target.closest('[data-m]'); if (!b || b.disabled) return;
       const a = b.getAttribute('data-m'), id = b.getAttribute('data-id'), l = data.board.concat(data.mine).find((x) => x.id === id);
+      /* buttons that only open something: one line each */
+      const ACT = {
+      order: () => orderPdf(l),
+      orderok: () => orderOk(l),
+      pod: () => podAdd(l),
+      inv: () => invoice(l),
+      netinfo: () => netInfo(l),
+      invite: () => invite(),
+      hist: () => history(l),
+      ecmr: () => ecmr(l),
+      revs: () => reviews(id, b.getAttribute('data-d')),
+      fleet: () => fleetDialog(() => load(true)),
+      share: () => shareLoad(l),
+      invxls: () => invXls(),
+      tplsave: () => tplSave(),
+      town: () => ap(id, true),
+      close: () => closeForm(),
+      post: () => post(b),
+      unbid: () => act('tb_bid_drop', { p_id: id }),
+      };
+      if (ACT[a]) return ACT[a]();
       if (a === 'prof') { if (window.tbProfile) { window.tbProfile(); return; } if (await firmDialog()) load(true); return; }
       if (a === 'firm') { if (me && (!me.name || !me.phone) && !(await profile(true))) return; if (await firmDialog()) load(true); else load(true); return; }
-      if (a === 'order') return orderPdf(l);
-      if (a === 'orderok') return orderOk(l);
-      if (a === 'pod') return podAdd(l);
-      if (a === 'inv') return invoice(l);
       if (a === 'paid' || a === 'unpaid') return paid(l, a === 'paid');
-      if (a === 'netinfo') return netInfo(l);
       if (a === 'new') { if (await ready()) openForm({}); return; }
       if (a === 'exp') { if (!OPEN.has(id)) { tollWant(l); bidsSeen(l); } OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); const c = root.querySelector(`[data-card="${id}"]`); draw(); const n = root.querySelector(`[data-card="${id}"]`); if (n && c && !OPEN.has(id)) n.scrollIntoView({ block: 'nearest' }); return; }
       if (a === 'fmap') { F.map = !F.map; BSEL = null; fsave(); return draw(); }
-      if (a === 'invite') return invite();
       if (a === 'alertnow') { try { await rpc('tb_alert_add', { p: { q: '', kmin: '', body: 'any', wmax: '', r: 0 } }); ALR = null; tbxToast('🔔 ' + tr('Готово: щойно з’явиться такий вантаж, прийде сповіщення'), 4000); } catch (e) { fail(e); } return; }
-      if (a === 'hist') return history(l);
-      if (a === 'ecmr') return ecmr(l);
       if (a === 'fback') { F.back = !F.back; fsave(); return draw(); }
       if (a === 'fopen') { F.open = !F.open; if (F.open && !ALR) rpc('tb_alerts_list').then((r) => { ALR = r || []; draw(); }).catch(() => {}); return draw(); }
       if (a === 'alertadd') { const R = +ls.get('tb_mk_km') || 0;
@@ -755,8 +768,6 @@ export function makeMarket(X) {
       if (a === 'alertuse') { const x = (ALR || []).find((y) => String(y.id) === id); if (x) { Object.assign(F, { q: x.q || '', kmin: x.kmin ? +x.kmin : 0, body: x.body || 'any', wmax: x.wmax ? String(x.wmax) : '' }); fsave(); draw(); } return; }
       if (a === 'chat') { const dd = b.getAttribute('data-d'), x = l || {}, bb = (x.bids || []).find((y) => y.driver === dd);
         return chatOpen(id, dd, (LG ? (bb ? bb.name : x.other && x.other.name) || '' : (x.company || (x.other && x.other.company) || '')) + ' · ' + (x.from_label || '').split(',')[0] + ' → ' + (x.to_label || '').split(',')[0]); }
-      if (a === 'revs') return reviews(id, b.getAttribute('data-d'));
-      if (a === 'fleet') return fleetDialog(() => load(true));
       if (a === 'counter') { const dd = b.getAttribute('data-d'), x = l && l.bids.find((y) => y.driver === dd); if (!x) return;
         const t = await tbDialog({ title: '↔️ ' + tr('Твоя ціна для') + ' ' + (x.name || ''), text: tr('Водій запропонував') + ' ' + eur(x.price) + '. ' + tr('Якщо він погодиться, вантаж одразу його.'), input: x.counter ? String(Number(x.counter)) : '', placeholder: '800', ok: 'Запропонувати', cancel: 'Скасувати' });
         if (t === null) return; const nn = num(t); if (!nn) return tbDialog({ title: 'Перевір ціну.', ok: 'Зрозуміло', center: true });
@@ -766,8 +777,6 @@ export function makeMarket(X) {
       if (a === 'freset') { Object.assign(F, FD, { q: F.q, open: true }); fsave(); return draw(); }
       if (a === 'go') { view = id; draw(); load(true); window.scrollTo(0, 0); return; }
       if (a === 'star' || a === 'unstar') { if (a === 'unstar' && !(await tbDialog({ title: 'Прибрати з моїх водіїв?', ok: 'Прибрати', cancel: 'Скасувати', danger: true, center: true }))) return; return act('tb_partner_set', { p_driver: id, p_on: a === 'star' }, a === 'star' ? 'Додано до моїх водіїв' : ''); }
-      if (a === 'share') return shareLoad(l);
-      if (a === 'invxls') return invXls();
       if (a === 'invview' || a === 'paysent') {
         const x = (Array.isArray(LX.inv) ? LX.inv : []).find((q) => q.id === id) || l; if (!x) return;
         if (a === 'invview') return docOpen('invoice', x.inv.doc, 'Rechnung ' + x.inv.no);
@@ -782,16 +791,12 @@ export function makeMarket(X) {
       }
       if (a === 'stopadd') { const j = form.stops.length; form.stops.push({ t: 'l' }); root.querySelector('.mk-stops').insertAdjacentHTML('beforeend', stopHTML(form.stops[j], j)); root.querySelector('#mk-s' + j).focus(); return; }
       if (a === 'stopdel') { const j = +id; form.stops[j].gone = true; const d = root.querySelector(`[data-si="${j}"]`); if (d) d.style.display = 'none'; return wayCalc(); }
-      if (a === 'tplsave') return tplSave();
       if (a === 'tpldel') {
         const sel = root.querySelector('#mk-tpl'), j = sel ? sel.value : ''; if (j === '') return tbDialog({ title: 'Спершу вибери шаблон у списку.', ok: 'Зрозуміло', center: true });
         if (!(await tbDialog({ title: tr('Видалити шаблон') + '?', text: LX.tpl[+j].name, ok: 'Видалити', cancel: 'Скасувати', danger: true, center: true }))) return;
         LX.tpl.splice(+j, 1); try { await docsPut('_mk', 'tpl', { list: LX.tpl }); } catch (e) { fail(e); } const o = sel.querySelector(`option[value="${j}"]`); if (o) o.remove(); return;
       }
       if (a === 'apply' || a === 'novat') return apply(b, a === 'novat');
-      if (a === 'town') return ap(id, true);
-      if (a === 'close') return closeForm();
-      if (a === 'post') return post(b);
       if (a === 'free') {
         b.disabled = true;
         if (data.free) return act('tb_free_set', { p_lat: null, p_lng: null, p_place: null, p_hours: 0 });
@@ -812,7 +817,6 @@ export function makeMarket(X) {
         const t = await d; if (t === null) return; const n = num(t); if (!n) return tbDialog({ title: 'Перевір ціну.', ok: 'Зрозуміло', center: true });
         return act('tb_load_bid', { p_id: id, p_price: n }, 'Пропозицію надіслано');
       }
-      if (a === 'unbid') return act('tb_bid_drop', { p_id: id });
       if (a === 'no') { if (await tbDialog({ title: 'Відмовитися від вантажу?', ok: 'Відмовитися', cancel: 'Скасувати', danger: true, center: true })) return act('tb_load_decline', { p_id: id }); return; }
       if (a === 'live') { await bgStart(true); return load(true); }
       if (a === 'step') {
