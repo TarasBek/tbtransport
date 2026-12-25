@@ -151,5 +151,6 @@
   "loads.ready.text": "Dispatchers and drivers see your name and phone when you agree on a load. Fill in the profile – it takes a minute.",
   "loads.terms.more": "In full: tbtransport.online/terms.html",
   "lg.gate.need": "Confirm your firm to post loads",
-  "lg.gate.text": "My firm: name, UID, address"
+  "lg.gate.text": "My firm: name, UID, address",
+  "fleet.removeTitle": "Remove from the fleet?"
 }

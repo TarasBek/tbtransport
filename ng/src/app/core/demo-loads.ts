@@ -77,7 +77,14 @@ const MINE: Load[] = [
 
 @Injectable()
 export class DemoLoads extends LoadsStore {
-  private state: LoadsData = { mine: MINE, board: BOARD, free: null, lost: [], unread: [] };
+  private state: LoadsData = {
+    mine: MINE,
+    board: BOARD,
+    free: null,
+    lost: [],
+    unread: [],
+    fleet: { crew: [{ id: 'c1', name: 'Andrii', vehicle: 'Sprinter W-5555' }], code: 'AB12CD34' },
+  };
   private alertList: Alert[] = [];
 
   override async load(): Promise<void> {
@@ -163,6 +170,13 @@ export class DemoLoads extends LoadsStore {
   }
   override async ecmrToken(): Promise<string> {
     return 'demo-token';
+  }
+  override async crew(id: string, driver: string | null): Promise<unknown> {
+    return this.patchMine(id, { crew_of: driver ? { id: driver, name: 'Andrii' } : null });
+  }
+  override async fleetCode(): Promise<unknown> {
+    this.state = { ...this.state, fleet: { ...this.state.fleet, code: 'NEW12345' } };
+    return null;
   }
   override async reviews(): Promise<Reviews | null> {
     return { stars: { avg: 4.8, n: 12 }, list: [{ stars: 5, text: 'Alles pünktlich' }] };

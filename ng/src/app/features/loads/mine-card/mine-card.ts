@@ -1,7 +1,8 @@
 /* One of the driver's own loads: the next step, route, contact, documents, payment, rating. Draws only. */
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { NEXT } from '../../../lib/loads';
+import { NEXT, active } from '../../../lib/loads';
+import { type CrewMember } from '../../../core/loads-store';
 import { type Load } from '../../../lib/loads.model';
 import { Button } from '../../../shared/button/button';
 import { FilePick } from '../../../shared/file-pick/file-pick';
@@ -26,7 +27,8 @@ export type MineAction =
   | 'ecmr'
   | 'invoice'
   | 'history'
-  | `rate:${number}`;
+  | `rate:${number}`
+  | `crew:${string}`;
 
 const DAY = 864e5;
 const MAX_STARS = 5;
@@ -56,11 +58,16 @@ export class MineCard {
   readonly open = input(false);
   readonly unread = input(0);
   readonly today = input.required<string>();
+  /** my fleet's drivers: who drives this load */
+  readonly crew = input<CrewMember[]>([]);
   readonly flip = output<void>();
   readonly act = output<MineAction>();
   /** photos or PDFs of the signed CMR */
   readonly pod = output<File[]>();
   protected readonly stars = Array.from({ length: MAX_STARS }, (_, i) => i + 1);
+  protected pickCrew(id: string): void {
+    this.act.emit(`crew:${id}`);
+  }
   protected rate(n: number): void {
     this.act.emit(`rate:${n}`);
   }
@@ -72,6 +79,9 @@ export class MineCard {
   protected readonly hasDocs = computed(
     () =>
       ['taken', 'onway', 'loaded', 'delivered'].includes(this.load().status) && !!this.load().other,
+  );
+  protected readonly crewSel = computed(
+    () => !this.load().crew && this.crew().length > 0 && active(this.load()),
   );
   protected readonly pods = computed(() => this.load().pod ?? []);
   protected readonly route = computed(() => {

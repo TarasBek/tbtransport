@@ -128,6 +128,19 @@
       <p class="n">{{ load().note }}</p>
     }
     <ng-container *ngTemplateOutlet="docs" />
+    @if (crewSel()) {
+      <label class="crew">
+        👤 {{ 'fleet.who' | t }}
+        <select #cw (change)="pickCrew(cw.value)">
+          <option value="">{{ 'fleet.me' | t }}</option>
+          @for (x of crew(); track x.id) {
+            <option [value]="x.id" [selected]="load().crew_of?.id === x.id">
+              {{ (x.name || '') + (x.vehicle ? ' · ' + x.vehicle : '') }}
+            </option>
+          }
+        </select>
+      </label>
+    }
     @if (next()) {
       @if (load().other?.phone; as ph) {
         <div class="b">

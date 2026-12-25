@@ -31,3 +31,22 @@
 .st button.on {
   color: var(--warn);
 }
+
+.crew {
+  display: block;
+  margin: var(--sp-2) 0 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}
+.crew select {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: 2px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  font-size: var(--fs-m);
+}

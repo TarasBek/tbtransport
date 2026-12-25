@@ -151,5 +151,6 @@
   "loads.ready.text": "Affréteurs et chauffeurs voient ton nom et ton téléphone quand vous vous mettez d'accord. Remplis le profil – une minute.",
   "loads.terms.more": "En entier : tbtransport.online/terms.html",
   "lg.gate.need": "Confirme ta société pour publier des chargements",
-  "lg.gate.text": "Ma société : nom, TVA, adresse"
+  "lg.gate.text": "Ma société : nom, TVA, adresse",
+  "fleet.removeTitle": "Retirer de la flotte ?"
 }

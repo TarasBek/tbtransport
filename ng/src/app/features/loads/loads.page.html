@@ -53,12 +53,14 @@
       </div>
     }
   } @else {
+    <tb-fleet-box [fleet]="data()?.fleet" (changed)="reload()" />
     @for (l of activeList(); track l.id) {
       <tb-mine-card
         [load]="l"
         [open]="open().has(l.id)"
         [unread]="unread(l.id)"
         [today]="today"
+        [crew]="data()?.fleet?.crew ?? []"
         (flip)="flip(l.id)"
         (act)="onMine(l, $event)"
         (pod)="pod(l, $event)"

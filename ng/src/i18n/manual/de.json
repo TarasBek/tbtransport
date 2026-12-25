@@ -151,5 +151,6 @@
   "loads.ready.text": "Disponenten und Fahrer sehen deinen Namen und dein Telefon, wenn ihr eine Ladung vereinbart. Fülle das Profil aus – das dauert eine Minute.",
   "loads.terms.more": "Vollständig: tbtransport.online/terms.html",
   "lg.gate.need": "Bestätige deine Firma, um Ladungen einzustellen",
-  "lg.gate.text": "Meine Firma: Name, UID, Adresse"
+  "lg.gate.text": "Meine Firma: Name, UID, Adresse",
+  "fleet.removeTitle": "Aus dem Fuhrpark entfernen?"
 }

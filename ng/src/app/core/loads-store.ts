@@ -19,6 +19,7 @@ export interface LoadsData {
   lost: Load[];
   /** unread chat messages per load (and driver, for a dispatcher) */
   unread: Unread[];
+  fleet?: Fleet | null;
 }
 export interface Unread {
   load: string;
@@ -29,6 +30,19 @@ export type EcmrSigs = Partial<Record<'sender' | 'receiver', Signature & { token
 export interface Reviews {
   stars?: { avg?: number; n: number };
   list?: { stars: number; text?: string; at?: string; by?: string }[];
+}
+export interface CrewMember {
+  id: string;
+  name?: string;
+  vehicle?: string;
+  phone?: string;
+  load?: { from: string; to: string } | null;
+}
+/** my fleet: the firm I drive for (owner), or my own drivers (crew) and the join code */
+export interface Fleet {
+  owner?: { company?: string; name?: string } | null;
+  crew?: CrewMember[];
+  code?: string | null;
 }
 export interface Alert {
   id: number;
@@ -61,12 +75,13 @@ export class LoadsStore {
   async load(): Promise<void> {
     const uid = this.uid();
     try {
-      const [mine, board, free, lost, unread] = await Promise.all([
+      const [mine, board, free, lost, unread, fleet] = await Promise.all([
         this.rpc<Load[]>('tb_loads_mine'),
         this.rpc<Load[]>('tb_loads_board'),
         this.rpc<FreeMe | null>('tb_free_me'),
         this.rpc<Load[]>('tb_bids_lost').catch(() => []),
         this.rpc<Unread[]>('tb_msg_unread').catch(() => []),
+        this.rpc<Fleet | null>('tb_fleet_list').catch(() => null),
       ]);
       const d: LoadsData = {
         mine: (mine ?? []).filter((l) => !l.own),
@@ -74,6 +89,7 @@ export class LoadsStore {
         free,
         lost: lost ?? [],
         unread: unread ?? [],
+        fleet,
       };
       this.data.set(d);
       this.error.set('');
@@ -151,6 +167,21 @@ export class LoadsStore {
   /** a one-time sign link for the sender or receiver; → its token */
   ecmrToken(id: string, role: 'sender' | 'receiver'): Promise<string> {
     return this.rpc<string>('tb_ecmr_new', { p_id: id, p_role: role });
+  }
+  fleetCode(): Promise<unknown> {
+    return this.rpc('tb_fleet_code');
+  }
+  /** → the firm's name */
+  fleetJoin(code: string): Promise<string> {
+    return this.rpc<string>('tb_fleet_join', { p_code: code });
+  }
+  /** a driver's vehicle in my fleet, or the driver out of it */
+  fleetSet(driver: string, vehicle: string | null, remove: boolean): Promise<unknown> {
+    return this.rpc('tb_fleet_set', { p_driver: driver, p_vehicle: vehicle, p_remove: remove });
+  }
+  /** who of my fleet drives this load (null: I do) */
+  crew(id: string, driver: string | null): Promise<unknown> {
+    return this.rpc('tb_load_crew', { p_id: id, p_driver: driver });
   }
   /** a counter offer from the dispatcher, accepted */
   counterOk(id: string, price: number): Promise<unknown> {

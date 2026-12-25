@@ -29,6 +29,7 @@ import { LoadFlows } from './load-flows';
 import { MineCard, type MineAction } from './mine-card/mine-card';
 import { NetInfo } from './net-info';
 import { LogistView } from './logist/logist-view';
+import { FleetBox } from './fleet/fleet-box';
 import { MeService } from '../../core/me';
 import { Background } from '../../core/background';
 import { LoadOverlays } from './overlays/load-overlays';
@@ -39,7 +40,17 @@ const OLD_PAGE = '../loads.html';
 
 @Component({
   selector: 'tb-loads-page',
-  imports: [Button, Chips, TPipe, BoardCard, BoardFilters, MineCard, LoadOverlays, LogistView],
+  imports: [
+    Button,
+    Chips,
+    TPipe,
+    BoardCard,
+    BoardFilters,
+    MineCard,
+    LoadOverlays,
+    LogistView,
+    FleetBox,
+  ],
   providers: [LoadFlows, NetInfo],
   templateUrl: './loads.page.html',
   styleUrl: './loads.page.css',
@@ -129,7 +140,7 @@ export class LoadsPage {
   }
 
   /** fresh lists; then the dispatcher of a running load sees where the driver is (every 5 minutes, app open) */
-  private async reload(): Promise<void> {
+  protected async reload(): Promise<void> {
     await this.store.load();
     const running = this.activeList();
     if (this.settings.get(KEYS.nbLoads) && !running.some((l) => l.status === 'loaded'))
@@ -206,6 +217,7 @@ export class LoadsPage {
     else if (a === 'cancel') ok = await this.flows.cancel(l);
     else if (a === 'paid' || a === 'unpaid') ok = await this.flows.paid(l, a === 'paid');
     else if (a.startsWith('rate:')) ok = await this.flows.rate(l, Number(a.slice('rate:'.length)));
+    else if (a.startsWith('crew:')) ok = await this.flows.crew(l, a.slice('crew:'.length) || null);
     if (ok) await this.store.load();
   }
 

@@ -151,5 +151,6 @@
   "loads.ready.text": "Transitarios y conductores ven tu nombre y teléfono cuando acordáis una carga. Rellena el perfil – es un minuto.",
   "loads.terms.more": "Completo: tbtransport.online/terms.html",
   "lg.gate.need": "Confirma tu empresa para publicar cargas",
-  "lg.gate.text": "Mi empresa: nombre, NIF-IVA, dirección"
+  "lg.gate.text": "Mi empresa: nombre, NIF-IVA, dirección",
+  "fleet.removeTitle": "¿Quitar de la flota?"
 }

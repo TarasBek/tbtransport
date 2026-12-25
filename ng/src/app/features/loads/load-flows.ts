@@ -179,6 +179,11 @@ export class LoadFlows {
     };
   }
 
+  /** who of my fleet drives the load: the driver gets the trip without the price */
+  crew(l: Load, driver: string | null): Promise<boolean> {
+    return this.act(() => this.store.crew(l.id, driver), driver ? 'fleet.sent' : 'firm.saved');
+  }
+
   async cancel(l: Load): Promise<boolean> {
     const ok = await this.danger(
       this.t('loads.refuseTitle'),

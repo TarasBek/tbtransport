@@ -106,3 +106,19 @@ test('loads: e-CMR – the sender signed, a QR for the receiver, the document', 
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('loads: my fleet – a new code; a load handed to a fleet driver', async () => {
+  const { page, errors, close } = await open('/loads');
+  await page.getByRole('radio', { name: /Мої/ }).click();
+  await page.getByRole('button', { name: /Мій флот/ }).click();
+  await page.getByText('AB12CD34').waitFor();
+  await page.getByRole('button', { name: 'Новий код' }).click();
+  await page.getByText('NEW12345').waitFor();
+  await page.mouse.click(10, 10);
+  const card = page.locator('tb-mine-card', { hasText: 'Budapest' });
+  await card.getByRole('button', { name: /Детальніше/ }).click();
+  await card.locator('select').selectOption('c1');
+  await page.getByText('✓ Водієві надіслано рейс').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

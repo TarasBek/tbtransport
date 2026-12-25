@@ -151,5 +151,6 @@
   "loads.ready.text": "Spedytorzy i kierowcy widzą twoje imię i telefon, gdy umawiacie się na ładunek. Uzupełnij profil – to minuta.",
   "loads.terms.more": "W całości: tbtransport.online/terms.html",
   "lg.gate.need": "Potwierdź firmę, aby wystawiać ładunki",
-  "lg.gate.text": "Moja firma: nazwa, NIP UE, adres"
+  "lg.gate.text": "Moja firma: nazwa, NIP UE, adres",
+  "fleet.removeTitle": "Usunąć z floty?"
 }

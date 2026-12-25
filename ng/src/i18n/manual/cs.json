@@ -151,5 +151,6 @@
   "loads.ready.text": "Dispečeři a řidiči vidí tvé jméno a telefon, když se domluvíte na nákladu. Vyplň profil – zabere to minutu.",
   "loads.terms.more": "Celé: tbtransport.online/terms.html",
   "lg.gate.need": "Potvrď firmu, abys mohl zadávat náklady",
-  "lg.gate.text": "Moje firma: název, DIČ, adresa"
+  "lg.gate.text": "Moje firma: název, DIČ, adresa",
+  "fleet.removeTitle": "Odebrat z vozového parku?"
 }

@@ -1,0 +1,41 @@
+<tb-sheet [heading]="'🚚 ' + ('fleet.title' | t)" (closed)="closed.emit()">
+  @if (fleet().owner; as o) {
+    <p class="r">{{ o.company || o.name || '' }}</p>
+    <p class="s">{{ 'fleet.youDrive' | t }}</p>
+    <tb-button wide kind="danger" (pressed)="act.emit('leave')">{{ 'fleet.leave' | t }}</tb-button>
+  } @else {
+    <p class="s">{{ 'fleet.hint' | t }}</p>
+    @for (x of fleet().crew ?? []; track x.id) {
+      <div class="row">
+        <b>{{ x.name || '' }}</b>{{ x.vehicle ? ' · 🚐 ' + x.vehicle : ''
+        }}{{ x.phone ? ' · +' + x.phone : '' }}
+        <small>{{ x.load ? x.load.from + ' → ' + x.load.to : ('fleet.free' | t) }}</small>
+        <div class="acts">
+          <button type="button" class="lnk" (click)="vehicle.emit(x)">
+            ✏️ {{ 'fleet.vehicle' | t }}
+          </button>
+          <button type="button" class="lnk bad" (click)="remove.emit(x)">
+            {{ 'form.remove' | t }}
+          </button>
+        </div>
+      </div>
+    } @empty {
+      <p class="s">{{ 'fleet.nobody' | t }}</p>
+    }
+    <h4>➕ {{ 'fleet.add' | t }}</h4>
+    @if (fleet().code; as code) {
+      <p class="code">{{ code }}</p>
+      <div class="two">
+        <tb-button (pressed)="act.emit('share')">{{ 'fleet.send' | t }}</tb-button>
+        <tb-button kind="ghost" (pressed)="act.emit('code')">{{ 'fleet.newCode' | t }}</tb-button>
+      </div>
+    } @else {
+      <tb-button wide (pressed)="act.emit('code')">{{ 'fleet.getCode' | t }}</tb-button>
+    }
+    @if (!fleet().crew?.length) {
+      <button type="button" class="lnk c" (click)="act.emit('join')">
+        {{ 'fleet.haveCode' | t }}
+      </button>
+    }
+  }
+</tb-sheet>
