@@ -34,7 +34,7 @@ test('me first, then by distance', () => {
 
 test('the code from a pasted invitation', () => {
   expect(codeFrom('ab12cd')).toBe('AB12CD');
-  expect(codeFrom('Join … https://x/#7KXY2A\n`7KXY2A`')).toBe('7KXY2A');
+  expect(codeFrom('Join … https://x/#7FXY2A\n`7FXY2A`')).toBe('7FXY2A');
 });
 
 test('who takes the group over', () => {
