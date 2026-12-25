@@ -425,7 +425,7 @@ end $$;
 -- ---------- дані фірми, умови, документи рейсу ----------
 create or replace function public.tb_firm_set(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); f jsonb := '{}'; k text; cc text := upper(left(coalesce(p->>'country', ''), 2)); iu date; adm boolean := is_app_admin();
-  v text := nullif(upper(regexp_replace(coalesce(p->>'vat', ''), '[^A-Za-z0-9+*]', '', 'g')), '');
+  v text := nullif(upper(regexp_replace(coalesce(p->>'vat', ''), '[^A-Za-z0-9+*]', '', 'g')), ''); oc text; os text; nc text; again boolean := false;
 begin
   if me is null then raise exception 'not_signed_in'; end if;
   foreach k in array array['addr', 'zip', 'city', 'email', 'gisa'] loop
@@ -434,11 +434,17 @@ begin
   if cc ~ '^[A-Z]{2}$' then f := f || jsonb_build_object('country', cc); end if;
   begin iu := nullif(p->>'ins_until', '')::date; exception when others then raise exception 'bad_date'; end;
   if adm and v is not null and v !~ '^[A-Z]{2}[A-Z0-9+*]{2,13}$' then raise exception 'bad_vat'; end if;
-  update tb_people set firm = f, ins_company = left(nullif(trim(p->>'ins_company'), ''), 80), ins_until = iu,
-    company = case when coalesce(trim(p->>'company'), '') = '' or (vat_status in ('ok', 'pending', 'review', 'blocked') and not adm) then company else left(trim(p->>'company'), 80) end, -- перевірену назву змінює лише власник додатка
+  select company, vat_status into oc, os from tb_people where user_id = me;
+  if not found then raise exception 'need_profile'; end if;
+  nc := left(nullif(trim(coalesce(p->>'company', '')), ''), 80);
+  -- a checked firm may be renamed, but then the app owner checks it again (while the EU check runs, or when blocked, the name stays)
+  if nc is null or nc = oc or (os in ('pending', 'blocked') and not adm) then nc := oc;
+  elsif os in ('ok', 'review') and not adm then again := true; end if;
+  update tb_people set firm = f, ins_company = left(nullif(trim(p->>'ins_company'), ''), 80), ins_until = iu, company = nc,
+    vat_status = case when again then 'review' else vat_status end, vat_note = case when again then 'rename' else vat_note end,
     vat = case when adm and p ? 'vat' then v else vat end, updated_at = now()
     where user_id = me;
-  if not found then raise exception 'need_profile'; end if;
+  if again then perform tb_firm_admins('firm'); end if;
   return tb_me();
 end $$;
 -- поліс CMR водія: посилання на файл з його Google Диска (порожньо = прибрати)

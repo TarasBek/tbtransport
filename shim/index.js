@@ -18,7 +18,7 @@ const PUBLIC_LINK = !!(PUBLIC_UID || PUBLIC_TOKEN);
    text is swapped from a dictionary (www/i18n/<lang>.json) as it appears. Default: English. ---------------- */
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['pl', 'Polski'], ['es', 'Español'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['uk', 'Українська']];
 const LANG_KEY = 'tb_lang';
-const I18N_VER = 'ec7c37a6'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
+const I18N_VER = 'c765b11b'; /* hash of www/i18n/*.json – the phone refetches the dictionary when it changes */
 const LANG = (() => { let l = null; try { l = localStorage.getItem(LANG_KEY); } catch (e) {} return LANGS.some((x) => x[0] === l) ? l : 'en'; })();
 const LOCALE = { en: 'en-GB', de: 'de-AT', fr: 'fr-FR', pl: 'pl-PL', es: 'es-ES', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' }[LANG];
 const I18N_ON = LANG !== 'uk' && !(PAGE === 'status' && PUBLIC_LINK);
@@ -1852,6 +1852,7 @@ function chooserSheet(inp, acc) {
     const bg = document.createElement('div'); bg.className = 'tbx-sh-bg';
     const sh = document.createElement('div'); sh.className = 'tbx-sh';
     sh.innerHTML = '<div class="hd"></div><div class="tt">Додати фото чи скан</div>' +
+      (docScanOn() ? '<button type="button" data-k="doc" style="border:1.5px solid var(--ink,#1c1d1f)"><span>📄 Сканувати документ<small style="display:block;font-weight:600;font-size:12px;color:#6b6e73;margin-top:2px">' + tr('Сам знайде аркуш, обріже й вирівняє – чек, CMR') + '</small></span></button>' : '') +
       '<button type="button" data-k="cam"><span>📷 Сфотографувати</span></button>' +
       '<button type="button" data-k="gal"><span>🖼 З галереї</span></button>' +
       '<button type="button" data-k="file"><span>📁 З файлів (фото, PDF)</span></button>' +
@@ -1861,6 +1862,7 @@ function chooserSheet(inp, acc) {
     sh.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-k]'); if (!b) return; const k = b.getAttribute('data-k'); close();
       if (k === 'scan') { scanFlow(inp); return; }
+      if (k === 'doc') { docScanFlow(inp); return; }
       if (k === 'cam') { inp.setAttribute('accept', 'image/*'); inp.setAttribute('capture', 'environment'); }
       else if (k === 'gal') { inp.setAttribute('accept', 'image/*'); inp.removeAttribute('capture'); }
       else { inp.setAttribute('accept', acc || 'image/*,application/pdf'); inp.removeAttribute('capture'); }
@@ -1904,6 +1906,31 @@ async function scanFlow(inp) {
     const more = await tbDialog({ title: '✓ Скановано сторінок: ' + files.length, text: 'Поклади наступну сторінку і натисни «Ще сторінку», або «Готово», щоб надіслати.', ok: 'Ще сторінку', cancel: 'Готово' });
     if (!more) break;
   }
+  if (!files.length) return;
+  const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
+  inp.files = dt.files;
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/* ---------------- 📄 document scan on the phone (ML Kit Document Scanner in the app, TbDocScan): finds the sheet, crops,
+   straightens and cleans it like a scanner – receipts, CMR. Free, runs on the phone. Older APKs and the website keep the usual photo. */
+const docScanOn = () => { try { const C = scanCap(); return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable('TbDocScan')); } catch (e) { return false; } };
+/* → array of JPEG files; [] when the person cancelled; null when this phone can't (no Play services, too little memory) */
+async function docScan(pages) {
+  try {
+    const r = await scanCap().nativePromise('TbDocScan', 'scan', { pages: pages || 1, gallery: true });
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+    return (r && r.pages || []).map((d, i) => b64File(String(d).split(',')[1] || '', 'scan-' + stamp + '-' + (i + 1) + '.jpg', 'image/jpeg'));
+  } catch (e) {
+    const m = String((e && (e.message || e.code)) || e);
+    if (/busy/.test(m)) return [];
+    tbxToast(/unsupported|UNSUPPORTED/i.test(m) ? tr('Сканер документів на цьому телефоні недоступний – зроби звичайне фото.') : tr('Сканер не відкрився') + ': ' + m, 5000);
+    return null;
+  }
+}
+async function docScanFlow(inp) {
+  const files = await docScan(inp.multiple ? 10 : 1);
+  if (files === null) { inp.setAttribute('accept', 'image/*'); inp.setAttribute('capture', 'environment'); PICK_PASS = inp; nativeClick.call(inp); PICK_PASS = null; return; }
   if (!files.length) return;
   const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
   inp.files = dt.files;
@@ -2564,7 +2591,10 @@ function pickOne() {
 const blobB64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(b); });
 if (PAGE === 'ausgaben') {
   if (!window.TB_OCR) window.TB_OCR = ocrOn() ? async () => { /* (a test may put its own in first) */
-    const f = await pickOne(); if (!f) return null;
+    let f = null;
+    if (docScanOn()) { const L = await docScan(1); if (L === null) f = await pickOne(); else f = L[0] || null; } /* scanner first: a cropped, straight receipt reads much better */
+    else f = await pickOne();
+    if (!f) return null;
     tbxToast('⏳ ' + tr('Читаю чек…'), 0);
     try {
       const blob = await shrinkPhoto(f), r = await window.Capacitor.nativePromise('TbOcr', 'read', { data: await blobB64(blob) });
