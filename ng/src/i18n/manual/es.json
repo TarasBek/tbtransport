@@ -134,5 +134,14 @@
   "docs.fillFirm": "Rellenar",
   "hist.other": "Evento",
   "chat.refused": "No se pudo enviar ({code})",
-  "ecmr.away": "a {n} km de la dirección"
+  "ecmr.away": "a {n} km de la dirección",
+  "lg.counterTitle": "Tu precio para {name}",
+  "lg.counterText": "El conductor ofreció {p}. Si acepta, la carga es suya.",
+  "lg.pickTitle": "¿Elegir al conductor: {name}?",
+  "lg.refuseTitle": "¿Rechazar el precio {p}?",
+  "lg.task.choose": "Elige conductor · {n}",
+  "lg.task.msgs": "Mensajes nuevos · {n}",
+  "lg.task.inv": "Factura {no} · {sum} € · hasta {due}",
+  "lg.task.invLate": "Factura {no} · {sum} € · vencida",
+  "lg.tripsTogether": "viajes juntos: {n}"
 }

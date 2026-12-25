@@ -134,5 +134,14 @@
   "docs.fillFirm": "Vyplnit",
   "hist.other": "Událost",
   "chat.refused": "Nepodařilo se odeslat ({code})",
-  "ecmr.away": "{n} km od adresy"
+  "ecmr.away": "{n} km od adresy",
+  "lg.counterTitle": "Tvoje cena pro {name}",
+  "lg.counterText": "Řidič nabídl {p}. Když souhlasí, náklad je hned jeho.",
+  "lg.pickTitle": "Vybrat řidiče: {name}?",
+  "lg.refuseTitle": "Odmítnout cenu {p}?",
+  "lg.task.choose": "Vyber řidiče · {n}",
+  "lg.task.msgs": "Nové zprávy · {n}",
+  "lg.task.inv": "Faktura {no} · {sum} € · do {due}",
+  "lg.task.invLate": "Faktura {no} · {sum} € · po splatnosti",
+  "lg.tripsTogether": "jízd spolu: {n}"
 }

@@ -1,0 +1,67 @@
+<h2>{{ 'lg.attention' | t }}</h2>
+@if (empty()) {
+  <div class="c">
+    <b>👋 {{ 'lg.firstLoad' | t }}</b>
+    <tb-button wide (pressed)="newLoad.emit()">＋ {{ 'lg.newLoad' | t }}</tb-button>
+  </div>
+}
+@for (t of tasks(); track $index) {
+  <button type="button" class="c task" (click)="go.emit(t[4])">
+    <b>{{ t[0] }} {{ t[1] | t: t[2] }}</b
+    ><span>{{ t[3] }}</span>
+  </button>
+} @empty {
+  <div class="c ok">✓ {{ 'lg.allOk' | t }}</div>
+}
+
+<h2>{{ 'lg.onRoad' | t }} · {{ road().length }}</h2>
+@for (l of road(); track l.id) {
+  <div class="c">
+    <div class="top">
+      <tb-status-tag [status]="l.status" [logist]="true" />
+      <b>{{ l.agreed || l.price || 0 | eur0 }}</b>
+    </div>
+    <p class="r">{{ l.from_label }} → {{ l.to_label }}</p>
+    <p class="s">
+      🚐 <b>{{ l.other?.name || '' }}</b>{{ l.other?.company ? ' · ' + l.other?.company : '' }}
+      @if (eta(l); as e) {
+        <br />📍 ~{{ e[0] }} km · ~{{ e[1] }} {{ 'lg.min' | t }}
+      }
+    </p>
+    <div class="docs">
+      <button type="button" class="doc" (click)="share.emit(l)">🔗 {{ 'lg.share' | t }}</button>
+      @if (l.pos_at) {
+        <a class="doc" [href]="where(l)" target="_blank" rel="noopener"
+          >📍 {{ 'lg.whereDriver' | t }}</a
+        >
+      }
+      @if (l.other?.phone; as ph) {
+        <a class="doc" [href]="'tel:+' + ph">📞</a>
+      }
+    </div>
+  </div>
+} @empty {
+  <div class="c ok">{{ 'lg.noRoad' | t }}</div>
+}
+
+<h2>{{ 'lg.stats' | t }}</h2>
+<tb-chips [options]="periods()" [value]="per()" (valueChange)="perChange.emit($event)" />
+@if (statsError()) {
+  <p class="bad">{{ statsError() | t }}</p>
+} @else if (tiles(); as T) {
+  <tb-stat-tiles [tiles]="T" [columns]="3" />
+  @if (months().length) {
+    <div class="c">
+      <p class="s">{{ 'lg.turnover12' | t }}</p>
+      <tb-bar-chart [rows]="months()" />
+    </div>
+  }
+  @if (best().length) {
+    <div class="c">
+      <p class="s">{{ 'lg.bestDrivers' | t }}</p>
+      <tb-bar-chart [rows]="best()" />
+    </div>
+  }
+} @else {
+  <p class="s">⏳</p>
+}

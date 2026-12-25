@@ -15,6 +15,7 @@ export interface Trust {
 export interface Person {
   id?: string;
   name?: string;
+  vehicle?: string;
   company?: string;
   phone?: string;
   vat?: string | null;
@@ -58,6 +59,13 @@ export interface Bid {
   driver: string;
   price: number;
   name?: string;
+  vehicle?: string;
+  partner?: boolean;
+  stars?: Stars;
+  trust?: Trust;
+  away?: number | null;
+  busy?: boolean;
+  counter?: number | null;
 }
 export interface Invoice {
   no: string;
@@ -121,4 +129,50 @@ export interface Load {
   crew_of?: { id: string; name?: string } | null;
   cancelled?: boolean;
   delivered_at?: Iso | null;
+  /** where the driver was last seen (dispatcher's side) */
+  pos_lat?: number | null;
+  pos_lng?: number | null;
+  pos_at?: Iso | null;
+}
+/** a driver as the dispatcher sees them: own («partners») or free right now */
+export interface Driver {
+  id: string;
+  name?: string;
+  company?: string;
+  vehicle?: string;
+  phone?: string;
+  stars?: Stars;
+  trust?: Trust;
+  place?: string;
+  updated_at?: Iso;
+  busy?: boolean;
+  free_at?: Iso | null;
+  n?: number;
+  last?: Iso | null;
+  lat?: number;
+  lng?: number;
+}
+export interface LogistStats {
+  done: number;
+  sum: number;
+  km: number;
+  posted: number;
+  cancelled: number;
+  open_sum: number;
+  late?: number;
+  months: { m: string; sum: number }[];
+  drivers: { name: string; n: number; sum: number }[];
+}
+/** a driver's invoice in the dispatcher's list */
+export interface DriverInvoice {
+  id: string;
+  inv: Invoice;
+  company?: string;
+  name?: string;
+  vat?: string;
+  from_label: string;
+  to_label: string;
+  load_date: Iso;
+  paid_at?: Iso | null;
+  pay_sent_at?: Iso | null;
 }

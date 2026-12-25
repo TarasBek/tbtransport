@@ -20,3 +20,7 @@ span {
   font-size: var(--fs-xs);
   color: var(--mute);
 }
+.tiles.cols {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(var(--cols), 1fr);
+}

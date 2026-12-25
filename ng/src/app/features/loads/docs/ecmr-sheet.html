@@ -21,14 +21,16 @@
           </small>
         } @else {
           <small>{{ 'ecmr.notYet' | t }}</small>
-          <div class="acts">
-            <button type="button" class="lnk" (click)="showQr.emit(r.role)">
-              ▦ {{ 'ecmr.showQr' | t }}
-            </button>
-            <button type="button" class="lnk" (click)="send.emit(r.role)">
-              📤 {{ 'ecmr.sendLink' | t }}
-            </button>
-          </div>
+          @if (canAsk()) {
+            <div class="acts">
+              <button type="button" class="lnk" (click)="showQr.emit(r.role)">
+                ▦ {{ 'ecmr.showQr' | t }}
+              </button>
+              <button type="button" class="lnk" (click)="send.emit(r.role)">
+                📤 {{ 'ecmr.sendLink' | t }}
+              </button>
+            </div>
+          }
         }
       </div>
     }

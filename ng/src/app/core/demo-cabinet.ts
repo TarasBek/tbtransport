@@ -31,7 +31,7 @@ export class DemoMe extends MeService {
   constructor() {
     super();
     this.me.set({
-      role: 'driver',
+      role: localStorage.getItem('tb_role') === 'logist' ? 'logist' : 'driver', // a test can open the dispatcher's side
       name: 'Demo Driver',
       phone: '436601234567',
       vehicle: 'Fiat Doblo',

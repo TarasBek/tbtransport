@@ -28,6 +28,8 @@ import { BoardFilters } from './board-filters/board-filters';
 import { LoadFlows } from './load-flows';
 import { MineCard, type MineAction } from './mine-card/mine-card';
 import { NetInfo } from './net-info';
+import { LogistView } from './logist/logist-view';
+import { MeService } from '../../core/me';
 import { LoadOverlays } from './overlays/load-overlays';
 import { BoardPrefs } from './board-prefs';
 
@@ -36,7 +38,7 @@ const OLD_PAGE = '../loads.html';
 
 @Component({
   selector: 'tb-loads-page',
-  imports: [Button, Chips, TPipe, BoardCard, BoardFilters, MineCard, LoadOverlays],
+  imports: [Button, Chips, TPipe, BoardCard, BoardFilters, MineCard, LoadOverlays, LogistView],
   providers: [LoadFlows, NetInfo],
   templateUrl: './loads.page.html',
   styleUrl: './loads.page.css',
@@ -53,6 +55,9 @@ export class LoadsPage {
   protected readonly flows = inject(LoadFlows);
   private readonly netInfo = inject(NetInfo);
   private readonly overlays = viewChild.required(LoadOverlays);
+  private readonly meService = inject(MeService);
+  /** the dispatcher sees the dispatcher's screens; null until the profile is known */
+  protected readonly logist = signal<boolean | null>(null);
   protected readonly data = this.store.data;
   protected readonly error = this.store.error;
   protected readonly view = signal<'board' | 'mine'>(
@@ -106,9 +111,18 @@ export class LoadsPage {
   );
 
   constructor() {
-    void this.store.load();
-    const t = setInterval(() => void (document.hidden ? undefined : this.store.load()), RELOAD_MS);
+    void this.start();
+    const t = setInterval(
+      () => void (document.hidden || this.logist() !== false ? undefined : this.store.load()),
+      RELOAD_MS,
+    );
     inject(DestroyRef).onDestroy(() => clearInterval(t));
+  }
+
+  private async start(): Promise<void> {
+    const me = this.meService.me() ?? (await this.meService.load().catch(() => null));
+    this.logist.set(me?.role === 'logist');
+    if (!this.logist()) await this.store.load();
   }
 
   protected net(l: Load, d: number | null): number | null {

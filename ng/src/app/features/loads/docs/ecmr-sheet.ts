@@ -23,6 +23,8 @@ export class EcmrSheet {
   readonly load = input.required<Load>();
   readonly sigs = input.required<EcmrSigs>();
   /** a sign link shown as QR */
+  /** only the driver hands out sign links */
+  readonly canAsk = input(true);
   readonly qr = input<{ role: Role; url: string } | null>(null);
   readonly closed = output<void>();
   readonly showQr = output<Role>();

@@ -57,11 +57,11 @@ export class DocFlows {
   private readonly t = (k: string, p?: Record<string, string | number>): string =>
     this.i18n.t(k, p);
 
-  async order(l: Load): Promise<Shown | null> {
+  async order(l: Load, logist = false): Promise<Shown | null> {
     const me = await this.me();
     if (!me || !firmReady(me)) return this.needFirm('docs.needFirmOrder');
     return {
-      doc: { kind: 'order', doc: orderDocOf(l, partyOf(me), partyOf(l.other ?? {}), false) },
+      doc: { kind: 'order', doc: orderDocOf(l, partyOf(me), partyOf(l.other ?? {}), logist) },
       name: 'Transportauftrag ' + orderNo(l),
     };
   }
@@ -88,10 +88,17 @@ export class DocFlows {
       await this.links.copy(text + ' ' + url); /* cancelled counts as done */
   }
 
-  async ecmrDoc(l: Load, sigs: EcmrSigs): Promise<Shown | null> {
+  async ecmrDoc(l: Load, sigs: EcmrSigs, logist = false): Promise<Shown | null> {
     const me = await this.me();
     if (!me) return null;
-    const d = ecmrDocOf(l, partyOf(me), partyOf(l.other ?? {}), false, me.vehicle ?? '', sigs);
+    const d = ecmrDocOf(
+      l,
+      partyOf(me),
+      partyOf(l.other ?? {}),
+      logist,
+      (logist ? l.other?.vehicle : me.vehicle) ?? '',
+      sigs,
+    );
     return { doc: { kind: 'ecmr', doc: d }, name: 'e-CMR ' + d.no };
   }
 

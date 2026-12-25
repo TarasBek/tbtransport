@@ -1,0 +1,204 @@
+<ng-template #tag>
+  @if (load().status === 'open' && bids().length) {
+    <span class="tag g">{{ 'lg.choose' | t }} · {{ bids().length }}</span>
+  } @else {
+    <tb-status-tag [status]="load().status" [logist]="true" />
+  }
+</ng-template>
+<ng-template #hint>
+  @if (load().status === 'taken' && !load().order_ok_at) {
+    ✍️ {{ 'lg.task.order' | t }}
+  } @else if (load().status === 'delivered' && !load().pod?.length) {
+    📷 {{ 'lg.task.cmr' | t }}
+  } @else if (load().inv && !load().paid_at) {
+    @if (late()) {
+      <b class="bad">⚠️ {{ 'loads.late' | t }}</b>
+    } @else {
+      🧾 {{ 'loads.payUntil' | t }} {{ load().inv?.due ?? '' | tbDate: 'full' }}
+    }
+  } @else if (load().paid_at) {
+    ✓ {{ 'loads.paid' | t }}
+  }
+</ng-template>
+
+<tb-load-frame
+  [open]="open()"
+  [attention]="unread()() > 0 || (load().status === 'open' && bids().length > 0)"
+  (flip)="flip.emit()"
+>
+  @if (open()) {
+    <tb-load-head [load]="load()" [logist]="true"
+      ><ng-container *ngTemplateOutlet="tag"
+    /></tb-load-head>
+    @if (load().note) {
+      <p class="n">{{ load().note }}</p>
+    }
+    @if (load().other; as o) {
+      <p class="s">
+        🚐 <b>{{ o.name || '' }}</b>{{ o.company ? ' · ' + o.company : '' }}
+        @if (o.stars?.n) {
+          ⭐ {{ o.stars?.avg ?? 0 | num: 1 }} ({{ o.stars?.n }})
+        }
+        <button type="button" class="lnk" (click)="emit('reviews', undefined, o.id)">
+          {{ 'loads.reviews' | t }}
+        </button>
+      </p>
+      <tb-trust-line [trust]="o.trust" />
+    }
+    @if (tracked() && load().other) {
+      <div class="docs">
+        <button type="button" class="doc" (click)="emit('chat', undefined, load().other?.id)">
+          💬 {{ 'loads.chat' | t }}
+          @if (unread()(load().other?.id)) {
+            <span class="badge">{{ unread()(load().other?.id) }}</span>
+          }
+        </button>
+        <button type="button" class="doc" (click)="emit('ecmr')">✍️ e-CMR</button>
+        @if (!load().crew) {
+          <button type="button" class="doc" (click)="emit('order')">
+            📄 {{ 'loads.order' | t
+            }}{{ load().order_ok_at ? ' ✓' : ' · ' + ('lg.notConfirmed' | t) }}
+          </button>
+        }
+        @if (load().other?.firm?.ins; as ins) {
+          <a class="doc" [href]="ins" target="_blank" rel="noopener">🛡 {{ 'lg.policy' | t }}</a>
+        }
+        @for (f of load().pod ?? []; track f.url; let i = $index) {
+          <a class="doc" [href]="f.url" target="_blank" rel="noopener"
+            >📎 CMR{{ (load().pod?.length ?? 0) > 1 ? ' ' + (i + 1) : '' }}</a
+          >
+        }
+        @if (load().inv?.doc) {
+          <button type="button" class="doc" (click)="emit('invoice')">
+            🧾 {{ 'loads.invoice' | t }} {{ load().inv?.no }}
+          </button>
+        }
+        <button type="button" class="doc" (click)="emit('share')">🔗 {{ 'lg.share' | t }}</button>
+      </div>
+      @if (load().inv; as inv) {
+        <div class="pay" [class.late]="late()">
+          <span>
+            🧾 {{ 'loads.invoice' | t }} {{ inv.no }} · {{ inv.total | eur0 }}<br />
+            @if (load().paid_at) {
+              ✓ <b>{{ 'loads.paid' | t }}</b> {{ load().paid_at ?? '' | tbDate: 'full' }}
+            } @else {
+              💶 {{ 'loads.payUntil' | t }} <b>{{ inv.due | tbDate: 'full' }}</b>
+              @if (load().pay_sent_at) {
+                <br />💸 {{ 'lg.youMarked' | t }}
+              }
+            }
+          </span>
+          @if (!load().paid_at) {
+            <button type="button" class="lnk" (click)="emit('paySent')">
+              {{ (load().pay_sent_at ? 'lg.unmark' : 'lg.iPaid') | t }}
+            </button>
+          }
+        </div>
+      } @else if (load().status === 'delivered') {
+        <p class="s">🧾 {{ (load().pod?.length ? 'lg.noInvoice' : 'lg.waitCmrInv') | t }}</p>
+      }
+    }
+    @if (running()) {
+      @if (where()) {
+        <p class="s">
+          📍 <a [href]="where()" target="_blank" rel="noopener">{{ 'lg.whereDriver' | t }}</a>
+        </p>
+      }
+      @if (load().other?.phone; as ph) {
+        <div class="b">
+          <a class="mb" [href]="'tel:+' + ph">📞 {{ 'loads.call' | t }}</a>
+          <a class="mb" [href]="'https://wa.me/' + ph" target="_blank" rel="noopener"
+            >💬 WhatsApp</a
+          >
+        </div>
+      }
+    }
+    @for (b of bids(); track b.driver) {
+      <div class="bid">
+        <div class="who">
+          {{ b.partner ? '⭐ ' : '' }}{{ b.name || '' }} · {{ b.price | eur0
+          }}{{ load().price && b.price === load().price ? ' ✓' : '' }}
+          <small>
+            {{ b.vehicle || '' }}
+            @if (b.stars?.n) {
+              ⭐ {{ b.stars?.avg ?? 0 | num: 1 }} ({{ b.stars?.n }})
+            }
+            @for (p of trust(b.trust); track p[0]) {
+              <br />{{ p[0] | t: p[1] }}
+            }
+            @if (b.away !== null && b.away !== undefined) {
+              <br />📍 ~{{ b.away }} km {{ 'lg.toLoading' | t }}
+            }
+            @if (b.busy) {
+              <br />⚠️ {{ 'lg.busy' | t }}
+            }
+            @if (b.counter) {
+              <br />↔️ {{ 'lg.youOffered' | t }} {{ b.counter | eur0 }}
+            }
+          </small>
+        </div>
+        @if (!b.partner) {
+          <button
+            type="button"
+            class="ico"
+            [attr.aria-label]="'lg.addMine' | t"
+            (click)="emit('star', b)"
+          >
+            ☆
+          </button>
+        }
+        <tb-button small (pressed)="emit('accept', b)">{{ 'lg.pick' | t }}</tb-button>
+        <button
+          type="button"
+          class="ico x"
+          [attr.aria-label]="'lg.refuse' | t"
+          (click)="emit('refuse', b)"
+        >
+          ✕
+        </button>
+      </div>
+      <div class="bl">
+        <button type="button" class="lnk" (click)="emit('counter', b)">
+          ↔️ {{ 'loads.ownPrice' | t }}
+        </button>
+        <button type="button" class="lnk" (click)="emit('chat', b)">
+          💬 {{ 'loads.chat' | t }}
+          @if (unread()(b.driver)) {
+            <span class="badge">{{ unread()(b.driver) }}</span>
+          }
+        </button>
+        <button type="button" class="lnk" (click)="emit('reviews', b)">
+          ⭐ {{ 'loads.reviews' | t }}
+        </button>
+      </div>
+    }
+    @if (load().other?.id; as oid) {
+      @if (!partner()(oid) && load().status !== 'open') {
+        <button type="button" class="lnk c" (click)="emit('star', undefined, oid)">
+          ⭐ {{ 'lg.addMine' | t }}
+        </button>
+      }
+    }
+    @if (canCancel()) {
+      <button type="button" class="lnk bad" (click)="emit('cancel')">{{ 'lg.cancel' | t }}</button>
+    }
+    <button type="button" class="lnk c" (click)="emit('again')">
+      {{ (openish() ? 'lg.copy' : 'lg.again') | t }}
+    </button>
+    <button type="button" class="lnk c" (click)="emit('history')">
+      🕓 {{ 'loads.history' | t }}
+    </button>
+  } @else {
+    <tb-load-summary [load]="load()" [logist]="true" [unread]="unread()()">
+      <span tag><ng-container *ngTemplateOutlet="tag" /></span>
+      <p class="s">
+        @if (load().other; as o) {
+          🚐 <b>{{ o.name || '' }}</b>{{ o.company ? ' · ' + o.company : '' }}
+        } @else if (load().status === 'open') {
+          {{ (bids().length ? 'lg.openToPick' : 'loads.st.open') | t }}
+        }
+        <br /><ng-container *ngTemplateOutlet="hint" />
+      </p>
+    </tb-load-summary>
+  }
+</tb-load-frame>

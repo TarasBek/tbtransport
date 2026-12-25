@@ -1,0 +1,80 @@
+<tb-chips [options]="tabs()" [value]="tab()" [columns]="0" (valueChange)="setTab($event)" />
+@if (error()) {
+  <p class="warn">📴 {{ 'loads.offlineCopy' | t }}</p>
+}
+@if (!data()) {
+  <p class="hint">⏳ {{ 'common.loading' | t }}</p>
+} @else {
+  @switch (tab()) {
+    @case ('home') {
+      <tb-lg-home
+        [tasks]="tasks()"
+        [road]="road()"
+        [tiles]="tiles()"
+        [statsError]="statsError()"
+        [months]="months()"
+        [best]="best()"
+        [periods]="periods()"
+        [per]="per()"
+        [empty]="!mine().length"
+        (go)="setTab($event)"
+        (perChange)="setPer($event)"
+        (share)="onCard($event, { a: 'share' })"
+        (newLoad)="newLoad()"
+      />
+    }
+    @case ('loads') {
+      <tb-button wide (pressed)="newLoad()">＋ {{ 'lg.newLoad' | t }}</tb-button>
+      <input
+        #s
+        class="search"
+        type="search"
+        data-f="lq"
+        [placeholder]="'lg.search' | t"
+        [attr.aria-label]="'lg.search' | t"
+        [value]="q()"
+        (input)="q.set(s.value)"
+      />
+      <tb-chips
+        [options]="filters()"
+        [value]="lf()"
+        [columns]="0"
+        (valueChange)="setFilter($event)"
+      />
+      @for (l of list(); track l.id) {
+        <tb-lg-card
+          [load]="l"
+          [open]="open().has(l.id)"
+          [today]="today"
+          [unread]="unreadOf(l)"
+          [partner]="isPartner"
+          (flip)="flip(l.id)"
+          (act)="onCard(l, $event)"
+        />
+      } @empty {
+        <p class="hint">{{ (q() || lf() !== 'act' ? 'lg.nothing' : 'lg.firstLoad') | t }}</p>
+      }
+    }
+    @case ('drivers') {
+      <tb-lg-drivers
+        [partners]="data()?.partners ?? []"
+        [free]="data()?.drivers ?? []"
+        [isPartner]="isPartner"
+        (offer)="newLoad($event)"
+        (star)="star($event)"
+      />
+    }
+    @case ('inv') {
+      <tb-lg-invoices
+        [list]="invoices()"
+        [error]="invError()"
+        [today]="today"
+        [filters]="invFilters()"
+        (view)="viewInvoice($event)"
+        (paySent)="paySent($event)"
+        (xlsx)="xlsx()"
+      />
+    }
+  }
+}
+<tb-load-overlays [logist]="true" />

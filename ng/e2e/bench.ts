@@ -46,17 +46,19 @@ export interface Opened {
 /** opens a screen (#/expenses …) with a language and theme, at 412 px like the reference screenshots */
 export async function open(
   route: string,
-  o: { lang?: string; theme?: string } = {},
+  o: { lang?: string; theme?: string; store?: Record<string, string> } = {},
 ): Promise<Opened> {
   await start();
   const ctx = await (browser as Browser).newContext({ viewport: { width: 412, height: 915 } });
   const errors: string[] = [];
   await ctx.addInitScript(
-    ([lang, theme]) => {
-      localStorage.setItem('tb_lang', lang);
-      localStorage.setItem('tb_theme', theme);
+    ([lang, theme, more]) => {
+      localStorage.setItem('tb_lang', lang as string);
+      localStorage.setItem('tb_theme', theme as string);
+      for (const [k, v] of Object.entries(more as Record<string, string>))
+        localStorage.setItem(k, v);
     },
-    [o.lang ?? 'uk', o.theme ?? 'light'],
+    [o.lang ?? 'uk', o.theme ?? 'light', o.store ?? {}] as const,
   );
   /* no outside requests in tests (fonts, TomTom) */
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());

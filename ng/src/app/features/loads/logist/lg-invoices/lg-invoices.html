@@ -1,0 +1,57 @@
+<tb-chips [options]="filters()" [value]="f()" (valueChange)="pick($event)" />
+@if (error()) {
+  <p class="bad">{{ error() | t }}</p>
+} @else if (!list()) {
+  <p class="s">⏳</p>
+} @else {
+  <p class="s">
+    {{ shown().length }} · <b>{{ sum() | eur0 }}</b>
+  </p>
+  @for (x of shown(); track x.id) {
+    <div class="c">
+      <div class="top">
+        <span
+          class="tag"
+          [class.g]="state(x) === 'paid'"
+          [class.r]="state(x) === 'late'"
+          [class.b]="state(x) === 'open'"
+        >
+          {{ 'lg.inv.' + state(x) | t }}
+        </span>
+        <b>{{ x.inv.total | eur0 }}</b>
+      </div>
+      <p class="r">🧾 {{ x.inv.no }} · {{ x.company || x.name || '' }}</p>
+      <p class="s">
+        {{ x.from_label }} → {{ x.to_label }} · {{ x.load_date | tbDate: 'full' }} ·
+        {{ 'loads.payUntil' | t }}
+        {{ x.inv.due | tbDate: 'full' }}
+        @if (x.vat) {
+          <br />UID {{ x.vat }}
+        }
+        @if (x.inv.doc?.bank?.iban; as iban) {
+          <br />IBAN {{ iban }}
+        }
+        @if (x.paid_at) {
+          <br />✓ {{ 'lg.driverGot' | t }} {{ x.paid_at | tbDate: 'full' }}
+        } @else if (x.pay_sent_at) {
+          <br />💸 {{ 'lg.youMarked' | t }} {{ x.pay_sent_at | tbDate: 'full' }}
+        }
+      </p>
+      <div class="docs">
+        @if (x.inv.doc) {
+          <button type="button" class="doc" (click)="view.emit(x)">👁 {{ 'lg.view' | t }}</button>
+        }
+        @if (!x.paid_at) {
+          <button type="button" class="doc" [class.hot]="!x.pay_sent_at" (click)="paySent.emit(x)">
+            {{ x.pay_sent_at ? '↩️ ' + ('lg.unmark' | t) : '💸 ' + ('lg.iPaid' | t) }}
+          </button>
+        }
+      </div>
+    </div>
+  } @empty {
+    <div class="c ok">{{ 'lg.noInvoices' | t }}</div>
+  }
+  @if (list()?.length) {
+    <tb-button wide kind="ghost" (pressed)="xlsx.emit()">📤 {{ 'lg.xlsx' | t }}</tb-button>
+  }
+}

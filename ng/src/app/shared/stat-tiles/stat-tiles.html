@@ -1,4 +1,4 @@
-<div class="tiles">
+<div class="tiles" [class.cols]="columns() > 0" [style.--cols]="columns()">
   @for (t of tiles(); track t.label) {
     <div>
       <b>{{ t.value }}</b><span>{{ t.label }}</span>

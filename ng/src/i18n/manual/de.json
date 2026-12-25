@@ -134,5 +134,14 @@
   "docs.fillFirm": "Ausfüllen",
   "hist.other": "Ereignis",
   "chat.refused": "Senden fehlgeschlagen ({code})",
-  "ecmr.away": "{n} km von der Adresse"
+  "ecmr.away": "{n} km von der Adresse",
+  "lg.counterTitle": "Dein Preis für {name}",
+  "lg.counterText": "Der Fahrer bot {p}. Stimmt er zu, gehört ihm die Ladung sofort.",
+  "lg.pickTitle": "Fahrer wählen: {name}?",
+  "lg.refuseTitle": "Preis {p} ablehnen?",
+  "lg.task.choose": "Fahrer wählen · {n}",
+  "lg.task.msgs": "Neue Nachrichten · {n}",
+  "lg.task.inv": "Rechnung {no} · {sum} € · bis {due}",
+  "lg.task.invLate": "Rechnung {no} · {sum} € · überfällig",
+  "lg.tripsTogether": "Fahrten zusammen: {n}"
 }

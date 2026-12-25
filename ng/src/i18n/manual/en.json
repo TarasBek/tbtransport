@@ -134,5 +134,14 @@
   "docs.fillFirm": "Fill in",
   "hist.other": "Event",
   "chat.refused": "Could not send ({code})",
-  "ecmr.away": "{n} km from the address"
+  "ecmr.away": "{n} km from the address",
+  "lg.counterTitle": "Your price for {name}",
+  "lg.counterText": "The driver offered {p}. If they agree, the load is theirs at once.",
+  "lg.pickTitle": "Choose the driver: {name}?",
+  "lg.refuseTitle": "Refuse the price {p}?",
+  "lg.task.choose": "Choose a driver · {n}",
+  "lg.task.msgs": "New messages · {n}",
+  "lg.task.inv": "Invoice {no} · {sum} € · due {due}",
+  "lg.task.invLate": "Invoice {no} · {sum} € · overdue",
+  "lg.tripsTogether": "trips together: {n}"
 }

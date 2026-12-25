@@ -1,0 +1,47 @@
+h2 {
+  margin: var(--sp-5) 0 var(--sp-2);
+  font-size: var(--fs-l);
+}
+.c {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.task {
+  border-color: var(--bad);
+  cursor: pointer;
+}
+.task span {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.ok {
+  color: var(--mute);
+  text-align: center;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.r {
+  margin: var(--sp-1) 0 0;
+  font-weight: var(--fw-heavy);
+}
+.docs {
+  display: flex;
+  flex-wrap: wrap;
+}
+tb-stat-tiles,
+tb-chips {
+  display: block;
+  margin: 0 0 var(--sp-2);
+}

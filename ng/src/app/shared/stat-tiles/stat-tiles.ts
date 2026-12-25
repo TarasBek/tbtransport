@@ -14,4 +14,6 @@ export interface Tile {
 })
 export class StatTiles {
   readonly tiles = input.required<readonly Tile[]>();
+  /** tiles per row; 0 = all in one row */
+  readonly columns = input(0);
 }

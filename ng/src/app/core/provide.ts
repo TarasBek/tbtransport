@@ -18,6 +18,8 @@ import { Firm } from './firm';
 import { DemoGroups, DemoPlace } from './demo-groups';
 import { DemoLoads } from './demo-loads';
 import { DemoChat } from './demo-chat';
+import { DemoLogist } from './demo-logist';
+import { LogistStore } from './logist-store';
 import { ChatStore } from './chat';
 import { LoadsStore } from './loads-store';
 import { Groups } from './groups';
@@ -50,6 +52,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
           { provide: LoadsStore, useClass: DemoLoads },
           { provide: Firm, useClass: DemoFirm },
           { provide: ChatStore, useClass: DemoChat },
+          { provide: LogistStore, useClass: DemoLogist },
         ]
       : []),
     provideAppInitializer(() => {

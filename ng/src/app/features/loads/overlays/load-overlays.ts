@@ -1,6 +1,6 @@
 /* What opens over the loads screen for one load: a document, its history, the chat, the e-CMR.
    The page says what to open; this component keeps it and draws it. */
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { LoadsStore, type EcmrSigs } from '../../../core/loads-store';
 import { type HistoryEvent } from '../../../lib/load-history';
 import { type Load } from '../../../lib/loads.model';
@@ -21,6 +21,8 @@ export type Overlay = 'order' | 'invoice' | 'history' | 'chat' | 'ecmr';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoadOverlays {
+  /** the dispatcher's side: documents from the other end, chat with a chosen driver */
+  readonly logist = input(false);
   private readonly store = inject(LoadsStore);
   private readonly docs = inject(DocFlows);
   private readonly flows = inject(LoadFlows);
@@ -33,14 +35,19 @@ export class LoadOverlays {
     qr: { role: Role; url: string } | null;
   } | null>(null);
 
-  async open(l: Load, what: Overlay): Promise<void> {
-    if (what === 'order') return this.show(this.docs.order(l));
+  /** driver: whose chat (dispatcher's side); title: whom the chat is with */
+  async open(l: Load, what: Overlay, driver?: string, title?: string): Promise<void> {
+    if (what === 'order') return this.show(this.docs.order(l, this.logist()));
+    if (what === 'invoice' && this.logist())
+      return l.inv?.doc
+        ? this.shown.set({ doc: { kind: 'invoice', doc: l.inv.doc }, name: 'Rechnung ' + l.inv.no })
+        : undefined;
     if (what === 'invoice') return this.show(this.docs.invoice(l)).then(() => this.store.load());
     if (what === 'chat')
       return this.chat.set({
         load: l.id,
-        driver: this.store.uid(),
-        title: l.other?.company || l.company || l.from_label + ' → ' + l.to_label,
+        driver: driver ?? this.store.uid(),
+        title: title || l.other?.company || l.company || l.from_label + ' → ' + l.to_label,
       });
     if (what === 'history') {
       const events = await this.docs.history(l).catch(() => null);
@@ -50,6 +57,10 @@ export class LoadOverlays {
       if (sigs) return this.ecmr.set({ l, sigs, qr: null });
     }
     await this.flows.say('loads.err.net');
+  }
+
+  showDoc(doc: Shown['doc'], name: string): void {
+    this.shown.set({ doc, name });
   }
 
   async pod(l: Load, files: File[]): Promise<void> {
@@ -72,7 +83,7 @@ export class LoadOverlays {
     const e = this.ecmr();
     if (!e) return;
     this.ecmr.set(null);
-    await this.show(this.docs.ecmrDoc(e.l, e.sigs));
+    await this.show(this.docs.ecmrDoc(e.l, e.sigs, this.logist()));
   }
   private async show(p: Promise<Shown | null>): Promise<void> {
     const s = await p;

@@ -134,5 +134,14 @@
   "docs.fillFirm": "Remplir",
   "hist.other": "Événement",
   "chat.refused": "Envoi impossible ({code})",
-  "ecmr.away": "à {n} km de l'adresse"
+  "ecmr.away": "à {n} km de l'adresse",
+  "lg.counterTitle": "Ton prix pour {name}",
+  "lg.counterText": "Le chauffeur a proposé {p}. S'il accepte, le chargement est à lui.",
+  "lg.pickTitle": "Choisir le chauffeur : {name} ?",
+  "lg.refuseTitle": "Refuser le prix {p} ?",
+  "lg.task.choose": "Choisis un chauffeur · {n}",
+  "lg.task.msgs": "Nouveaux messages · {n}",
+  "lg.task.inv": "Facture {no} · {sum} € · avant le {due}",
+  "lg.task.invLate": "Facture {no} · {sum} € · en retard",
+  "lg.tripsTogether": "trajets ensemble : {n}"
 }

@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+tb-chips {
+  display: block;
+  margin: 0 0 var(--sp-3);
+}
+.search {
+  width: 100%;
+  min-height: var(--tap);
+  margin: var(--sp-3) 0 var(--sp-2);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  font-size: var(--fs-m);
+}
+.hint {
+  margin: var(--sp-2) var(--sp-1);
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.warn {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--warn-bg);
+  font-size: var(--fs-s);
+}

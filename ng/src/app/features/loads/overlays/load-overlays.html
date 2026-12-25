@@ -12,6 +12,7 @@
     [load]="e.l"
     [sigs]="e.sigs"
     [qr]="e.qr"
+    [canAsk]="!logist()"
     (closed)="ecmr.set(null)"
     (showQr)="ecmrLink($event, false)"
     (send)="ecmrLink($event, true)"
