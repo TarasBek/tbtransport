@@ -12,6 +12,7 @@ import { assets, downloads, drive, driveConnect, isNative, pickFiles } from './a
 import { PROFILE, loadProfile, saveProfile } from './app/loader.js';
 import { accountButton, noTable } from './app/parts.js';
 import { photoChooser } from './app/picker.js';
+import { pageNav } from './app/pagenav.js';
 import { shareUrl } from './app/profile.js';
 import { fbWatch, pushRunPending, pushSetup, pushTapListen } from './app/push.js';
 import { anorm, cc2, classicSearch, classicSearchRaw, mcp, sameCity, tbAddrParse, ttGet } from './app/tomtom.js';
@@ -240,6 +241,7 @@ html{background:#f3f1ec}
   if (DARK) startDark();
   setTimeout(nativeBars, 300);
   photoChooser();
+  pageNav(PAGE); /* the bottom menu of the classic pages */
   /* visible file fields get an app-style button; the field itself stays (hidden) and does the work */
   const fileBtns = () => document.querySelectorAll('input[type=file]:not(.tbx-file)').forEach((inp) => {
     if (!inp.isConnected || inp.style.display === 'none' || inp.hidden || !inp.offsetParent) return;

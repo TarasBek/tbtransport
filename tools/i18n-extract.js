@@ -29,9 +29,11 @@ function html(f){
   rest.replace(/>([^<]+)</g,(_,t)=>{add(t,src);});
 }
 ['status','fahrtenbuch','ausgaben','planer','reset','index','offline','404'].forEach(p=>{ const f=__dirname+'/../www/'+p+'.html'; if(fs.existsSync(f)) html(f); });
+/* page scripts moved out of the html files */
+fs.readdirSync(__dirname+'/../shim/pages').filter(f=>f.endsWith('.js')).forEach(f=>js(fs.readFileSync(__dirname+'/../shim/pages/'+f,'utf8'),'page'));
 /* the app's own code: index, market and every module folder (JavaScript or TypeScript) */
 const SHIM=__dirname+'/../shim', walkTs=(d)=>fs.existsSync(d)?fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walkTs(d+'/'+e.name):/\.(js|ts|tsx)$/.test(e.name)?[d+'/'+e.name]:[]):[];
-[SHIM+'/index.js',SHIM+'/market.js'].concat(...['app','market','ui'].map(x=>walkTs(SHIM+'/'+x))).forEach(f=>{let c=fs.readFileSync(f,'utf8'); if(/\.tsx?$/.test(f)) c=require('esbuild').transformSync(c,{loader:f.endsWith('x')?'tsx':'ts',format:'esm'}).code; js(c,'shim');});
+[SHIM+'/index.js',SHIM+'/market.js'].concat(...['app','market','ui','pages/logic'].map(x=>walkTs(SHIM+'/'+x))).forEach(f=>{let c=fs.readFileSync(f,'utf8'); if(/\.tsx?$/.test(f)) c=require('esbuild').transformSync(c,{loader:f.endsWith('x')?'tsx':'ts',format:'esm'}).code; js(c,'shim');});
 const arr=[...keys.keys()].sort((a,b)=>a.localeCompare(b,'uk'));
 // strings that are not yet in the English dictionary
 const en=JSON.parse(fs.readFileSync(__dirname+'/../www/i18n/en.json','utf8'));

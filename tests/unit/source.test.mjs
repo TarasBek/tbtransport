@@ -70,3 +70,15 @@ test('database calls match the SQL functions: names and parameter names', () => 
   }
   assert.deepEqual(bad, []);
 });
+
+/* page scripts run in strict mode: assigning a name that was never declared would throw there */
+test('page scripts never assign undeclared names', async () => {
+  const acorn = await import('acorn'), walk = await import('acorn-walk');
+  for (const f of fs.readdirSync(path.join(ROOT, 'shim/pages')).filter((x) => x.endsWith('.js'))) {
+    const ast = acorn.parse(read('shim/pages/' + f), { ecmaVersion: 'latest', sourceType: 'module', locations: true }), decl = new Set(), bad = [];
+    const pat = (p) => { if (!p) return; if (p.type === 'Identifier') decl.add(p.name); else if (p.type === 'ObjectPattern') p.properties.forEach((q) => pat(q.value || q.argument)); else if (p.type === 'ArrayPattern') p.elements.forEach(pat); else if (p.type === 'AssignmentPattern') pat(p.left); else if (p.type === 'RestElement') pat(p.argument); };
+    walk.full(ast, (n) => { if (n.type === 'VariableDeclarator') pat(n.id); if (/Function/.test(n.type)) { if (n.id) decl.add(n.id.name); n.params.forEach(pat); } if (n.type === 'CatchClause') pat(n.param); if (n.type === 'ImportSpecifier' || n.type === 'ImportDefaultSpecifier') decl.add(n.local.name); });
+    walk.full(ast, (n) => { const t = n.type === 'AssignmentExpression' ? n.left : n.type === 'UpdateExpression' ? n.argument : null; if (t && t.type === 'Identifier' && !decl.has(t.name)) bad.push(t.name + ':' + t.loc.start.line); });
+    assert.deepEqual(bad, [], f);
+  }
+});
