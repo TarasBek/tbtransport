@@ -143,5 +143,8 @@
   "lg.task.msgs": "New messages · {n}",
   "lg.task.inv": "Invoice {no} · {sum} € · due {due}",
   "lg.task.invLate": "Invoice {no} · {sum} € · overdue",
-  "lg.tripsTogether": "trips together: {n}"
+  "lg.tripsTogether": "trips together: {n}",
+  "form.forDriver": "Load for {name}",
+  "form.hm": "{h} h {m} min",
+  "form.tplDel": "Delete the template “{name}”?"
 }

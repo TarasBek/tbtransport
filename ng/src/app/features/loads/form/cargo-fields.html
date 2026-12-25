@@ -1,0 +1,92 @@
+<h3>📦 {{ 'form.cargo' | t }}</h3>
+<label for="mk-cargo">{{ 'form.what' | t }}</label>
+<input
+  #c
+  id="mk-cargo"
+  data-f="cargo"
+  maxlength="80"
+  [class.bad]="bad() === 'cargo'"
+  [placeholder]="'form.whatPh' | t"
+  [value]="v().cargo"
+  (input)="set('cargo', c.value)"
+/>
+<div class="g2">
+  <div>
+    <label for="mk-weight">{{ 'form.weight' | t }}</label>
+    <input
+      #wt
+      id="mk-weight"
+      data-f="weight"
+      inputmode="numeric"
+      [class.bad]="bad() === 'weight'"
+      [value]="v().weight"
+      (input)="set('weight', wt.value)"
+    />
+  </div>
+  <div>
+    <label for="mk-qty">{{ 'form.qty' | t }}</label>
+    <input
+      #q
+      id="mk-qty"
+      data-f="qty"
+      inputmode="numeric"
+      [class.bad]="bad() === 'qty'"
+      [value]="v().qty"
+      (input)="set('qty', q.value)"
+    />
+  </div>
+</div>
+<label for="mk-pack">{{ 'form.pack' | t }}</label>
+<select #p id="mk-pack" (change)="setPack(p.value)">
+  @for (x of packs; track x) {
+    <option [value]="x" [selected]="v().pack === x">{{ 'loads.pack.' + x | t }}</option>
+  }
+</select>
+<p class="lb">{{ 'form.size' | t }}</p>
+<div class="g3">
+  @for (k of dims; track k) {
+    <input
+      #d
+      inputmode="numeric"
+      [attr.data-f]="k"
+      [class.bad]="bad() === k"
+      [attr.aria-label]="'form.dim.' + k | t"
+      [placeholder]="'form.dim.' + k | t"
+      [value]="v()[k]"
+      (input)="set(k, d.value)"
+    />
+  }
+</div>
+@if (ldm()) {
+  <p class="s">≈ {{ ldm() }} LDM</p>
+}
+<h3>🚐 {{ 'form.vehicle' | t }}</h3>
+<label for="mk-body">{{ 'loads.f.body' | t }}</label>
+<select #b id="mk-body" (change)="set('body', b.value)">
+  @for (x of bodies; track x) {
+    <option [value]="x" [selected]="v().body === x">{{ 'loads.body.' + x | t }}</option>
+  }
+</select>
+@if (v().body === 'reefer') {
+  <label for="mk-temp">{{ 'form.temp' | t }}</label>
+  <input
+    #tp
+    id="mk-temp"
+    maxlength="20"
+    placeholder="+2…+8 °C"
+    [value]="v().temp"
+    (input)="set('temp', tp.value)"
+  />
+}
+<div class="rq">
+  @for (r of reqs; track r) {
+    <button
+      type="button"
+      [class.on]="v().req.includes(r)"
+      [attr.aria-pressed]="v().req.includes(r)"
+      (click)="toggle(r)"
+    >
+      {{ 'loads.req.' + r | t }}
+    </button>
+  }
+</div>

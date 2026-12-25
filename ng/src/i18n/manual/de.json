@@ -143,5 +143,8 @@
   "lg.task.msgs": "Neue Nachrichten · {n}",
   "lg.task.inv": "Rechnung {no} · {sum} € · bis {due}",
   "lg.task.invLate": "Rechnung {no} · {sum} € · überfällig",
-  "lg.tripsTogether": "Fahrten zusammen: {n}"
+  "lg.tripsTogether": "Fahrten zusammen: {n}",
+  "form.forDriver": "Ladung für {name}",
+  "form.hm": "{h} Std. {m} Min.",
+  "form.tplDel": "Vorlage „{name}“ löschen?"
 }

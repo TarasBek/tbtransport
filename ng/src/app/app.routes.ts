@@ -63,6 +63,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/loads/loads.page').then((m) => m.LoadsPage),
   },
   {
+    path: 'loads/new',
+    canActivate: [signedIn],
+    loadComponent: () => import('./features/loads/form/load-form.page').then((m) => m.LoadFormPage),
+  },
+  {
     path: 'groups',
     canActivate: [signedIn],
     loadComponent: () => import('./features/groups/groups.page').then((m) => m.GroupsPage),

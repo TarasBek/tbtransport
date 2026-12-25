@@ -1,0 +1,32 @@
+h3 {
+  margin: var(--sp-4) 0 var(--sp-1);
+  font-size: var(--fs-m);
+}
+.rq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+}
+.rq button {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-s);
+  cursor: pointer;
+}
+.rq button.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.lb {
+  margin: var(--sp-2) 0 2px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}

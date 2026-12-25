@@ -1,0 +1,168 @@
+<a class="back" routerLink="/loads">‹ {{ 'form.back' | t }}</a>
+<h1 class="title">
+  {{ target ? ('form.forDriver' | t: { name: target.name }) : ('lg.newLoad' | t) }}
+</h1>
+
+@if (templates().length) {
+  <div class="tpl">
+    <select #tp [attr.aria-label]="'form.templates' | t" (change)="useTemplate(tp.value)">
+      <option value="">📋 {{ 'form.fromTemplate' | t }}</option>
+      @for (t of templates(); track t.name; let j = $index) {
+        <option [value]="j">{{ t.name }}</option>
+      }
+    </select>
+    <button
+      type="button"
+      class="ico"
+      [attr.aria-label]="'form.tplDelBtn' | t"
+      (click)="dropTemplate(tp.value)"
+    >
+      🗑
+    </button>
+  </div>
+}
+
+<tb-card>
+  <h3>⬆️ {{ 'loads.loadAt' | t }}</h3>
+  <tb-place-input
+    field="from"
+    [label]="'form.fromLabel' | t"
+    [place]="v().from"
+    (picked)="setPlace('from', $event)"
+  />
+  <tb-when-fields
+    [label]="'form.ld' | t"
+    [keys]="loadKeys"
+    [value]="{ date: v().ld, from: v().l1, to: v().l2 }"
+    [min]="today"
+    [bad]="err()?.[1] ?? ''"
+    (changed)="patch({ ld: $event.date, l1: $event.from, l2: $event.to })"
+  />
+</tb-card>
+<tb-card>
+  <h3>⬇️ {{ 'loads.unload' | t }}</h3>
+  <tb-place-input
+    field="to"
+    [label]="'form.toLabel' | t"
+    [place]="v().to"
+    (picked)="setPlace('to', $event)"
+  />
+  <tb-when-fields
+    [label]="'form.ud' | t"
+    [keys]="unloadKeys"
+    [value]="{ date: v().ud, from: v().u1, to: v().u2 }"
+    [min]="v().ld || today"
+    [bad]="err()?.[1] ?? ''"
+    (changed)="patch({ ud: $event.date, u1: $event.from, u2: $event.to })"
+  />
+</tb-card>
+<tb-card>
+  <h3>↕️ {{ 'form.stops' | t }}</h3>
+  @for (s of v().stops; track $index; let j = $index) {
+    <div class="stop">
+      <div class="g2">
+        <label>
+          {{ 'form.stopWhat' | t }}
+          <select #st (change)="stop(j, { t: st.value === 'u' ? 'u' : 'l' })">
+            <option value="l" [selected]="s.t === 'l'">{{ 'loads.loadAt' | t }}</option>
+            <option value="u" [selected]="s.t === 'u'">{{ 'loads.unload' | t }}</option>
+          </select>
+        </label>
+        <button type="button" class="lnk bad" (click)="dropStop(j)">{{ 'form.remove' | t }}</button>
+      </div>
+      <tb-place-input
+        [field]="'s' + j"
+        [label]="'form.addr' | t"
+        [place]="s.place"
+        (picked)="stop(j, { place: $event })"
+      />
+      <div class="g2">
+        <label
+          >{{ 'form.date' | t
+          }}<input #sd type="date" [value]="s.date" (change)="stop(j, { date: sd.value })"
+        /></label>
+        <label
+          >{{ 'form.time' | t
+          }}<input #sh type="time" [value]="s.time" (change)="stop(j, { time: sh.value })"
+        /></label>
+      </div>
+    </div>
+  }
+  <button type="button" class="lnk" (click)="addStop()">＋ {{ 'form.addStop' | t }}</button>
+</tb-card>
+@if (way() || wayNote()) {
+  <p class="km">
+    @if (way(); as w) {
+      🛣 {{ w.km }} km · ~{{
+        'form.hm' | t: { h: (w.min - (w.min % hour)) / hour, m: w.min % hour }
+      }}
+    } @else {
+      {{ wayNote() | t }}
+    }
+  </p>
+}
+<p class="s">🔒 {{ 'form.privacy' | t }}</p>
+<tb-card>
+  <tb-cargo-fields [v]="v()" [bad]="err()?.[1] ?? ''" (changed)="patch($event)" />
+</tb-card>
+<tb-card>
+  <h3>💶 {{ 'form.priceTitle' | t }}</h3>
+  <div class="g2">
+    <label>
+      {{ 'form.price' | t }}
+      <input
+        #pr
+        data-f="price"
+        inputmode="decimal"
+        [class.bad]="err()?.[1] === 'price'"
+        [value]="v().price"
+        (input)="set('price', pr.value)"
+      />
+    </label>
+    <label>
+      {{ 'form.pay' | t }}
+      <select #py (change)="patch({ pay: +py.value })">
+        @for (d of payDays; track d) {
+          <option [value]="d" [selected]="v().pay === d">
+            {{ d ? ('loads.payDays' | t: { n: d }) : ('loads.payNow' | t) }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+  <p class="s">
+    {{ v().price ? (perKm() ? '= ' + perKm() + ' €/km' : '') : ('form.noPrice' | t) }}
+  </p>
+  @if (hasPartners() && !target) {
+    <label>
+      {{ 'form.who' | t }}
+      <select #wh (change)="patch({ who: +wh.value })">
+        @for (m of whoList; track m) {
+          <option [value]="m" [selected]="v().who === m">{{ 'form.who.' + m | t }}</option>
+        }
+      </select>
+    </label>
+  }
+</tb-card>
+<tb-card>
+  <label
+    >{{ 'form.note' | t
+    }}<textarea #nt maxlength="600" (input)="set('note', nt.value)">{{ v().note }}</textarea>
+  </label>
+  <label>
+    🔒 {{ 'form.priv' | t }}
+    <textarea
+      #pv
+      maxlength="400"
+      [placeholder]="'form.privPh' | t"
+      (input)="set('priv', pv.value)"
+      >{{ v().priv }}</textarea>
+  </label>
+  @if (err(); as e) {
+    <p class="err">{{ e[0] | t }}</p>
+  }
+  <tb-button wide [busy]="busy()" (pressed)="post()">{{
+    (target ? 'loads.bid.ok' : 'form.post') | t
+  }}</tb-button>
+  <button type="button" class="lnk c" (click)="saveTemplate()">💾 {{ 'form.tplSave' | t }}</button>
+</tb-card>

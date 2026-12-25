@@ -143,5 +143,8 @@
   "lg.task.msgs": "Mensajes nuevos · {n}",
   "lg.task.inv": "Factura {no} · {sum} € · hasta {due}",
   "lg.task.invLate": "Factura {no} · {sum} € · vencida",
-  "lg.tripsTogether": "viajes juntos: {n}"
+  "lg.tripsTogether": "viajes juntos: {n}",
+  "form.forDriver": "Carga para {name}",
+  "form.hm": "{h} h {m} min",
+  "form.tplDel": "¿Borrar la plantilla «{name}»?"
 }

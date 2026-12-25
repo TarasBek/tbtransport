@@ -1,0 +1,30 @@
+<label [for]="id">{{ label() }}</label>
+<input
+  #i
+  [id]="id"
+  [attr.data-f]="field()"
+  maxlength="200"
+  autocomplete="off"
+  [attr.aria-controls]="id + '-list'"
+  [placeholder]="'form.addrPh' | t"
+  [value]="shown()"
+  (input)="typed(i.value)"
+/>
+<tb-suggest [items]="items()" [listId]="id + '-list'" [note]="note()" (picked)="pick($event)" />
+@if (place()?.manual) {
+  <p class="s">
+    ✓ {{ 'form.manual' | t }} <b>{{ place()?.label }}</b>
+  </p>
+}
+@if (askTown()) {
+  <label [for]="id + 't'">{{ 'form.whichTown' | t }}</label>
+  <input
+    #tw
+    [id]="id + 't'"
+    [attr.data-f]="field() + '-town'"
+    autocomplete="off"
+    [placeholder]="'form.townPh' | t"
+    (input)="townTyped(tw.value)"
+  />
+  <tb-suggest [items]="townItems()" [listId]="id + '-tl'" (picked)="townPick($event)" />
+}

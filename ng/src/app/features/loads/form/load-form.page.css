@@ -1,0 +1,67 @@
+.back {
+  display: inline-block;
+  margin: 0 0 var(--sp-2);
+  color: var(--info);
+  font-weight: var(--fw-heavy);
+  text-decoration: none;
+}
+.title {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-xl);
+}
+h3 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-m);
+}
+tb-card {
+  display: block;
+  margin: 0 0 var(--sp-3);
+}
+.tpl {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+}
+.ico {
+  min-width: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  cursor: pointer;
+}
+.stop {
+  margin: 0 0 var(--sp-3);
+  padding: 0 0 var(--sp-2);
+  border-bottom: 1px solid var(--line);
+}
+.lnk {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+.lnk.bad {
+  align-self: end;
+  color: var(--bad);
+}
+.lnk.c {
+  display: block;
+  margin: var(--sp-2) auto 0;
+}
+.km {
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--card);
+  font-weight: var(--fw-heavy);
+}
+.err {
+  margin: var(--sp-2) 0;
+  color: var(--bad);
+  font-weight: var(--fw-bold);
+}

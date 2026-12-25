@@ -53,3 +53,29 @@ test('logist: drivers and invoices', async () => {
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('logist: a new load – address search, checks, km, post', async () => {
+  const { page, errors, close } = await open('/loads', LG);
+  await page.getByRole('radio', { name: /Мої вантажі/ }).click();
+  await page.getByRole('button', { name: /Новий вантаж/ }).click();
+  await page.locator('[data-f=from]').fill('laaer');
+  await page.getByRole('option', { name: /Laaer-Berg-Straße 47/ }).click();
+  await page.locator('[data-f=to]').fill('hafen');
+  await page.getByRole('option', { name: /Hafenstraße 3/ }).click();
+  await page.getByText(/🛣 \d+ km/).waitFor();
+  await page.getByRole('button', { name: 'Викласти' }).click();
+  await page.getByText('Перевір дату завантаження.').first().waitFor();
+  const day = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  await page.fill('[data-f=ld]', day);
+  await page.fill('[data-f=l1]', '08:00');
+  await page.fill('[data-f=ud]', day);
+  await page.fill('[data-f=u1]', '15:00');
+  await page.fill('[data-f=cargo]', 'Papier');
+  await page.fill('[data-f=weight]', '800');
+  await page.fill('[data-f=price]', '350');
+  await page.screenshot({ path: path.join(SHOTS, 'loads-form-uk-light.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Викласти' }).click();
+  await page.getByRole('radio', { name: 'Огляд' }).waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

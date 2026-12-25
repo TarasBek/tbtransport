@@ -121,6 +121,22 @@ export class DemoLogist extends LogistStore {
   override async share(): Promise<string> {
     return 'demo';
   }
+  override async post(p: unknown): Promise<unknown> {
+    const x = p as Record<string, string | number>;
+    this.state = {
+      ...this.state,
+      mine: [
+        base({
+          id: 'n' + this.state.mine.length,
+          from_label: String(x['from']),
+          to_label: String(x['to']),
+          load_date: String(x['date']),
+        }),
+        ...this.state.mine,
+      ],
+    };
+    return null;
+  }
   override async paySent(): Promise<unknown> {
     return null;
   }

@@ -143,5 +143,8 @@
   "lg.task.msgs": "Nové správy · {n}",
   "lg.task.inv": "Faktúra {no} · {sum} € · do {due}",
   "lg.task.invLate": "Faktúra {no} · {sum} € · po splatnosti",
-  "lg.tripsTogether": "jázd spolu: {n}"
+  "lg.tripsTogether": "jázd spolu: {n}",
+  "form.forDriver": "Náklad pre {name}",
+  "form.hm": "{h} h {m} min",
+  "form.tplDel": "Zmazať šablónu „{name}“?"
 }

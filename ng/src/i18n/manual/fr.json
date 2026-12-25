@@ -143,5 +143,8 @@
   "lg.task.msgs": "Nouveaux messages · {n}",
   "lg.task.inv": "Facture {no} · {sum} € · avant le {due}",
   "lg.task.invLate": "Facture {no} · {sum} € · en retard",
-  "lg.tripsTogether": "trajets ensemble : {n}"
+  "lg.tripsTogether": "trajets ensemble : {n}",
+  "form.forDriver": "Chargement pour {name}",
+  "form.hm": "{h} h {m} min",
+  "form.tplDel": "Supprimer le modèle « {name} » ?"
 }

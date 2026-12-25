@@ -143,5 +143,8 @@
   "lg.task.msgs": "Nowe wiadomości · {n}",
   "lg.task.inv": "Faktura {no} · {sum} € · do {due}",
   "lg.task.invLate": "Faktura {no} · {sum} € · po terminie",
-  "lg.tripsTogether": "kursów razem: {n}"
+  "lg.tripsTogether": "kursów razem: {n}",
+  "form.forDriver": "Ładunek dla {name}",
+  "form.hm": "{h} godz. {m} min",
+  "form.tplDel": "Usunąć szablon „{name}”?"
 }
