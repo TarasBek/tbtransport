@@ -1,0 +1,122 @@
+<h1 class="title">{{ 'nav.cabinet' | t }}</h1>
+
+<a class="card me" routerLink="/cabinet/profile">
+  <span class="av" aria-hidden="true">{{ initial() }}</span>
+  <span class="who">
+    <b>{{ me()?.name || user()?.email }}</b>
+    <small>{{ 'cab.profileHint' | t }}</small>
+  </span>
+  <span class="go" aria-hidden="true">›</span>
+</a>
+
+@if (me()?.role !== 'logist') {
+  <a class="hero" routerLink="/cabinet/analytics">
+    <span class="ti" aria-hidden="true">📈</span>
+    <span class="who"
+      ><b>{{ 'cab.analytics' | t }}</b
+      ><small>{{
+        profit() ? ('cab.profitMonth' | t: { sum: profit() }) : ('cab.analyticsHint' | t)
+      }}</small></span
+    >
+    <span class="go" aria-hidden="true">›</span>
+  </a>
+  <a class="hero" routerLink="/groups">
+    <span class="ti" aria-hidden="true">👥</span>
+    <span class="who"
+      ><b>{{ 'cab.groups' | t }}</b
+      ><small>{{ 'cab.groupsHint' | t }}</small></span
+    >
+    <span class="go" aria-hidden="true">›</span>
+  </a>
+  <div class="tiles">
+    <button type="button" class="tile" (click)="shareStatus()">
+      <span class="ti" aria-hidden="true">🔗</span><b>{{ 'cab.share' | t }}</b
+      ><small>{{ 'cab.shareHint' | t }}</small>
+    </button>
+    <a class="tile" routerLink="/cabinet/export"
+      ><span class="ti" aria-hidden="true">📊</span><b>{{ 'cab.export' | t }}</b
+      ><small>{{ 'cab.exportHint' | t }}</small></a
+    >
+    <a class="tile" routerLink="/cabinet/parts"
+      ><span class="ti" aria-hidden="true">🔧</span><b>{{ 'cab.parts' | t }}</b
+      ><small>{{ 'cab.partsHint' | t }}</small></a
+    >
+  </div>
+}
+
+<tb-card>
+  <button
+    type="button"
+    class="row"
+    [attr.aria-expanded]="settingsOpen()"
+    (click)="settingsOpen.set(!settingsOpen())"
+  >
+    <span class="i" aria-hidden="true">⚙️</span><span class="t">{{ 'cab.settings' | t }}</span
+    ><span class="go" aria-hidden="true">{{ settingsOpen() ? '⌄' : '›' }}</span>
+  </button>
+  @if (settingsOpen()) {
+    <div class="row static">
+      <span class="i" aria-hidden="true">🌙</span><span class="t">{{ 'showcase.theme' | t }}</span>
+    </div>
+    <tb-chips
+      [options]="themes()"
+      [value]="theme.pref()"
+      [columns]="3"
+      (valueChange)="setTheme($event)"
+    />
+    <label class="row static">
+      <span class="i" aria-hidden="true">🌐</span><span class="t">{{ 'cab.lang' | t }}</span>
+      <select #langIn (change)="setLang(langIn.value)">
+        @for (l of langs; track l[0]) {
+          <option [value]="l[0]" [selected]="l[0] === lang">{{ l[1] }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" class="row" (click)="enablePush()">
+      <span class="i" aria-hidden="true">🔔</span><span class="t">{{ 'cab.push.title' | t }}</span>
+      <small>{{ pushState() ? ('cab.push.state.' + pushState() | t) : '' }}</small><span
+        class="go"
+        aria-hidden="true"
+        >›</span
+      >
+    </button>
+    @if (driveOn() !== null) {
+      <button type="button" class="row" (click)="toggleDrive()">
+        <span class="i" aria-hidden="true">📁</span><span class="t">Google Drive</span>
+        <small>{{ (driveOn() ? 'cab.drive.on' : 'cab.drive.off') | t }}</small><span
+          class="go"
+          aria-hidden="true"
+          >›</span
+        >
+      </button>
+    }
+  }
+</tb-card>
+
+<div class="idea">
+  <button
+    type="button"
+    class="row"
+    [attr.aria-expanded]="ideaOpen()"
+    (click)="ideaOpen.set(!ideaOpen())"
+  >
+    <span class="i" aria-hidden="true">💬</span
+    ><span class="t"
+      >{{ 'cab.idea.title' | t }}<small>{{ 'cab.idea.hint' | t }}</small></span
+    ><span class="go" aria-hidden="true">›</span>
+  </button>
+  @if (ideaOpen()) {
+    <textarea
+      #ideaIn
+      maxlength="4000"
+      [placeholder]="'cab.idea.placeholder' | t"
+      [value]="idea()"
+      (input)="idea.set(ideaIn.value)"
+    ></textarea>
+    <tb-button wide (pressed)="sendIdea()">{{ 'cab.idea.send' | t }}</tb-button>
+    @if (ideaMsg(); as m) {
+      <p class="msg" [class.ok]="m.ok">{{ m.key | t: m.params }}</p>
+    }
+  }
+</div>
+<p class="foot">TB Transport · Angular</p>

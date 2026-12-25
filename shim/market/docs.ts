@@ -4,7 +4,7 @@ import type { Person, Party, Firm, OrderDoc, InvoiceDoc, EcmrDoc, Signature, Loa
 
 type Line = string | null | undefined | false;
 
-const phoneOf = (s: string): string | null => { const n = String(s).replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(n) ? n.slice(1) : null; };
+import { phoneOf } from '../../ng/src/app/lib/phone';
 const firmOf = (p: Person | null | undefined): Firm => (p && p.firm) || {};
 const ccOf = (p: Person | null | undefined): string => { const v = String((p && p.vat) || '').slice(0, 2).toUpperCase(); return /^[A-Z]{2}$/.test(v) ? v : (firmOf(p).country || ''); };
 const firmReady = (p: Person | null | undefined): boolean => !!(p && (p.company || p.name) && firmOf(p).addr && firmOf(p).city && firmOf(p).country);

@@ -1,0 +1,33 @@
+<tb-card [heading]="(d().id ? 'parts.edit' : 'parts.new') | t">
+  <tb-field [label]="'parts.category' | t">
+    <select #cat (change)="set('cat', cat.value)">
+      @for (c of cats(); track c.v) {
+        <option [value]="c.v" [selected]="c.v === d().cat">{{ c.label }}</option>
+      }
+    </select>
+  </tb-field>
+  @for (row of rows; track $index) {
+    <div class="row" [class.two]="row.length === 2">
+      @for (f of row; track f.k) {
+        <tb-field [label]="'parts.f.' + f.k | t">
+          <input
+            [attr.data-f]="f.k"
+            #i
+            [type]="f.type"
+            [attr.inputmode]="f.mode"
+            [placeholder]="f.ph"
+            [value]="d()[f.k] ?? ''"
+            (input)="set(f.k, i.value)"
+          />
+        </tb-field>
+      }
+    </div>
+  }
+  <tb-field [label]="'expenses.form.note' | t">
+    <textarea #n [value]="d().note ?? ''" (input)="set('note', n.value)"></textarea>
+  </tb-field>
+  <div class="btns">
+    <tb-button wide (pressed)="save.emit(d())">{{ 'common.save' | t }}</tb-button>
+    <tb-button wide kind="ghost" (pressed)="cancelled.emit()">{{ 'common.cancel' | t }}</tb-button>
+  </div>
+</tb-card>

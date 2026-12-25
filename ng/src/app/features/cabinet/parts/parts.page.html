@@ -1,0 +1,79 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<div class="top">
+  <h1 class="title">🔧 {{ 'cab.parts' | t }}</h1>
+  <tb-button kind="ghost" small [label]="'parts.shared' | t" (pressed)="shared()">👥</tb-button>
+  <tb-button small (pressed)="add()">+ {{ 'parts.add' | t }}</tb-button>
+</div>
+@if (garage(); as g) {
+  <p class="hint">👥 {{ 'parts.sharedOn' | t: { code: g.code } }}</p>
+}
+@if (form(); as f) {
+  <tb-part-form [part]="f" (save)="save($event)" (cancelled)="form.set(null)" />
+} @else {
+  <input
+    #qi
+    class="search"
+    data-f="search"
+    type="search"
+    [placeholder]="'parts.search' | t"
+    [attr.aria-label]="'parts.search' | t"
+    [value]="q()"
+    (input)="q.set(qi.value)"
+  />
+  <div class="cats">
+    <tb-chips [options]="cats()" [value]="cat()" (valueChange)="cat.set($event)" />
+  </div>
+  @if (msg()) {
+    <p class="hint">{{ msg() }}</p>
+  }
+  @if (list(); as L) {
+    @for (p of L; track p.id) {
+      <article class="it">
+        <div class="h">
+          <div>
+            <p class="c">{{ icon(p.cat) }} {{ 'parts.cat.' + (p.cat ?? 'other') | t }}</p>
+            <p class="n">{{ p.name || ('parts.cat.' + (p.cat ?? 'other') | t) }}</p>
+          </div>
+          <div class="act">
+            <tb-button kind="ghost" small [label]="'common.edit' | t" (pressed)="form.set(p)"
+              >✏️</tb-button
+            >
+            <tb-button kind="danger" small [label]="'common.delete' | t" (pressed)="remove(p)"
+              >✕</tb-button
+            >
+          </div>
+        </div>
+        @if (p.model) {
+          <button type="button" class="m" (click)="copy(p.model)">📋 {{ p.model }}</button>
+        }
+        @if (p.spec || p.oe) {
+          <p class="d">{{ [p.spec, p.oe ? 'OE: ' + p.oe : ''] | join: ' · ' }}</p>
+        }
+        @if (p.shop || p.price || p.date || p.km) {
+          <p class="d">
+            🛒
+            {{
+              [p.shop, p.price ? p.price + ' €' : '', dmy(p.date), p.km ? p.km + ' km' : '']
+                | join: ' · '
+            }}
+          </p>
+        }
+        @if (p.url) {
+          <p class="d">
+            <a [href]="p.url" target="_blank" rel="noopener">🔗 {{ 'parts.open' | t }}</a>
+          </p>
+        }
+        @if (p.note) {
+          <p class="d">📝 {{ p.note }}</p>
+        }
+        @if (byOther(p)) {
+          <p class="by">{{ 'parts.addedBy' | t: { name: byOther(p) } }}</p>
+        }
+      </article>
+    } @empty {
+      <tb-empty [text]="'parts.empty' | t" />
+    }
+  } @else {
+    <tb-empty kind="loading" [text]="'common.loading' | t" />
+  }
+}

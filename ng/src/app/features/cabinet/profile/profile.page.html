@@ -1,0 +1,96 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">{{ 'profile.title' | t }}</h1>
+
+<tb-card>
+  <p class="who">
+    <b>{{ me()?.name || user()?.email }}</b><small>{{ user()?.email }}</small>
+  </p>
+  @if (sign(); as s) {
+    <p class="hint">
+      {{ 'profile.signIn' | t }}:
+      {{ [s.google ? 'Google' : '', s.password ? ('profile.mailPw' | t) : ''] | join: ', ' }}
+    </p>
+  }
+</tb-card>
+
+<tb-card [heading]="'profile.personal' | t">
+  <p class="hint">{{ 'profile.personalHint' | t }}</p>
+  <tb-field [label]="'profile.name' | t">
+    <input
+      #nm
+      data-f="name"
+      type="text"
+      maxlength="60"
+      autocomplete="name"
+      [value]="name()"
+      (input)="name.set(nm.value)"
+    />
+  </tb-field>
+  <tb-field [label]="'profile.phone' | t">
+    <input
+      #ph
+      data-f="phone"
+      type="tel"
+      autocomplete="tel"
+      placeholder="+43 660 1234567"
+      [value]="phone()"
+      (input)="phone.set(ph.value)"
+    />
+  </tb-field>
+  @if (!logist()) {
+    <tb-field [label]="'profile.vehicle' | t">
+      <input
+        #vh
+        data-f="vehicle"
+        type="text"
+        maxlength="80"
+        placeholder="Fiat Doblo, 750 kg"
+        [value]="vehicle()"
+        (input)="vehicle.set(vh.value)"
+      />
+    </tb-field>
+  }
+  <div class="gap"></div>
+  <tb-button wide [busy]="busy()" (pressed)="save()">{{ 'common.save' | t }}</tb-button>
+  @if (msg(); as m) {
+    <p class="msg" [class.ok]="m.ok">{{ m.key | t: m.params }}</p>
+  }
+</tb-card>
+
+<tb-card>
+  <button type="button" class="row" [attr.aria-expanded]="pwOpen()" (click)="pwOpen.set(!pwOpen())">
+    🔑 {{ (sign()?.password ? 'profile.pwChange' : 'profile.pwAdd') | t }}
+  </button>
+  @if (pwOpen()) {
+    <tb-field [label]="'profile.pwNew' | t">
+      <input
+        #p1
+        type="password"
+        autocomplete="new-password"
+        [value]="pw1()"
+        (input)="pw1.set(p1.value)"
+      />
+    </tb-field>
+    <tb-field [label]="'profile.pwAgain' | t">
+      <input
+        #p2
+        type="password"
+        autocomplete="new-password"
+        [value]="pw2()"
+        (input)="pw2.set(p2.value)"
+      />
+    </tb-field>
+    <div class="gap"></div>
+    <tb-button wide (pressed)="setPassword()">{{ 'common.save' | t }}</tb-button>
+    @if (pwMsg(); as m) {
+      <p class="msg" [class.ok]="m.ok">{{ m.key | t: m.params }}</p>
+    }
+  }
+</tb-card>
+
+<tb-card>
+  <button type="button" class="row" (click)="signOut()">🚪 {{ 'profile.out' | t }}</button>
+  <button type="button" class="row danger" (click)="deleteAccount()">
+    🗑 {{ 'profile.delTitle' | t }}<small>{{ 'profile.delHint' | t }}</small>
+  </button>
+</tb-card>

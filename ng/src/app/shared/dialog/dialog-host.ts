@@ -19,6 +19,7 @@ import { Dialogs } from './dialogs';
 export class DialogHost {
   protected readonly d = inject(Dialogs).current;
   private readonly cancelBtn = viewChild<ElementRef<HTMLButtonElement>>('cancel');
+  protected readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
 
   constructor() {
     const back = inject(BackButton);

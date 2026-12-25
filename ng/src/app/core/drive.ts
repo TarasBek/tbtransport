@@ -82,6 +82,26 @@ export class Drive {
     }
   }
 
+  /** connected or not, and whether the server part is set up at all */
+  status(): Promise<{ connected?: boolean; configured?: boolean }> {
+    return this.call('status');
+  }
+
+  async disconnect(): Promise<void> {
+    await this.call('disconnect');
+    this.token = null;
+    this.folders.clear();
+  }
+
+  /** «anyone with the link can view» – so the accountant can open photos from the Excel report */
+  async share(id: string): Promise<void> {
+    await this.req(API + '/' + fileId(id) + '/permissions?fields=id', {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: '{"role":"reader","type":"anyone"}',
+    });
+  }
+
   link(id: string): string {
     return 'https://drive.google.com/file/d/' + fileId(id) + '/view';
   }

@@ -10,6 +10,10 @@ import { environment } from '../../environments/environment';
 import { Auth, SupabaseAuth } from './auth';
 import { DemoAuth, DemoDocs, DemoDrive, DemoStatusStore } from './demo';
 import { StatusStore } from './status-store';
+import { Account } from './account';
+import { MeService } from './me';
+import { PartsStore } from './parts-store';
+import { DemoAccount, DemoMe, DemoParts } from './demo-cabinet';
 import { Drive } from './drive';
 import { DocsStore } from './docs-store';
 import { AppErrorHandler } from './errors';
@@ -30,6 +34,9 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
       ? [
           { provide: Drive, useClass: DemoDrive },
           { provide: StatusStore, useClass: DemoStatusStore },
+          { provide: Account, useClass: DemoAccount },
+          { provide: MeService, useClass: DemoMe },
+          { provide: PartsStore, useClass: DemoParts },
         ]
       : []),
     provideAppInitializer(() => {

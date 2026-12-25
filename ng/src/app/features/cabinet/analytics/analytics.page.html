@@ -1,0 +1,135 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">📈 {{ 'cab.analytics' | t }}</h1>
+<tb-chips [options]="modes()" [value]="mode()" [columns]="0" (valueChange)="setMode($event)" />
+@if (mode() === 'c') {
+  <div class="g2">
+    <label
+      >{{ 'status.plan.start' | t
+      }}<input #f type="date" [value]="r().a" (change)="from.set(f.value)"
+    /></label>
+    <label
+      >{{ 'status.plan.end' | t
+      }}<input #t2 type="date" [value]="r().b" (change)="to.set(t2.value)"
+    /></label>
+  </div>
+} @else {
+  <div class="per">
+    <button type="button" [attr.aria-label]="'ana.prev' | t" (click)="off.set(off() - 1)">‹</button>
+    <b>{{ label() }}</b>
+    <button
+      type="button"
+      [attr.aria-label]="'ana.next' | t"
+      [disabled]="off() >= 0"
+      (click)="off.set(off() + 1)"
+    >
+      ›
+    </button>
+  </div>
+}
+
+@if (empty()) {
+  <tb-card
+    ><p class="none">{{ 'ana.empty' | t }}</p></tb-card
+  >
+} @else {
+  <div class="kpi">
+    <div class="big">
+      <small>✅ {{ 'ana.profit' | t }}</small
+      ><b [class.bad]="!kpi().good">{{ kpi().profit }}</b>
+      @if (kpi().margin !== null) {
+        <i>{{ 'ana.margin' | t: { n: kpi().margin ?? 0 } }}</i>
+      }
+      @if (kpi().dProfit; as d) {
+        <i [class.up]="d.good" [class.dn]="!d.good"
+          >{{ d.pct >= 0 ? '↑' : '↓' }} {{ d.pct < 0 ? -d.pct : d.pct }} %</i
+        >
+      }
+    </div>
+    <div>
+      <small>💶 {{ 'ana.earned' | t }}</small
+      ><b>{{ kpi().earn }}</b>
+      @if (kpi().dEarn; as d) {
+        <i [class.up]="d.good" [class.dn]="!d.good"
+          >{{ d.pct >= 0 ? '↑' : '↓' }} {{ d.pct < 0 ? -d.pct : d.pct }} %</i
+        >
+      }
+    </div>
+    <div>
+      <small>💸 {{ 'ana.spent' | t }}</small
+      ><b>{{ kpi().cost }}</b>
+      @if (kpi().dCost; as d) {
+        <i [class.up]="d.good" [class.dn]="!d.good"
+          >{{ d.pct >= 0 ? '↑' : '↓' }} {{ d.pct < 0 ? -d.pct : d.pct }} %</i
+        >
+      }
+    </div>
+  </div>
+  <tb-card>
+    @for (l of lines(); track l[0]) {
+      <div class="li">
+        <span>{{ l[0] }}</span><b>{{ l[1] }}</b>
+      </div>
+    }
+  </tb-card>
+}
+
+<tb-card [heading]="'ana.months' | t">
+  <div class="chart" role="img" [attr.aria-label]="'ana.months' | t">
+    @for (m of chart(); track $index) {
+      <div class="col" [title]="m.label + ': ' + m.tip">
+        <div class="bars">
+          <i class="e" [style.height.%]="m.e * 100"></i
+          ><i class="c" [style.height.%]="m.c * 100"></i>
+        </div>
+        <span>{{ m.label }}</span>
+      </div>
+    }
+  </div>
+  <div class="leg">
+    <span><i class="e"></i>{{ 'ana.earned' | t }}</span
+    ><span><i class="c"></i>{{ 'ana.spent' | t }}</span>
+  </div>
+</tb-card>
+
+@if (cats().length) {
+  <tb-card [heading]="'ana.byCat' | t"><tb-bar-chart [rows]="cats()" /></tb-card>
+}
+@if (clients().length) {
+  <tb-card [heading]="'ana.clients' | t"><tb-bar-chart [rows]="clients()" /></tb-card>
+}
+<tb-card [heading]="'ana.unpaid' | t">
+  @if (unpaid().n) {
+    <div class="li">
+      <span>{{ 'ana.owed' | t }}</span><b class="bad">{{ unpaid().total }} · {{ unpaid().n }}</b>
+    </div>
+    @for (u of unpaid().by; track u[0]) {
+      <div class="li">
+        <span>{{ u[0] }}</span><b>{{ u[1] }} · {{ u[2] }}</b>
+      </div>
+    }
+  } @else {
+    <p class="none">{{ 'ana.allPaid' | t }}</p>
+  }
+</tb-card>
+@if (cabo().abroad) {
+  <tb-card [heading]="'ana.cabotage' | t">
+    @for (c of cabo().list; track c[0]) {
+      <div class="li">
+        <span
+          >{{ c[0] }} ·
+          {{
+            c[1] >= limit ? ('ana.caboFull' | t) : ('ana.caboLeft' | t: { n: limit - c[1] })
+          }}</span
+        >
+        <b [class.bad]="c[1] >= limit">{{ c[1] }} / {{ limit }} · {{ c[2] | tbDate }}</b>
+      </div>
+    } @empty {
+      <div class="li">
+        <span>{{ 'ana.caboNone' | t }}</span><b>0 / {{ limit }}</b>
+      </div>
+    }
+    <p class="hint">{{ 'ana.caboHint' | t }}</p>
+  </tb-card>
+}
+<a class="report" routerLink="/cabinet/export">📤 {{ 'ana.report' | t }}</a>
+<p class="hint">{{ 'ana.help' | t }}</p>

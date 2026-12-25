@@ -24,6 +24,36 @@ export const routes: Routes = [
     loadComponent: () => import('./features/trips/trips.page').then((m) => m.TripsPage),
   },
   {
+    path: 'cabinet',
+    canActivate: [signedIn],
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/cabinet/home/cabinet.page').then((m) => m.CabinetPage),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/cabinet/profile/profile.page').then((m) => m.ProfilePage),
+      },
+      {
+        path: 'analytics',
+        loadComponent: () =>
+          import('./features/cabinet/analytics/analytics.page').then((m) => m.AnalyticsPage),
+      },
+      {
+        path: 'export',
+        loadComponent: () =>
+          import('./features/cabinet/export/export.page').then((m) => m.ExportPage),
+      },
+      {
+        path: 'parts',
+        loadComponent: () => import('./features/cabinet/parts/parts.page').then((m) => m.PartsPage),
+      },
+    ],
+  },
+  {
     path: 'showcase',
     loadComponent: () => import('./features/showcase/showcase.page').then((m) => m.ShowcasePage),
   },

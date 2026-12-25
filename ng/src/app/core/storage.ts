@@ -8,6 +8,7 @@ export const KEYS = {
   lastPos: 'tb_lastpos',
   vignettes: 'tb_vig',
   calc: 'tb_calc',
+  driveShared: 'tb_gdshared',
 } as const;
 export type Key = (typeof KEYS)[keyof typeof KEYS];
 

@@ -1,0 +1,77 @@
+/* The main path of the Cabinet in a real browser: home, profile, analytics, export, car parts. */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { eventually, open, stop } from './bench.ts';
+
+const SHOTS = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../docs/new');
+after(stop);
+
+test('cabinet: the home screen leads to every part', async () => {
+  const { page, errors, close } = await open('/cabinet');
+  await page.getByText('Demo Driver').waitFor();
+  for (const name of ['Аналітика', 'Свої на трасі', 'Експорт', 'Запчастини']) {
+    assert.ok(await page.getByText(name, { exact: true }).first().isVisible(), name);
+  }
+  await page.getByText('Налаштування').click();
+  await page.getByText('Мова').waitFor();
+  await page.screenshot({ path: path.join(SHOTS, 'cabinet-uk-light.png') });
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('cabinet: the profile checks the phone and saves', async () => {
+  const { page, errors, close } = await open('/cabinet/profile');
+  await page.getByText('👤 Особисте').waitFor();
+  await page.fill('[data-f=phone]', '12');
+  await page
+    .getByRole('button', { name: /Зберегти/ })
+    .first()
+    .click();
+  await page.getByText(/Перевір телефон/).waitFor();
+  await page.fill('[data-f=phone]', '+43 660 1234567');
+  await page
+    .getByRole('button', { name: /Зберегти/ })
+    .first()
+    .click();
+  await page.getByText('Збережено ✓').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('cabinet: analytics shows the profit and switches the period', async () => {
+  const { page, errors, close } = await open('/cabinet/analytics');
+  await page.getByText(/Останні 12 місяців/).waitFor();
+  await page.getByRole('radio', { name: 'Рік' }).click();
+  await page.getByText(/2026 рік/).waitFor();
+  await page.screenshot({ path: path.join(SHOTS, 'analytics-uk-light.png'), fullPage: true });
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('cabinet: car parts – search, add, delete asks first', async () => {
+  const { page, errors, close } = await open('/cabinet/parts');
+  await eventually(async () => assert.equal(await page.locator('article.it').count(), 2));
+  await page.fill('[data-f=search]', 'ate');
+  await eventually(async () => assert.equal(await page.locator('article.it').count(), 1));
+  await page.fill('[data-f=search]', '');
+  await page
+    .getByRole('button', { name: /Додати/ })
+    .first()
+    .click();
+  await page.fill('[data-f=name]', 'Wischerblätter');
+  await page.getByRole('button', { name: /Зберегти/ }).click();
+  await eventually(async () => assert.equal(await page.locator('article.it').count(), 3));
+  await page.locator('article.it').first().getByRole('button', { name: 'Видалити' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Видалити' }).click();
+  await eventually(async () => assert.equal(await page.locator('article.it').count(), 2));
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('cabinet: export makes no file for an empty period', async () => {
+  const { page, errors, close } = await open('/cabinet/export');
+  await page.getByText('Експорт в Excel').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

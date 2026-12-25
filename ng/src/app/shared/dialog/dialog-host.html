@@ -16,11 +16,27 @@
       @if (dlg.note) {
         <p class="note">{{ dlg.note }}</p>
       }
+      @if (dlg.input !== undefined) {
+        <input
+          #box
+          class="box-in"
+          type="text"
+          autocomplete="off"
+          [placeholder]="dlg.input"
+          [attr.aria-label]="dlg.title"
+          (keydown.enter)="dlg.answer(true, box.value)"
+        />
+      }
       <div class="btns">
         <button #cancel type="button" class="no" (click)="dlg.answer(false)">
           {{ dlg.cancel }}
         </button>
-        <button type="button" class="yes" [class.danger]="dlg.danger" (click)="dlg.answer(true)">
+        <button
+          type="button"
+          class="yes"
+          [class.danger]="dlg.danger"
+          (click)="dlg.answer(true, box()?.nativeElement?.value)"
+        >
           {{ dlg.ok }}
         </button>
       </div>
