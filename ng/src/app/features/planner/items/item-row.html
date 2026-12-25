@@ -1,0 +1,61 @@
+@let x = v();
+<div class="it" [class.off]="x.avoided || x.covered" [attr.data-it]="x.id">
+  <div class="ith">
+    <div>
+      <b>{{ x.title }}</b>
+      <small>{{ x.sub }}</small>
+    </div>
+    <div class="itp">
+      @if (x.struck) {
+        <s>{{ x.price }}</s>
+      } @else {
+        {{ x.price }}
+      }
+    </div>
+  </div>
+  <div class="itb">
+    @if (!x.covered) {
+      <button
+        type="button"
+        class="av"
+        [class.on]="x.avoided"
+        [attr.data-av]="x.id"
+        (click)="flip.emit()"
+      >
+        {{ (x.avoided ? 'pl.payIt' : 'pl.avoidIt') | t }}
+      </button>
+    }
+    @if (x.vig) {
+      <label class="own"
+        ><input
+          type="checkbox"
+          [attr.data-own]="x.cc"
+          [checked]="x.own"
+          (change)="owned.emit(c.checked)"
+          #c
+        />
+        {{ 'pl.ownVig' | t }}</label
+      >
+    }
+  </div>
+  @if (x.covered) {
+    <div class="det ok">{{ 'pl.coveredBy' | t: { n: x.covered } }}</div>
+  } @else if (pending(x.det)) {
+    <div class="det">{{ 'pl.detBusy' | t }}</div>
+  } @else if (errOf(x.det); as e) {
+    <div class="det bad">{{ e | t }}</div>
+  } @else if (found(x.det); as d) {
+    <div class="det" [class.ok]="d.ok">{{ d.text }}</div>
+  }
+  @if (!x.avoided && !x.covered) {
+    @for (b of x.buy; track $index) {
+      <div class="buy" [class.bad]="b.bad">
+        {{ b.before }}
+        @if (b.url) {
+          <a [href]="b.url" target="_blank" rel="noopener">{{ b.text }} ↗</a>
+        }
+        {{ b.after }}
+      </div>
+    }
+  }
+</div>

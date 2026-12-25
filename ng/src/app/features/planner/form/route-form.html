@@ -1,0 +1,56 @@
+<tb-card [heading]="'pl.routeCard' | t">
+  <tb-pl-place
+    [label]="'pl.from' | t"
+    field="from"
+    [placeholder]="'pl.placePh' | t"
+    [place]="st.from()"
+    (picked)="st.setPlace('from', $event)"
+  />
+  <tb-pl-place
+    [label]="'pl.to' | t"
+    field="to"
+    [placeholder]="'pl.placePh' | t"
+    [place]="st.to()"
+    (picked)="st.setPlace('to', $event)"
+  />
+  <details class="sub" [open]="!!st.via()">
+    <summary>{{ 'pl.viaAdd' | t }}</summary>
+    <tb-pl-place
+      [label]="'pl.via' | t"
+      field="via"
+      [placeholder]="'pl.viaPh' | t"
+      [place]="st.via()"
+      (picked)="st.setPlace('via', $event)"
+    />
+  </details>
+  <label for="pl-mode">{{ 'pl.mode' | t }}</label>
+  <select id="pl-mode" data-f="mode" (change)="setMode(m.value)" #m>
+    @for (o of modes; track o) {
+      <option [value]="o" [selected]="st.mode() === o">{{ 'pl.mode.' + o | t }}</option>
+    }
+  </select>
+  <div class="g2">
+    <div>
+      <label for="pl-days">{{ 'pl.days' | t }}</label>
+      <input
+        id="pl-days"
+        data-f="days"
+        inputmode="numeric"
+        [value]="st.days()"
+        [placeholder]="'pl.daysPh' | t"
+        (input)="st.days.set(d.value)"
+        #d
+      />
+    </div>
+    <div class="go">
+      <tb-button wide [busy]="st.busy()" [disabled]="st.busy()" (pressed)="go()">{{
+        'pl.calc' | t
+      }}</tb-button>
+    </div>
+  </div>
+  @if (st.busy()) {
+    <p class="msg">{{ (st.mode() === 'auto' ? 'pl.busyAuto' : 'pl.busy') | t }}</p>
+  } @else if (st.err()) {
+    <p class="msg bad" role="alert">{{ st.err() | t }}</p>
+  }
+</tb-card>

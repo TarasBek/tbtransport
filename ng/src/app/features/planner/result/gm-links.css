@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  margin-top: var(--sp-3);
+}
+.gm {
+  display: block;
+  margin-top: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--info-bg);
+  color: var(--info);
+  font-weight: var(--fw-heavy);
+  text-align: center;
+  text-decoration: none;
+}
+.gm.a {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.gm.all {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.hint {
+  margin: var(--sp-3) 0 var(--sp-1);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  line-height: 1.4;
+}

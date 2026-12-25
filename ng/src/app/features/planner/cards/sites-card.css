@@ -1,0 +1,22 @@
+.grp {
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+.gt {
+  margin-bottom: var(--sp-1);
+  font-weight: var(--fw-heavy);
+}
+.r {
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-s);
+}
+.r a {
+  margin-left: var(--sp-2);
+  color: var(--info);
+  font-weight: var(--fw-heavy);
+}
+.hint {
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}

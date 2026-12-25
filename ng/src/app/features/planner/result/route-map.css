@@ -1,0 +1,128 @@
+:host {
+  display: block;
+}
+.mapw {
+  position: relative;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.eumap {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 0.66;
+}
+.sea {
+  fill: var(--map-sea);
+}
+.land {
+  fill: var(--map-land);
+  stroke: var(--map-border);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+path:not(.land) {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.halo {
+  stroke: var(--paper);
+}
+.base {
+  stroke: var(--map-route);
+  opacity: 0.55;
+}
+.seg {
+  opacity: 0.95;
+}
+.seg.off {
+  opacity: 0.25;
+}
+.seg.vig {
+  stroke: var(--pl-vig);
+}
+.seg.km {
+  stroke: var(--pl-km);
+}
+.seg.sp {
+  stroke: var(--pl-sp);
+}
+.det {
+  stroke: var(--pl-det);
+}
+.hit {
+  stroke: transparent;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.gate {
+  fill: var(--paper);
+  stroke: var(--pl-km);
+}
+.start {
+  fill: var(--paper);
+  stroke: var(--map-route);
+}
+.end {
+  fill: var(--map-route);
+  stroke: var(--paper);
+}
+.mtip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 14px));
+  max-width: 240px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-s);
+  pointer-events: none;
+}
+.mtip.below {
+  transform: translate(-50%, 14px);
+}
+.mtip b,
+.mtip small {
+  display: block;
+}
+.mtip small {
+  color: var(--mute);
+}
+.leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-2);
+  color: var(--mute);
+  font-size: var(--fs-xs);
+}
+.leg i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin-right: var(--sp-1);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.leg i.vig {
+  background: var(--pl-vig);
+}
+.leg i.km {
+  background: var(--pl-km);
+}
+.leg i.sp {
+  background: var(--pl-sp);
+}
+.leg i.det {
+  background: var(--pl-det);
+}
+.leg i.gate {
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  background: var(--paper);
+  outline: 1.5px solid var(--pl-km);
+}

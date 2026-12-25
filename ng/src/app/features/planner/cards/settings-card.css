@@ -1,0 +1,70 @@
+label {
+  display: block;
+  margin: var(--sp-2) 0 2px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}
+input,
+select {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-m);
+}
+input:disabled {
+  opacity: 0.5;
+}
+.g2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+h3 {
+  margin: var(--sp-4) 0 var(--sp-1);
+  font-size: var(--fs-m);
+}
+.trow {
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}
+.tin,
+.kmg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--sp-2);
+}
+.tin label,
+.kmi {
+  font-size: var(--fs-xs);
+}
+.tin input,
+.kmi input {
+  min-height: 36px;
+  font-size: var(--fs-s);
+}
+.reset {
+  margin-top: var(--sp-3);
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.hint {
+  margin: var(--sp-2) 0 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+  line-height: 1.4;
+}

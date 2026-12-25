@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+.drow {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 0.9fr 1.1fr 1fr;
+  gap: var(--sp-1);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-s);
+}
+.drow b {
+  text-align: right;
+}
+.det {
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: var(--fs-s);
+}
+.hint {
+  margin: var(--sp-2) 0 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+  line-height: 1.4;
+}

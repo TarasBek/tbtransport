@@ -58,6 +58,11 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'planner',
+    canActivate: [signedIn],
+    loadComponent: () => import('./features/planner/planner.page').then((m) => m.PlannerPage),
+  },
+  {
     path: 'loads',
     canActivate: [signedIn],
     loadComponent: () => import('./features/loads/loads.page').then((m) => m.LoadsPage),

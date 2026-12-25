@@ -1,0 +1,36 @@
+@let cur = sv.cur();
+<div class="savebar">
+  @if (naming()) {
+    <div class="svname">
+      <input
+        #n
+        data-f="svname"
+        [attr.aria-label]="'pl.sv.namePh' | t"
+        [placeholder]="'pl.sv.namePh' | t"
+        [value]="cur?.name || def()"
+        (keydown.enter)="ok(n.value)"
+        (keydown.escape)="naming.set(false)"
+      />
+      <button type="button" data-sv="ok" (click)="ok(n.value)">{{ 'pl.sv.save' | t }}</button>
+    </div>
+  } @else if (cur && !sv.dirty()) {
+    <div class="svst">{{ 'pl.sv.isSaved' | t: { n: cur.name } }}</div>
+    <button type="button" class="svbtn ghost" data-sv="new" (click)="start(true)">
+      {{ 'pl.sv.asNew' | t }}
+    </button>
+  } @else if (cur) {
+    <button type="button" class="svbtn" data-sv="upd" (click)="update()">
+      {{ 'pl.sv.update' | t: { n: cur.name } }}
+    </button>
+    <button type="button" class="svbtn ghost" data-sv="new" (click)="start(true)">
+      {{ 'pl.sv.asNewShort' | t }}
+    </button>
+  } @else {
+    <button type="button" class="svbtn" data-sv="start" (click)="start(false)">
+      {{ 'pl.sv.start' | t }}
+    </button>
+  }
+  @if (sv.msg()) {
+    <div class="svmsg">{{ sv.msg() | t }}</div>
+  }
+</div>

@@ -1,0 +1,100 @@
+@let v = view();
+<div class="mapw" #box (pointerleave)="hide()">
+  <svg
+    class="eumap"
+    [attr.viewBox]="v.viewBox"
+    preserveAspectRatio="xMidYMid meet"
+    role="img"
+    [attr.aria-label]="'pl.mapAria' | t"
+  >
+    <rect class="sea" x="-200" y="-200" width="1200" height="1200" />
+    <path class="land" [attr.d]="eu" />
+    <path class="halo" [attr.d]="v.base" [attr.stroke-width]="6 * w()" />
+    <path class="base" [attr.d]="v.base" [attr.stroke-width]="2.6 * w()" />
+    @for (s of v.segs; track s.it.id) {
+      <path
+        [attr.d]="s.d"
+        [class]="'seg ' + s.it.kind"
+        [class.off]="s.off"
+        [class.hl]="on()?.id === s.it.id"
+        [attr.stroke-width]="(on()?.id === s.it.id ? 7 : 4) * w()"
+        [attr.stroke-dasharray]="s.off ? 4 * w() + ' ' + 4 * w() : null"
+      />
+      @if (s.det) {
+        <path class="det" [attr.d]="s.det" [attr.stroke-width]="3.6 * w()" />
+      }
+    }
+    @for (g of v.gates; track $index) {
+      <rect
+        class="gate"
+        [attr.x]="g[0] - 2.2 * w()"
+        [attr.y]="g[1] - 2.2 * w()"
+        [attr.width]="4.4 * w()"
+        [attr.height]="4.4 * w()"
+        [attr.stroke-width]="1.4 * w()"
+      />
+    }
+    <circle
+      class="start"
+      [attr.cx]="v.start[0]"
+      [attr.cy]="v.start[1]"
+      [attr.r]="5 * w()"
+      [attr.stroke-width]="2.2 * w()"
+    />
+    <circle
+      class="end"
+      [attr.cx]="v.end[0]"
+      [attr.cy]="v.end[1]"
+      [attr.r]="5.5 * w()"
+      [attr.stroke-width]="2 * w()"
+    />
+    <!-- wide invisible lines to tap -->
+    @for (c of v.countries; track $index) {
+      <path
+        class="hit"
+        [attr.d]="c.d"
+        [attr.stroke-width]="12 * w()"
+        (pointermove)="show('free:' + c.cc, $event, box)"
+        (click)="show('free:' + c.cc, $event, box)"
+      />
+    }
+    @for (s of v.segs; track s.it.id) {
+      <path
+        class="hit"
+        [attr.d]="s.d"
+        [attr.stroke-width]="14 * w()"
+        (pointermove)="show(s.it.id, $event, box)"
+        (click)="show(s.it.id, $event, box)"
+      />
+      @if (s.det) {
+        <path
+          class="hit"
+          [attr.d]="s.det"
+          [attr.stroke-width]="12 * w()"
+          (pointermove)="show('det:' + s.it.id, $event, box)"
+          (click)="show('det:' + s.it.id, $event, box)"
+        />
+      }
+    }
+  </svg>
+  @if (tip(); as t) {
+    <div
+      class="mtip"
+      [class.below]="on()?.below"
+      [style.left.px]="on()?.x"
+      [style.top.px]="on()?.y"
+    >
+      <b>{{ t.title }}</b>
+      @for (l of t.lines; track $index) {
+        <small>{{ l }}</small>
+      }
+    </div>
+  }
+</div>
+<div class="leg">
+  <span><i class="vig"></i>{{ 'pl.leg.vig' | t }}</span>
+  <span><i class="km"></i>{{ 'pl.leg.km' | t }}</span>
+  <span><i class="sp"></i>{{ 'pl.leg.sp' | t }}</span>
+  <span><i class="det"></i>{{ 'pl.leg.det' | t }}</span>
+  <span><i class="gate"></i>{{ 'pl.leg.gate' | t }}</span>
+</div>

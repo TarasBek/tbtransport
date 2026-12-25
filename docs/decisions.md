@@ -69,3 +69,26 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
     the profile's role (tb_me). In the demo, `localStorage.tb_role = 'logist'` opens the dispatcher's side.
 26. **Not moved yet in Loads:** the map views (board map, trips on the road on a map), tolls by the real route in
     «net» (average toll per km for now), the desktop layout for dispatchers, the app owner's firm checks.
+27. **Planner moved** (`features/planner`, logic in `lib/planner`). The same rules as the old page: route choice
+    (auto / fastest / cheapest / shortest), countries outside the EU, vignettes, tunnels, distance tolls per
+    country (exact French APRR/AREA tables, Italian / Polish / Spanish operators), detours without tolls, diesel per
+    country, Google Maps links in parts, saved routes. The logic was checked against the old page on 10 made-up
+    routes (both fed by the same fake TomTom): stretches, prices, notes, detours, diesel, links and the saved JSON
+    are the same (only the last digit of some floating-point sums differs).
+28. **Planner keeps the old keys and data.** Settings and last places stay in `rp_cfg`, `rp_from`, `rp_to`,
+    `rp_via`, `rp_mode`; saved routes stay in docs `ns = planer` with the same JSON, so both apps open each other's
+    routes. `frtoll.json` is copied to `ng/public` (Angular takes files only from its folder).
+29. **Planner: TomTom straight from the app** (`core/planner-api.ts`), like the other moved screens, returning the
+    shape the old connector returned. Not moved: the parser for pasted freight addresses in the place search
+    (the planner gets towns and postal codes; the loads form has its own address search).
+30. **Planner: dead parts of the old page not moved.** The «checked one link for the whole route» builder is switched
+    off in the old page (`autoWhole` returns at once, its button is never shown) and the «countries allowed» list
+    (`okccHTML`, `rp_okcc`) is never drawn – both stay out. A checked link saved by an old version is kept and
+    saved again as it was.
+
+## Old bugs found (not fixed in the old app – for the owner)
+- **Planner, saved routes:** the old page saves detours without their version (`v`), so every opened route
+  looks for all its detours again (TomTom calls) and shows «changed». The new app saves `v: 2`; the old page reads
+  that fine.
+- **Planner, diesel per country:** the kilometres between two country sections (one route point) are not counted,
+  so the diesel total is a few km short. Kept as it is in both apps.

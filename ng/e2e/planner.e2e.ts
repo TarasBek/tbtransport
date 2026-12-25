@@ -1,0 +1,89 @@
+/* The main path of the road planner in a real browser: places, route, avoid a vignette, Google links, save and open. */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import type { Page } from 'playwright-core';
+import { eventually, open, stop } from './bench.ts';
+
+const SHOTS = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../docs/new');
+after(stop);
+
+async function place(page: Page, field: string, text: string): Promise<void> {
+  const box = page.locator(`input[data-f="${field}"]`);
+  await box.fill(text);
+  await page.locator('tb-pl-place li', { hasText: text }).first().dispatchEvent('pointerdown');
+  await eventually(async () => assert.match(await box.inputValue(), new RegExp(text)));
+}
+async function route(page: Page): Promise<void> {
+  await place(page, 'from', 'Wien');
+  await place(page, 'to', 'Lyon');
+  await page.locator('select[data-f="mode"]').selectOption('fast');
+  await page.getByRole('button', { name: 'Порахувати' }).click();
+  await page.locator('tb-pl-route .eumap').waitFor();
+}
+
+test('planner: route Wien → Lyon with vignettes and tolls, avoid Austria, Google parts', async () => {
+  const { page, errors, close } = await open('/planner');
+  await route(page);
+  await page.locator('[data-t="note"]', { hasText: 'Найшвидший' }).waitFor();
+  const ids = await page
+    .locator('tb-pl-item [data-it]')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('data-it')));
+  assert.ok(ids.includes('v_AT'), 'Austrian vignette');
+  assert.ok(ids.includes('v_CH'), 'Swiss vignette');
+  assert.ok(
+    ids.some((i) => i?.startsWith('k_FR')),
+    'French tolls',
+  );
+  assert.equal(await page.locator('[data-gm="one"]').count(), 1);
+  await page.locator('[data-av="v_AT"]').click();
+  await page.locator('[data-it="v_AT"] .det', { hasText: 'Обʼїзд:' }).waitFor();
+  await eventually(async () => assert.ok((await page.locator('a[data-gm="a"]').count()) >= 1));
+  assert.equal(await page.locator('a[data-gm="whole"]').count(), 1);
+  assert.match(await page.locator('tb-pl-diesel').innerText(), /Австрія/);
+  await page.screenshot({ path: path.join(SHOTS, 'planner-uk-light.png'), fullPage: true });
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('planner: save a route, open it again without calculating, delete it', async () => {
+  const { page, errors, close } = await open('/planner');
+  await route(page);
+  await page.locator('[data-sv="start"]').click();
+  await page.locator('input[data-f="svname"]').fill('Test route');
+  await page.locator('[data-sv="ok"]').click();
+  await page.getByText('Збережено ✓').waitFor();
+  await page.locator('[data-svo]', { hasText: 'Test route' }).waitFor();
+  await page.locator('[data-av="v_AT"]').click();
+  await page.locator('[data-sv="upd"]').waitFor();
+  await page.locator('[data-svo]', { hasText: 'Test route' }).click();
+  await page.locator('tb-pl-savebar', { hasText: 'Збережено як «Test route»' }).waitFor();
+  await page.locator('[data-svdel]').first().click();
+  await page.locator('[data-svd]').click();
+  await page.getByText('Поки порожньо.').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('planner: last places come back, settings change the diesel, English and dark theme', async () => {
+  const from = JSON.stringify({ label: 'Milano, IT', g: [45.46, 9.19], cc: 'IT' });
+  const to = JSON.stringify({ label: 'Budapest, HU', g: [47.5, 19.04], cc: 'HU' });
+  const { page, errors, close } = await open('/planner', {
+    lang: 'en',
+    theme: 'dark',
+    store: { rp_from: from, rp_to: to },
+  });
+  assert.equal(await page.locator('input[data-f="from"]').inputValue(), 'Milano, IT');
+  await page.getByRole('button', { name: 'Calculate' }).click();
+  await page.locator('tb-pl-diesel').waitFor();
+  const before = await page.locator('tb-pl-diesel h2').innerText();
+  await page.locator('tb-pl-settings summary').click();
+  await page.locator('input[data-f="l100"]').fill('10');
+  await page.locator('input[data-f="l100"]').dispatchEvent('change');
+  await eventually(async () =>
+    assert.notEqual(await page.locator('tb-pl-diesel h2').innerText(), before),
+  );
+  await page.screenshot({ path: path.join(SHOTS, 'planner-en-dark.png'), fullPage: true });
+  assert.deepEqual(errors, []);
+  await close();
+});

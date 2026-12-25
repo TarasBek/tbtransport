@@ -1,0 +1,35 @@
+<tb-card [heading]="'pl.savedCard' | t">
+  @let list = sv.list();
+  @if (list === null) {
+    <p class="hint">{{ sv.error() ?? 'pl.sv.loading' | t }}</p>
+  } @else if (!list.length) {
+    <p class="hint">{{ 'pl.sv.empty' | t }}</p>
+  } @else {
+    @for (x of list; track x.id) {
+      <div class="svr" [class.on]="sv.cur()?.id === x.id">
+        <button type="button" class="svo" [attr.data-svo]="x.id" (click)="open(x)">
+          <b>{{ x.name }}</b>
+          <small>{{ x.sum }} · {{ x.saved.slice(0, 10) | tbDate: 'full' }}</small>
+        </button>
+        @if (armed() === x.id) {
+          <button type="button" class="svx arm" [attr.data-svd]="x.id" (click)="del(x.id)">
+            {{ 'pl.sv.del' | t }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="svx"
+            [attr.data-svdel]="x.id"
+            [attr.aria-label]="'pl.sv.delAria' | t"
+            (click)="arm(x.id)"
+          >
+            ✕
+          </button>
+        }
+      </div>
+    }
+  }
+  @if (err()) {
+    <p class="bad" role="alert">{{ err() | t }}</p>
+  }
+</tb-card>

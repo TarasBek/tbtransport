@@ -1,0 +1,39 @@
+<tb-card [heading]="'pl.mapCard' | t">
+  <tb-pl-map [view]="view()" [tips]="tips()" />
+  <tb-stat-tiles [tiles]="tiles()" [columns]="2" />
+  @if (note()) {
+    <p class="hint" data-t="note">{{ note() }}</p>
+  }
+  @if (transit().length) {
+    <div class="chips">
+      @for (c of transit(); track c) {
+        <button type="button" class="chip" [attr.data-nocc]="c" (click)="st.noCountry(c)">
+          {{ 'pl.noCC' | t: { c: cc(c) } }}
+        </button>
+      }
+    </div>
+  }
+  @if (failed().length) {
+    <div class="verd bad">{{ 'pl.noCCFail' | t: { list: ccList(failed()) } }}</div>
+  }
+  @if (avoiding().length) {
+    <p class="hint">
+      {{ (failed().length ? 'pl.noCCWanted' : 'pl.noCCOn') | t: { list: ccList(avoiding()) } }}
+      <button type="button" class="chip" data-yescc (click)="st.noCountry(null)">
+        {{ 'pl.noCCOff' | t }}
+      </button>
+    </p>
+  }
+  @if (!p().route.items.length) {
+    <div class="verd ok" data-t="free">{{ 'pl.noTolls' | t }}</div>
+  }
+  @if (saving(); as s) {
+    <div class="verd" [class.ok]="s.ok" [class.bad]="!s.ok" data-t="saving">
+      {{
+        (s.ok ? 'pl.saving.ok' : 'pl.saving.bad')
+          | t: { sum: s.sum, tolls: s.tolls, diesel: s.diesel, time: s.time }
+      }}
+    </div>
+  }
+  <tb-pl-gm />
+</tb-card>

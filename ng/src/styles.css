@@ -23,6 +23,14 @@
   --info: #1d4f9c;
   --info-bg: #eef3fb;
   --overlay: rgb(0 0 0 / 45%);
+  --pl-vig: #2a6fdb;
+  --pl-km: #e07b00;
+  --pl-sp: #b51f8a;
+  --pl-det: #178a4c;
+  --map-sea: #e8eef3;
+  --map-land: #f6f4ef;
+  --map-border: #cfc9be;
+  --map-route: #1c1d1f;
   --shadow: 0 6px 18px rgb(0 0 0 / 8%);
 
   --font: Manrope, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -52,6 +60,10 @@
 
 html[data-theme='dark'] {
   --bg: #1b1915;
+  --map-sea: #1f2a33;
+  --map-land: #2f2e2b;
+  --map-border: #4a4740;
+  --map-route: #eceae6;
   --card: #262625;
   --card-glass: rgb(38 38 37 / 92%);
   --ink: #eceae6;

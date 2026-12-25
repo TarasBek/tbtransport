@@ -1,0 +1,18 @@
+@if (rows().length) {
+  <tb-card [heading]="heading()">
+    <div class="dtab">
+      @for (r of rows(); track r.cc) {
+        <div class="drow" [attr.data-cc]="r.cc">
+          <span>{{ r.name }}</span><span>{{ r.km }}</span
+          ><span>{{ r.l }}</span
+          ><span>{{ r.p }}</span
+          ><b>{{ r.eur }}</b>
+        </div>
+      }
+    </div>
+    @if (tip()) {
+      <div class="det ok">{{ tip() }}</div>
+    }
+    <p class="hint">{{ foot() }}</p>
+  </tb-card>
+}

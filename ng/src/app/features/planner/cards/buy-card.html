@@ -1,0 +1,11 @@
+@if (rows().length) {
+  <tb-fold [heading]="heading()">
+    @for (r of rows(); track r.id) {
+      <a class="row link" [href]="r.url" target="_blank" rel="noopener"
+        ><span>{{ r.name }}</span
+        ><b>{{ eur(r.eur) }} ↗</b></a
+      >
+    }
+    <p class="hint">{{ 'pl.buyHint' | t }}</p>
+  </tb-fold>
+}

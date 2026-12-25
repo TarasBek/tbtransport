@@ -1,0 +1,29 @@
+@let L = links();
+@if (L.length === 1) {
+  <a class="gm" data-gm="one" [href]="L[0].u" target="_blank" rel="noopener">{{
+    'pl.gm.one' | t
+  }}</a>
+} @else if (all()) {
+  <p class="hint">{{ 'pl.gm.allHint' | t }}</p>
+  <a class="gm all" data-gm="avoid" [href]="avoidAll()" target="_blank" rel="noopener">{{
+    'pl.gm.allLink' | t
+  }}</a>
+  <p class="hint">{{ 'pl.gm.allNote' | t }}</p>
+} @else {
+  <p class="hint">{{ 'pl.gm.partsHint' | t }}</p>
+  @for (l of L; track l.n) {
+    <a
+      class="gm"
+      [class.a]="l.k === 'a'"
+      [attr.data-gm]="l.k"
+      [href]="l.u"
+      target="_blank"
+      rel="noopener"
+      >{{ label(l) }}</a
+    >
+  }
+  <a class="gm all" data-gm="whole" [href]="whole()" target="_blank" rel="noopener">{{
+    'pl.gm.whole' | t
+  }}</a>
+  <p class="hint">{{ 'pl.gm.wholeNote' | t }}</p>
+}

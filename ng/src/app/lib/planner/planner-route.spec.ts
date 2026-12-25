@@ -1,0 +1,140 @@
+import { analyse } from './analyse';
+import { calcRoute } from './calc';
+import { detour, PlannerError } from './detour';
+import { fakeFeature, fakeRoutes } from './fake-route.spec-util';
+import { gmLinks, gmUrl, gmWholeUrl } from './gmaps';
+import { DEFAULT_CFG, isDet, type Place, type Plan, type Route } from './model';
+import { packRoute, unpackRoute } from './pack';
+import { mapView } from './map';
+
+const now = new Date(2026, 1, 10);
+const cfg = () => structuredClone(DEFAULT_CFG);
+const wien: Place = { label: 'Wien, AT', g: [48.2, 16.37], cc: 'AT' };
+const lyon: Place = { label: 'Lyon, FR', g: [45.76, 4.84], cc: 'FR' };
+const plan = (route: Route, p: Partial<Plan> = {}): Plan => ({
+  route,
+  avoid: {},
+  det: {},
+  cfg: cfg(),
+  days: '',
+  now,
+  ...p,
+});
+const base = { from: wien, to: lyon, via: null, days: '', noCC: {}, cfg: cfg(), now, fr: null };
+
+describe('planner: detours', () => {
+  it('a vignette country: the detour runs border to border, with points just inside it', async () => {
+    const R = analyse(
+      fakeFeature(
+        [
+          [16.37, 48.2],
+          [11.0, 47.0],
+          [4.84, 45.76],
+        ],
+        { vignette: true, toll: [[70, 110]] },
+      ),
+      cfg(),
+    );
+    const at = R.items.find((it) => it.id === 'v_AT');
+    expect(at).toBeDefined();
+    if (!at) return;
+    const d = await detour(plan(R, { avoid: { v_AT: true } }), at, fakeRoutes());
+    expect(d.ok).toBe(true);
+    expect(d.i0).toBe(0);
+    expect(d.i1).toBeGreaterThan(at.b);
+    expect(d.anch.length).toBeGreaterThan(0);
+    expect(d.bIn).not.toBeNull();
+  });
+
+  it('no way round → PlannerError no_route', async () => {
+    const R = analyse(
+      fakeFeature(
+        [
+          [13, 47],
+          [14, 47],
+        ],
+        { toll: [[5, 55]] },
+      ),
+      cfg(),
+    );
+    const it = R.items[0];
+    const err = await detour(plan(R), it, async () => []).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlannerError);
+    expect((err as PlannerError).code).toBe('no_route');
+  });
+
+  it('Google Maps: parts around an avoided stretch, and the whole road in one link', async () => {
+    const R = analyse(
+      fakeFeature(
+        [
+          [16.37, 48.2],
+          [11.0, 47.0],
+          [4.84, 45.76],
+        ],
+        { vignette: true },
+      ),
+      cfg(),
+    );
+    const at = R.items.find((it) => it.id === 'v_AT');
+    if (!at) throw new Error('no vignette');
+    const p0 = plan(R),
+      e = { from: wien, to: lyon, via: null };
+    expect(gmLinks(p0, e)).toHaveLength(1);
+    const d = await detour(plan(R, { avoid: { v_AT: true } }), at, fakeRoutes());
+    const p1 = plan(R, { avoid: { v_AT: true }, det: { v_AT: d } });
+    const L = gmLinks(p1, e);
+    expect(L.map((l) => l.k)).toEqual(['n', 'a', 'n']);
+    expect(L[1].u).toContain('dirflg=t');
+    expect(gmWholeUrl(p1, e)).toContain('waypoints=');
+    expect(gmUrl([1, 2], [3, 4], [])).toBe(
+      'https://www.google.com/maps/dir/?api=1&origin=1.00000,2.00000&destination=3.00000,4.00000&travelmode=driving',
+    );
+    expect(mapView(p1).segs.find((s) => s.it.id === 'v_AT')?.det).toBeTruthy();
+  });
+});
+
+describe('planner: route choice and saved routes', () => {
+  it('«auto» compares the toll route with the toll-free one by money and driver time', async () => {
+    const r = await calcRoute({ ...base, mode: 'auto' }, fakeRoutes({ toll: [[0, 60]] }));
+    expect(['pl.note.autoFree', 'pl.note.autoToll', 'pl.note.autoTollSame']).toContain(r.note.k);
+    expect(r.note.p?.['a']).toBeTypeOf('number');
+    const fast = await calcRoute({ ...base, mode: 'fast' }, fakeRoutes());
+    expect(fast.note.k).toBe('pl.note.fast');
+  });
+
+  it('a country to avoid that cannot be avoided is reported', async () => {
+    const r = await calcRoute({ ...base, mode: 'fast', noCC: { IT: true } }, fakeRoutes());
+    expect(r.route.avoidFail).toEqual(['IT']);
+  });
+
+  it('a saved route opens with the same stretches, detours and places', async () => {
+    const R = analyse(
+      fakeFeature(
+        [
+          [16.37, 48.2],
+          [11.0, 47.0],
+          [4.84, 45.76],
+        ],
+        { vignette: true, toll: [[70, 110]] },
+      ),
+      cfg(),
+    );
+    const at = R.items.find((it) => it.id === 'v_AT');
+    if (!at) throw new Error('no vignette');
+    const d = await detour(plan(R, { avoid: { v_AT: true } }), at, fakeRoutes());
+    const p = plan(R, { avoid: { v_AT: true }, det: { v_AT: d }, days: '2' });
+    const o = JSON.parse(
+      JSON.stringify(packRoute(p, { from: wien, to: lyon, via: null }, (it) => it.id, null)),
+    ) as ReturnType<typeof packRoute>;
+    const u = unpackRoute(o);
+    expect(u.from).toEqual(wien);
+    expect(u.days).toBe('2');
+    expect(u.route.items.map((it) => it.id)).toEqual(R.items.map((it) => it.id));
+    const ud = u.det['v_AT'];
+    expect(isDet(ud) && ud.v).toBe(2);
+    expect(u.route.co[u.route.items[0].a]).toEqual([
+      Math.round(R.co[R.items[0].a][0] * 1e5) / 1e5,
+      Math.round(R.co[R.items[0].a][1] * 1e5) / 1e5,
+    ]);
+  });
+});

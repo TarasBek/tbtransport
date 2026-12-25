@@ -1,0 +1,19 @@
+<tb-fold [heading]="'pl.sitesCard' | t">
+  @for (g of groups; track g.title) {
+    <div class="grp">
+      <div class="gt">{{ g.title | t }}</div>
+      @for (r of g.rows; track r[0]) {
+        <div class="r">
+          <b>{{ name(r[0]) }}</b>
+          @for (l of r[1]; track l[1]) {
+            <a [href]="l[1]" target="_blank" rel="noopener">{{ l[0] }} ↗</a>
+          }
+          @if (r[2]) {
+            <div class="hint">{{ r[2] | t }}</div>
+          }
+        </div>
+      }
+    </div>
+  }
+  <p class="hint">{{ 'pl.sitesHint' | t }}</p>
+</tb-fold>

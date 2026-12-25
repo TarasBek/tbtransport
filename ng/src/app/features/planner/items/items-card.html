@@ -1,0 +1,24 @@
+<tb-card [heading]="heading()">
+  <p class="hint">{{ 'pl.itemsHint' | t }}</p>
+  <p class="hint">
+    <b>{{ 'pl.payByCC' | t }}</b>
+  </p>
+  <div class="chips">
+    @for (c of countries(); track c.cc) {
+      <button
+        type="button"
+        class="chip"
+        [class.paid]="c.paid"
+        [class.free]="!c.paid"
+        [attr.data-pay]="c.cc"
+        [disabled]="c.pend"
+        (click)="st.setPay(c.cc, !c.paid)"
+      >
+        {{ c.name }}: {{ (c.pend ? 'pl.payBusy' : c.paid ? 'pl.payPaid' : 'pl.payDetour') | t }}
+      </button>
+    }
+  </div>
+  @for (r of rows(); track r.it.id) {
+    <tb-pl-item [v]="r.v" (flip)="flip(r.it)" (owned)="own(r.it.cc, $event)" />
+  }
+</tb-card>

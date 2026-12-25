@@ -1,0 +1,97 @@
+@let c = cfg();
+<tb-fold [heading]="'pl.setCard' | t" [(open)]="open">
+  <div class="g2">
+    <div>
+      <label for="pl-l100">{{ 'pl.set.l100' | t }}</label>
+      <input
+        id="pl-l100"
+        data-f="l100"
+        inputmode="decimal"
+        [value]="num(c.l100)"
+        (change)="set('l100', l.value)"
+        #l
+      />
+    </div>
+    <div>
+      <label for="pl-diesel">{{ 'pl.set.diesel' | t }}</label>
+      <input
+        id="pl-diesel"
+        data-f="diesel"
+        inputmode="decimal"
+        [value]="num(c.diesel)"
+        [disabled]="auto()"
+        (change)="set('diesel', d.value)"
+        #d
+      />
+    </div>
+  </div>
+  <label for="pl-dm">{{ 'pl.set.dmode' | t }}</label>
+  <select id="pl-dm" data-f="dmode" (change)="dmode(dm.value)" #dm>
+    <option value="auto" [selected]="auto()">{{ 'pl.set.dAuto' | t: { date } }}</option>
+    <option value="fix" [selected]="!auto()">{{ 'pl.set.dFix' | t }}</option>
+  </select>
+  <label for="pl-pt">{{ 'pl.set.pt' | t }}</label>
+  <select id="pl-pt" (change)="cls('ptcls', pt.value)" #pt>
+    <option value="1" [selected]="c.ptcls !== 2">{{ 'pl.set.pt1' | t }}</option>
+    <option value="2" [selected]="c.ptcls === 2">{{ 'pl.set.pt2' | t }}</option>
+  </select>
+  <label for="pl-it">{{ 'pl.set.it' | t }}</label>
+  <select id="pl-it" (change)="cls('itcls', it.value)" #it>
+    <option value="1" [selected]="c.itcls !== 2">{{ 'pl.set.it1' | t }}</option>
+    <option value="2" [selected]="c.itcls === 2">{{ 'pl.set.it2' | t }}</option>
+  </select>
+  <label for="pl-fr">{{ 'pl.set.fr' | t }}</label>
+  <select id="pl-fr" data-f="frcls" (change)="cls('frcls', fr.value)" #fr>
+    <option value="1" [selected]="c.frcls !== 2">{{ 'pl.set.fr1' | t }}</option>
+    <option value="2" [selected]="c.frcls === 2">{{ 'pl.set.fr2' | t }}</option>
+  </select>
+  <h3>{{ 'pl.set.vigs' | t }}</h3>
+  @for (r of vig(); track r.cc) {
+    <div class="trow">
+      <span>{{ r.name }}</span>
+      <div class="tin">
+        @for (o of r.opts; track o.key) {
+          <label
+            >{{ o.label
+            }}<input
+              [attr.data-vig]="o.key"
+              inputmode="decimal"
+              [value]="o.v"
+              (change)="tariff('vig', o.key, x.value)"
+              #x
+          /></label>
+        }
+      </div>
+    </div>
+  }
+  <h3>{{ 'pl.set.kms' | t }}</h3>
+  <div class="kmg">
+    @for (r of km(); track r.key) {
+      <label class="kmi"
+        >{{ r.name
+        }}<input
+          [attr.data-km]="r.key"
+          inputmode="decimal"
+          [value]="r.v"
+          (change)="tariff('km', r.key, x.value)"
+          #x
+      /></label>
+    }
+  </div>
+  <h3>{{ 'pl.set.sps' | t }}</h3>
+  <div class="kmg">
+    @for (r of sp(); track r.key) {
+      <label class="kmi"
+        >{{ r.name
+        }}<input
+          [attr.data-sp]="r.key"
+          inputmode="decimal"
+          [value]="r.v"
+          (change)="tariff('sp', r.key, x.value)"
+          #x
+      /></label>
+    }
+  </div>
+  <button type="button" class="reset" (click)="reset()">{{ 'pl.set.reset' | t }}</button>
+  <p class="hint">{{ 'pl.set.hint' | t }}</p>
+</tb-fold>

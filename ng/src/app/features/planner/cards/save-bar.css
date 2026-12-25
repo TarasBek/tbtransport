@@ -1,0 +1,50 @@
+.savebar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+.svname {
+  display: flex;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.svname input {
+  flex: 1;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-m);
+}
+.svname button,
+.svbtn {
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+.svbtn.ghost {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+.svst {
+  width: 100%;
+  color: var(--ok);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}
+.svmsg {
+  width: 100%;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}

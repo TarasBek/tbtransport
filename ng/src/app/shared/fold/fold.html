@@ -1,0 +1,6 @@
+<details #d [open]="open()" (toggle)="open.set(d.open)">
+  <summary>
+    <h2>{{ heading() }}</h2>
+  </summary>
+  <div class="body"><ng-content /></div>
+</details>

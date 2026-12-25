@@ -21,6 +21,11 @@ export const KEYS = {
   loadsView: 'tb_mk_view',
   loadsKm: 'tb_mk_km',
   loadsFilters: 'tb_mk_f',
+  plCfg: 'rp_cfg',
+  plFrom: 'rp_from',
+  plTo: 'rp_to',
+  plVia: 'rp_via',
+  plMode: 'rp_mode',
 } as const;
 /** the name chosen in «Friends on the road», per account */
 export const nickKey = (uid: string): `tb_nick_${string}` => `tb_nick_${uid}`;

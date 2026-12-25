@@ -1,0 +1,16 @@
+<label [for]="id">{{ label() }}</label>
+<input
+  #i
+  [id]="id"
+  [attr.data-f]="field()"
+  [class.ok]="!!place()"
+  maxlength="200"
+  autocomplete="off"
+  [attr.aria-controls]="id + '-list'"
+  [placeholder]="placeholder()"
+  [value]="shown()"
+  (focus)="focused()"
+  (blur)="blurred()"
+  (input)="typed(i.value)"
+/>
+<tb-suggest [items]="items()" [listId]="id + '-list'" [note]="note()" (picked)="pick($event)" />

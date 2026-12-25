@@ -1,0 +1,20 @@
+<tb-page-header [heading]="'pl.title' | t" [sub]="'pl.sub' | t" />
+<tb-pl-saved (opened)="toResult()" />
+<tb-pl-form (calculated)="toResult()" />
+<div #res class="res">
+  @if (st.plan()) {
+    <tb-pl-savebar />
+    <tb-pl-route />
+    @if (st.route()?.items?.length) {
+      <tb-pl-items />
+    }
+    <tb-pl-buy />
+    <tb-pl-diesel />
+  }
+</div>
+<tb-pl-sites />
+<tb-pl-settings />
+<details class="sub help">
+  <summary>{{ 'pl.helpT' | t }}</summary>
+  <p class="hint">{{ 'pl.help' | t }}</p>
+</details>
