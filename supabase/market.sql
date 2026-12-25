@@ -184,7 +184,8 @@ begin
   select * into p from tb_people where user_id = me for update; -- водії теж можуть підтвердити фірму
   if not found then raise exception 'wrong_role'; end if;
   if p.vat_status = 'blocked' then raise exception 'blocked'; end if;
-  if p.vat_status in ('ok', 'review') and not is_app_admin() then raise exception 'gone'; end if; -- власник може перевірити свій UID ще раз
+  -- a checked firm stays as it is; only one checked without a UID may add its UID later (then it is checked again). The owner may re-check his own.
+  if p.vat_status in ('ok', 'review') and not is_app_admin() and not (p.vat is null and v is not null) then raise exception 'gone'; end if;
   if v like 'GR%' then v := 'EL' || substr(v, 3); end if;
   if v is not null and v !~ '^[A-Z]{2}[A-Z0-9+*]{2,13}$' then raise exception 'bad_vat'; end if;
   if coalesce(p_phone, '') !~ '^[1-9][0-9]{7,14}$' then raise exception 'bad_phone'; end if;

@@ -168,13 +168,14 @@ export function makeMarket(X) {
     const v = { company: me.company || '', addr: f.addr || '', zip: f.zip || '', city: f.city || '', country: f.country || ccOf(me) || 'AT', email: f.email || (user().email || ''), vat: me.vat || '', gisa: f.gisa || '', ins_company: me.ins_company || '', ins_until: me.ins_until || '', lic_until: me.lic_until || '', dl_until: me.dl_until || '', iban: bank.iban || '', bic: bank.bic || '', small: !!bank.small };
     let err = '';
     for (;;) {
-      const adm = !!me.admin, fixed = /^(ok|pending|review|blocked)$/.test(me.vat_status || '') && !adm; /* a checked UID stays; the app owner can change his own */
+      const adm = !!me.admin;
+      const vatLock = !adm && (/^(pending|blocked)$/.test(me.vat_status || '') || (/^(ok|review)$/.test(me.vat_status || '') && !!me.vat)); /* a firm checked without a UID may add it later */
       const nameLock = /^(pending|blocked)$/.test(me.vat_status || '') && !adm, recheck = /^(ok|review)$/.test(me.vat_status || '') && !adm; /* a checked name can change, then it is checked again */
       const f1 = (k, l, ph, x) => `<label>${H(l)}</label><input data-ff="${k}" maxlength="${k === 'addr' ? 120 : 80}" value="${esc(v[k])}" placeholder="${esc(ph || '')}" ${x || ''}>`;
       const st = !me.vat ? '' : me.vat_status === 'ok' ? '✅ ' + tr('Фірму перевірено') : me.vat_status === 'pending' ? '🔎 ' + tr('Перевіряємо UID у базі ЄС…') : me.vat_status === 'review' ? '📨 ' + tr('UID перевіряє власник додатка') : me.vat_status === 'no' ? '⚠️ ' + tr('UID не підтверджено') : '';
       const d = tbDialog({ title: '🏢 ' + tr('Моя фірма'), text: why || 'Ці дані потрапляють у заявку на перевезення й рахунок. Бачить їх лише той, з ким ти домовився про вантаж.', center: true, ok: 'Зберегти', cancel: 'Закрити',
         html: `<div class="mk-pf" data-noi18n>${err ? `<div class="mk-err" style="color:#c93c3c;font-weight:700;font-size:14px;margin:0 0 4px">${H(err)}</div>` : ''}${f1('company', 'Назва фірми', 'Bek Transport', nameLock ? 'readonly' : '')}${nameLock ? `<div class="mk-s" style="margin-top:6px">🔒 ${H(me.vat_status === 'pending' ? 'Назву можна буде змінити, коли закінчиться перевірка.' : 'Фірму заблоковано. Напиши через «Є ідея» в Кабінеті.')}</div>` : recheck && me.vat_status === 'ok' ? `<div class="mk-s" style="margin-top:6px">${H('Якщо зміниш назву, фірму перевіримо ще раз.')}</div>` : ''}${f1('addr', 'Вулиця, будинок', 'Hauptstraße 1/5')}<div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px"><div>${f1('zip', 'Індекс', '1100')}</div><div>${f1('city', 'Місто', 'Wien')}</div><div>${f1('country', 'Країна', 'AT', 'maxlength="2" style="text-transform:uppercase"')}</div></div>
-          ${f1('vat', 'UID (номер ПДВ)', 'ATU12345678', (lg && !adm) || fixed ? 'readonly' : '')}${st ? `<div class="mk-s" style="margin-top:6px">${esc(st)}</div>` : ''}${f1('email', 'E-mail для рахунків', 'office@firma.at', 'type="email"')}
+          ${f1('vat', 'UID (номер ПДВ)', 'ATU12345678', vatLock ? 'readonly' : '')}${st ? `<div class="mk-s" style="margin-top:6px">${esc(st)}</div>` : ''}${f1('email', 'E-mail для рахунків', 'office@firma.at', 'type="email"')}
           ${lg ? '' : `${f1('gisa', 'GISA або номер ліцензії', '12345678')}<h4>🛡 ${H('CMR-страховка')}</h4>${f1('ins_company', 'Страхова компанія', 'Zurich, Allianz …')}${f1('ins_until', 'Дійсна до', '', 'type="date"')}<div data-insbox style="margin-top:10px">${insHTML()}</div>
           <h4>📅 ${H('Строки документів')}</h4><div class="mk-s" style="margin:0 0 4px">${H('Нагадаємо за 30 і 7 днів до кінця.')}</div>${f1('lic_until', 'Ліцензія ЄС дійсна до', '', 'type="date"')}${f1('dl_until', 'Посвідчення водія дійсне до', '', 'type="date"')}
           <h4>🏦 ${H('Для рахунків')}</h4>${f1('iban', 'IBAN', 'AT12 3456 7890 1234 5678')}${f1('bic', 'BIC', 'BKAUATWW')}<label class="chk"><input type="checkbox" data-ff="small"${v.small ? ' checked' : ''}> ${H('Малий підприємець (Kleinunternehmer): рахунки без ПДВ')}</label>`}
@@ -202,7 +203,8 @@ export function makeMarket(X) {
         if (!lg) await docsPut('_profile', 'bank', { iban: v.iban, bic: v.bic, small: !!v.small });
         if (!lg && (v.lic_until !== (me.lic_until || '') || v.dl_until !== (me.dl_until || ''))) { await rpc('tb_dates_set', { p_lic: v.lic_until || null, p_dl: v.dl_until || null }); me.lic_until = v.lic_until || null; me.dl_until = v.dl_until || null; }
         const nv = v.vat.toUpperCase().replace(/[^A-Z0-9+*]/g, '');
-        if ((!lg || adm) && !fixed && nv && (nv !== (me.vat || '') || me.vat_status === 'no' || !me.vat_status)) {
+        if (!vatLock && nv && (nv !== (me.vat || '') || me.vat_status === 'no' || !me.vat_status)) {
+          if (!adm && me.vat_status === 'ok' && !(await tbDialog({ title: tr('Додати UID?'), text: tr('UID перевіримо в базі ЄС, а потім фірму ще раз підтвердить власник додатка. До того твої вантажі не видно на біржі – зазвичай це недовго.'), ok: 'Додати', cancel: 'Скасувати', center: true }))) { v.vat = ''; continue; }
           if (!me.phone || !me.name) { err = 'Спершу заповни профіль: ім’я й телефон.'; continue; }
           await rpc('tb_firm_apply', { p_vat: nv, p_company: v.company || me.company || me.name, p_name: me.name, p_phone: me.phone });
           /* the EU database (VIES) usually answers within seconds */
