@@ -133,5 +133,6 @@
   "docs.noHistory": "Jeszcze nic się nie stało.",
   "docs.fillFirm": "Uzupełnij",
   "hist.other": "Zdarzenie",
-  "chat.refused": "Nie udało się wysłać ({code})"
+  "chat.refused": "Nie udało się wysłać ({code})",
+  "ecmr.away": "{n} km od adresu"
 }

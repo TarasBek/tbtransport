@@ -133,5 +133,6 @@
   "docs.noHistory": "Nothing has happened yet.",
   "docs.fillFirm": "Fill in",
   "hist.other": "Event",
-  "chat.refused": "Could not send ({code})"
+  "chat.refused": "Could not send ({code})",
+  "ecmr.away": "{n} km from the address"
 }

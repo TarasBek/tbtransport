@@ -133,5 +133,6 @@
   "docs.noHistory": "Zatím se nic nestalo.",
   "docs.fillFirm": "Vyplnit",
   "hist.other": "Událost",
-  "chat.refused": "Nepodařilo se odeslat ({code})"
+  "chat.refused": "Nepodařilo se odeslat ({code})",
+  "ecmr.away": "{n} km od adresy"
 }

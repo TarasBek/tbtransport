@@ -133,5 +133,6 @@
   "docs.noHistory": "Noch nichts passiert.",
   "docs.fillFirm": "Ausfüllen",
   "hist.other": "Ereignis",
-  "chat.refused": "Senden fehlgeschlagen ({code})"
+  "chat.refused": "Senden fehlgeschlagen ({code})",
+  "ecmr.away": "{n} km von der Adresse"
 }

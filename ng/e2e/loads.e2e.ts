@@ -81,3 +81,28 @@ test('loads: chat with the dispatcher – a quick answer and a typed message', a
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('loads: e-CMR – the sender signed, a QR for the receiver, the document', async () => {
+  const { page, errors, close } = await open('/loads');
+  await page.getByRole('radio', { name: /Мої/ }).click();
+  const card = page.locator('tb-mine-card', { hasText: 'Budapest' });
+  await card.getByRole('button', { name: /Детальніше/ }).click();
+  await card.getByRole('button', { name: /e-CMR/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'e-CMR' });
+  await sheet.getByText(/Hans Lager, Lager AG/).waitFor();
+  await sheet.getByText(/на місці/).waitFor();
+  await sheet.getByRole('button', { name: /Показати QR/ }).click();
+  await sheet.getByRole('img', { name: 'QR' }).waitFor();
+  await page.mouse.click(10, 10); /* a tap outside closes the sheet */
+  await card.getByRole('button', { name: /e-CMR/ }).click();
+  await page
+    .getByRole('dialog', { name: 'e-CMR' })
+    .getByRole('button', { name: /Відкрити e-CMR/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: /e-CMR TB-/ })
+    .getByText('Absender – Übernahme / Sender')
+    .waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

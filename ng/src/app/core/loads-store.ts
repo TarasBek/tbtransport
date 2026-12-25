@@ -1,6 +1,7 @@
 /* 📦 The loads exchange (database functions tb_loads_*, tb_free_*, tb_load_* in supabase/market.sql).
    A copy stays on the phone (key «loads», as in the old app), so the lists open without internet. */
 import { Injectable, inject, signal } from '@angular/core';
+import { type Signature } from '../lib/docs.model';
 import { type HistoryEvent } from '../lib/load-history';
 import { type Load } from '../lib/loads.model';
 import { Auth } from './auth';
@@ -24,6 +25,7 @@ export interface Unread {
   driver?: string;
   n: number;
 }
+export type EcmrSigs = Partial<Record<'sender' | 'receiver', Signature & { token?: string }>>;
 export interface Reviews {
   stars?: { avg?: number; n: number };
   list?: { stars: number; text?: string; at?: string; by?: string }[];
@@ -141,6 +143,14 @@ export class LoadsStore {
   }
   history(id: string): Promise<HistoryEvent[]> {
     return this.rpc<HistoryEvent[]>('tb_load_history', { p_id: id }).then((r) => r ?? []);
+  }
+  /** both e-CMR signatures (and the sign links already made) */
+  ecmr(id: string): Promise<EcmrSigs> {
+    return this.rpc<EcmrSigs>('tb_ecmr_list', { p_id: id }).then((r) => r ?? {});
+  }
+  /** a one-time sign link for the sender or receiver; → its token */
+  ecmrToken(id: string, role: 'sender' | 'receiver'): Promise<string> {
+    return this.rpc<string>('tb_ecmr_new', { p_id: id, p_role: role });
   }
   /** a counter offer from the dispatcher, accepted */
   counterOk(id: string, price: number): Promise<unknown> {

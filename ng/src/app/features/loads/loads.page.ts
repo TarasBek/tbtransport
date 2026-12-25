@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DocsStore } from '../../core/docs-store';
 import { I18n } from '../../core/i18n';
@@ -27,30 +28,16 @@ import { BoardFilters } from './board-filters/board-filters';
 import { LoadFlows } from './load-flows';
 import { MineCard, type MineAction } from './mine-card/mine-card';
 import { NetInfo } from './net-info';
+import { LoadOverlays } from './overlays/load-overlays';
 import { BoardPrefs } from './board-prefs';
-import { DocFlows, type Shown } from './doc-flows';
-import { DocViewer } from './docs/doc-viewer';
-import { HistorySheet } from './docs/history-sheet';
-import { ChatView } from './chat/chat-view';
-import { type HistoryEvent } from '../../lib/load-history';
 
 const RELOAD_MS = 60_000;
 const OLD_PAGE = '../loads.html';
 
 @Component({
   selector: 'tb-loads-page',
-  imports: [
-    Button,
-    Chips,
-    TPipe,
-    BoardCard,
-    BoardFilters,
-    MineCard,
-    DocViewer,
-    HistorySheet,
-    ChatView,
-  ],
-  providers: [LoadFlows, NetInfo, DocFlows],
+  imports: [Button, Chips, TPipe, BoardCard, BoardFilters, MineCard, LoadOverlays],
+  providers: [LoadFlows, NetInfo],
   templateUrl: './loads.page.html',
   styleUrl: './loads.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,11 +52,7 @@ export class LoadsPage {
   private readonly links = inject(Links);
   protected readonly flows = inject(LoadFlows);
   private readonly netInfo = inject(NetInfo);
-  private readonly docFlows = inject(DocFlows);
-  /** a document over the screen */
-  protected readonly shown = signal<Shown | null>(null);
-  protected readonly chat = signal<{ load: string; driver: string; title: string } | null>(null);
-  protected readonly history = signal<{ events: HistoryEvent[]; route: string } | null>(null);
+  private readonly overlays = viewChild.required(LoadOverlays);
   protected readonly data = this.store.data;
   protected readonly error = this.store.error;
   protected readonly view = signal<'board' | 'mine'>(
@@ -172,7 +155,7 @@ export class LoadsPage {
   protected async onBoard(l: Load, a: BoardAction, d: number | null): Promise<void> {
     if (a === 'net') return this.netInfo.show(l, d, this.costs());
     if (a === 'reviews') return this.flows.reviews(l);
-    if (a === 'chat') return this.openChat(l);
+    if (a === 'chat') return this.overlays().open(l, 'chat');
     let ok: boolean | null = false;
     if (a === 'take') {
       ok = await this.flows.take(l);
@@ -186,11 +169,8 @@ export class LoadsPage {
 
   protected async onMine(l: Load, a: MineAction): Promise<void> {
     if (a === 'reviews') return this.flows.reviews(l);
-    if (a === 'order') return this.show(this.docFlows.order(l));
-    if (a === 'invoice') return this.show(this.docFlows.invoice(l)).then(() => this.store.load());
-    if (a === 'history') return this.showHistory(l);
-    if (a === 'chat') return this.openChat(l);
-    if (a === 'ecmr') return this.links.open(OLD_PAGE);
+    if (a === 'order' || a === 'invoice' || a === 'history' || a === 'chat' || a === 'ecmr')
+      return this.overlays().open(l, a);
     let ok = false;
     if (a === 'step') ok = !!(await this.flows.step(l, NEXT[l.status]?.[0] ?? ''));
     else if (a === 'orderOk') ok = await this.flows.orderOk(l, false);
@@ -200,32 +180,12 @@ export class LoadsPage {
     if (ok) await this.store.load();
   }
 
-  protected async pod(l: Load, files: File[]): Promise<void> {
-    if (await this.docFlows.pod(l, files)) await this.store.load();
-  }
-  private openChat(l: Load): void {
-    this.chat.set({
-      load: l.id,
-      driver: this.store.uid(),
-      title: l.other?.company || l.company || l.from_label + ' → ' + l.to_label,
-    });
-  }
-  protected closeChat(): void {
-    this.chat.set(null);
-    void this.store.load();
+  protected pod(l: Load, files: File[]): Promise<void> {
+    return this.overlays().pod(l, files);
   }
   private savePos(p: LatLng): void {
     this.pos.set(p);
     this.prefs.savePos(p);
-  }
-  private async show(p: Promise<Shown | null>): Promise<void> {
-    const s = await p;
-    if (s) this.shown.set(s);
-  }
-  private async showHistory(l: Load): Promise<void> {
-    const events = await this.docFlows.history(l).catch(() => null);
-    if (events) this.history.set({ events, route: l.from_label + ' → ' + l.to_label });
-    else await this.flows.say('loads.err.net');
   }
 
   protected async toggleFree(): Promise<void> {

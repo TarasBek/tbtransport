@@ -133,5 +133,6 @@
   "docs.noHistory": "Zatiaľ sa nič nestalo.",
   "docs.fillFirm": "Vyplniť",
   "hist.other": "Udalosť",
-  "chat.refused": "Nepodarilo sa odoslať ({code})"
+  "chat.refused": "Nepodarilo sa odoslať ({code})",
+  "ecmr.away": "{n} km od adresy"
 }

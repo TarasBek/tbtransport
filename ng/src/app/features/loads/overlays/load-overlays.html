@@ -1,0 +1,20 @@
+@if (shown(); as s) {
+  <tb-doc-viewer [doc]="s.doc" [name]="s.name" (closed)="shown.set(null)" />
+}
+@if (history(); as h) {
+  <tb-history-sheet [events]="h.events" [route]="h.route" (closed)="history.set(null)" />
+}
+@if (chat(); as c) {
+  <tb-chat-view [load]="c.load" [driver]="c.driver" [title]="c.title" (closed)="closeChat()" />
+}
+@if (ecmr(); as e) {
+  <tb-ecmr-sheet
+    [load]="e.l"
+    [sigs]="e.sigs"
+    [qr]="e.qr"
+    (closed)="ecmr.set(null)"
+    (showQr)="ecmrLink($event, false)"
+    (send)="ecmrLink($event, true)"
+    (open)="ecmrOpen()"
+  />
+}

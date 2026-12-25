@@ -88,12 +88,4 @@
   }
 }
 <button type="button" class="old" (click)="openOld()">{{ 'loads.oldPage' | t }} ↗</button>
-@if (shown(); as s) {
-  <tb-doc-viewer [doc]="s.doc" [name]="s.name" (closed)="shown.set(null)" />
-}
-@if (history(); as h) {
-  <tb-history-sheet [events]="h.events" [route]="h.route" (closed)="history.set(null)" />
-}
-@if (chat(); as c) {
-  <tb-chat-view [load]="c.load" [driver]="c.driver" [title]="c.title" (closed)="closeChat()" />
-}
+<tb-load-overlays />

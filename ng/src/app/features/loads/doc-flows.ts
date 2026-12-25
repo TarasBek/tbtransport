@@ -7,14 +7,16 @@ import { Drive } from '../../core/drive';
 import { errorCode, isNetworkError } from '../../core/errors';
 import { Firm } from '../../core/firm';
 import { I18n } from '../../core/i18n';
-import { LoadsStore } from '../../core/loads-store';
+import { LoadsStore, type EcmrSigs } from '../../core/loads-store';
+import { APP_CONFIG } from '../../core/config';
+import { Links } from '../../platform/links';
 import { MeService } from '../../core/me';
 import { Toasts } from '../../core/toasts';
 import { todayIso } from '../../lib/dates';
 import { type AnyDoc } from '../../lib/docs.model';
 import { ccOf, firmReady, partyOf } from '../../lib/firm';
 import { nextNo, totals, vatRule } from '../../lib/invoice';
-import { invoiceDocOf, orderDocOf } from '../../lib/load-docs';
+import { ecmrDocOf, invoiceDocOf, orderDocOf } from '../../lib/load-docs';
 import { type HistoryEvent } from '../../lib/load-history';
 import { orderNo, tripIdOf, tripOfLoad } from '../../lib/loads';
 import { type Load } from '../../lib/loads.model';
@@ -27,6 +29,8 @@ export interface Shown {
   name: string;
 }
 const MAX_POD = 10;
+/* where sign links point when config.js names no address */
+const PUBLIC_SITE = 'https://tbtransport.online';
 const DAY = 864e5;
 const DEFAULT_PAY_DAYS = 30;
 const ISO_DAY = 10;
@@ -47,6 +51,8 @@ export class DocFlows {
   private readonly dialogs = inject(Dialogs);
   private readonly toasts = inject(Toasts);
   private readonly router = inject(Router);
+  private readonly cfg = inject(APP_CONFIG);
+  private readonly links = inject(Links);
   private readonly i18n = inject(I18n);
   private readonly t = (k: string, p?: Record<string, string | number>): string =>
     this.i18n.t(k, p);
@@ -58,6 +64,35 @@ export class DocFlows {
       doc: { kind: 'order', doc: orderDocOf(l, partyOf(me), partyOf(l.other ?? {}), false) },
       name: 'Transportauftrag ' + orderNo(l),
     };
+  }
+
+  ecmrSigs(l: Load): Promise<EcmrSigs> {
+    return this.store.ecmr(l.id);
+  }
+
+  /** the page where the sender or receiver signs on their own phone */
+  async ecmrLink(l: Load, role: 'sender' | 'receiver', sigs: EcmrSigs): Promise<string> {
+    const t = sigs[role]?.token || (await this.store.ecmrToken(l.id, role)),
+      base = (this.cfg.linkBaseUrl || this.cfg.publicBaseUrl || PUBLIC_SITE).replace(/\/$/, '');
+    return base + (this.cfg.linkBaseUrl ? '/app' : '') + '/sign.html?t=' + t;
+  }
+
+  async ecmrSend(l: Load, role: 'sender' | 'receiver', url: string): Promise<void> {
+    const text =
+      this.t(role === 'sender' ? 'ecmr.askSender' : 'ecmr.askReceiver') +
+      ' ' +
+      l.from_label +
+      ' → ' +
+      l.to_label;
+    if (!(await this.links.share('e-CMR', text, url).catch(() => true)))
+      await this.links.copy(text + ' ' + url); /* cancelled counts as done */
+  }
+
+  async ecmrDoc(l: Load, sigs: EcmrSigs): Promise<Shown | null> {
+    const me = await this.me();
+    if (!me) return null;
+    const d = ecmrDocOf(l, partyOf(me), partyOf(l.other ?? {}), false, me.vehicle ?? '', sigs);
+    return { doc: { kind: 'ecmr', doc: d }, name: 'e-CMR ' + d.no };
   }
 
   history(l: Load): Promise<HistoryEvent[]> {

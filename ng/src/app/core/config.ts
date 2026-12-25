@@ -6,6 +6,7 @@ export interface AppConfig {
   supabaseKey: string;
   tomtomKey: string;
   linkBaseUrl: string;
+  publicBaseUrl: string;
 }
 
 interface OldConfig {
@@ -13,6 +14,7 @@ interface OldConfig {
   SUPABASE_ANON_KEY?: string;
   TOMTOM_KEY?: string;
   LINK_BASE_URL?: string;
+  PUBLIC_BASE_URL?: string;
 }
 declare global {
   interface Window {
@@ -28,6 +30,7 @@ export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {
       supabaseKey: c.SUPABASE_ANON_KEY ?? '',
       tomtomKey: c.TOMTOM_KEY ?? '',
       linkBaseUrl: c.LINK_BASE_URL ?? '',
+      publicBaseUrl: c.PUBLIC_BASE_URL ?? '',
     };
   },
 });

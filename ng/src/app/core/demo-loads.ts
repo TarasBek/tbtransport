@@ -2,7 +2,7 @@
 import { Injectable } from '@angular/core';
 import { type Load } from '../lib/loads.model';
 import { type HistoryEvent } from '../lib/load-history';
-import { LoadsStore, type Alert, type LoadsData, type Reviews } from './loads-store';
+import { LoadsStore, type Alert, type EcmrSigs, type LoadsData, type Reviews } from './loads-store';
 
 const DAY = 864e5;
 const day = (n: number): string => new Date(Date.now() + n * DAY).toISOString().slice(0, 10);
@@ -142,6 +142,27 @@ export class DemoLoads extends LoadsStore {
   }
   override async invoice(id: string, inv: unknown): Promise<unknown> {
     return this.patchMine(id, { inv: inv as Load['inv'] });
+  }
+  override async ecmr(): Promise<EcmrSigs> {
+    return {
+      sender: {
+        signed: new Date().toISOString(),
+        name: 'Hans Lager',
+        company: 'Lager AG',
+        geo: { lat: 48.15, lng: 17.11 },
+        strokes: [
+          [
+            [50, 300],
+            [300, 80],
+            [520, 320],
+            [900, 100],
+          ],
+        ],
+      },
+    };
+  }
+  override async ecmrToken(): Promise<string> {
+    return 'demo-token';
   }
   override async reviews(): Promise<Reviews | null> {
     return { stars: { avg: 4.8, n: 12 }, list: [{ stars: 5, text: 'Alles pünktlich' }] };

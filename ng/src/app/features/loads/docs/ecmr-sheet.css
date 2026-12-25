@@ -1,0 +1,32 @@
+.s {
+  margin: 0 0 var(--sp-3);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+.row {
+  margin: 0 0 var(--sp-3);
+  padding: 0 0 var(--sp-2);
+  border-bottom: 1px solid var(--line);
+}
+.row p {
+  margin: var(--sp-1) 0 0;
+}
+.row small {
+  color: var(--mute);
+  font-size: var(--fs-xs);
+}
+.acts {
+  display: flex;
+  gap: var(--sp-4);
+}
+.lnk {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}

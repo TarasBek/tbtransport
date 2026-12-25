@@ -133,5 +133,6 @@
   "docs.noHistory": "Rien ne s'est encore passé.",
   "docs.fillFirm": "Remplir",
   "hist.other": "Événement",
-  "chat.refused": "Envoi impossible ({code})"
+  "chat.refused": "Envoi impossible ({code})",
+  "ecmr.away": "à {n} km de l'adresse"
 }

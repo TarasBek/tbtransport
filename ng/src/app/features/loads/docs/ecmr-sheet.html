@@ -1,0 +1,39 @@
+<tb-sheet heading="✍️ e-CMR" (closed)="closed.emit()">
+  @if (qr(); as q) {
+    <tb-qr [text]="q.url" />
+    <p class="s">{{ 'ecmr.qrHint' | t }}</p>
+  } @else {
+    <p class="s">{{ 'ecmr.hint' | t }}</p>
+    @for (r of rows(); track r.role) {
+      <div class="row">
+        <b>{{ (r.role === 'sender' ? 'ecmr.sender' : 'ecmr.receiver') | t }}</b>
+        @if (r.x?.signed) {
+          <p>✓ {{ r.x?.name }}{{ r.x?.company ? ', ' + r.x?.company : '' }} · {{ r.at }}</p>
+          <small>
+            @if (r.km === null) {
+              📍 {{ 'ecmr.noGps' | t }}
+            } @else if (r.km < onPlace) {
+              📍 {{ 'ecmr.onPlace' | t }}
+            } @else {
+              📍 {{ 'ecmr.away' | t: { n: r.km } }}
+            }
+            · {{ (r.x?.same_device ? 'ecmr.driverPhone' : 'ecmr.ownPhone') | t }}
+          </small>
+        } @else {
+          <small>{{ 'ecmr.notYet' | t }}</small>
+          <div class="acts">
+            <button type="button" class="lnk" (click)="showQr.emit(r.role)">
+              ▦ {{ 'ecmr.showQr' | t }}
+            </button>
+            <button type="button" class="lnk" (click)="send.emit(r.role)">
+              📤 {{ 'ecmr.sendLink' | t }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+    @if (any()) {
+      <tb-button wide kind="ghost" (pressed)="open.emit()">📄 {{ 'ecmr.open' | t }}</tb-button>
+    }
+  }
+</tb-sheet>

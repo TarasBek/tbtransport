@@ -1,6 +1,13 @@
 /* 📄 The documents of a load as data: the transport order and the driver's invoice. English / German, the
    same as the old app (shim/market.js orderPdf, invDoc). */
-import { type InvoiceDoc, type OrderDoc, type Party } from './docs.model';
+import {
+  type EcmrDoc,
+  type InvoiceDoc,
+  type OrderDoc,
+  type Party,
+  type Signature,
+} from './docs.model';
+import { distanceKm } from './km';
 import { dmy } from './pdf';
 import { ldm, orderNo } from './loads';
 import { type Load } from './loads.model';
@@ -137,5 +144,36 @@ export function invoiceDocOf(
     total: inv.total,
     ref: 'Auftrag ' + orderNo(l),
     bank: { iban: bank.iban, bic: bank.bic, name: bankName },
+  };
+}
+
+/** the e-CMR: parties, goods, and the signatures with how far from the place they were made */
+export function ecmrDocOf(
+  l: Load,
+  mine: Party,
+  other: Party,
+  logist: boolean,
+  vehicle: string,
+  sigs: Partial<Record<'sender' | 'receiver', Signature>>,
+): EcmrDoc {
+  const at = (role: 'sender' | 'receiver'): Signature | undefined => {
+    const q = sigs[role];
+    if (!q?.signed) return undefined;
+    const place: [number, number] =
+      role === 'sender' ? [l.from_lat, l.from_lng] : [l.to_lat, l.to_lng];
+    return { ...q, dist: q.geo ? Math.round(distanceKm([q.geo.lat, q.geo.lng], place)) : null };
+  };
+  return {
+    no: orderNo(l),
+    date: l.load_date,
+    logist: logist ? mine : other,
+    driver: logist ? other : mine,
+    vehicle,
+    drv: l.crew_of?.name ?? '',
+    from: { label: l.from_label, addr: l.from_addr || l.from_label, date: l.load_date },
+    to: { label: l.to_label, addr: l.to_addr || l.to_label, date: l.unload_date },
+    cargo: cargoLines(l),
+    note: l.note,
+    sigs: { sender: at('sender'), receiver: at('receiver') },
   };
 }
