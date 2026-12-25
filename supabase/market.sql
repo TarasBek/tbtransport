@@ -1061,18 +1061,18 @@ create or replace function public.tb_ecmr_info(p_token text) returns jsonb langu
   where e.token = p_token and length(p_token) >= 20 and (e.signed_at is not null or e.created_at > now() - interval '3 days')
 $$;
 create or replace function public.tb_ecmr_sign(p_token text, p jsonb) returns void language plpgsql security definer set search_path = public as $$
-declare e tb_ecmr; l tb_loads; h json; ip text;
+declare e tb_ecmr; l tb_loads; h json; v_ip text; /* not «ip»: that is also a column of tb_ecmr (ambiguous name = every signature refused) */
 begin
   select * into e from tb_ecmr where token = p_token and length(p_token) >= 20 and signed_at is null and created_at > now() - interval '3 days';
   if not found then raise exception 'gone'; end if;
   if coalesce(trim(p->>'name'), '') = '' or coalesce(trim(p->>'contact'), '') = '' then raise exception 'need_name'; end if;
   if jsonb_typeof(p->'strokes') <> 'array' or jsonb_array_length(p->'strokes') = 0 or length((p->'strokes')::text) > 60000 then raise exception 'need_sign'; end if;
   select * into l from tb_loads where id = e.load_id;
-  begin h := current_setting('request.headers', true)::json; ip := split_part(coalesce(h->>'x-forwarded-for', h->>'x-real-ip', ''), ',', 1); exception when others then ip := null; end;
+  begin h := current_setting('request.headers', true)::json; v_ip := split_part(coalesce(h->>'x-forwarded-for', h->>'x-real-ip', ''), ',', 1); exception when others then v_ip := null; end;
   update tb_ecmr set signed_at = now(), name = left(trim(p->>'name'), 80), company = left(nullif(trim(p->>'company'), ''), 120), contact = left(trim(p->>'contact'), 80),
       remarks = left(nullif(trim(p->>'remarks'), ''), 500), strokes = p->'strokes',
       geo = case when jsonb_typeof(p->'geo') = 'object' then jsonb_build_object('lat', (p->'geo'->>'lat')::numeric, 'lng', (p->'geo'->>'lng')::numeric, 'acc', (p->'geo'->>'acc')::numeric) end,
-      ua = left(p->>'ua', 300), ip = nullif(ip, ''),
+      ua = left(p->>'ua', 300), ip = nullif(v_ip, ''),
       same_device = auth.uid() is not null and auth.uid() in (l.driver_id, l.crew_id) or (p->>'dev') in (l.driver_id::text, l.crew_id::text)
     where id = e.id;
   insert into tb_load_log (load_id, kind, data) values (l.id, 'ecmr', jsonb_build_object('role', e.role, 'name', left(trim(p->>'name'), 80)));
