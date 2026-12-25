@@ -1,0 +1,78 @@
+<a class="back" routerLink="/cabinet/profile">‹ {{ 'profile.title' | t }}</a>
+<h1 class="title">🏢 {{ 'firm.title' | t }}</h1>
+<p class="hint">{{ 'firm.why' | t }}</p>
+
+<ng-template #field let-k="k" let-ph="ph" let-type="type" let-ro="ro">
+  <label>
+    {{ 'firm.f.' + k | t }}
+    <input
+      #i
+      [attr.data-f]="k"
+      [type]="type || 'text'"
+      [maxLength]="k === 'addr' ? 120 : 80"
+      [placeholder]="ph || ''"
+      [readOnly]="!!ro"
+      [value]="v()[k] ?? ''"
+      (input)="set(k, i.value)"
+    />
+  </label>
+</ng-template>
+
+<tb-card>
+  @if (err()) {
+    <p class="err">{{ err() | t }}</p>
+  }
+  <ng-container
+    *ngTemplateOutlet="field; context: { k: 'company', ph: 'Bek Transport', ro: lock().name }"
+  />
+  @if (lock().name) {
+    <p class="hint">
+      🔒 {{ (me()?.vat_status === 'pending' ? 'firm.lockPending' : 'firm.lockBlocked') | t }}
+    </p>
+  }
+  <ng-container *ngTemplateOutlet="field; context: { k: 'addr', ph: 'Hauptstraße 1/5' }" />
+  <div class="g3">
+    <ng-container *ngTemplateOutlet="field; context: { k: 'zip', ph: '1100' }" />
+    <ng-container *ngTemplateOutlet="field; context: { k: 'city', ph: 'Wien' }" />
+    <ng-container *ngTemplateOutlet="field; context: { k: 'country', ph: 'AT' }" />
+  </div>
+  <ng-container
+    *ngTemplateOutlet="field; context: { k: 'vat', ph: 'ATU12345678', ro: lock().vat }"
+  />
+  @if (status()) {
+    <p class="hint">{{ status() | t }}</p>
+  }
+  <ng-container
+    *ngTemplateOutlet="field; context: { k: 'email', ph: 'office@firma.at', type: 'email' }"
+  />
+  @if (driver()) {
+    <ng-container *ngTemplateOutlet="field; context: { k: 'gisa', ph: '12345678' }" />
+    <h4>🛡 {{ 'firm.ins' | t }}</h4>
+    <ng-container
+      *ngTemplateOutlet="field; context: { k: 'ins_company', ph: 'Zurich, Allianz …' }"
+    />
+    <ng-container *ngTemplateOutlet="field; context: { k: 'ins_until', type: 'date' }" />
+    @if (me()?.ins_file; as file) {
+      <p class="hint">
+        📎 <a [href]="file.url" target="_blank" rel="noopener">{{ 'firm.policyAdded' | t }} ↗</a>
+      </p>
+    }
+    <tb-file-pick wide [busy]="uploading()" (picked)="policy($event)">
+      📎 {{ (me()?.ins_file ? 'firm.policyReplace' : 'firm.policyAdd') | t }}
+    </tb-file-pick>
+    <h4>📅 {{ 'firm.dates' | t }}</h4>
+    <p class="hint">{{ 'firm.datesHint' | t }}</p>
+    <ng-container *ngTemplateOutlet="field; context: { k: 'lic_until', type: 'date' }" />
+    <ng-container *ngTemplateOutlet="field; context: { k: 'dl_until', type: 'date' }" />
+    <h4>🏦 {{ 'firm.bank' | t }}</h4>
+    <ng-container
+      *ngTemplateOutlet="field; context: { k: 'iban', ph: 'AT12 3456 7890 1234 5678' }"
+    />
+    <ng-container *ngTemplateOutlet="field; context: { k: 'bic', ph: 'BKAUATWW' }" />
+    <label class="chk">
+      <input #sm type="checkbox" [checked]="small()" (change)="small.set(sm.checked)" />
+      {{ 'firm.small' | t }}
+    </label>
+  }
+  <tb-button wide [busy]="busy()" (pressed)="save()">{{ 'common.save' | t }}</tb-button>
+</tb-card>

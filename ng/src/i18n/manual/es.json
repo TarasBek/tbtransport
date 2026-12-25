@@ -124,5 +124,9 @@
   "loads.lateBy": "Vencido hace {n} d.",
   "loads.takeFor": "¿Tomar la carga por {p}?",
   "loads.ratings": "{n} valoraciones",
-  "loads.noReviews": "Aún no hay opiniones."
+  "loads.noReviews": "Aún no hay opiniones.",
+  "firm.linkHint": "Para órdenes, facturas y la bolsa",
+  "firm.policyReplace": "Cambiar la póliza CMR",
+  "firm.needDrive": "Primero conecta Google Drive en la cuenta.",
+  "firm.savedMissing": "✓ Guardado. Para cargas aún falta: {list}"
 }

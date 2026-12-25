@@ -124,5 +124,9 @@
   "loads.lateBy": "Overdue by {n} d.",
   "loads.takeFor": "Take the load for {p}?",
   "loads.ratings": "{n} ratings",
-  "loads.noReviews": "No reviews yet."
+  "loads.noReviews": "No reviews yet.",
+  "firm.linkHint": "For orders, invoices and the exchange",
+  "firm.policyReplace": "Replace the CMR policy",
+  "firm.needDrive": "First connect Google Drive in the Account.",
+  "firm.savedMissing": "✓ Saved. For loads still needed: {list}"
 }

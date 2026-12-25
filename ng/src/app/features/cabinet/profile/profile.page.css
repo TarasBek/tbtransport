@@ -56,3 +56,22 @@
 .msg.ok {
   color: var(--ok);
 }
+
+.firm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+}
+.firm small {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}

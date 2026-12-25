@@ -75,3 +75,19 @@ test('cabinet: export makes no file for an empty period', async () => {
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('cabinet: my firm checks the country and IBAN, then saves', async () => {
+  const { page, errors, close } = await open('/cabinet/firm');
+  await page.locator('[data-f=company]').waitFor();
+  await page.fill('[data-f=company]', 'Bek Transport');
+  await page.fill('[data-f=country]', 'AUT');
+  await page.getByRole('button', { name: /Зберегти/ }).click();
+  await page.getByText('Країна – дві літери, наприклад AT.').waitFor();
+  await page.fill('[data-f=country]', 'at');
+  await page.fill('[data-f=iban]', 'AT61 1904 3002 3457 3201');
+  await page.getByRole('button', { name: /Зберегти/ }).click();
+  await page.getByText(/✓ Збережено/).waitFor();
+  assert.equal(await page.locator('[data-f=iban]').inputValue(), 'AT611904300234573201');
+  assert.deepEqual(errors, []);
+  await close();
+});

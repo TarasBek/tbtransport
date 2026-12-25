@@ -124,5 +124,9 @@
   "loads.lateBy": "Po terminie o {n} dni",
   "loads.takeFor": "Wziąć ładunek za {p}?",
   "loads.ratings": "{n} ocen",
-  "loads.noReviews": "Brak opinii."
+  "loads.noReviews": "Brak opinii.",
+  "firm.linkHint": "Do zleceń, faktur i giełdy",
+  "firm.policyReplace": "Wymień polisę CMR",
+  "firm.needDrive": "Najpierw połącz Dysk Google w Koncie.",
+  "firm.savedMissing": "✓ Zapisano. Do ładunków brakuje jeszcze: {list}"
 }

@@ -124,5 +124,9 @@
   "loads.lateBy": "Po splatnosti {n} d.",
   "loads.takeFor": "Vzít náklad za {p}?",
   "loads.ratings": "{n} hodnocení",
-  "loads.noReviews": "Zatím bez recenzí."
+  "loads.noReviews": "Zatím bez recenzí.",
+  "firm.linkHint": "Pro objednávky, faktury a burzu",
+  "firm.policyReplace": "Vyměnit pojistku CMR",
+  "firm.needDrive": "Nejdřív připoj Google Disk v účtu.",
+  "firm.savedMissing": "✓ Uloženo. Pro náklady ještě chybí: {list}"
 }

@@ -1,6 +1,7 @@
 /* 🧪 Demo versions of the Cabinet services: everything stays in memory, nothing goes to the cloud. */
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Account } from './account';
+import { Firm, type Bank, type FirmFields } from './firm';
 import { MeService, type Me } from './me';
 import { PartsStore, type Garage, type Part } from './parts-store';
 
@@ -94,5 +95,29 @@ export class DemoParts extends PartsStore {
   }
   override async leaveGarage(): Promise<void> {
     this.garage.set(null);
+  }
+}
+
+@Injectable()
+export class DemoFirm extends Firm {
+  private kept: Bank = {};
+  private readonly people = inject(MeService);
+  override bank(): Bank {
+    return this.kept;
+  }
+  override async saveBank(b: Bank): Promise<void> {
+    this.kept = b;
+  }
+  override async refresh(): Promise<Me | null> {
+    return this.people.me();
+  }
+  override async save(f: FirmFields): Promise<Me> {
+    const { company, ins_company, ins_until, ...firm } = f;
+    const me: Me = { ...this.people.me(), company, ins_company, ins_until, firm };
+    this.people.me.set(me);
+    return me;
+  }
+  override async dates(): Promise<void> {
+    /* demo: kept nowhere */
   }
 }

@@ -5,6 +5,8 @@ import { environment } from '../../environments/environment';
 import { SUPABASE } from './supabase';
 
 export interface MeFirm {
+  vies?: string;
+  ins?: string;
   addr?: string;
   zip?: string;
   city?: string;
@@ -25,6 +27,12 @@ export interface Me {
   ins_until?: string;
   firm?: MeFirm;
   lang?: string;
+  vat_note?: string | null;
+  admin?: boolean;
+  lic_until?: string | null;
+  dl_until?: string | null;
+  ins_file?: { url: string; type?: string; name?: string } | null;
+  terms_at?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -15,11 +15,12 @@ const TOKEN_LIFE_S = 3600;
 const RETRY_NOT_CONNECTED_MS = 60_000;
 const MS = 1000;
 
-export type DriveKind = 'beleg' | 'cmr';
+export type DriveKind = 'beleg' | 'cmr' | 'docs';
 const FOLDER_NAME: Record<DriveKind | 'root', string> = {
   root: 'TB Transport',
   beleg: 'Receipts',
   cmr: 'CMR',
+  docs: 'Documents',
 };
 export interface DriveFile {
   id: string;

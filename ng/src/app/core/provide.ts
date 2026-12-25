@@ -13,7 +13,8 @@ import { StatusStore } from './status-store';
 import { Account } from './account';
 import { MeService } from './me';
 import { PartsStore } from './parts-store';
-import { DemoAccount, DemoMe, DemoParts } from './demo-cabinet';
+import { DemoAccount, DemoFirm, DemoMe, DemoParts } from './demo-cabinet';
+import { Firm } from './firm';
 import { DemoGroups, DemoPlace } from './demo-groups';
 import { DemoLoads } from './demo-loads';
 import { LoadsStore } from './loads-store';
@@ -45,6 +46,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
           { provide: Groups, useClass: DemoGroups },
           { provide: MyPlace, useClass: DemoPlace },
           { provide: LoadsStore, useClass: DemoLoads },
+          { provide: Firm, useClass: DemoFirm },
         ]
       : []),
     provideAppInitializer(() => {

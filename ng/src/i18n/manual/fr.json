@@ -124,5 +124,9 @@
   "loads.lateBy": "En retard de {n} j.",
   "loads.takeFor": "Prendre le chargement pour {p} ?",
   "loads.ratings": "{n} notes",
-  "loads.noReviews": "Pas encore d'avis."
+  "loads.noReviews": "Pas encore d'avis.",
+  "firm.linkHint": "Pour les ordres, factures et la bourse",
+  "firm.policyReplace": "Remplacer la police CMR",
+  "firm.needDrive": "Connecte d'abord Google Drive dans le compte.",
+  "firm.savedMissing": "✓ Enregistré. Pour les chargements il manque : {list}"
 }

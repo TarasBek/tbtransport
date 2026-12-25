@@ -33,6 +33,10 @@ export const routes: Routes = [
           import('./features/cabinet/home/cabinet.page').then((m) => m.CabinetPage),
       },
       {
+        path: 'firm',
+        loadComponent: () => import('./features/cabinet/firm/firm.page').then((m) => m.FirmPage),
+      },
+      {
         path: 'profile',
         loadComponent: () =>
           import('./features/cabinet/profile/profile.page').then((m) => m.ProfilePage),

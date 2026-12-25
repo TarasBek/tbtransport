@@ -57,6 +57,12 @@
   }
 </tb-card>
 
+<a class="firm" routerLink="/cabinet/firm">
+  <span
+    >🏢 <b>{{ 'firm.title' | t }}</b><small>{{ 'firm.linkHint' | t }}</small></span
+  ><span aria-hidden="true">›</span>
+</a>
+
 <tb-card>
   <button type="button" class="row" [attr.aria-expanded]="pwOpen()" (click)="pwOpen.set(!pwOpen())">
     🔑 {{ (sign()?.password ? 'profile.pwChange' : 'profile.pwAdd') | t }}
