@@ -59,3 +59,28 @@ test('checked company with a UID: the UID field stays locked', async () => {
     assert.deepEqual(app.errs, []);
   } finally { await app.close(); }
 });
+
+test('chat: messages shown, a quick reply is sent; without internet it waits on the phone and goes out when back online', async () => {
+  const d = make('logist'); const L = d.mine[2];
+  d.rpc.tb_msgs_get = [{ id: 1, me: false, txt: 'Я на місці', at: '2026-12-25T10:00:00Z' }, { id: 2, me: true, txt: 'Добре,\nчекаю', at: '2026-12-25T10:01:00Z' }];
+  const app = await lg(d);
+  try {
+    await app.click('#tbnav [data-n=loads]'); await app.wait(800); await app.expandAll(); await app.wait(300);
+    await app.click(`[data-m=chat][data-id="${L.id}"]`); await app.wait(900);
+    const msgs = await app.pg.$$eval('.mk-chat .mk-m', (m) => m.map((x) => [x.classList.contains('me'), x.innerText.split('\n')[0]]));
+    assert.deepEqual(msgs, [[false, 'Я на місці'], [true, 'Добре,']]);
+    await app.click('.mk-chq button'); await app.wait(600);
+    assert.equal(app.called('tb_msg_send').pop().body.p_text, 'Коли будеш на завантаженні?');
+    app.offline.add('tb_msg_send');
+    await app.pg.fill('.mk-chf input', 'Без звʼязку'); await app.pg.press('.mk-chf input', 'Enter'); await app.wait(700);
+    assert.match(await app.text('.mk-chl'), /надішлеться, коли буде інтернет/);
+    assert.equal(JSON.parse(await app.pg.evaluate(() => localStorage.getItem('tb_chat_q'))).length, 1, 'kept on the phone');
+    app.offline.delete('tb_msg_send');
+    await app.pg.evaluate(() => window.dispatchEvent(new Event('online'))); await app.wait(2500);
+    assert.equal(app.called('tb_msg_send').pop().body.p_text, 'Без звʼязку');
+    assert.equal(await app.pg.evaluate(() => localStorage.getItem('tb_chat_q')), null, 'the waiting list is empty again');
+    await app.click('.mk-chh button'); await app.wait(400);
+    assert.equal(await app.pg.$$eval('.mk-chat', (c) => c.length), 0, 'closed');
+    assert.deepEqual(app.errs, []);
+  } finally { await app.close(); }
+});

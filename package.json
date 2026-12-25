@@ -20,6 +20,7 @@
     "@capacitor/share": "^7.0.0",
     "@supabase/supabase-js": "^2.45.0",
     "@tomtom-org/maps-sdk": "1.0.0-rc.2",
+    "preact": "^10.29.8",
     "qrcode-generator": "^1.4.4"
   },
   "devDependencies": {

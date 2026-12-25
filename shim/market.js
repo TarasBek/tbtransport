@@ -4,6 +4,7 @@
 import { buildXlsx, excelDate, S as XS } from './xlsx.js';
 import qrcode from 'qrcode-generator';
 import { MK_CSS, ICON } from './market/css.js';
+import { openChat, flushWaiting } from './ui/Chat';
 import { firmOf, ccOf, firmReady, orderNo, iso, dmy, fname, partyOf, money, pty, blk, sigSvg, phoneOf, docHTML } from './market/docs';
 export { MK_CSS };
 const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
@@ -506,34 +507,14 @@ export function makeMarket(X) {
       : '');
     const crewSel = (l) => (!LG && !l.crew && crewList().length && active(l) ? `<label style="margin-top:6px">👤 ${H('Хто їде')}</label><select data-crew="${l.id}"><option value="">${H('Я сам')}</option>${crewList().map((c) => `<option value="${c.id}"${l.crew_of && l.crew_of.id === c.id ? ' selected' : ''}>${esc(c.name || '')}${c.vehicle ? ' · ' + esc(c.vehicle) : ''}</option>`).join('')}</select>` : '');
     let CH = null;
-    /* chat without signal: a message that could not be sent waits on the phone and goes out by itself when the internet is back */
-    const CQK = 'tb_chat_q', cq = () => { try { return JSON.parse(ls.get(CQK) || '[]'); } catch (e) { return []; } }, cqSet = (q) => ls.set(CQK, JSON.stringify(q));
-    let cqBusy = false;
-    async function chatFlush() {
-      if (cqBusy || !navigator.onLine) return; let q = cq(); if (!q.length) return; cqBusy = true;
-      try { while (q.length) { const x = q[0]; try { await rpc('tb_msg_send', { p_id: x.load, p_driver: x.driver, p_text: x.txt }); } catch (e) { if (isNetErr(e)) break; } q = cq().filter((y) => y.id !== x.id); cqSet(q); } }
-      finally { cqBusy = false; } if (CH) CH.pull();
-    }
+    /* 💬 chat: a Preact screen (shim/ui/Chat.tsx); messages typed without signal wait on the phone and go out by themselves */
+    const chatDeps = { rpc, tr, isNetErr, toast: tbxToast, fail };
+    const chatFlush = () => flushWaiting(chatDeps).then(() => { if (CH) CH.pull(); }).catch(() => {});
     window.addEventListener('online', () => setTimeout(chatFlush, 1500));
-    async function chatOpen(id, d, title) {
+    function chatOpen(id, d, title) {
       if (CH) CH.close();
-      const w = document.createElement('div'); w.className = 'mk-chat'; w.setAttribute('data-noi18n', '');
-      const Q = LG ? ['Коли будеш на завантаженні?', 'Надішли, будь ласка, фото CMR', 'Дякую!'] : ['Я на місці', 'Запізнююсь приблизно на 30 хв', 'Завантажився, їду', 'Вивантажив', 'Дякую!'];
-      w.innerHTML = `<div class="mk-chh"><button type="button" data-x aria-label="${H('Закрити')}">←</button><b>💬 ${esc(title)}</b></div><div class="mk-chl"></div><div class="mk-chq">${Q.map((q) => `<button type="button" data-q>${H(q)}</button>`).join('')}</div><form class="mk-chf"><input maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="${H('Повідомлення')}" aria-label="${H('Повідомлення')}"><button type="submit" aria-label="${H('Надіслати')}">➤</button></form>`;
-      document.body.appendChild(w);
-      const list = w.querySelector('.mk-chl'), inp = w.querySelector('input'), c = { id, msgs: [] };
-      const paint = () => { const W = cq().filter((x) => x.load === id && x.driver === d).map((x) => ({ id: x.id, me: true, txt: x.txt, at: x.at, wait: true })), M = c.msgs.filter((m) => !String(m.id).startsWith('x')).concat(W);
-        list.innerHTML = M.length ? M.map((m) => `<div class="mk-m${m.me ? ' me' : ''}">${esc(m.txt).replace(/\n/g, '<br>')}<small>${m.wait ? '⏳ ' + H('надішлеться, коли буде інтернет') : esc(new Date(m.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</small></div>`).join('') : `<div class="mk-s" style="text-align:center;margin-top:30px">${H('Тут можна домовитися про деталі. Друга сторона отримає сповіщення.')}</div>`; list.scrollTop = list.scrollHeight; };
-      c.pull = async () => { try { const m = await rpc('tb_msgs_get', { p_id: id, p_driver: d }); if (JSON.stringify(m.map((x) => x.id)) !== JSON.stringify(c.msgs.map((x) => x.id))) { c.msgs = m; paint(); } } catch (e) { console.warn('chat', e); } };
-      const send = async (t) => { t = t.trim(); if (!t) return; const q = { id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6), load: id, driver: d, txt: t, at: new Date().toISOString() };
-        cqSet(cq().concat([q])); paint(); /* first into the waiting list, so nothing is lost if the signal drops right now */
-        try { await rpc('tb_msg_send', { p_id: id, p_driver: d, p_text: t }); cqSet(cq().filter((y) => y.id !== q.id)); } catch (e) { if (!isNetErr(e)) { cqSet(cq().filter((y) => y.id !== q.id)); fail(e); } else tbxToast('⏳ ' + tr('Немає інтернету – повідомлення надішлеться саме'), 3000); }
-        paint(); c.pull(); };
-      c.close = () => { clearInterval(c.t); w.remove(); if (window.tbMkDoc === c.close) window.tbMkDoc = null; CH = null; load(true); };
-      c.t = setInterval(() => { if (!document.hidden) c.pull(); }, 6000); CH = c; window.tbMkDoc = c.close;
-      w.addEventListener('click', (ev) => { if (ev.target.closest('[data-x]')) c.close(); const q = ev.target.closest('[data-q]'); if (q) send(q.textContent); });
-      w.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); const t = inp.value; inp.value = ''; send(t); inp.focus(); });
-      paint(); await c.pull(); chatFlush();
+      const c = openChat({ load: id, driver: d, title, logist: LG, deps: chatDeps, onClosed: () => { if (window.tbMkDoc === c.close) window.tbMkDoc = null; CH = null; load(true); } });
+      CH = c; window.tbMkDoc = c.close;
     }
     /* what happened to the load and when – for disputes about payment or delay */
     const HIST = { posted: ['📦', 'Вантаж викладено'], bid: ['🙋', 'Ставка'], counter: ['↔️', 'Логіст запропонував'], bid_no: ['✕', 'Ставку відхилено'], price: ['✏️', 'Ціну змінено'],

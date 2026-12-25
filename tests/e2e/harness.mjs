@@ -44,7 +44,7 @@ export const SESSION = { access_token: b64({ alg: 'HS256', typ: 'JWT' }) + '.' +
 export async function open(o = {}) {
   await start();
   const ctx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true }, o.context || {}));
-  const app = { calls: [], tomtom: [], errs: [], downloads: [], ctx };
+  const app = { calls: [], tomtom: [], errs: [], downloads: [], ctx, offline: new Set() /* Supabase functions that fail like without internet */ };
   const ls = Object.assign({ tb_lang: o.lang || 'uk', tb_news_seen: '2099', tb_mk: '1', tb_role: o.role || 'driver', tb_lastpos: JSON.stringify({ lat: 41.15, lon: -8.6, t: Date.now() }) }, o.ls || {});
   if (o.signedIn !== false) ls['sb-' + REF + '-auth-token'] = JSON.stringify(SESSION);
   await ctx.addInitScript((L) => { if (sessionStorage.getItem('tb_t')) return; sessionStorage.setItem('tb_t', '1'); for (const k in L) localStorage.setItem(k, L[k]); }, ls);
@@ -54,6 +54,7 @@ export async function open(o = {}) {
     const req = route.request(), url = req.url(), body = req.postData() || '';
     const m = /\/rpc\/([a-z0-9_]+)/.exec(url);
     if (m) {
+      if (app.offline.has(m[1])) return route.abort('internetdisconnected');
       app.calls.push({ fn: m[1], body: body ? safeJson(body) : null });
       const v = rpc[m[1]];
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(typeof v === 'function' ? await v(safeJson(body)) : v === undefined ? null : v) });
