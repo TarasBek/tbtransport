@@ -33,5 +33,17 @@
   "map.title": "Punkt auf der Karte wählen",
   "map.searchGo": "Suchen",
   "map.notFound": "Nicht gefunden – anders versuchen.",
-  "map.noGps": "GPS nicht verfügbar – bitte eintippen."
+  "map.noGps": "GPS nicht verfügbar – bitte eintippen.",
+  "trips.via.point": "↳ Zwischenstopp {n}",
+  "trips.town.postal": "⏳ Suche Orte mit PLZ {code}…",
+  "trips.town.none": "Zu dieser PLZ nichts gefunden.",
+  "trips.km.done": "✓ TomTom: {legs}{km} km {time} (schnellste Route)",
+  "trips.km.time": "· ~{h} Std. {m} Min.",
+  "trips.km.noFrom": "TomTom hat die Adresse „von“ nicht gefunden – prüfe sie oder trage die km selbst ein.",
+  "trips.km.noTo": "TomTom hat die Adresse „nach“ nicht gefunden – prüfe sie oder trage die km selbst ein.",
+  "trips.km.noVia": "TomTom hat Zwischenstopp {n} nicht gefunden – prüfe ihn oder trage die km selbst ein.",
+  "trips.list.total": "gesamt: {n} · {sum}",
+  "trips.sum.unpaid": "Unbezahlt: {sum}",
+  "trips.logists.offer": "„{name}“ zu deinen Disponenten hinzufügen? Nächstes Mal wählst du ihn mit ▾ neben dem Feld.",
+  "trips.logists.added": "„{name}“ zur Liste hinzugefügt ✓"
 }

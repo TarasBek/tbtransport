@@ -13,27 +13,7 @@
     #vendorIn
   />
 </tb-field>
-@if (items().length) {
-  <ul id="tb-vendor-list" class="ac" role="listbox">
-    @for (p of items(); track p.name + p.address) {
-      <li
-        role="option"
-        aria-selected="false"
-        tabindex="0"
-        (click)="choose(p)"
-        (keydown.enter)="choose(p)"
-      >
-        <b>{{ p.name }}</b>
-        <span
-          >{{ p.address }}
-          @if (p.km !== null) {
-            · {{ p.km | num: 1 }} km
-          }
-        </span>
-      </li>
-    }
-  </ul>
-}
+<tb-suggest listId="tb-vendor-list" [items]="suggestions()" (picked)="choose(items()[$event])" />
 <div class="tools">
   <tb-button kind="soft" small [busy]="busy()" (pressed)="nearMe()">{{
     'expenses.form.near' | t

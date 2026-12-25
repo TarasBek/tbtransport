@@ -33,5 +33,17 @@
   "map.title": "Choose a point on the map",
   "map.searchGo": "Search",
   "map.notFound": "Not found – try another way.",
-  "map.noGps": "GPS not available – type it in."
+  "map.noGps": "GPS not available – type it in.",
+  "trips.via.point": "↳ Stop {n}",
+  "trips.town.postal": "⏳ Looking for towns with postal code {code}…",
+  "trips.town.none": "Nothing found for this postal code.",
+  "trips.km.done": "✓ TomTom: {legs}{km} km {time} (fastest route)",
+  "trips.km.time": "· ~{h} h {m} min",
+  "trips.km.noFrom": "TomTom did not find the “from” address – check it or enter the km yourself.",
+  "trips.km.noTo": "TomTom did not find the “to” address – check it or enter the km yourself.",
+  "trips.km.noVia": "TomTom did not find stop {n} – check it or enter the km yourself.",
+  "trips.list.total": "total: {n} · {sum}",
+  "trips.sum.unpaid": "Unpaid: {sum}",
+  "trips.logists.offer": "Add “{name}” to your logists? Next time pick it with the ▾ button next to the field.",
+  "trips.logists.added": "“{name}” added to the list ✓"
 }

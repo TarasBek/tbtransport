@@ -1,0 +1,29 @@
+@for (r of rows(); track r.x.id) {
+  <tb-list-row
+    [badge]="r.x.date | tbDate"
+    [heading]="r.heading"
+    [sub]="r.sub"
+    [amount]="r.amount"
+    [attr.data-id]="r.x.id"
+  >
+    <button
+      type="button"
+      class="paid"
+      [class.yes]="r.x.paid"
+      [attr.aria-pressed]="r.x.paid"
+      (click)="paid.emit(r.x)"
+    >
+      {{ (r.x.paid ? 'trips.list.paid' : 'trips.list.unpaid') | t }}
+    </button>
+    <tb-button kind="soft" small (pressed)="cmr.emit(r.x)"
+      >📎 CMR{{ r.x.cmr.length ? ' (' + r.x.cmr.length + ')' : '' }}</tb-button
+    >
+    <span class="grow"></span>
+    <tb-button kind="ghost" small [label]="'common.edit' | t" (pressed)="edit.emit(r.x)"
+      >✏️</tb-button
+    >
+    <tb-button kind="danger" small [label]="'common.delete' | t" (pressed)="remove.emit(r.x)"
+      >✕</tb-button
+    >
+  </tb-list-row>
+}

@@ -1,7 +1,8 @@
 /* 📷 A scanned receipt into the form: sum, date, litres, VAT, place and payment; odd things go into the note. */
 import { vrDef } from '../../lib/expenses';
 import { type Receipt } from '../../lib/receipt';
-import { VAT_RATES, catVat, CATEGORIES, type Draft } from './expense.model';
+import { type FilesOf } from '../../core/doc-files';
+import { NS, VAT_RATES, catVat, CATEGORIES, type Draft } from './expense.model';
 
 export interface Scanned {
   draft: Draft;
@@ -66,3 +67,18 @@ export function receiptFileName(
     .slice(0, MAX_NAME);
   return [x.date.slice(0, DAY_LEN), clean, n].filter(Boolean).join(' ') + (pdf ? '.pdf' : '.jpg');
 }
+
+/** where the receipts of an expense live (Drive folder «Receipts», list «files» in the record) */
+export const receiptsOf = (x: {
+  id: string;
+  date: string;
+  cat: string;
+  vendor: string;
+  amount: number;
+}): FilesOf => ({
+  ns: NS,
+  id: x.id,
+  key: 'files',
+  kind: 'beleg',
+  name: (n, pdf) => receiptFileName(x, n, pdf),
+});

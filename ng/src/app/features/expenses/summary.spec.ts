@@ -1,5 +1,6 @@
 import { toExpense } from './expense.model';
-import { monthsOf, summarize } from './summary';
+import { summarize } from './summary';
+import { monthsOf } from '../../lib/dates';
 
 const rows = [
   toExpense('a', {

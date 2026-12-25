@@ -18,3 +18,7 @@ export const fromIso = (iso: string): Date =>
 
 /** «2026-12-25» → «25.12.2026» */
 export const dmy = (iso: string): string => iso.split('-').reverse().join('.');
+
+/** months that have records, newest first («2026-12») */
+export const monthsOf = (rows: readonly { date: string }[]): string[] =>
+  [...new Set(rows.map((x) => monthOf(x.date)))].sort().reverse();

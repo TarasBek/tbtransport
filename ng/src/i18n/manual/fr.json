@@ -33,5 +33,17 @@
   "map.title": "Choisir un point sur la carte",
   "map.searchGo": "Rechercher",
   "map.notFound": "Introuvable – essaie autrement.",
-  "map.noGps": "GPS indisponible – saisis-le."
+  "map.noGps": "GPS indisponible – saisis-le.",
+  "trips.via.point": "↳ Arrêt {n}",
+  "trips.town.postal": "⏳ Recherche des villes avec le code postal {code}…",
+  "trips.town.none": "Rien trouvé pour ce code postal.",
+  "trips.km.done": "✓ TomTom : {legs}{km} km {time} (itinéraire le plus rapide)",
+  "trips.km.time": "· ~{h} h {m} min",
+  "trips.km.noFrom": "TomTom n'a pas trouvé l'adresse « de » – vérifie-la ou saisis les km.",
+  "trips.km.noTo": "TomTom n'a pas trouvé l'adresse « à » – vérifie-la ou saisis les km.",
+  "trips.km.noVia": "TomTom n'a pas trouvé l'arrêt {n} – vérifie-le ou saisis les km.",
+  "trips.list.total": "total : {n} · {sum}",
+  "trips.sum.unpaid": "Impayé : {sum}",
+  "trips.logists.offer": "Ajouter « {name} » à tes affréteurs ? La prochaine fois, choisis-le avec ▾ à côté du champ.",
+  "trips.logists.added": "« {name} » ajouté à la liste ✓"
 }

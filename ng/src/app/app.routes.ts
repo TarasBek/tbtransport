@@ -14,6 +14,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/expenses/expenses.page').then((m) => m.ExpensesPage),
   },
   {
+    path: 'trips',
+    canActivate: [signedIn],
+    loadComponent: () => import('./features/trips/trips.page').then((m) => m.TripsPage),
+  },
+  {
     path: 'showcase',
     loadComponent: () => import('./features/showcase/showcase.page').then((m) => m.ShowcasePage),
   },

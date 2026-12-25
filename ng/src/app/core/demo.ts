@@ -30,6 +30,41 @@ declare global {
   }
 }
 const SAMPLE: Record<string, DocRow[]> = {
+  fahrtenbuch: [
+    {
+      id: 't1',
+      data: {
+        date: '2026-12-22',
+        from: 'Linz, AT',
+        fromA: '',
+        to: 'München, DE',
+        toA: '',
+        km: 236,
+        price: 420,
+        client: 'Gamma Transport',
+        paid: false,
+        note: '',
+        via: [],
+      },
+    },
+    {
+      id: 't2',
+      data: {
+        date: '2026-12-15',
+        from: 'Wien, AT',
+        fromA: '',
+        to: 'Bratislava, SK',
+        toA: '',
+        km: 80,
+        price: 180,
+        client: 'Spedition XY',
+        paid: true,
+        note: 'CMR 4471',
+        via: [],
+      },
+    },
+    { id: 'logists', data: { list: ['Gamma Transport'] } },
+  ],
   ausgaben: [
     {
       id: 'e1',

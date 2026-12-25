@@ -1,0 +1,20 @@
+@if (items().length) {
+  <ul [id]="listId()" role="listbox">
+    @for (s of items(); track $index) {
+      <li
+        role="option"
+        aria-selected="false"
+        tabindex="0"
+        (pointerdown)="$event.preventDefault(); picked.emit($index)"
+        (keydown.enter)="picked.emit($index)"
+      >
+        <b>{{ s.title }}</b>
+        @if (s.sub) {
+          <span>{{ s.sub }}</span>
+        }
+      </li>
+    }
+  </ul>
+} @else if (note()) {
+  <p class="note">{{ note() }}</p>
+}

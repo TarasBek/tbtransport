@@ -33,5 +33,17 @@
   "map.title": "Vybrať bod na mape",
   "map.searchGo": "Hľadať",
   "map.notFound": "Nenájdené – skús inak.",
-  "map.noGps": "GPS nie je dostupné – zadaj ručne."
+  "map.noGps": "GPS nie je dostupné – zadaj ručne.",
+  "trips.via.point": "↳ Zastávka {n}",
+  "trips.town.postal": "⏳ Hľadám obce s PSČ {code}…",
+  "trips.town.none": "Pre toto PSČ sa nič nenašlo.",
+  "trips.km.done": "✓ TomTom: {legs}{km} km {time} (najrýchlejšia trasa)",
+  "trips.km.time": "· ~{h} h {m} min",
+  "trips.km.noFrom": "TomTom nenašiel adresu „odkiaľ“ – skontroluj ju alebo zadaj km ručne.",
+  "trips.km.noTo": "TomTom nenašiel adresu „kam“ – skontroluj ju alebo zadaj km ručne.",
+  "trips.km.noVia": "TomTom nenašiel zastávku {n} – skontroluj ju alebo zadaj km ručne.",
+  "trips.list.total": "spolu: {n} · {sum}",
+  "trips.sum.unpaid": "Nezaplatené: {sum}",
+  "trips.logists.offer": "Pridať „{name}“ do zoznamu dispečerov? Nabudúce ho vyberieš tlačidlom ▾ vedľa poľa.",
+  "trips.logists.added": "„{name}“ pridaný do zoznamu ✓"
 }

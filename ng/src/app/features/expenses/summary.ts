@@ -1,7 +1,6 @@
 /* 📊 Sums of the shown expenses: Brutto, Netto, Vorsteuer, diesel litres and price, consumption, per category. */
 import { netOf } from '../../lib/expenses';
 import { consumption } from '../../lib/km';
-import { monthOf } from '../../lib/dates';
 import { FUEL, type Expense } from './expense.model';
 
 export interface Summary {
@@ -44,7 +43,3 @@ export function summarize(rows: readonly Expense[]): Summary {
     byCat: [...cats].sort((a, b) => b[1] - a[1]),
   };
 }
-
-/** months that have expenses, newest first («2026-12») */
-export const monthsOf = (rows: readonly Expense[]): string[] =>
-  [...new Set(rows.map((x) => monthOf(x.date)))].sort().reverse();

@@ -3,20 +3,23 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
+import { I18n } from '../../../core/i18n';
 import { Places, type Place } from '../../../core/places';
+import { formatNum } from '../../../lib/money';
 import { Links } from '../../../platform/links';
 import { Geo } from '../../../platform/geo';
 import { type LatLng } from '../../../lib/km';
 import { Button } from '../../../shared/button/button';
 import { Field } from '../../../shared/field/field';
+import { Suggest } from '../../../shared/suggest/suggest';
 import { MapPick, type MapPoint } from '../../../shared/map-pick/map-pick';
-import { NumPipe } from '../../../shared/pipes/money.pipe';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { nearCategories } from './near-categories';
 
@@ -31,12 +34,13 @@ const MIN_CHARS = 3;
   selector: 'tb-vendor-field',
   templateUrl: './vendor-field.html',
   styleUrl: './vendor-field.css',
-  imports: [Field, Button, MapPick, TPipe, NumPipe],
+  imports: [Field, Button, MapPick, Suggest, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorField {
   private readonly places = inject(Places);
   private readonly geo = inject(Geo);
+  private readonly locale = inject(I18n).locale;
   protected readonly links = inject(Links);
   readonly value = input('');
   readonly category = input('');
@@ -45,6 +49,12 @@ export class VendorField {
   readonly picked = output<VendorPick>();
 
   protected readonly items = signal<Place[]>([]);
+  protected readonly suggestions = computed(() =>
+    this.items().map((p) => ({
+      title: p.name,
+      sub: p.address + (p.km === null ? '' : ' · ' + formatNum(p.km, 1, this.locale) + ' km'),
+    })),
+  );
   protected readonly status = signal('');
   protected readonly busy = signal(false);
   protected readonly mapOpen = signal(false);

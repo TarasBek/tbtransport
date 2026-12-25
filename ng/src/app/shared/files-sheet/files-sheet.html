@@ -1,4 +1,4 @@
-<tb-sheet [heading]="'receipts.title' | t" (closed)="closed.emit()">
+<tb-sheet [heading]="heading()" (closed)="closed.emit()">
   @for (f of files(); track f.id) {
     <div class="file">
       <button type="button" class="name" (click)="open(f)">
@@ -16,5 +16,5 @@
   }}</tb-file-pick>
 </tb-sheet>
 @if (image(); as src) {
-  <tb-lightbox [src]="src" [alt]="'receipts.title' | t" (closed)="closeImage()" />
+  <tb-lightbox [src]="src" [alt]="heading()" (closed)="closeImage()" />
 }

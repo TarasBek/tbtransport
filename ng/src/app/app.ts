@@ -12,7 +12,7 @@ import { ToastHost } from './shared/toast/toast-host';
 /* screens that moved have a route; the others still open the old page next to the new app */
 const MENU: readonly (Omit<TabItem, 'label'> & { key: string })[] = [
   { id: 'status', key: 'nav.status', icon: 'truck', href: '../status.html' },
-  { id: 'trips', key: 'nav.trips', icon: 'trips', href: '../fahrtenbuch.html' },
+  { id: 'trips', key: 'nav.trips', icon: 'trips', route: '/trips' },
   { id: 'expenses', key: 'nav.expenses', icon: 'receipt', route: '/expenses' },
   { id: 'planner', key: 'nav.planner', icon: 'map', href: '../planer.html' },
   { id: 'loads', key: 'nav.loads', icon: 'box', href: '../loads.html' },

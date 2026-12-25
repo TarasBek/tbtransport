@@ -9,7 +9,7 @@ import { Empty } from '../../shared/empty/empty';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { TbDatePipe } from '../../shared/pipes/date.pipe';
 import { TPipe } from '../../shared/pipes/t.pipe';
-import { dmy } from '../../lib/dates';
+import { dmy, monthsOf } from '../../lib/dates';
 import { formatEur } from '../../lib/money';
 import {
   blankDraft,
@@ -20,16 +20,16 @@ import {
   type Draft,
   type Expense,
 } from './expense.model';
-import { applyReceipt } from './receipt-scan';
+import { applyReceipt, receiptsOf } from './receipt-scan';
 import { ReceiptReader } from './receipt-reader.service';
-import { ReceiptsService } from './receipts.service';
-import { ReceiptsSheet } from './receipts-sheet/receipts-sheet';
+import { DocFiles } from '../../core/doc-files';
+import { FilesSheet } from '../../shared/files-sheet/files-sheet';
 import { Toasts } from '../../core/toasts';
 import { ExpenseForm } from './expense-form/expense-form';
 import { ExpenseList } from './expense-list/expense-list';
 import { ExpenseSummary } from './expense-summary/expense-summary';
 import { ExpensesService } from './expenses.service';
-import { monthsOf, summarize } from './summary';
+import { summarize } from './summary';
 
 type Message = { key: string; params?: Record<string, string> } | null;
 
@@ -44,7 +44,7 @@ type Message = { key: string; params?: Record<string, string> } | null;
     ExpenseForm,
     ExpenseList,
     ExpenseSummary,
-    ReceiptsSheet,
+    FilesSheet,
     TPipe,
     TbDatePipe,
   ],
@@ -55,7 +55,7 @@ export class ExpensesPage {
   private readonly dialogs = inject(Dialogs);
   private readonly i18n = inject(I18n);
   private readonly reader = inject(ReceiptReader);
-  private readonly receipts = inject(ReceiptsService);
+  private readonly files = inject(DocFiles);
   private readonly toasts = inject(Toasts);
   protected readonly canScan = this.reader.available;
   protected readonly hasScanner = this.reader.hasScanner;
@@ -64,6 +64,10 @@ export class ExpensesPage {
   private photo: Blob | null = null;
   private readonly sheetId = signal<string | null>(null);
   /** the expense whose receipts are open (follows the list, so new files show at once) */
+  protected readonly sheetOf = computed(() => {
+    const x = this.sheetFor();
+    return x ? receiptsOf(x) : null;
+  });
   protected readonly sheetFor = computed(
     () => (this.all() ?? []).find((x) => x.id === this.sheetId()) ?? null,
   );
@@ -132,7 +136,7 @@ export class ExpensesPage {
     });
     if (!ok) return;
     await this.service.remove(x);
-    await this.receipts.trashAll(x.files).catch(() => this.toasts.show('receipts.failed'));
+    await this.files.trashAll(x.files).catch(() => this.toasts.show('receipts.failed'));
   }
 
   protected openReceipts(x: Expense): void {
@@ -170,10 +174,10 @@ export class ExpensesPage {
     const photo = this.photo;
     this.photo = null;
     if (!photo) return;
-    if (!(await this.receipts.connected().catch(() => false)))
+    if (!(await this.files.connected().catch(() => false)))
       return this.toasts.show('receipts.notSaved');
     try {
-      await this.receipts.add(toExpense(id, record), [photo]);
+      await this.files.add(receiptsOf(toExpense(id, record)), [photo]);
       this.toasts.show('receipts.onDrive');
     } catch {
       this.toasts.show('receipts.failed');

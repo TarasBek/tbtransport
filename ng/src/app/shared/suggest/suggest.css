@@ -1,0 +1,33 @@
+ul {
+  margin: var(--sp-1) 0 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+li {
+  padding: 11px var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-m);
+  cursor: pointer;
+}
+li:last-child {
+  border-bottom: 0;
+}
+li:hover,
+li:focus {
+  background: var(--soft);
+}
+span {
+  margin-left: 6px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.note {
+  margin: var(--sp-1) 0 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}

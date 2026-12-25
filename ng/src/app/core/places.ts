@@ -93,6 +93,46 @@ export class Places {
     return p ? [p.lat, p.lon] : null;
   }
 
+  /** streets and addresses as you type, inside a town («Linz, AT») when it is known */
+  async streets(query: string, city: string): Promise<Address[]> {
+    const [town, cc] = city.split(/,\s*/);
+    const p = new URLSearchParams({
+      typeahead: 'true',
+      idxSet: 'PAD,Addr,Str',
+      limit: '6',
+      language: this.lang,
+      key: this.key,
+    });
+    if (cc && cc.length === 2) p.set('countrySet', cc.toUpperCase());
+    const r = await fetch(
+      API +
+        'search/' +
+        encodeURIComponent(town ? query + ', ' + town : query) +
+        '.json?' +
+        p.toString(),
+    );
+    if (!r.ok) throw new Error('tomtom_' + r.status);
+    return toAddresses(((await r.json()) as { results?: TtResult[] }).results ?? []);
+  }
+
+  /** towns with a postal code («1100» → Wien), optionally in one country */
+  async postal(code: string, cc: string): Promise<Address[]> {
+    const p = new URLSearchParams({
+      typeahead: 'true',
+      idxSet: 'Geo',
+      limit: '30',
+      language: this.lang,
+      key: this.key,
+    });
+    if (cc) p.set('countrySet', cc);
+    const r = await fetch(API + 'search/' + encodeURIComponent(code) + '.json?' + p.toString());
+    if (!r.ok) throw new Error('tomtom_' + r.status);
+    const want = code.replace(/\D/g, '');
+    return toAddresses(((await r.json()) as { results?: TtResult[] }).results ?? []).filter((a) =>
+      a.postal.replace(/\D/g, '').startsWith(want),
+    );
+  }
+
   private async get(
     path: string,
     params: Record<string, string>,
@@ -119,4 +159,38 @@ export class Places {
       })
       .sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
   }
+}
+
+/** a found street address or postal area */
+export interface Address {
+  street: string;
+  number: boolean;
+  postal: string;
+  town: string;
+  cc: string;
+  pos: LatLng;
+}
+
+function toAddresses(results: TtResult[]): Address[] {
+  const seen = new Set<string>();
+  return results.flatMap((x) => {
+    const a = x.address,
+      at = x.position;
+    if (!a?.municipality || !a.countryCode || !at) return [];
+    const street = [a.streetName, a.streetNumber].filter(Boolean).join(' ');
+    const postal = (a.postalCode ?? '').split(',')[0].trim();
+    const key = street + '|' + postal + '|' + a.municipality;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [
+      {
+        street,
+        number: !!a.streetNumber,
+        postal,
+        town: a.municipality,
+        cc: a.countryCode,
+        pos: [at.lat, at.lon] as LatLng,
+      },
+    ];
+  });
 }

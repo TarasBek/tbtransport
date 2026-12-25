@@ -1,0 +1,90 @@
+<tb-page-header [heading]="'trips.title' | t" [sub]="'expenses.onlyYou' | t">
+  <tb-button kind="ghost" small (pressed)="logistsOpen.set(true)">{{
+    'trips.logists.title' | t
+  }}</tb-button>
+</tb-page-header>
+
+<tb-trip-form
+  [start]="start()"
+  [editing]="!!editing()"
+  [busy]="busy()"
+  [logists]="logists()"
+  [message]="message()"
+  (save)="save($event)"
+  (cancelled)="stopEdit()"
+>
+  @if (offer()) {
+    <div class="offer">
+      <p>{{ 'trips.logists.offer' | t: { name: offer() } }}</p>
+      <div class="g2">
+        <tb-button wide (pressed)="addLogist()">{{ 'trips.logists.add' | t }}</tb-button>
+        <tb-button kind="ghost" wide (pressed)="offer.set('')">{{
+          'trips.logists.no' | t
+        }}</tb-button>
+      </div>
+    </div>
+  }
+</tb-trip-form>
+
+<tb-card [heading]="'trips.list.heading' | t">
+  @if (all(); as rows) {
+    <div class="head">
+      <select
+        #monthIn
+        data-f="month"
+        [attr.aria-label]="'expenses.list.allMonths' | t"
+        (change)="month.set(monthIn.value)"
+      >
+        <option value="">{{ 'expenses.list.allMonths' | t }}</option>
+        @for (m of months(); track m) {
+          <option [value]="m" [selected]="m === month()">{{ m | tbDate: 'month' }}</option>
+        }
+      </select>
+      <span class="count">{{
+        'trips.list.total' | t: { n: total().n, sum: eur0(total().eur) }
+      }}</span>
+    </div>
+    <tb-stat-tiles [tiles]="tiles()" />
+    @if (sum().open) {
+      <p class="unpaid">{{ 'trips.sum.unpaid' | t: { sum: eur0(sum().open) } }}</p>
+    }
+    @if (shown().length) {
+      <tb-trip-list
+        [trips]="shown()"
+        (edit)="startEdit($event)"
+        (remove)="remove($event)"
+        (paid)="togglePaid($event)"
+        (cmr)="openCmr($event)"
+      />
+    } @else {
+      <tb-empty [text]="'trips.list.empty' | t" />
+    }
+  } @else if (error(); as err) {
+    <tb-empty kind="error" [text]="err | t" />
+  } @else {
+    <tb-empty kind="loading" [text]="'common.loading' | t" />
+  }
+</tb-card>
+
+<details class="help">
+  <summary>{{ 'expenses.help.title' | t }}</summary>
+  <p>{{ 'trips.help' | t }}</p>
+</details>
+
+@if (cmrSheet(); as of) {
+  <tb-files-sheet [of]="of" heading="📎 CMR" (closed)="closeCmr()" />
+}
+@if (logistsOpen()) {
+  <tb-sheet [heading]="'trips.logists.title' | t" (closed)="logistsOpen.set(false)">
+    @for (l of logists(); track l) {
+      <div class="lrow">
+        <span>{{ l }}</span>
+        <tb-button kind="danger" small [label]="'common.delete' | t" (pressed)="dropLogist(l)"
+          >✕</tb-button
+        >
+      </div>
+    } @empty {
+      <p class="count">{{ 'trips.logists.empty' | t }}</p>
+    }
+  </tb-sheet>
+}

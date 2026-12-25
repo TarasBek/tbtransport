@@ -1,0 +1,17 @@
+<tb-field [label]="label()">
+  <input
+    #box
+    type="text"
+    autocomplete="off"
+    role="combobox"
+    aria-autocomplete="list"
+    [attr.aria-controls]="listId"
+    [attr.aria-expanded]="items().length > 0"
+    [attr.data-f]="field()"
+    [placeholder]="'trips.street.hint' | t"
+    [value]="value()"
+    (input)="typed(box.value)"
+    (blur)="blur()"
+  />
+</tb-field>
+<tb-suggest [listId]="listId" [items]="suggestions()" (picked)="pick($event)" />

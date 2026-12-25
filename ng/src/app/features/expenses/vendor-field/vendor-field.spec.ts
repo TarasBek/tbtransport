@@ -25,6 +25,6 @@ test('«near me» lists petrol stations around and reports the chosen one with i
   await new Promise((r) => setTimeout(r, 0));
   await f.whenStable();
   expect(places.nearby).toHaveBeenCalledWith([48.21, 16.37], nearCategories('Diesel'), 'Diesel');
-  el.querySelector<HTMLElement>('li')?.click();
+  el.querySelector<HTMLElement>('li')?.dispatchEvent(new Event('pointerdown'));
   expect(picks.pop()).toEqual({ vendor: 'OMV', vendorG: [48.2, 16.4] });
 });

@@ -118,3 +118,24 @@ test('the showcase shows every shared component', async () => {
   await page.screenshot({ path: path.join(SHOTS, 'showcase-uk-light.png') });
   await close();
 });
+
+test('trips: add a trip with a stop, mark it paid, the sums follow', async () => {
+  const { page, errors, close } = await open('/trips');
+  await eventually(async () => assert.equal(await page.locator('tb-list-row').count(), 2));
+  await page.fill('[data-f=from]', 'Linz, AT');
+  await page.fill('[data-f=to]', 'München, DE');
+  await page.getByRole('button', { name: '+ Проміжна точка (напр. завантаження)' }).click();
+  await page.getByText('↳ Проміжна точка 1').waitFor();
+  await page.fill('[data-f=price]', '420');
+  await page.fill('[data-f=km]', '236');
+  await page.getByRole('button', { name: '+ Додати в журнал' }).click();
+  await page.getByText('Додано в журнал ✓').waitFor();
+  await eventually(async () => assert.equal(await page.locator('tb-list-row').count(), 3));
+  assert.match(await page.locator('tb-list-row').first().innerText(), /Linz → München/);
+  await page.locator('tb-list-row').first().getByRole('button', { name: 'не оплачено' }).click();
+  await eventually(async () =>
+    assert.match(await page.locator('tb-list-row').first().innerText(), /✓ оплачено/),
+  );
+  assert.deepEqual(errors, []);
+  await close();
+});

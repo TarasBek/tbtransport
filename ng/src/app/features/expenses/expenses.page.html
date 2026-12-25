@@ -54,6 +54,6 @@
   <p>{{ 'expenses.help.text' | t }}</p>
 </details>
 
-@if (sheetFor(); as x) {
-  <tb-receipts-sheet [expense]="x" (closed)="closeReceipts()" />
+@if (sheetOf(); as of) {
+  <tb-files-sheet [of]="of" [heading]="'receipts.title' | t" (closed)="closeReceipts()" />
 }

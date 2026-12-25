@@ -1,0 +1,183 @@
+<tb-card [heading]="(editing() ? 'trips.form.edit' : 'trips.form.new') | t">
+  <p class="hint top">{{ 'trips.onlyYou' | t }}</p>
+  <div class="g2">
+    <tb-field [label]="'expenses.form.date' | t">
+      <input
+        #dateIn
+        type="date"
+        data-f="date"
+        [value]="d().date"
+        (input)="set({ date: dateIn.value })"
+      />
+    </tb-field>
+    <tb-field [label]="'trips.form.price' | t">
+      <input
+        #priceIn
+        type="text"
+        inputmode="decimal"
+        data-f="price"
+        placeholder="350"
+        [value]="d().price"
+        (input)="set({ price: priceIn.value })"
+      />
+    </tb-field>
+  </div>
+  <div class="g2">
+    <tb-town-field
+      field="from"
+      [label]="'trips.form.from' | t"
+      placeholder="Linz, AT"
+      [value]="d().from.c"
+      (changed)="town('from', $event)"
+    />
+    <tb-town-field
+      field="to"
+      [label]="'trips.form.to' | t"
+      placeholder="München, DE"
+      [value]="d().to.c"
+      (changed)="town('to', $event)"
+    />
+  </div>
+  <div class="g2">
+    <tb-street-field
+      field="fromA"
+      [label]="'trips.form.fromA' | t"
+      [town]="d().from.c"
+      [value]="d().from.a"
+      (changed)="street('from', $event)"
+    />
+    <tb-street-field
+      field="toA"
+      [label]="'trips.form.toA' | t"
+      [town]="d().to.c"
+      [value]="d().to.a"
+      (changed)="street('to', $event)"
+    />
+  </div>
+
+  @for (v of d().via; track $index; let i = $index) {
+    <div class="via">
+      <div class="vhd">
+        <span>{{ 'trips.via.point' | t: { n: i + 1 } }}</span>
+        <tb-button kind="ghost" small [label]="'trips.via.remove' | t" (pressed)="removeVia(i)"
+          >✕</tb-button
+        >
+      </div>
+      <div class="g2">
+        <tb-town-field
+          [label]="'trips.via.town' | t"
+          placeholder="Wels, AT"
+          [value]="v.c"
+          (changed)="viaTown(i, $event)"
+        />
+        <tb-street-field
+          [label]="'trips.via.street' | t"
+          [town]="v.c"
+          [value]="v.a"
+          (changed)="viaStreet(i, $event)"
+        />
+      </div>
+    </div>
+  }
+  @if (d().via.length < maxVia) {
+    <button type="button" class="vadd" (click)="addVia()">{{ 'trips.via.add' | t }}</button>
+  }
+
+  @if (links().from || links().to) {
+    <div class="maps">
+      @if (links().from) {
+        <a [href]="links().from" target="_blank" rel="noopener">{{ 'trips.maps.from' | t }}</a>
+      }
+      @if (links().to) {
+        <a [href]="links().to" target="_blank" rel="noopener">{{ 'trips.maps.to' | t }}</a>
+      }
+      @if (links().route) {
+        <a [href]="links().route" target="_blank" rel="noopener">{{ 'trips.maps.route' | t }}</a>
+      }
+    </div>
+  }
+
+  <div class="g2">
+    <tb-field [label]="'trips.form.km' | t">
+      <input
+        #kmIn
+        type="text"
+        inputmode="decimal"
+        data-f="km"
+        [placeholder]="kmGuess() ? '≈' + kmGuess() : ('trips.form.kmAuto' | t)"
+        [value]="d().km"
+        (input)="kmTyped(kmIn.value)"
+      />
+    </tb-field>
+    <tb-field [label]="'trips.form.client' | t">
+      <div class="client">
+        <input
+          #clientIn
+          type="text"
+          data-f="client"
+          placeholder="Spedition XY"
+          [value]="d().client"
+          (input)="set({ client: clientIn.value })"
+        />
+        <select
+          #logIn
+          [attr.aria-label]="'trips.logists.title' | t"
+          (change)="set({ client: logIn.value }); logIn.value = ''"
+        >
+          <option value="" selected hidden>▾</option>
+          @for (l of logists(); track l) {
+            <option [value]="l">{{ l }}</option>
+          } @empty {
+            <option value="" disabled>{{ 'trips.logists.empty' | t }}</option>
+          }
+        </select>
+      </div>
+    </tb-field>
+  </div>
+  @if (kmStatus(); as s) {
+    <p class="hint" [class.bad]="s.bad" data-km>{{ s.key | t: s.params }}</p>
+  }
+  <tb-field [label]="'expenses.form.note' | t">
+    <input
+      #noteIn
+      type="text"
+      data-f="note"
+      placeholder="CMR-Nr., Rechnung-Nr. …"
+      [value]="d().note"
+      (input)="set({ note: noteIn.value })"
+    />
+  </tb-field>
+  <label class="chk">
+    <input
+      #paidIn
+      type="checkbox"
+      data-f="paid"
+      [checked]="d().paid"
+      (change)="set({ paid: paidIn.checked })"
+    />
+    {{ 'trips.form.paid' | t }}
+  </label>
+
+  <div class="actions">
+    @if (editing()) {
+      <div class="g2">
+        <tb-button wide [busy]="busy()" (pressed)="save.emit({ draft: d(), kmGuess: kmGuess() })">{{
+          'trips.form.saveEdit' | t
+        }}</tb-button>
+        <tb-button kind="ghost" wide (pressed)="cancelled.emit()">{{
+          'common.cancel' | t
+        }}</tb-button>
+      </div>
+    } @else {
+      <tb-button wide [busy]="busy()" (pressed)="save.emit({ draft: d(), kmGuess: kmGuess() })">{{
+        'trips.form.add' | t
+      }}</tb-button>
+    }
+  </div>
+  <p class="msg" aria-live="polite">
+    @if (message(); as m) {
+      {{ m.key | t: m.params }}
+    }
+  </p>
+  <ng-content />
+</tb-card>

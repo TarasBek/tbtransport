@@ -33,5 +33,17 @@
   "map.title": "Wybierz punkt na mapie",
   "map.searchGo": "Szukaj",
   "map.notFound": "Nie znaleziono – spróbuj inaczej.",
-  "map.noGps": "GPS niedostępny – wpisz ręcznie."
+  "map.noGps": "GPS niedostępny – wpisz ręcznie.",
+  "trips.via.point": "↳ Przystanek {n}",
+  "trips.town.postal": "⏳ Szukam miejscowości z kodem {code}…",
+  "trips.town.none": "Nic nie znaleziono dla tego kodu.",
+  "trips.km.done": "✓ TomTom: {legs}{km} km {time} (najszybsza trasa)",
+  "trips.km.time": "· ~{h} godz. {m} min",
+  "trips.km.noFrom": "TomTom nie znalazł adresu „skąd” – sprawdź go lub wpisz km ręcznie.",
+  "trips.km.noTo": "TomTom nie znalazł adresu „dokąd” – sprawdź go lub wpisz km ręcznie.",
+  "trips.km.noVia": "TomTom nie znalazł przystanku {n} – sprawdź go lub wpisz km ręcznie.",
+  "trips.list.total": "razem: {n} · {sum}",
+  "trips.sum.unpaid": "Nieopłacone: {sum}",
+  "trips.logists.offer": "Dodać „{name}” do listy spedytorów? Następnym razem wybierzesz go przyciskiem ▾ obok pola.",
+  "trips.logists.added": "„{name}” dodano do listy ✓"
 }

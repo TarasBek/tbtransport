@@ -33,5 +33,17 @@
   "map.title": "Elegir un punto en el mapa",
   "map.searchGo": "Buscar",
   "map.notFound": "No encontrado – prueba de otra forma.",
-  "map.noGps": "GPS no disponible – escríbelo."
+  "map.noGps": "GPS no disponible – escríbelo.",
+  "trips.via.point": "↳ Parada {n}",
+  "trips.town.postal": "⏳ Buscando localidades con el código {code}…",
+  "trips.town.none": "Nada encontrado para este código postal.",
+  "trips.km.done": "✓ TomTom: {legs}{km} km {time} (ruta más rápida)",
+  "trips.km.time": "· ~{h} h {m} min",
+  "trips.km.noFrom": "TomTom no encontró la dirección «desde» – revísala o escribe los km.",
+  "trips.km.noTo": "TomTom no encontró la dirección «hasta» – revísala o escribe los km.",
+  "trips.km.noVia": "TomTom no encontró la parada {n} – revísala o escribe los km.",
+  "trips.list.total": "total: {n} · {sum}",
+  "trips.sum.unpaid": "Sin pagar: {sum}",
+  "trips.logists.offer": "¿Añadir «{name}» a tus logísticos? La próxima vez lo eliges con ▾ junto al campo.",
+  "trips.logists.added": "«{name}» añadido a la lista ✓"
 }
