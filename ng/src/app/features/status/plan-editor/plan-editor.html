@@ -1,0 +1,74 @@
+@for (p of plan(); track $index; let i = $index) {
+  <div class="row" [class]="p.kind">
+    <button type="button" class="x" [attr.aria-label]="'common.delete' | t" (click)="remove(i)">
+      ✕
+    </button>
+    <p class="kind">{{ 'status.plan.' + p.kind | t }}</p>
+    @if (p.kind === 'trip') {
+      <div class="g2">
+        <tb-town-field
+          [label]="'trips.form.from' | t"
+          placeholder="Wien, AT"
+          [value]="p.from"
+          (changed)="set(i, { from: $event.c })"
+        />
+        <tb-town-field
+          [label]="'trips.form.to' | t"
+          placeholder="München, DE"
+          [value]="p.to"
+          (changed)="set(i, { to: $event.c })"
+        />
+      </div>
+    } @else if (p.kind === 'free') {
+      <tb-town-field
+        [label]="'trips.via.town' | t"
+        placeholder="München, DE"
+        [value]="p.from"
+        (changed)="set(i, { from: $event.c })"
+      />
+    }
+    <div class="g2">
+      <tb-field [label]="'status.plan.start' | t">
+        <input #st type="date" [value]="p.start" (input)="set(i, { start: st.value })" />
+      </tb-field>
+      <tb-field [label]="'status.plan.end' | t">
+        <input #en type="date" [value]="p.end" (input)="set(i, { end: en.value })" />
+      </tb-field>
+    </div>
+    @if (p.kind === 'trip') {
+      <div class="g2">
+        <tb-field [label]="'status.card.departTime' | t">
+          <input
+            #stt
+            type="time"
+            [value]="p.startTime ?? ''"
+            (input)="set(i, { startTime: stt.value })"
+          />
+        </tb-field>
+        <tb-field [label]="'status.card.freeTime' | t">
+          <input
+            #ent
+            type="time"
+            [value]="p.endTime ?? ''"
+            (input)="set(i, { endTime: ent.value })"
+          />
+        </tb-field>
+      </div>
+      <tb-addl-pick [value]="p.addl ?? ''" [cap]="p.cap ?? ''" (changed)="set(i, $event)" />
+    }
+    <tb-field [label]="'status.plan.note' | t">
+      <input
+        #nt
+        type="text"
+        placeholder="z.B. Rückladung möglich"
+        [value]="p.note"
+        (input)="set(i, { note: nt.value })"
+      />
+    </tb-field>
+  </div>
+}
+<div class="add">
+  <button type="button" (click)="add('trip')">{{ 'status.plan.addTrip' | t }}</button>
+  <button type="button" (click)="add('free')">{{ 'status.plan.addFree' | t }}</button>
+  <button type="button" (click)="add('off')">{{ 'status.plan.addOff' | t }}</button>
+</div>

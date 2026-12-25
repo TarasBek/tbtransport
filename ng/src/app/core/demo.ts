@@ -3,6 +3,8 @@
 import { Injectable, signal } from '@angular/core';
 import { Auth, type User } from './auth';
 import { Drive } from './drive';
+import { StatusStore } from './status-store';
+import { toStatus } from '../lib/status';
 import { DocsStore, type DocList } from './docs-store';
 import { type DocRow } from './offline-db';
 
@@ -146,5 +148,46 @@ export class DemoDrive extends Drive {
   }
   override async connectUrl(): Promise<string> {
     throw new Error('demo');
+  }
+}
+
+/** the demo driver's status: free in Vienna, one trip planned */
+@Injectable()
+export class DemoStatusStore extends StatusStore {
+  override async load(): Promise<void> {
+    this.link.set('https://tbtransport.online/?u=demo');
+    this.state.set(
+      toStatus({
+        name: 'Demo Driver',
+        company: 'Demo Transport',
+        status: 'free',
+        currentLocation: 'Wien, AT',
+        freeCity: 'Wien, AT',
+        phone: '+43 600 000000',
+        vehicle: {
+          model: 'Fiat Doblò Maxi',
+          payload: '960',
+          length: '217',
+          width: '171',
+          height: '130',
+          pallets: '2',
+        },
+        plan: [
+          {
+            kind: 'trip',
+            from: 'Wien, AT',
+            to: 'München, DE',
+            start: '2027-01-05',
+            end: '2027-01-05',
+            note: '',
+            addl: 'no',
+          },
+        ],
+        speaks: ['UA', 'EN', 'DE'],
+      }),
+    );
+  }
+  override async save(s: Parameters<StatusStore['save']>[0]): Promise<void> {
+    this.state.set({ ...s, updated: new Date().toISOString() });
   }
 }

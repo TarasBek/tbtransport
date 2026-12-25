@@ -9,12 +9,12 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { I18n } from '../../../core/i18n';
-import { Places, type Address } from '../../../core/places';
-import { type LatLng } from '../../../lib/km';
-import { Field } from '../../../shared/field/field';
-import { Suggest, type Suggestion } from '../../../shared/suggest/suggest';
-import { TPipe } from '../../../shared/pipes/t.pipe';
+import { I18n } from '../../core/i18n';
+import { Places, type Address } from '../../core/places';
+import { type LatLng } from '../../lib/km';
+import { Field } from '../field/field';
+import { Suggest, type Suggestion } from '../suggest/suggest';
+import { TPipe } from '../pipes/t.pipe';
 
 export interface StreetPick {
   a: string;

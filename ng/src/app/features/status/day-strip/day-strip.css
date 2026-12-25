@@ -1,0 +1,76 @@
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.dc {
+  position: relative;
+  padding: 7px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  font-size: var(--fs-xs);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.dc span {
+  display: block;
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.dc b {
+  display: block;
+  font-size: 16px;
+  font-weight: var(--fw-heavy);
+}
+.free {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.busy {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.busyend {
+  background: linear-gradient(135deg, var(--bad-bg) 50%, var(--ok-bg) 50%);
+  color: var(--ink);
+}
+.off {
+  background: repeating-linear-gradient(135deg, var(--soft-2) 0 6px, var(--soft) 6px 12px);
+  color: var(--mute);
+}
+.td {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.ov::after {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  content: '';
+}
+.leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: var(--sp-3);
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.leg i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 4px;
+  vertical-align: -1px;
+}
+.hint {
+  margin: var(--sp-2) 0 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}

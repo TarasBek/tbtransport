@@ -1,0 +1,83 @@
+<details class="fold">
+  <summary>{{ 'status.firm.title' | t }}</summary>
+  <p class="hint">{{ (fromProfile() ? 'status.firm.fromProfile' : 'status.firm.hint') | t }}</p>
+  @for (k of firmKeys; track k) {
+    <tb-field [label]="'status.firm.' + k | t">
+      <input
+        #fi
+        type="text"
+        [readOnly]="fromProfile()"
+        [value]="d().firm[k]"
+        (input)="firm(k, fi.value)"
+      />
+    </tb-field>
+  }
+  <tb-field [label]="'status.firm.other' | t">
+    <input #fo type="text" [value]="d().firm.other" (input)="firm('other', fo.value)" />
+  </tb-field>
+</details>
+
+<details class="fold">
+  <summary>{{ 'status.car.title' | t }}</summary>
+  <tb-field [label]="'status.car.model' | t">
+    <input #vm type="text" [value]="d().vehicle.model" (input)="vehicle('model', vm.value)" />
+  </tb-field>
+  @for (row of sizes; track $index) {
+    <div class="row" [class.three]="row.length === 3">
+      @for (k of row; track k) {
+        <tb-field [label]="'status.car.' + k | t">
+          <input
+            #vi
+            type="text"
+            inputmode="decimal"
+            [value]="d().vehicle[k]"
+            (input)="vehicle(k, vi.value)"
+          />
+        </tb-field>
+      }
+    </div>
+  }
+  <tb-field [label]="'status.car.sill' | t">
+    <input
+      #vs
+      type="text"
+      inputmode="decimal"
+      [value]="d().vehicle.sill"
+      (input)="vehicle('sill', vs.value)"
+    />
+  </tb-field>
+  <tb-field [label]="'status.car.equipment' | t">
+    <input
+      #ve
+      type="text"
+      placeholder="z.B. Spanngurte, Decken"
+      [value]="d().vehicle.equipment"
+      (input)="vehicle('equipment', ve.value)"
+    />
+  </tb-field>
+  <tb-field
+    [label]="'status.car.phone' | t"
+    [hint]="fromProfile() ? ('status.car.phoneHint' | t) : undefined"
+  >
+    <input
+      #ph
+      type="tel"
+      [readOnly]="fromProfile()"
+      [value]="d().phone"
+      (input)="changed.emit({ phone: ph.value })"
+    />
+  </tb-field>
+  <p class="label">{{ 'status.car.speaks' | t }}</p>
+  <div class="langs">
+    @for (c of langs; track c) {
+      <button
+        type="button"
+        [class.on]="d().speaks.includes(c)"
+        [attr.aria-pressed]="d().speaks.includes(c)"
+        (click)="speak(c)"
+      >
+        {{ c }}
+      </button>
+    }
+  </div>
+</details>

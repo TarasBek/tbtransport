@@ -1,0 +1,10 @@
+.g2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+.hint {
+  margin: 6px 0 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}

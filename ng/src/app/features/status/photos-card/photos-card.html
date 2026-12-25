@@ -1,0 +1,16 @@
+<tb-card [heading]="'status.photos.title' | t">
+  <p class="hint">{{ 'status.photos.hint' | t }}</p>
+  <div class="grid">
+    @for (src of list(); track $index; let i = $index) {
+      <div class="ph">
+        <img [src]="src" alt="" />
+        <button type="button" [attr.aria-label]="'common.delete' | t" (click)="remove(i)">✕</button>
+      </div>
+    }
+  </div>
+  @if (list().length < max) {
+    <tb-file-pick multiple accept="image/*" [busy]="busy()" (picked)="add($event)">{{
+      'status.photos.add' | t
+    }}</tb-file-pick>
+  }
+</tb-card>

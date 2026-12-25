@@ -51,6 +51,15 @@ export class OfflineDb {
     return this.run('readwrite', (s) => s.put(rows, key(userId, 'ns:' + ns)));
   }
 
+  /** any other value kept on the phone (the status, the share code …) under the old app's key */
+  key<T = unknown>(userId: string, name: string): Promise<T | undefined> {
+    return this.run<T>('readonly', (s) => s.get(key(userId, name)));
+  }
+
+  saveKey(userId: string, name: string, value: unknown): Promise<unknown> {
+    return this.run('readwrite', (s) => s.put(value, key(userId, name)));
+  }
+
   async queue(userId: string): Promise<QueueOp[]> {
     return (await this.run<QueueOp[]>('readonly', (s) => s.get(key(userId, 'queue')))) ?? [];
   }

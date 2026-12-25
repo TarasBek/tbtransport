@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { Cities } from '../../../core/cities';
-import { Places } from '../../../core/places';
-import { parseCities } from '../../../lib/cities';
+import { Cities } from '../../core/cities';
+import { Places } from '../../core/places';
+import { parseCities } from '../../lib/cities';
 import { TownField, type TownPick } from './town-field';
 
 test('towns from the list, and towns of a postal code from TomTom', async () => {

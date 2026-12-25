@@ -39,6 +39,40 @@ export class Routing {
     };
   }
 
+  /** the road between two points as a line (for the logists' map); null when TomTom has no route */
+  async line(a: LatLng, b: LatLng): Promise<{ p: LatLng[]; km: number; min: number } | null> {
+    const q = new URLSearchParams({ routeType: 'fastest', key: this.key });
+    const r = await fetch(
+      API + 'routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json?' + q.toString(),
+    );
+    if (!r.ok) return null;
+    const route = (
+      (await r.json()) as {
+        routes?: {
+          summary: { lengthInMeters: number; travelTimeInSeconds: number };
+          legs: { points: { latitude: number; longitude: number }[] }[];
+        }[];
+      }
+    ).routes?.[0];
+    if (!route) return null;
+    const p = route.legs.flatMap((l) =>
+      l.points.map((x): LatLng => [
+        Math.round(x.latitude * M_PER_KM) / M_PER_KM,
+        Math.round(x.longitude * M_PER_KM) / M_PER_KM,
+      ]),
+    );
+    return {
+      p,
+      km: Math.round(route.summary.lengthInMeters / M_PER_KM),
+      min: Math.round(route.summary.travelTimeInSeconds / S_PER_MIN),
+    };
+  }
+
+  /** a town («Linz, AT») or address → its position */
+  locate(city: string, street = ''): Promise<LatLng | null> {
+    return this.geocode(city, street);
+  }
+
   private async where(s: Stop, i: number): Promise<LatLng> {
     const g =
       s.pos ??

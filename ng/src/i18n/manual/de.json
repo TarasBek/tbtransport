@@ -45,5 +45,20 @@
   "trips.list.total": "gesamt: {n} · {sum}",
   "trips.sum.unpaid": "Unbezahlt: {sum}",
   "trips.logists.offer": "„{name}“ zu deinen Disponenten hinzufügen? Nächstes Mal wählst du ihn mit ▾ neben dem Feld.",
-  "trips.logists.added": "„{name}“ zur Liste hinzugefügt ✓"
+  "trips.logists.added": "„{name}“ zur Liste hinzugefügt ✓",
+  "status.view": "👁 So sehen es Disponenten",
+  "status.vig.left": "noch {n} Tage",
+  "status.unload.button": "✅ Entladen — frei in {city}",
+  "status.unload.text": "Status wird 🟢 frei in {city}",
+  "status.auto.busy": "Jetzt automatisch laut Plan: 🔴 Fahrt {trip}",
+  "status.auto.free": "Jetzt automatisch laut Plan: 🟢 frei in {place}",
+  "status.auto.off": "Jetzt automatisch laut Plan: ⛔ nicht verfügbar bis {back}",
+  "status.auto.soon": "Jetzt automatisch laut Plan: 🟡 bald frei",
+  "status.days.busy": "belegt",
+  "status.save.doneStraight": "Gespeichert ✓ · ⚠️ Route nicht erstellt – die Karte zeigt eine Luftlinie",
+  "status.save.addl": "Wähle „offen für Zuladung“ oder „ohne Zuladung“: {list}",
+  "status.calc.distanceGuess": "Entfernung (ungefähr)",
+  "status.calc.ok": "✅ Lohnt sich: {sum} über deinem Satz",
+  "status.calc.bad": "⚠️ {sum} unter deinem Satz",
+  "status.calc.help": "Nur eine Richtung, ohne Leerfahrt zurück. Die km zählt TomTom (wie in Fahrten und Planer) – mit „km zählen“. Du kannst km auch selbst eintragen. Ohne Route ist die Entfernung ungefähr (Luftlinie × 1,25). Verbrauch, Dieselpreis und Satz merkt sich nur dieses Handy – Disponenten sehen sie nicht."
 }

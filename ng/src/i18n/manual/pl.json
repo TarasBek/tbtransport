@@ -45,5 +45,20 @@
   "trips.list.total": "razem: {n} · {sum}",
   "trips.sum.unpaid": "Nieopłacone: {sum}",
   "trips.logists.offer": "Dodać „{name}” do listy spedytorów? Następnym razem wybierzesz go przyciskiem ▾ obok pola.",
-  "trips.logists.added": "„{name}” dodano do listy ✓"
+  "trips.logists.added": "„{name}” dodano do listy ✓",
+  "status.view": "👁 Tak widzą spedytorzy",
+  "status.vig.left": "jeszcze {n} dni",
+  "status.unload.button": "✅ Rozładowany — wolny w {city}",
+  "status.unload.text": "Status zmieni się na 🟢 wolny w {city}",
+  "status.auto.busy": "Teraz automatycznie wg planu: 🔴 kurs {trip}",
+  "status.auto.free": "Teraz automatycznie wg planu: 🟢 wolny w {place}",
+  "status.auto.off": "Teraz automatycznie wg planu: ⛔ niedostępny do {back}",
+  "status.auto.soon": "Teraz automatycznie wg planu: 🟡 wkrótce wolny",
+  "status.days.busy": "zajęty",
+  "status.save.doneStraight": "Zapisano ✓ · ⚠️ trasa nie zbudowana – mapa pokazuje linię prostą",
+  "status.save.addl": "Wybierz „otwarty na doładunek” lub „bez doładunku”: {list}",
+  "status.calc.distanceGuess": "Odległość (około)",
+  "status.calc.ok": "✅ Opłaca się: {sum} powyżej twojej stawki",
+  "status.calc.bad": "⚠️ {sum} poniżej twojej stawki",
+  "status.calc.help": "Tylko w jedną stronę, bez pustego powrotu. Km liczy TomTom (jak w Kursach i Planerze) – przyciskiem „Policz km”. Km możesz też wpisać sam. Bez trasy odległość jest przybliżona (linia prosta × 1,25). Spalanie, cenę diesla i stawkę pamięta tylko ten telefon – spedytorzy ich nie widzą."
 }

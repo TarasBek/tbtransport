@@ -1,0 +1,89 @@
+<tb-card [heading]="'status.calc.title' | t">
+  <div class="g2">
+    <tb-town-field
+      [label]="'status.calc.from' | t"
+      placeholder="Linz, AT"
+      [value]="from()"
+      (changed)="from.set($event.c)"
+    />
+    <tb-town-field
+      [label]="'status.calc.to' | t"
+      placeholder="München, DE"
+      [value]="to()"
+      (changed)="to.set($event.c)"
+    />
+  </div>
+  <div class="g2 end">
+    <tb-button kind="soft" [busy]="busy()" (pressed)="countKm()">{{
+      'status.calc.countKm' | t
+    }}</tb-button>
+    <tb-field [label]="'status.calc.km' | t">
+      <input #kmIn type="text" inputmode="decimal" [value]="km()" (input)="km.set(kmIn.value)" />
+    </tb-field>
+  </div>
+  <div class="g2">
+    <tb-field [label]="'status.calc.offer' | t">
+      <input
+        #ofIn
+        type="text"
+        inputmode="decimal"
+        placeholder="350"
+        [value]="offer()"
+        (input)="offer.set(ofIn.value)"
+      />
+    </tb-field>
+    <tb-field [label]="'status.calc.rate' | t">
+      <input
+        #raIn
+        type="text"
+        inputmode="decimal"
+        placeholder="1,00"
+        [value]="rate()"
+        (input)="keep('rate', raIn.value)"
+      />
+    </tb-field>
+  </div>
+  <div class="g2">
+    <tb-field [label]="'status.calc.cons' | t">
+      <input
+        #coIn
+        type="text"
+        inputmode="decimal"
+        placeholder="7,0"
+        [value]="cons()"
+        (input)="keep('cons', coIn.value)"
+      />
+    </tb-field>
+    <tb-field [label]="'status.calc.diesel' | t">
+      <input
+        #diIn
+        type="text"
+        inputmode="decimal"
+        placeholder="1,60"
+        [value]="diesel()"
+        (input)="keep('diesel', diIn.value)"
+      />
+    </tb-field>
+  </div>
+  @if (error()) {
+    <p class="hint bad">{{ error() | t }}</p>
+  }
+  <div class="out">
+    @for (r of rows(); track r[0]) {
+      <div class="cl">
+        <span>{{ r[0] }}</span><b>{{ r[1] }}</b>
+      </div>
+    } @empty {
+      <p class="hint">{{ 'status.calc.pick' | t }}</p>
+    }
+    @if (verdict(); as v) {
+      <p class="verd" [class.ok]="v.ok">
+        {{ (v.ok ? 'status.calc.ok' : 'status.calc.bad') | t: { sum: v.diff } }}
+      </p>
+    }
+  </div>
+  <details class="help">
+    <summary>{{ 'expenses.help.title' | t }}</summary>
+    <p>{{ 'status.calc.help' | t }}</p>
+  </details>
+</tb-card>

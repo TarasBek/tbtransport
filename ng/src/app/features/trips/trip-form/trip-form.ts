@@ -19,8 +19,8 @@ import { Field } from '../../../shared/field/field';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { MAX_VIA, type Point, type TripDraft } from '../trip.model';
 import { TripKm } from '../trip-km';
-import { StreetField, type StreetPick } from '../street-field/street-field';
-import { TownField, type TownPick } from '../town-field/town-field';
+import { StreetField, type StreetPick } from '../../../shared/street-field/street-field';
+import { TownField, type TownPick } from '../../../shared/town-field/town-field';
 
 type End = 'from' | 'to';
 const PAUSE_MS = 800;

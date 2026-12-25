@@ -1,0 +1,21 @@
+<div class="strip">
+  @for (x of days(); track x.day) {
+    <button
+      type="button"
+      class="dc"
+      [class]="x.st"
+      [class.td]="x.today"
+      [class.ov]="x.hand"
+      [attr.data-day]="x.day"
+      (click)="dayTap.emit(x.day)"
+    >
+      <span>{{ x.wd }}</span><b>{{ x.n }}</b>
+    </button>
+  }
+</div>
+<div class="leg">
+  <span><i class="free"></i>{{ 'status.days.free' | t }}</span>
+  <span><i class="busy"></i>{{ 'status.days.busy' | t }}</span>
+  <span><i class="off"></i>{{ 'status.days.off' | t }}</span>
+</div>
+<p class="hint">{{ 'status.days.hint' | t }}</p>

@@ -139,3 +139,16 @@ test('trips: add a trip with a stop, mark it paid, the sums follow', async () =>
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('status: switch to busy, answer extra load, mark a day, save', async () => {
+  const { page, errors, close } = await open('/status');
+  await page.getByRole('radio', { name: '🔴 Зайнятий' }).click();
+  await page.getByRole('button', { name: '❌ Без догрузки' }).click();
+  await page.getByText('Доступність на 30 днів').click();
+  await page.locator('.dc').nth(2).click();
+  await page.getByRole('button', { name: 'Зберегти й оновити для логістів' }).click();
+  await page.getByText(/Збережено ✓/).waitFor();
+  assert.match(await page.locator('.ctext').inputValue(), /On the road/);
+  assert.deepEqual(errors, []);
+  await close();
+});

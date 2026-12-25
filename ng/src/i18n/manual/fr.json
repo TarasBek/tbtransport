@@ -45,5 +45,20 @@
   "trips.list.total": "total : {n} · {sum}",
   "trips.sum.unpaid": "Impayé : {sum}",
   "trips.logists.offer": "Ajouter « {name} » à tes affréteurs ? La prochaine fois, choisis-le avec ▾ à côté du champ.",
-  "trips.logists.added": "« {name} » ajouté à la liste ✓"
+  "trips.logists.added": "« {name} » ajouté à la liste ✓",
+  "status.view": "👁 Comme le voient les affréteurs",
+  "status.vig.left": "encore {n} j",
+  "status.unload.button": "✅ Déchargé — libre à {city}",
+  "status.unload.text": "Le statut devient 🟢 libre à {city}",
+  "status.auto.busy": "Affiché automatiquement selon le plan : 🔴 trajet {trip}",
+  "status.auto.free": "Affiché automatiquement selon le plan : 🟢 libre à {place}",
+  "status.auto.off": "Affiché automatiquement selon le plan : ⛔ indisponible jusqu'au {back}",
+  "status.auto.soon": "Affiché automatiquement selon le plan : 🟡 bientôt libre",
+  "status.days.busy": "occupé",
+  "status.save.doneStraight": "Enregistré ✓ · ⚠️ itinéraire non créé – la carte montre une ligne droite",
+  "status.save.addl": "Choisis « ouvert au complément » ou « sans complément » : {list}",
+  "status.calc.distanceGuess": "Distance (approx.)",
+  "status.calc.ok": "✅ Rentable : {sum} au-dessus de ton tarif",
+  "status.calc.bad": "⚠️ {sum} sous ton tarif",
+  "status.calc.help": "Aller simple, sans retour à vide. TomTom compte les km (comme dans Trajets et Planificateur) – avec « Compter les km ». Tu peux aussi saisir les km. Sans itinéraire, la distance est approximative (ligne droite × 1,25). Consommation, prix du diesel et tarif sont mémorisés seulement sur ce téléphone – les affréteurs ne les voient pas."
 }

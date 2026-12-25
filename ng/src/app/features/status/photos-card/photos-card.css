@@ -1,0 +1,32 @@
+.hint {
+  margin: 0 0 var(--sp-2);
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.ph {
+  position: relative;
+}
+img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.ph button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--card);
+  cursor: pointer;
+}

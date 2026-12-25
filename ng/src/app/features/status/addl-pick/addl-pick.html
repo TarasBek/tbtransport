@@ -1,0 +1,35 @@
+<div class="addl" [class.need]="!value()">
+  <p class="q">{{ 'status.addl.question' | t }} <b>*</b></p>
+  <div class="two">
+    <button
+      type="button"
+      class="yes"
+      [class.on]="value() === 'yes'"
+      [attr.aria-pressed]="value() === 'yes'"
+      (click)="changed.emit({ addl: 'yes' })"
+    >
+      {{ 'status.addl.yes' | t }}
+    </button>
+    <button
+      type="button"
+      class="no"
+      [class.on]="value() === 'no'"
+      [attr.aria-pressed]="value() === 'no'"
+      (click)="changed.emit({ addl: 'no' })"
+    >
+      {{ 'status.addl.no' | t }}
+    </button>
+  </div>
+  @if (value() === 'yes') {
+    <label class="cap">
+      {{ 'status.addl.cap' | t }}
+      <input
+        #capIn
+        type="text"
+        [value]="cap()"
+        placeholder="z.B. 300 kg, 1 EUR-Pal."
+        (input)="changed.emit({ cap: capIn.value })"
+      />
+    </label>
+  }
+</div>

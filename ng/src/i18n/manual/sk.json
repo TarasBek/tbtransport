@@ -45,5 +45,20 @@
   "trips.list.total": "spolu: {n} · {sum}",
   "trips.sum.unpaid": "Nezaplatené: {sum}",
   "trips.logists.offer": "Pridať „{name}“ do zoznamu dispečerov? Nabudúce ho vyberieš tlačidlom ▾ vedľa poľa.",
-  "trips.logists.added": "„{name}“ pridaný do zoznamu ✓"
+  "trips.logists.added": "„{name}“ pridaný do zoznamu ✓",
+  "status.view": "👁 Ako to vidia dispečeri",
+  "status.vig.left": "ešte {n} dní",
+  "status.unload.button": "✅ Vyložené — voľný v {city}",
+  "status.unload.text": "Stav bude 🟢 voľný v {city}",
+  "status.auto.busy": "Teraz automaticky podľa plánu: 🔴 jazda {trip}",
+  "status.auto.free": "Teraz automaticky podľa plánu: 🟢 voľný v {place}",
+  "status.auto.off": "Teraz automaticky podľa plánu: ⛔ nedostupný do {back}",
+  "status.auto.soon": "Teraz automaticky podľa plánu: 🟡 čoskoro voľný",
+  "status.days.busy": "obsadený",
+  "status.save.doneStraight": "Uložené ✓ · ⚠️ trasa nevytvorená – mapa ukazuje priamku",
+  "status.save.addl": "Vyber „otvorený prikládke“ alebo „bez prikládky“: {list}",
+  "status.calc.distanceGuess": "Vzdialenosť (približne)",
+  "status.calc.ok": "✅ Oplatí sa: o {sum} nad tvojou sadzbou",
+  "status.calc.bad": "⚠️ O {sum} pod tvojou sadzbou",
+  "status.calc.help": "Len jedným smerom, bez prázdnej cesty späť. Km počíta TomTom (ako v Jazdách a Plánovači) – tlačidlom „Spočítať km“. Km môžeš zadať aj ručne. Bez trasy je vzdialenosť približná (priamka × 1,25). Spotrebu, cenu nafty a sadzbu si pamätá len tento telefón – dispečeri ich nevidia."
 }

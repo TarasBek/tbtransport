@@ -1,0 +1,60 @@
+.addl {
+  margin-top: 14px;
+  padding: var(--sp-3);
+  border: 2px solid transparent;
+  border-radius: var(--r-l);
+  background: var(--soft);
+}
+.addl.need {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+.q {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-heavy);
+}
+.q b {
+  color: var(--bad);
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.two button {
+  padding: 11px 6px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+.two .yes.on {
+  border-color: var(--info);
+  background: var(--info-bg);
+  color: var(--info);
+}
+.two .no.on {
+  border-color: var(--mute);
+  background: var(--soft-2);
+  color: var(--ink);
+}
+.cap {
+  display: block;
+  margin-top: 10px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}
+.cap input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  font-size: 16px;
+}

@@ -45,5 +45,20 @@
   "trips.list.total": "total: {n} · {sum}",
   "trips.sum.unpaid": "Sin pagar: {sum}",
   "trips.logists.offer": "¿Añadir «{name}» a tus logísticos? La próxima vez lo eliges con ▾ junto al campo.",
-  "trips.logists.added": "«{name}» añadido a la lista ✓"
+  "trips.logists.added": "«{name}» añadido a la lista ✓",
+  "status.view": "👁 Como lo ven los logísticos",
+  "status.vig.left": "quedan {n} días",
+  "status.unload.button": "✅ Descargado — libre en {city}",
+  "status.unload.text": "El estado pasa a 🟢 libre en {city}",
+  "status.auto.busy": "Mostrado ahora automáticamente según el plan: 🔴 viaje {trip}",
+  "status.auto.free": "Mostrado ahora automáticamente según el plan: 🟢 libre en {place}",
+  "status.auto.off": "Mostrado ahora automáticamente según el plan: ⛔ no disponible hasta {back}",
+  "status.auto.soon": "Mostrado ahora automáticamente según el plan: 🟡 pronto libre",
+  "status.days.busy": "ocupado",
+  "status.save.doneStraight": "Guardado ✓ · ⚠️ ruta no creada – el mapa muestra una línea recta",
+  "status.save.addl": "Elige «abierto a carga adicional» o «sin carga adicional»: {list}",
+  "status.calc.distanceGuess": "Distancia (aprox.)",
+  "status.calc.ok": "✅ Rentable: {sum} por encima de tu tarifa",
+  "status.calc.bad": "⚠️ {sum} por debajo de tu tarifa",
+  "status.calc.help": "Solo ida, sin vuelta en vacío. TomTom cuenta los km (como en Viajes y Planificador) – con «Contar km». También puedes escribir los km. Sin ruta, la distancia es aproximada (línea recta × 1,25). Consumo, precio del diésel y tarifa se recuerdan solo en este teléfono – los logísticos no los ven."
 }

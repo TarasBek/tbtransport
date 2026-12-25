@@ -7,17 +7,17 @@ const QUALITY = 0.85;
 @Injectable({ providedIn: 'root' })
 export class Photos {
   /** a smaller JPEG of the photo; the original when the phone cannot draw it */
-  async shrink(file: Blob): Promise<Blob> {
+  async shrink(file: Blob, maxSide = MAX_SIDE, quality = QUALITY): Promise<Blob> {
     try {
       const img = await createImageBitmap(file);
-      const k = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+      const k = Math.min(1, maxSide / Math.max(img.width, img.height));
       const canvas = new OffscreenCanvas(Math.round(img.width * k), Math.round(img.height * k));
       const g = canvas.getContext('2d');
       if (!g) return file;
       g.fillStyle = '#fff'; /* transparent PNGs get a white paper background */
       g.fillRect(0, 0, canvas.width, canvas.height);
       g.drawImage(img, 0, 0, canvas.width, canvas.height);
-      return await canvas.convertToBlob({ type: 'image/jpeg', quality: QUALITY });
+      return await canvas.convertToBlob({ type: 'image/jpeg', quality });
     } catch {
       return file;
     }

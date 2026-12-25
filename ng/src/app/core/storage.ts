@@ -7,6 +7,7 @@ export const KEYS = {
   vatBack: 'tb_vr',
   lastPos: 'tb_lastpos',
   vignettes: 'tb_vig',
+  calc: 'tb_calc',
 } as const;
 export type Key = (typeof KEYS)[keyof typeof KEYS];
 

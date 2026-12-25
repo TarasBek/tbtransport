@@ -45,5 +45,20 @@
   "trips.list.total": "total: {n} · {sum}",
   "trips.sum.unpaid": "Unpaid: {sum}",
   "trips.logists.offer": "Add “{name}” to your logists? Next time pick it with the ▾ button next to the field.",
-  "trips.logists.added": "“{name}” added to the list ✓"
+  "trips.logists.added": "“{name}” added to the list ✓",
+  "status.view": "👁 As logists see it",
+  "status.vig.left": "{n} days left",
+  "status.unload.button": "✅ Unloaded — free in {city}",
+  "status.unload.text": "Status becomes 🟢 free in {city}",
+  "status.auto.busy": "Shown automatically from the plan now: 🔴 trip {trip}",
+  "status.auto.free": "Shown automatically from the plan now: 🟢 free in {place}",
+  "status.auto.off": "Shown automatically from the plan now: ⛔ not available until {back}",
+  "status.auto.soon": "Shown automatically from the plan now: 🟡 free soon",
+  "status.days.busy": "busy",
+  "status.save.doneStraight": "Saved ✓ · ⚠️ route not built – the map shows a straight line",
+  "status.save.addl": "Choose “open for extra load” or “no extra load”: {list}",
+  "status.calc.distanceGuess": "Distance (approx.)",
+  "status.calc.ok": "✅ Worth it: {sum} above your rate",
+  "status.calc.bad": "⚠️ {sum} below your rate",
+  "status.calc.help": "One way only, no empty return. TomTom counts the km (as in Trips and Planner) – with the “Count km” button. You can also enter km yourself. Until there is a route, the distance is approximate (straight line × 1.25). Consumption, diesel price and rate are remembered only on this phone – logists don't see them."
 }

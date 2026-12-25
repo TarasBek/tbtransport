@@ -1,0 +1,90 @@
+<tb-card [heading]="'status.card.title' | t">
+  <tb-chips
+    [options]="lights()"
+    [value]="d().status"
+    [columns]="3"
+    [label]="'status.card.title' | t"
+    (valueChange)="light($event)"
+  />
+  <tb-town-field
+    field="currentLocation"
+    [label]="(d().status === 'free' ? 'status.card.whereFree' : 'status.card.whereNow') | t"
+    placeholder="Wien, AT"
+    [value]="d().currentLocation"
+    (changed)="changed.emit({ currentLocation: $event.c })"
+  />
+  @if (d().status !== 'free') {
+    <div class="g2">
+      <tb-town-field
+        field="freeCity"
+        [label]="'status.card.freeCity' | t"
+        placeholder="München, DE"
+        [value]="d().freeCity"
+        (changed)="changed.emit({ freeCity: $event.c })"
+      />
+      <tb-field [label]="'status.card.freeFrom' | t">
+        <input
+          #ff
+          type="date"
+          data-f="freeFrom"
+          [value]="d().freeFrom"
+          (input)="changed.emit({ freeFrom: ff.value })"
+        />
+      </tb-field>
+    </div>
+    <div class="g2">
+      <tb-field [label]="'status.card.departDate' | t">
+        <input
+          #dd
+          type="date"
+          [value]="d().departDate"
+          (input)="changed.emit({ departDate: dd.value })"
+        />
+      </tb-field>
+      <tb-field [label]="'status.card.departTime' | t">
+        <input
+          #dt
+          type="time"
+          [value]="d().departTime"
+          (input)="changed.emit({ departTime: dt.value })"
+        />
+      </tb-field>
+    </div>
+    <div class="g2">
+      <tb-field [label]="'status.card.freeTime' | t">
+        <input
+          #ft
+          type="time"
+          [value]="d().freeTime"
+          (input)="changed.emit({ freeTime: ft.value })"
+        />
+      </tb-field>
+    </div>
+    <p class="hint">{{ 'status.card.progressHint' | t }}</p>
+    <tb-addl-pick
+      [value]="d().addl"
+      [cap]="d().addlCap"
+      (changed)="
+        changed.emit($event.addl !== undefined ? { addl: $event.addl } : { addlCap: $event.cap })
+      "
+    />
+  }
+  <tb-field [label]="'status.card.note' | t" [hint]="'status.card.noteHint' | t">
+    <textarea
+      #nt
+      data-f="note"
+      placeholder="z.B. Suche Rückladung Richtung Wien"
+      [value]="d().note"
+      (input)="changed.emit({ note: nt.value })"
+    ></textarea>
+  </tb-field>
+  <tb-field [label]="'status.card.live' | t">
+    <input
+      #lv
+      type="url"
+      placeholder="https://maps.app.goo.gl/…"
+      [value]="d().liveUrl"
+      (input)="changed.emit({ liveUrl: lv.value })"
+    />
+  </tb-field>
+</tb-card>

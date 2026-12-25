@@ -1,0 +1,78 @@
+<tb-page-header [heading]="'status.title' | t" [sub]="'status.sub' | t">
+  @if (link()) {
+    <a class="view" [href]="link()" target="_blank" rel="noopener">{{ 'status.view' | t }}</a>
+  }
+</tb-page-header>
+
+@if (d(); as d) {
+  @if (vignettes().length) {
+    <div class="vig">
+      @for (v of vignettes(); track v.cc) {
+        <span
+          >🛣 {{ 'vignette.country.' + v.cc | t }} ·
+          {{ 'status.vig.left' | t: { n: v.daysLeft } }}</span
+        >
+      }
+    </div>
+  }
+  <tb-button wide kind="secondary" class="unl" (pressed)="unload()">{{
+    'status.unload.button' | t: { city: unloadCity() || '…' }
+  }}</tb-button>
+  <p class="hint">{{ 'status.unload.hint' | t }}</p>
+
+  <tb-card [heading]="'status.copy.title' | t">
+    <div class="langs">
+      @for (l of textLangs; track l) {
+        <button type="button" [class.on]="copyLang() === l" (click)="copyLang.set(l)">
+          {{ l.toUpperCase() }}
+        </button>
+      }
+    </div>
+    <textarea
+      class="ctext"
+      readonly
+      [value]="text()"
+      [attr.aria-label]="'status.copy.title' | t"
+    ></textarea>
+    <tb-button wide (pressed)="copy()">{{ 'status.copy.button' | t }}</tb-button>
+  </tb-card>
+
+  <tb-trip-calc />
+
+  @if (auto(); as e) {
+    <p class="auto">
+      {{
+        'status.auto.' + e.status
+          | t
+            : {
+                trip: e.trip ? e.trip.from + ' → ' + e.trip.to : '',
+                place: e.currentLocation ?? '',
+                back: e.backFrom ?? '',
+              }
+      }}
+    </p>
+  }
+  <tb-now-card [d]="d" (changed)="set($event)" />
+
+  <details class="fold">
+    <summary>{{ 'status.days.title' | t }}</summary>
+    <tb-day-strip [d]="d" [today]="today" (dayTap)="toggleDay($event)" />
+  </details>
+  <details class="fold">
+    <summary>{{ 'status.plan.title' | t }}{{ d.plan.length ? ' · ' + d.plan.length : '' }}</summary>
+    <tb-plan-editor [plan]="d.plan" (changed)="set({ plan: $event })" />
+  </details>
+  <tb-photos-card [list]="d.photos" (changed)="set({ photos: $event })" />
+  <tb-vehicle-card [d]="d" [fromProfile]="profile()" (changed)="set($event)" />
+
+  <div class="savebar">
+    <tb-button wide [busy]="busy()" (pressed)="save()">{{ 'status.save.button' | t }}</tb-button>
+    <p class="msg" aria-live="polite">
+      @if (message(); as m) {
+        {{ m.key | t: m.params }}
+      }
+    </p>
+  </div>
+} @else {
+  <tb-empty kind="loading" [text]="'common.loading' | t" />
+}
