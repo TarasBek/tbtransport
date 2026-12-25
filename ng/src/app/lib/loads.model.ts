@@ -20,7 +20,16 @@ export interface Person {
   vat?: string | null;
   stars?: Stars;
   trust?: Trust;
-  firm?: { ins?: string };
+  firm?: {
+    ins?: string;
+    addr?: string;
+    zip?: string;
+    city?: string;
+    country?: string;
+    email?: string;
+    gisa?: string;
+    vies?: string;
+  };
 }
 export interface LoadStop {
   t: 'l' | 'u';
@@ -52,8 +61,13 @@ export interface Bid {
 }
 export interface Invoice {
   no: string;
+  date?: Iso;
   total: number;
+  net?: number;
+  vat?: number;
   due: Iso;
+  /** the invoice as it was made */
+  doc?: import('./docs.model').InvoiceDoc;
 }
 export type LoadStatus =
   'open' | 'taken' | 'onway' | 'loaded' | 'delivered' | 'cancelled' | 'declined';
@@ -106,4 +120,5 @@ export interface Load {
   crew?: boolean;
   crew_of?: { id: string; name?: string } | null;
   cancelled?: boolean;
+  delivered_at?: Iso | null;
 }

@@ -1,0 +1,51 @@
+<div class="pg">
+  <div class="hd">
+    <div>
+      <h1>Frachtbrief (e-CMR)</h1>
+      <div class="sub">Consignment note</div>
+    </div>
+    <div class="r">
+      <b>Nr. {{ doc().no }}</b>
+      <div class="sub">{{ dmy(doc().date) }}</div>
+    </div>
+  </div>
+  <div class="two">
+    <tb-doc-block label="Absender / Sender" [lines]="party(doc().logist)" />
+    <tb-doc-block label="Frachtführer / Carrier" [lines]="carrier()" />
+  </div>
+  <div class="two">
+    <tb-doc-block label="Übernahme / Taking over" [lines]="place(doc().from)" />
+    <tb-doc-block label="Ablieferung / Delivery" [lines]="place(doc().to)" />
+  </div>
+  <tb-doc-block label="Güter / Goods" [lines]="doc().cargo.length ? doc().cargo : ['–']" />
+  @if (doc().note) {
+    <tb-doc-block label="Anweisungen / Instructions" [lines]="[doc().note]" [plain]="true" />
+  }
+  <div class="two">
+    <ng-container
+      *ngTemplateOutlet="sig; context: { s: doc().sigs.sender, t: 'Absender – Übernahme / Sender' }"
+    />
+    <ng-container
+      *ngTemplateOutlet="
+        sig;
+        context: { s: doc().sigs.receiver, t: 'Empfänger – erhalten / Consignee' }
+      "
+    />
+  </div>
+  <div class="ft">Erstellt mit TB Transport · e-CMR</div>
+</div>
+<ng-template #sig let-s="s" let-t="t">
+  <div>
+    @if (s?.signed) {
+      <div class="lb">{{ t }}</div>
+      <svg viewBox="0 0 1000 400" class="sg" aria-hidden="true"><path [attr.d]="path(s)" /></svg>
+      <tb-doc-block label="" [lines]="lines(s)" />
+    } @else {
+      <tb-doc-block
+        [label]="t"
+        [lines]="['– noch nicht unterschrieben / not signed yet –']"
+        [plain]="true"
+      />
+    }
+  </div>
+</ng-template>

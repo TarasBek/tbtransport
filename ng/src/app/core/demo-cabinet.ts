@@ -35,6 +35,9 @@ export class DemoMe extends MeService {
       name: 'Demo Driver',
       phone: '436601234567',
       vehicle: 'Fiat Doblo',
+      company: 'Demo Transport',
+      vat: 'ATU12345678',
+      firm: { addr: 'Hauptstraße 1', zip: '1100', city: 'Wien', country: 'AT' },
     });
   }
   override async save(v: {

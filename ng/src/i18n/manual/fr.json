@@ -128,5 +128,9 @@
   "firm.linkHint": "Pour les ordres, factures et la bourse",
   "firm.policyReplace": "Remplacer la police CMR",
   "firm.needDrive": "Connecte d'abord Google Drive dans le compte.",
-  "firm.savedMissing": "✓ Enregistré. Pour les chargements il manque : {list}"
+  "firm.savedMissing": "✓ Enregistré. Pour les chargements il manque : {list}",
+  "docs.pdfFail": "Impossible de créer le PDF. Vérifie Internet et réessaie.",
+  "docs.noHistory": "Rien ne s'est encore passé.",
+  "docs.fillFirm": "Remplir",
+  "hist.other": "Événement"
 }

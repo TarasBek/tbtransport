@@ -128,5 +128,9 @@
   "firm.linkHint": "Pre objednávky, faktúry a burzu",
   "firm.policyReplace": "Vymeniť poistku CMR",
   "firm.needDrive": "Najprv pripoj Google Disk v účte.",
-  "firm.savedMissing": "✓ Uložené. Pre náklady ešte chýba: {list}"
+  "firm.savedMissing": "✓ Uložené. Pre náklady ešte chýba: {list}",
+  "docs.pdfFail": "PDF sa nepodarilo vytvoriť. Skontroluj internet a skús znova.",
+  "docs.noHistory": "Zatiaľ sa nič nestalo.",
+  "docs.fillFirm": "Vyplniť",
+  "hist.other": "Udalosť"
 }

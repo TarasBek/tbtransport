@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { NEXT } from '../../../lib/loads';
 import { type Load } from '../../../lib/loads.model';
 import { Button } from '../../../shared/button/button';
+import { FilePick } from '../../../shared/file-pick/file-pick';
 import { TbDatePipe } from '../../../shared/pipes/date.pipe';
 import { Eur0Pipe, NumPipe } from '../../../shared/pipes/money.pipe';
 import { TPipe } from '../../../shared/pipes/t.pipe';
@@ -23,7 +24,6 @@ export type MineAction =
   | 'reviews'
   | 'order'
   | 'ecmr'
-  | 'pod'
   | 'invoice'
   | 'history'
   | `rate:${number}`;
@@ -36,6 +36,7 @@ const MAX_STARS = 5;
   imports: [
     NgTemplateOutlet,
     Button,
+    FilePick,
     TbDatePipe,
     Eur0Pipe,
     NumPipe,
@@ -57,6 +58,8 @@ export class MineCard {
   readonly today = input.required<string>();
   readonly flip = output<void>();
   readonly act = output<MineAction>();
+  /** photos or PDFs of the signed CMR */
+  readonly pod = output<File[]>();
   protected readonly stars = Array.from({ length: MAX_STARS }, (_, i) => i + 1);
   protected rate(n: number): void {
     this.act.emit(`rate:${n}`);

@@ -1,6 +1,9 @@
 /* Colours, spacing and fonts of the whole app. Components use only these variables. Values match the old app
    (docs/reference). Dark theme: html[data-theme='dark'], set by core/theme.ts. */
 :root {
+  /* documents look like printed paper in both themes */
+  --paper: #ffffff;
+  --paper-ink: #1c1d1f;
   --bg: #f3f1ec;
   --card: #ffffff;
   --card-glass: rgb(255 255 255 / 84%);

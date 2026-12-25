@@ -128,5 +128,9 @@
   "firm.linkHint": "Para órdenes, facturas y la bolsa",
   "firm.policyReplace": "Cambiar la póliza CMR",
   "firm.needDrive": "Primero conecta Google Drive en la cuenta.",
-  "firm.savedMissing": "✓ Guardado. Para cargas aún falta: {list}"
+  "firm.savedMissing": "✓ Guardado. Para cargas aún falta: {list}",
+  "docs.pdfFail": "No se pudo crear el PDF. Revisa internet e inténtalo de nuevo.",
+  "docs.noHistory": "Aún no ha pasado nada.",
+  "docs.fillFirm": "Rellenar",
+  "hist.other": "Evento"
 }

@@ -128,5 +128,9 @@
   "firm.linkHint": "Für Aufträge, Rechnungen und die Börse",
   "firm.policyReplace": "CMR-Police ersetzen",
   "firm.needDrive": "Verbinde zuerst Google Drive im Konto.",
-  "firm.savedMissing": "✓ Gespeichert. Für Ladungen fehlt noch: {list}"
+  "firm.savedMissing": "✓ Gespeichert. Für Ladungen fehlt noch: {list}",
+  "docs.pdfFail": "PDF konnte nicht erstellt werden. Prüfe das Internet und versuche es erneut.",
+  "docs.noHistory": "Noch nichts passiert.",
+  "docs.fillFirm": "Ausfüllen",
+  "hist.other": "Ereignis"
 }

@@ -56,6 +56,7 @@
       [today]="today"
       (flip)="flip(l.id)"
       (act)="onMine(l, $event)"
+      (pod)="pod(l, $event)"
     />
   } @empty {
     <div class="empty">
@@ -81,8 +82,15 @@
         [today]="today"
         (flip)="flip(l.id)"
         (act)="onMine(l, $event)"
+        (pod)="pod(l, $event)"
       />
     }
   }
 }
 <button type="button" class="old" (click)="openOld()">{{ 'loads.oldPage' | t }} ↗</button>
+@if (shown(); as s) {
+  <tb-doc-viewer [doc]="s.doc" [name]="s.name" (closed)="shown.set(null)" />
+}
+@if (history(); as h) {
+  <tb-history-sheet [events]="h.events" [route]="h.route" (closed)="history.set(null)" />
+}

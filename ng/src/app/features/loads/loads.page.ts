@@ -27,14 +27,18 @@ import { BoardFilters } from './board-filters/board-filters';
 import { LoadFlows } from './load-flows';
 import { MineCard, type MineAction } from './mine-card/mine-card';
 import { NetInfo } from './net-info';
+import { DocFlows, type Shown } from './doc-flows';
+import { DocViewer } from './docs/doc-viewer';
+import { HistorySheet } from './docs/history-sheet';
+import { type HistoryEvent } from '../../lib/load-history';
 
 const RELOAD_MS = 60_000;
 const OLD_PAGE = '../loads.html';
 
 @Component({
   selector: 'tb-loads-page',
-  imports: [Button, Chips, TPipe, BoardCard, BoardFilters, MineCard],
-  providers: [LoadFlows, NetInfo],
+  imports: [Button, Chips, TPipe, BoardCard, BoardFilters, MineCard, DocViewer, HistorySheet],
+  providers: [LoadFlows, NetInfo, DocFlows],
   templateUrl: './loads.page.html',
   styleUrl: './loads.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +52,10 @@ export class LoadsPage {
   private readonly links = inject(Links);
   protected readonly flows = inject(LoadFlows);
   private readonly netInfo = inject(NetInfo);
+  private readonly docFlows = inject(DocFlows);
+  /** a document over the screen */
+  protected readonly shown = signal<Shown | null>(null);
+  protected readonly history = signal<{ events: HistoryEvent[]; route: string } | null>(null);
   protected readonly data = this.store.data;
   protected readonly error = this.store.error;
   protected readonly view = signal<'board' | 'mine'>(
@@ -164,8 +172,10 @@ export class LoadsPage {
 
   protected async onMine(l: Load, a: MineAction): Promise<void> {
     if (a === 'reviews') return this.flows.reviews(l);
-    if (['chat', 'order', 'ecmr', 'pod', 'invoice', 'history'].includes(a))
-      return this.links.open(OLD_PAGE);
+    if (a === 'order') return this.show(this.docFlows.order(l));
+    if (a === 'invoice') return this.show(this.docFlows.invoice(l)).then(() => this.store.load());
+    if (a === 'history') return this.showHistory(l);
+    if (a === 'chat' || a === 'ecmr') return this.links.open(OLD_PAGE);
     let ok = false;
     if (a === 'step') ok = !!(await this.flows.step(l, nextOf(l)));
     else if (a === 'orderOk') ok = await this.flows.orderOk(l, false);
@@ -173,6 +183,19 @@ export class LoadsPage {
     else if (a === 'paid' || a === 'unpaid') ok = await this.flows.paid(l, a === 'paid');
     else if (a.startsWith('rate:')) ok = await this.flows.rate(l, Number(a.slice('rate:'.length)));
     if (ok) await this.store.load();
+  }
+
+  protected async pod(l: Load, files: File[]): Promise<void> {
+    if (await this.docFlows.pod(l, files)) await this.store.load();
+  }
+  private async show(p: Promise<Shown | null>): Promise<void> {
+    const s = await p;
+    if (s) this.shown.set(s);
+  }
+  private async showHistory(l: Load): Promise<void> {
+    const events = await this.docFlows.history(l).catch(() => null);
+    if (events) this.history.set({ events, route: l.from_label + ' → ' + l.to_label });
+    else await this.flows.say('loads.err.net');
   }
 
   protected async toggleFree(): Promise<void> {

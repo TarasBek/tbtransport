@@ -1,0 +1,63 @@
+<div class="pg">
+  <div class="hd">
+    <div>
+      <h1>Rechnung</h1>
+      <div class="sub">Invoice</div>
+    </div>
+    <div class="r">
+      <b>Nr. {{ doc().no }}</b>
+      <div class="sub">{{ dmy(doc().date) }}</div>
+    </div>
+  </div>
+  <div class="two">
+    <tb-doc-block label="Rechnungssteller / Seller" [lines]="party(doc().seller)" />
+    <tb-doc-block label="Rechnungsempfänger / Bill to" [lines]="party(doc().buyer)" />
+  </div>
+  <div class="sub">
+    Leistungsdatum / Date of service: {{ dmy(doc().service)
+    }}{{ doc().ref ? ' · ' + doc().ref : '' }}
+  </div>
+  <table>
+    <tr>
+      <td class="lb">Leistung / Service</td>
+      <td class="lb n">Netto / Net</td>
+    </tr>
+    @for (x of doc().lines; track $index) {
+      <tr>
+        <td class="pre">{{ x.text }}</td>
+        <td class="n">{{ money(x.net) }}</td>
+      </tr>
+    }
+  </table>
+  <table>
+    <tr>
+      <td>Summe netto / Net</td>
+      <td class="n">{{ money(doc().net) }}</td>
+    </tr>
+    <tr>
+      <td>USt. {{ doc().rate }} % / VAT</td>
+      <td class="n">{{ money(doc().vat) }}</td>
+    </tr>
+    <tr class="tot">
+      <td>Gesamt / Total</td>
+      <td class="n">{{ money(doc().total) }}</td>
+    </tr>
+  </table>
+  @if (doc().note) {
+    <p>{{ doc().note }}</p>
+  }
+  <div class="sec">
+    Zahlbar bis / Payable by: <b>{{ dmy(doc().due) }}</b> ohne Abzug / without deduction
+  </div>
+  @if (doc().bank?.iban) {
+    <tb-doc-block
+      label="Bankverbindung / Bank details"
+      [lines]="[
+        doc().bank?.name || doc().seller.company,
+        'IBAN: ' + doc().bank?.iban + (doc().bank?.bic ? '   BIC: ' + doc().bank?.bic : ''),
+        'Verwendungszweck / Reference: ' + doc().no,
+      ]"
+    />
+  }
+  <div class="ft">{{ footer() }}</div>
+</div>

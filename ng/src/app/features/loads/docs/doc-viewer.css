@@ -1,0 +1,41 @@
+.dv {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+header b {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+header button {
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+header .x {
+  min-width: var(--tap);
+  border: 0;
+}
+.body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--sp-3);
+}

@@ -1,0 +1,73 @@
+<div class="pg">
+  <div class="hd">
+    <div>
+      <h1>Transportauftrag</h1>
+      <div class="sub">Transport order</div>
+    </div>
+    <div class="r">
+      <b>Nr. {{ doc().no }}</b>
+      <div class="sub">{{ dmy(doc().date) }}</div>
+    </div>
+  </div>
+  <div class="two">
+    <tb-doc-block label="Auftraggeber / Client" [lines]="party(doc().logist)" />
+    <tb-doc-block label="Auftragnehmer / Carrier" [lines]="party(doc().driver)" />
+  </div>
+  <div class="two">
+    <tb-doc-block label="Beladung / Loading" [lines]="place(doc().from)" />
+    <tb-doc-block label="Entladung / Unloading" [lines]="place(doc().to)" />
+  </div>
+  @if (stops().length) {
+    <tb-doc-block label="Zwischenstopps / Stops" [lines]="stops()" [plain]="true" />
+  }
+  <div class="two">
+    <tb-doc-block label="Ladung / Cargo" [lines]="doc().cargo.length ? doc().cargo : ['–']" />
+    <tb-doc-block label="Strecke / Distance" [lines]="[doc().km ? '~' + doc().km + ' km' : '–']" />
+  </div>
+  @if (doc().note) {
+    <tb-doc-block label="Hinweise / Notes" [lines]="[doc().note]" [plain]="true" />
+  }
+  @if (doc().priv) {
+    <tb-doc-block
+      label="Referenz, Kontakt / Reference, contact"
+      [lines]="[doc().priv]"
+      [plain]="true"
+    />
+  }
+  <div class="sec">
+    <div class="lb">Vereinbarter Preis / Agreed price</div>
+    <div class="price">{{ money(doc().price) }} netto</div>
+    <div class="sub">zzgl. USt., falls anwendbar / plus VAT if applicable</div>
+    <p>
+      Zahlungsziel / Payment term:
+      {{ +doc().pay ? doc().pay + ' Tage / days' : 'sofort / immediately' }} nach Erhalt von
+      Rechnung und unterschriebenem CMR / after receipt of invoice and signed CMR
+    </p>
+  </div>
+  <div class="sec">
+    <div class="lb">Bedingungen / Terms</div>
+    <ul>
+      @for (t of terms; track t) {
+        <li>{{ t }}</li>
+      }
+    </ul>
+  </div>
+  <div class="two">
+    <tb-doc-block
+      label="Erteilt / Issued"
+      [lines]="[
+        doc().logist.company || doc().logist.name,
+        'in TB Transport · ' + dmy(doc().ok.logist),
+      ]"
+    />
+    <tb-doc-block
+      label="Bestätigt / Confirmed"
+      [lines]="
+        doc().ok.driver
+          ? [doc().driver.company || doc().driver.name, 'in TB Transport · ' + dmy(doc().ok.driver)]
+          : ['–', 'noch nicht bestätigt / not confirmed yet']
+      "
+    />
+  </div>
+  <div class="ft">Erstellt mit TB Transport · Created with TB Transport</div>
+</div>

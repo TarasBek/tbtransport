@@ -61,14 +61,13 @@
           >
         }
         @if (load().status === 'loaded' || load().status === 'delivered') {
-          <button
-            type="button"
-            class="doc"
-            [class.warn]="load().status === 'delivered' && !pods().length"
-            (click)="act.emit('pod')"
+          <tb-file-pick
+            multiple
+            [kind]="load().status === 'delivered' && !pods().length ? 'primary' : 'secondary'"
+            (picked)="pod.emit($event)"
           >
             📷 {{ (pods().length ? 'loads.moreCmr' : 'loads.cmrPhoto') | t }}
-          </button>
+          </tb-file-pick>
         }
         @if (!load().crew && load().status === 'delivered') {
           <button

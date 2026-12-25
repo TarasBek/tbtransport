@@ -128,5 +128,9 @@
   "firm.linkHint": "Pro objednávky, faktury a burzu",
   "firm.policyReplace": "Vyměnit pojistku CMR",
   "firm.needDrive": "Nejdřív připoj Google Disk v účtu.",
-  "firm.savedMissing": "✓ Uloženo. Pro náklady ještě chybí: {list}"
+  "firm.savedMissing": "✓ Uloženo. Pro náklady ještě chybí: {list}",
+  "docs.pdfFail": "PDF se nepodařilo vytvořit. Zkontroluj internet a zkus to znovu.",
+  "docs.noHistory": "Zatím se nic nestalo.",
+  "docs.fillFirm": "Vyplnit",
+  "hist.other": "Událost"
 }

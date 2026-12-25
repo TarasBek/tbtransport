@@ -1,6 +1,7 @@
 /* 🧪 Demo of the loads exchange: a few open loads near Vienna and one running load; all in memory. */
 import { Injectable } from '@angular/core';
 import { type Load } from '../lib/loads.model';
+import { type HistoryEvent } from '../lib/load-history';
 import { LoadsStore, type Alert, type LoadsData, type Reviews } from './loads-store';
 
 const DAY = 864e5;
@@ -129,6 +130,18 @@ export class DemoLoads extends LoadsStore {
   override async delAlert(id: number): Promise<unknown> {
     this.alertList = this.alertList.filter((a) => a.id !== id);
     return null;
+  }
+  override async history(): Promise<HistoryEvent[]> {
+    return [
+      { kind: 'posted', at: day(-2) + 'T09:00' },
+      { kind: 'taken', at: day(-1) + 'T10:30', data: { price: 380 } },
+    ];
+  }
+  override async pod(id: string, files: { url: string; type: string }[]): Promise<unknown> {
+    return this.patchMine(id, { pod: files });
+  }
+  override async invoice(id: string, inv: unknown): Promise<unknown> {
+    return this.patchMine(id, { inv: inv as Load['inv'] });
   }
   override async reviews(): Promise<Reviews | null> {
     return { stars: { avg: 4.8, n: 12 }, list: [{ stars: 5, text: 'Alles pünktlich' }] };

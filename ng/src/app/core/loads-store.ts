@@ -1,6 +1,7 @@
 /* 📦 The loads exchange (database functions tb_loads_*, tb_free_*, tb_load_* in supabase/market.sql).
    A copy stays on the phone (key «loads», as in the old app), so the lists open without internet. */
 import { Injectable, inject, signal } from '@angular/core';
+import { type HistoryEvent } from '../lib/load-history';
 import { type Load } from '../lib/loads.model';
 import { Auth } from './auth';
 import { OfflineDb } from './offline-db';
@@ -130,6 +131,16 @@ export class LoadsStore {
   }
   delAlert(id: number): Promise<unknown> {
     return this.rpc('tb_alert_del', { p_id: id });
+  }
+  /** the signed CMR photos (links to the driver's own Drive) */
+  pod(id: string, files: { url: string; type: string }[]): Promise<unknown> {
+    return this.rpc('tb_load_pod', { p_id: id, p_files: files });
+  }
+  invoice(id: string, inv: unknown): Promise<unknown> {
+    return this.rpc('tb_load_invoice', { p_id: id, p: inv });
+  }
+  history(id: string): Promise<HistoryEvent[]> {
+    return this.rpc<HistoryEvent[]>('tb_load_history', { p_id: id }).then((r) => r ?? []);
   }
   /** a counter offer from the dispatcher, accepted */
   counterOk(id: string, price: number): Promise<unknown> {

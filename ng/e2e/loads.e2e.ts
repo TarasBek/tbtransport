@@ -46,3 +46,21 @@ test('loads: own price, then take a personal offer and drive it', async () => {
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('loads: the transport order opens as a document, the history in a sheet', async () => {
+  const { page, errors, close } = await open('/loads');
+  await page.getByRole('radio', { name: /Мої/ }).click();
+  const card = page.locator('tb-mine-card', { hasText: 'Budapest' });
+  await card.getByRole('button', { name: /Детальніше/ }).click();
+  await card.getByRole('button', { name: /Заявка/ }).click();
+  await page
+    .getByRole('dialog', { name: /Transportauftrag/ })
+    .getByText('Auftraggeber / Client')
+    .waitFor();
+  await page.screenshot({ path: path.join(SHOTS, 'loads-order-uk-light.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Закрити' }).click();
+  await card.getByRole('button', { name: /Історія/ }).click();
+  await page.getByText('Водія вибрано').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

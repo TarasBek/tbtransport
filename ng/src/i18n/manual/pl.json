@@ -128,5 +128,9 @@
   "firm.linkHint": "Do zleceń, faktur i giełdy",
   "firm.policyReplace": "Wymień polisę CMR",
   "firm.needDrive": "Najpierw połącz Dysk Google w Koncie.",
-  "firm.savedMissing": "✓ Zapisano. Do ładunków brakuje jeszcze: {list}"
+  "firm.savedMissing": "✓ Zapisano. Do ładunków brakuje jeszcze: {list}",
+  "docs.pdfFail": "Nie udało się zrobić PDF. Sprawdź internet i spróbuj ponownie.",
+  "docs.noHistory": "Jeszcze nic się nie stało.",
+  "docs.fillFirm": "Uzupełnij",
+  "hist.other": "Zdarzenie"
 }

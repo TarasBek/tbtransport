@@ -1,0 +1,20 @@
+<div class="dv" role="dialog" aria-modal="true" [attr.aria-label]="name()">
+  <header>
+    <b>{{ name() }}</b>
+    <button type="button" [disabled]="busy()" (click)="save()">
+      {{ busy() ? '⏳' : '📥' }} PDF
+    </button>
+    <button type="button" class="x" [attr.aria-label]="'docs.close' | t" (click)="closed.emit()">
+      ✕
+    </button>
+  </header>
+  <div class="body">
+    @if (order(); as o) {
+      <tb-order-view [doc]="o" />
+    } @else if (invoice(); as i) {
+      <tb-invoice-view [doc]="i" />
+    } @else if (ecmr(); as e) {
+      <tb-ecmr-view [doc]="e" />
+    }
+  </div>
+</div>

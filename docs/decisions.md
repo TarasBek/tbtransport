@@ -60,3 +60,6 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
     uses the driver's own toll per km from his expenses (or 0.03 €/km) until the route tolls move too.
 23. **Shared settings keys.** Filters (`tb_mk_f`), distance (`tb_mk_km`), tab (`tb_mk_view`) and the offline copy
     («loads») keep the old app's keys and shape, so switching between both apps keeps the choices.
+24. **Loads, step 2: the driver's documents.** Transport order (on screen and as PDF), CMR photos to the driver's
+    Drive, invoice (VAT rule, yearly number, PDF), history. PDF fonts are copied to `ng/public/fonts` (Angular
+    only takes assets from inside its folder); the old app keeps its copy in `www/fonts`.
