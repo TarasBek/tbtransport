@@ -1,7 +1,7 @@
 /* 🧩 Showcase: every shared component on one page (#/showcase), in the current theme and language.
    Open it after changing a component or a colour to see all of them at once. */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { I18n } from '../../core/i18n';
+import { I18n, LANGS, type Lang } from '../../core/i18n';
 import { Theme, type ThemePref } from '../../core/theme';
 import { Toasts } from '../../core/toasts';
 import { BarChart } from '../../shared/bar-chart/bar-chart';
@@ -57,6 +57,8 @@ export class ShowcasePage {
   protected readonly cats = computed<Chip[]>(() =>
     ['Diesel', 'Parken', 'Spesen/Essen'].map((v) => ({ value: v, label: this.i18n.t('cat.' + v) })),
   );
+  protected readonly langs: Chip[] = LANGS.map(([value, label]) => ({ value, label }));
+  protected readonly lang = this.i18n.lang;
   protected readonly cat = signal('Diesel');
   protected readonly tiles = [
     { value: '115 €', label: 'Brutto' },
@@ -71,6 +73,10 @@ export class ShowcasePage {
 
   protected setTheme(v: string): void {
     this.theme.set(v as ThemePref);
+  }
+
+  protected setLang(v: string): void {
+    this.i18n.setLang(v as Lang);
   }
 
   protected async dialog(): Promise<void> {

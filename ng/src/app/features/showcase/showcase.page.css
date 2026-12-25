@@ -7,3 +7,6 @@
   margin-top: var(--sp-3);
   color: var(--mute);
 }
+.gap {
+  height: var(--sp-3);
+}
