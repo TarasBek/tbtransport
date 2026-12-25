@@ -58,6 +58,9 @@ export const MK_CSS = `
   .mk-home{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "c b";gap:0 24px;align-items:start}.mk-ha{grid-area:a}.mk-hb{grid-area:b;position:sticky;top:12px}.mk-hc{grid-area:c}.mk-hb .mk-map{height:52vh}
   .mk-drv{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}.mk-drv .mk-map{position:sticky;top:12px;height:calc(100vh - 150px);margin:0}
 }
+.mk-att{box-shadow:inset 4px 0 0 #c93c3c,0 1px 2px rgba(0,0,0,.04)!important;background:#fffafa!important}
+.tbnav .ic{position:relative}.mk-nb{position:absolute;top:-4px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#c93c3c;color:#fff;font:800 10px/17px Manrope,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+.mk-g4 .mk-badge{min-width:0;width:8px;height:8px;padding:0;font-size:0;line-height:0;vertical-align:super;margin-left:2px}
 .mk-badge{display:inline-block;min-width:18px;padding:1px 5px;border-radius:9px;background:#c93c3c;color:#fff;font-size:11px;font-weight:800;text-align:center;line-height:16px}
 .mk-chat{position:fixed;inset:0;z-index:9800;background:#f4f5f7;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .mk-chh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid #e3e5e8;font-size:15px}.mk-chh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mk-chh button{border:0;background:#eef0f3;border-radius:10px;width:40px;height:40px;font-size:18px}
@@ -595,6 +598,15 @@ export function makeMarket(X) {
     const myId = () => (user() || {}).id;
     const unread = (lid, d) => (data.unread || []).filter((u) => u.load === lid && (!d || u.driver === d)).reduce((x, u) => x + u.n, 0);
     const badge = (n) => (n ? ` <span class="mk-badge">${n}</span>` : '');
+    /* "something new here": unread chat + (logist) driver offers not looked at yet. The tab, the filter and the card show it, and such loads come first */
+    const BSEEN = (() => { try { return JSON.parse(ls.get('tb_bseen') || '{}'); } catch (e) { return {}; } })();
+    const newBids = (l) => (LG && l.status === 'open' ? Math.max(0, (l.bids || []).length - (BSEEN[l.id] || 0)) : 0);
+    const bidsSeen = (l) => { if (!LG || !l || !(l.bids || []).length || BSEEN[l.id] === l.bids.length) return; BSEEN[l.id] = l.bids.length; const ids = new Set(data.mine.map((x) => x.id)); Object.keys(BSEEN).forEach((k) => { if (!ids.has(k)) delete BSEEN[k]; }); ls.set('tb_bseen', JSON.stringify(BSEEN)); };
+    const att = (l) => unread(l.id) + newBids(l);
+    const attFirst = (L) => L.map((l, i) => [l, i]).sort((a, b) => (att(b[0]) > 0) - (att(a[0]) > 0) || a[1] - b[1]).map((x) => x[0]);
+    function navBadge() { try { navBadge0(); } catch (e) {} }
+    function navBadge0() { const n = data.mine.reduce((x, l) => x + att(l), 0), a = LG ? nav.querySelector('[data-n="loads"]') : [...nav.querySelectorAll('a')].find((x) => !x.getAttribute('href')); if (!a) return;
+      let b = a.querySelector('.mk-nb'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'mk-nb'; a.querySelector('.ic').appendChild(b); } b.textContent = n > 99 ? '99+' : n; }
     const chatBtn = (l, d) => (d ? `<button type="button" data-m="chat" data-id="${l.id}" data-d="${d}">💬 ${H('Чат')}${badge(unread(l.id, d))}</button>` : '');
     const hm = (t) => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
     const ARR = { to: ['Водій на місці розвантаження', 'Ти на місці розвантаження'], from: ['Водій на місці завантаження', 'Ти на місці завантаження'] };
@@ -697,11 +709,12 @@ export function makeMarket(X) {
     const OPEN = new Set();
     const sumHTML = (l, tagH, extra) => { const i = l.info || {}, p = l.agreed || l.price, n = (Array.isArray(i.stops) ? i.stops : []).length, u = unread(l.id);
       return `<div class="mk-top"><div>${tagH || ''}</div><div class="mk-p">${p ? eur(p) + (l.km ? `<small>${(Number(p) / l.km).toFixed(2)} €/km</small>` : '') : LG || l.crew ? '' : `<small>${H('Твоя ціна')}</small>`}</div></div>
-        <div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}${n ? ` <span class="mk-plus">+${n}</span>` : ''}${u ? ` <span class="mk-plus" style="background:#fdecec;color:#c93c3c">💬 ${u}</span>` : ''}</div>
+        <div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}${n ? ` <span class="mk-plus">+${n}</span>` : ''}${u ? ` <span class="mk-plus" style="background:#fdecec;color:#c93c3c">💬 ${u} ${H('нові')}</span>` : ''}${newBids(l) ? ` <span class="mk-plus" style="background:#fdecec;color:#c93c3c">🙋 ${newBids(l)} ${H('нові')}</span>` : ''}</div>
         <div class="mk-s" style="margin-top:4px">📅 ${when(l.load_date, l.load_time)}${l.unload_date && l.unload_date !== l.load_date ? ' → ' + esc(day(l.unload_date)) : ''}${l.km ? ' · ' + l.km + ' km' : ''}${l.weight ? ' · ' + l.weight + ' kg' : ''}</div>${arrHTML(l)}${extra || ''}`; };
     const more = (l) => `<button type="button" class="ml mk-more" data-m="exp" data-id="${l.id}">${OPEN.has(l.id) ? H('Згорнути') + ' ▴' : H('Детальніше') + ' ▾'}</button>`;
     /* the whole card when opened, otherwise the short one */
-    const wrap = (l, full, short, cls) => (OPEN.has(l.id) ? full.replace(/<\/div>\s*$/, more(l) + '</div>').replace('<div class="mk-c', `<div data-card="${l.id}" class="mk-c`) : `<div data-card="${l.id}" class="mk-c mk-short${cls ? ' ' + cls : ''}">${short}${more(l)}</div>`);
+    const wrap = (l, full, short, cls) => { const A = att(l) ? ' mk-att' : '';
+      return OPEN.has(l.id) ? full.replace(/<\/div>\s*$/, more(l) + '</div>').replace('<div class="mk-c', `<div data-card="${l.id}" class="mk-c${A}`) : `<div data-card="${l.id}" class="mk-c mk-short${A}${cls ? ' ' + cls : ''}">${short}${more(l)}</div>`; };
     /* ---------- filters ---------- */
     const FD = { q: '', date: 'all', kmin: 0, body: 'any', wmax: '', sort: 'near', open: false };
     const F = (() => { try { return Object.assign({}, FD, JSON.parse(ls.get('tb_mk_f') || '{}'), { open: false }); } catch (e) { return Object.assign({}, FD); } })();
@@ -857,7 +870,7 @@ export function makeMarket(X) {
       const full = (l) => { const n = NEXT[l.status], load0 = l.status !== 'loaded';
         return `<div class="mk-c">${head(l, tag(l))}<div class="mk-s">🏢 ${esc((l.other && l.other.company) || '')}${l.other && l.other.vat ? ' · ' + esc(l.other.vat) : ''}${l.other && l.other.name ? ' · ' + esc(l.other.name) : ''}${l.other ? esc(stars(l.other.stars)) + ` <button type="button" class="ml" style="padding:0" data-m="revs" data-id="${l.id}">${H('Відгуки')}</button>` : ''}</div>${trustTxt(l.other && l.other.trust)}${note(l)}${docsHTML(l)}${crewSel(l)}
         ${n ? `${contact(l)}${load0 ? '' : live ? `<div class="mk-s">📡 ${H('Логіст бачить, де ти, навіть коли додаток закритий')}</div>` : bg.can() ? `<div class="mk-s">📡 ${H('Логіст бачить тебе, лише поки додаток відкритий.')} <button type="button" class="ml" style="padding:0" data-m="live">${H('Показувати постійно')}</button></div>` : ''}<div class="mk-b"><a class="mb w" href="${go(l, load0 ? 'from' : 'to')}" target="_blank" rel="noopener">🗺 ${H('Маршрут')}</a>${l.crew && l.status === 'taken' && !l.order_ok_at ? '' : btn('step', H(n[1]), 'g', l.id)}</div>${load0 && !l.crew ? link('cancel', 'Відмовитися від вантажу', l.id, 1) : ''}` : l.crew ? '' : rate(l)}</div>`; };
-      return (A.length ? '<div class="mk-list">' + A.map(card).join('') + '</div>' : empty('Тут будуть вантажі, для яких логіст вибрав тебе.')) + ((data.lost || []).length ? `<h2>${H('Не цього разу')}</h2>` + data.lost.map((l) => `<div class="mk-c"><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div><div class="mk-s">${esc(day(l.load_date))} · ${eur(l.price)}<br>${H(l.cancelled ? 'Логіст скасував вантаж' : 'Логіст вибрав іншого водія')}</div></div>`).join('') : '') + (Z.length ? `<h2>${H('Завершені')}</h2><div class="mk-list">` + Z.map(card).join('') + '</div>' : '');
+      return (A.length ? '<div class="mk-list">' + attFirst(A).map(card).join('') + '</div>' : empty('Тут будуть вантажі, для яких логіст вибрав тебе.')) + ((data.lost || []).length ? `<h2>${H('Не цього разу')}</h2>` + data.lost.map((l) => `<div class="mk-c"><div class="mk-r">${esc(l.from_label)} <i>→</i> ${esc(l.to_label)}</div><div class="mk-s">${esc(day(l.load_date))} · ${eur(l.price)}<br>${H(l.cancelled ? 'Логіст скасував вантаж' : 'Логіст вибрав іншого водія')}</div></div>`).join('') : '') + (Z.length ? `<h2>${H('Завершені')}</h2><div class="mk-list">` + Z.map(card).join('') + '</div>' : '');
     }
     function loadsHTML() {
       const O = data.mine.filter((l) => l.status === 'open' || active(l)), Z = data.mine.filter((l) => !O.includes(l));
@@ -872,13 +885,13 @@ export function makeMarket(X) {
         ${l.other && l.other.id && !isPartner(l.other.id) && l.status !== 'open' ? link('star', '⭐ ' + tr('Додати водія до моїх'), l.other.id) : ''}
         ${rate(l)}${['open', 'taken', 'onway'].includes(l.status) ? link('cancel', 'Скасувати вантаж', l.id, 1) : ''}${link('again', O.includes(l) ? 'Копіювати' : 'Викласти ще раз', l.id)}${link('hist', '🕓 ' + tr('Історія'), l.id)}</div>`;
       return btn('new', '＋ ' + H('Новий вантаж'), '') + `<div style="height:12px"></div><div class="mk-fbar"><input id="mk-q" type="search" autocomplete="off" value="${esc(LF.q)}" placeholder="${H('Пошук: місто, водій, вантаж')}" aria-label="${H('Пошук')}"></div>
-        <div class="mk-g4">${[['act', 'Активні'], ['open', 'Відкриті'], ['done', 'Завершені'], ['all', 'Усі']].map((x) => `<button type="button" data-lst="${x[0]}"${LF.st === x[0] ? ' class="on"' : ''}>${H(x[1])}</button>`).join('')}</div><div class="mk-list">${logistList(card, O)}</div>`;
+        <div class="mk-g4">${[['act', 'Активні'], ['open', 'Відкриті'], ['done', 'Завершені'], ['all', 'Усі']].map((x) => `<button type="button" data-lst="${x[0]}"${LF.st === x[0] ? ' class="on"' : ''}>${H(x[1])}${badge(data.mine.filter((l) => (x[0] === 'act' ? O.includes(l) : x[0] === 'open' ? l.status === 'open' : x[0] === 'done' ? !O.includes(l) : true) && att(l)).length)}</button>`).join('')}</div><div class="mk-list">${logistList(card, O)}</div>`;
     }
     let logistCard = null;
     function logistList(card, O) {
       if (card) logistCard = [card, O]; const [cd, OO] = logistCard, q = LF.q.trim().toLowerCase();
       const L = data.mine.filter((l) => (LF.st === 'act' ? OO.includes(l) : LF.st === 'open' ? l.status === 'open' : LF.st === 'done' ? !OO.includes(l) : true) && (!q || q.split(/\s+/).every((w) => hay(l).includes(w))));
-      return L.length ? L.map(cd).join('') : empty(q || LF.st !== 'act' ? 'Нічого не знайдено. Спробуй інші фільтри.' : 'Виклади перший вантаж, і водії зможуть його взяти.');
+      return L.length ? attFirst(L).map(cd).join('') : empty(q || LF.st !== 'act' ? 'Нічого не знайдено. Спробуй інші фільтри.' : 'Виклади перший вантаж, і водії зможуть його взяти.');
     }
     const isPartner = (id) => data.partners.some((d) => d.id === id);
     const partnerCard = (d) => `<div class="mk-c"><div class="mk-top"><div class="mk-r">⭐ ${esc(d.name)}</div><div>${d.busy ? `<span class="mk-tag">${H('у рейсі')}</span>` : d.free_at ? `<span class="mk-tag g">${H('вільний')}</span>` : ''}</div></div>
@@ -998,13 +1011,13 @@ export function makeMarket(X) {
       } else {
         dropMap();
         const need = loaded && !inFleet() && !dataOk() && !data.mine.some(active);
-        if (inFleet()) { root.innerHTML = `<h1>${H('Мої рейси')}</h1>${fleetBtn()}${e}${myHTML()}`; navMark(); return; }
+        if (inFleet()) { root.innerHTML = `<h1>${H('Мої рейси')}</h1>${fleetBtn()}${e}${myHTML()}`; navMark(); navBadge(); return; }
         if (need && !LG && me.vat_status === 'pending' && !me.admin) { clearTimeout(fast); fast = setTimeout(() => load(false), 3000); }
         root.innerHTML = need ? `<h1>${H(LG ? 'Мої вантажі' : 'Вантажі')}</h1>${e}${needHTML()}` : LG ? `<h1>${H('Мої вантажі')}</h1>${firmBtn()}${e}${loadsHTML()}`
-          : `<h1>${H('Вантажі')}</h1>${firmBtn()}${fleetBtn()}${e}${freeHTML()}<div class="mk-g"><button type="button" data-v="board"${view === 'board' ? ' class="on"' : ''}>${H('Дошка')}${data.board.length ? ' · ' + data.board.length : ''}</button><button type="button" data-v="mine"${view === 'mine' ? ' class="on"' : ''}>${H('Мої')}${data.mine.filter(active).length ? ' · ' + data.mine.filter(active).length : ''}</button></div>${view === 'board' ? boardHTML() : myHTML()}`;
+          : `<h1>${H('Вантажі')}</h1>${firmBtn()}${fleetBtn()}${e}${freeHTML()}<div class="mk-g"><button type="button" data-v="board"${view === 'board' ? ' class="on"' : ''}>${H('Дошка')}${data.board.length ? ' · ' + data.board.length : ''}</button><button type="button" data-v="mine"${view === 'mine' ? ' class="on"' : ''}>${H('Мої')}${data.mine.filter(active).length ? ' · ' + data.mine.filter(active).length : ''}${badge(data.mine.filter((l) => att(l)).length)}</button></div>${view === 'board' ? boardHTML() : myHTML()}`;
       }
       if (!LG && view === 'board' && F.map && root.querySelector('.mk-bmap')) paintBoard();
-      navMark();
+      navMark(); navBadge();
     }
     function dropMap() { if (map) { try { map.remove(); } catch (e) {} map = null; } }
     async function paint() {
@@ -1084,7 +1097,7 @@ export function makeMarket(X) {
       if (a === 'paid' || a === 'unpaid') return paid(l, a === 'paid');
       if (a === 'netinfo') return netInfo(l);
       if (a === 'new') { if (await ready()) openForm({}); return; }
-      if (a === 'exp') { if (!OPEN.has(id)) tollWant(l); OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); const c = root.querySelector(`[data-card="${id}"]`); draw(); const n = root.querySelector(`[data-card="${id}"]`); if (n && c && !OPEN.has(id)) n.scrollIntoView({ block: 'nearest' }); return; }
+      if (a === 'exp') { if (!OPEN.has(id)) { tollWant(l); bidsSeen(l); } OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); const c = root.querySelector(`[data-card="${id}"]`); draw(); const n = root.querySelector(`[data-card="${id}"]`); if (n && c && !OPEN.has(id)) n.scrollIntoView({ block: 'nearest' }); return; }
       if (a === 'fmap') { F.map = !F.map; BSEL = null; fsave(); return draw(); }
       if (a === 'invite') return invite();
       if (a === 'alertnow') { try { await rpc('tb_alert_add', { p: { q: '', kmin: '', body: 'any', wmax: '', r: 0 } }); ALR = null; tbxToast('🔔 ' + tr('Готово: щойно з’явиться такий вантаж, прийде сповіщення'), 4000); } catch (e) { fail(e); } return; }
@@ -1246,7 +1259,14 @@ export function makeMarket(X) {
 
   /* the driver's other pages get the «Вантажі» tab */
   const tab = () => { const a = document.createElement('a'); a.href = 'loads.html'; a.className = 'mk-tab'; a.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.box + '</svg></span>Вантажі'; return a; };
-  function addTab() { const n = document.getElementById('tbnav'); if (!on() || role() === 'logist' || PAGE === 'loads' || !n || n.querySelector('.mk-tab')) return; n.insertBefore(tab(), n.querySelector('.tbx-tab')); }
+  function addTab() { const n = document.getElementById('tbnav'); if (!on() || role() === 'logist' || PAGE === 'loads' || !n || n.querySelector('.mk-tab')) return; n.insertBefore(tab(), n.querySelector('.tbx-tab')); tabBadge();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tabBadge(); }); }
+  /* unread chat on the other pages too: a red number on the «Вантажі» tab */
+  async function tabBadge() {
+    const a = document.querySelector('#tbnav .mk-tab'); if (!a || !user()) return; let n = 0;
+    try { n = ((await rpc('tb_msg_unread')) || []).reduce((x, u) => x + (u.n || 0), 0); } catch (e) { return; }
+    let b = a.querySelector('.mk-nb'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'mk-nb'; a.querySelector('.ic').appendChild(b); } b.textContent = n > 99 ? '99+' : n;
+  }
   /* a tapped notification */
   const fromPush = (d) => { if (d.what === 'firm') return window.tbOpenFirms(); if (d.what === 'doc_exp' && window.tbProfile) return window.tbProfile(); /* a document runs out: straight to the profile */
     ls.set(KEY_VIEW, /^(offer|alert|counter|bid)$/.test(d.what) ? 'board' : 'mine'); /* a new or counter offer is on the board; chat, trip, order, CMR and invoice are in «Мої» */ if (PAGE === 'loads') { if (window.tbMkEnter) window.tbMkEnter(); } else if (TOP) TOP.tbShow('loads'); else window.location.href = 'loads.html'; };
