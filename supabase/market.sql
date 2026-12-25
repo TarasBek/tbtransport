@@ -568,7 +568,7 @@ end $$;
 create or replace function public.tb_track(p_t text) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('status', l.status, 'from', l.from_label, 'to', l.to_label, 'from_lat', l.from_lat, 'from_lng', l.from_lng, 'to_lat', l.to_lat, 'to_lng', l.to_lng,
     'load_date', l.load_date, 'load_time', l.load_time, 'unload_date', l.unload_date, 'unload_time', l.unload_time, 'km', l.km, 'stops', l.info->'stops',
-    'company', p.company, 'delivered_at', l.delivered_at, 'updated_at', l.updated_at,
+    'company', p.company, 'delivered_at', l.delivered_at, 'updated_at', l.updated_at, 'at_from', l.at_from, 'at_to', l.at_to,
     'pos', case when l.status in ('onway', 'loaded') and l.pos_at > now() - interval '12 hours' then jsonb_build_object('lat', l.pos_lat, 'lng', l.pos_lng, 'at', l.pos_at) end)
   from tb_loads l join tb_people p on p.user_id = l.logist_id where length(p_t) = 24 and l.share_token = p_t
 $$;

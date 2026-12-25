@@ -2,71 +2,160 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f3f1ec">
 <title>Shipment tracking – TB Transport</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="config.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f1ec;color:#1c1d1f;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:18px 12px 30px}h1{font-size:21px;margin:4px 0 2px}.sub{color:#6b6e73;font-size:13px;font-weight:600}
-.c{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:14px;margin-top:12px}.r{font-size:18px;font-weight:800}.r i{font-style:normal;color:#a19c93}
-.steps{display:flex;gap:4px;margin-top:12px}.steps div{flex:1;text-align:center;font-size:11px;font-weight:800;color:#a19c93}.steps div::before{content:'';display:block;height:6px;border-radius:3px;background:#e6e2da;margin-bottom:6px}.steps .on{color:#178a4c}.steps .on::before{background:#178a4c}
-.big{font-size:17px;font-weight:800;margin-top:12px}.li{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;margin-top:10px}.li i{font-style:normal}.li small{grid-column:2;color:#6b6e73;font-weight:600}
-#map{height:46vh;min-height:260px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-top:12px;background:#e9e6df}.e{text-align:center;color:#6b6e73;padding:40px 10px}
-.ft{color:#a19c93;font-size:12px;text-align:center;margin-top:16px}.pin{background:#178a4c;color:#fff;border:3px solid #fff;border-radius:50%;width:22px;height:22px;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+*{box-sizing:border-box}html,body{margin:0;background:#f3f1ec;color:#1c1d1f;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:16px 12px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:2px 0 0;display:flex;align-items:center;gap:8px}.sub{color:#6b6e73;font-size:13px;font-weight:600}
+.c{background:#fff;border:1px solid #e6e2da;border-radius:18px;padding:14px;margin-top:12px}
+.r{font-size:18px;font-weight:800;line-height:1.3}.r i{font-style:normal;color:#a19c93}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#178a4c;background:#e7f5ec;border-radius:20px;padding:3px 10px 3px 8px;margin-left:auto}
+.live b{width:8px;height:8px;border-radius:50%;background:#178a4c;animation:pl 1.6s ease-out infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(23,138,76,.55)}100%{box-shadow:0 0 0 9px rgba(23,138,76,0)}}
+.eta{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px;border-radius:14px;background:#1c1d1f;color:#fff}
+.eta .t{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1}.eta small{display:block;color:#c9c6bf;font-size:12px;font-weight:700;margin-bottom:3px}.eta .in{margin-left:auto;text-align:right;font-weight:800}
+.eta.done{background:#178a4c}.eta.x{background:#c93c3c}
+.steps{display:flex;gap:4px;margin-top:12px}.steps div{flex:1;text-align:center;font-size:11px;font-weight:800;color:#a19c93;line-height:1.25}.steps div::before{content:'';display:block;height:6px;border-radius:3px;background:#e6e2da;margin-bottom:6px}
+.steps .on{color:#178a4c}.steps .on::before{background:#178a4c}.steps .now::before{background:linear-gradient(90deg,#178a4c 50%,#cfe9da 50%);background-size:200% 100%;animation:mv 1.4s linear infinite}
+@keyframes mv{to{background-position:-100% 0}}.steps small{display:block;color:#6b6e73;font-weight:700;margin-top:1px}
+.li{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;margin-top:12px}.li i{font-style:normal}.li small{grid-column:2;color:#6b6e73;font-weight:600;margin-bottom:4px}
+#map{height:52vh;min-height:280px;border-radius:18px;overflow:hidden;border:1px solid #e6e2da;margin-top:12px;background:#e9e6df;position:relative}
+.e{text-align:center;color:#6b6e73;padding:40px 10px}.ft{color:#a19c93;font-size:12px;text-align:center;margin-top:16px}
+.van{width:34px;height:34px;border-radius:50%;background:#1c1d1f;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:17px}
+.pt{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #1c1d1f;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 1px 5px rgba(0,0,0,.25)}
+.fit{position:absolute;right:10px;bottom:10px;z-index:500;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);font:800 13px system-ui;padding:9px 12px;cursor:pointer}
 </style>
 </head>
 <body><main id="m"><div class="e">…</div></main>
 <script>
-/* Public page for a dispatcher's customer: where the shipment is now. No phone numbers or exact addresses; the position only while it is on the way. */
+/* Public page for a dispatcher's customer: where the shipment is now – live like a taxi app.
+   No phone numbers, names or exact addresses; the van is shown only while the shipment is on the way.
+   Arrival time from TomTom with today's traffic (falls back to a straight-line estimate). */
 (function () {
-  var CFG = window.TB_CONFIG || {}, t = new URLSearchParams(location.search).get('t') || '', L0 = (navigator.language || 'en').slice(0, 2);
+  var CFG = window.TB_CONFIG || {}, t = new URLSearchParams(location.search).get('t') || '', L0 = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  var K = ['title', 'wait', 'toload', 'onway', 'deliv', 'loading', 'unloading', 'live', 'eta_u', 'eta_l', 'in', 'upd', 'delivAt', 'bad', 'posNote', 'by', 'cx', 'here', 'arrived', 'traffic', 'all', 'ago', 'min', 'h', 'now', 'planned'];
   var T = {
-    en: ['Shipment tracking', 'Waiting', 'To loading', 'On the way', 'Delivered', 'Loading', 'Unloading', 'Stop', 'Now about', 'to unloading', 'to loading', 'Updated', 'Delivered on', 'This link is not valid.', 'Position is shown while the shipment is on the way.', 'Carrier arranged by', 'Cancelled', 'arrived'],
-    de: ['Sendungsverfolgung', 'Wartet', 'Zur Beladung', 'Unterwegs', 'Zugestellt', 'Beladung', 'Entladung', 'Zwischenstopp', 'Jetzt ca.', 'bis zur Entladung', 'bis zur Beladung', 'Aktualisiert', 'Zugestellt am', 'Dieser Link ist ungültig.', 'Die Position ist sichtbar, solange die Sendung unterwegs ist.', 'Transport organisiert von', 'Storniert', 'angekommen'],
-    pl: ['Śledzenie przesyłki', 'Oczekuje', 'Do załadunku', 'W drodze', 'Dostarczono', 'Załadunek', 'Rozładunek', 'Przystanek', 'Teraz ok.', 'do rozładunku', 'do załadunku', 'Aktualizacja', 'Dostarczono', 'Ten link jest nieważny.', 'Pozycja jest widoczna, gdy przesyłka jest w drodze.', 'Transport organizuje', 'Anulowano', 'na miejscu'],
-    uk: ['Відстеження вантажу', 'Очікує', 'До завантаження', 'У дорозі', 'Доставлено', 'Завантаження', 'Вивантаження', 'Зупинка', 'Зараз приблизно', 'до вивантаження', 'до завантаження', 'Оновлено', 'Доставлено', 'Посилання недійсне.', 'Місце видно, поки вантаж у дорозі.', 'Перевезення організовує', 'Скасовано', 'на місці']
+    en: ['Shipment tracking', 'Waiting', 'To loading', 'On the way', 'Delivered', 'Loading', 'Unloading', 'Live', 'Arrival at unloading', 'Arrival at loading', 'in', 'Updated', 'Delivered', 'This link is not valid.', 'The van is shown while the shipment is on the way.', 'Transport arranged by', 'Cancelled', 'The van is there', 'arrived', 'with current traffic', 'Whole route', 'ago', 'min', 'h', 'just now', 'Planned'],
+    de: ['Sendungsverfolgung', 'Wartet', 'Zur Beladung', 'Unterwegs', 'Zugestellt', 'Beladung', 'Entladung', 'Live', 'Ankunft Entladung', 'Ankunft Beladung', 'in', 'Aktualisiert', 'Zugestellt', 'Dieser Link ist ungültig.', 'Das Fahrzeug ist sichtbar, solange die Sendung unterwegs ist.', 'Transport organisiert von', 'Storniert', 'Das Fahrzeug ist vor Ort', 'angekommen', 'mit aktuellem Verkehr', 'Ganze Route', 'vor', 'Min.', 'Std.', 'gerade eben', 'Geplant'],
+    pl: ['Śledzenie przesyłki', 'Oczekuje', 'Do załadunku', 'W drodze', 'Dostarczono', 'Załadunek', 'Rozładunek', 'Na żywo', 'Przyjazd na rozładunek', 'Przyjazd na załadunek', 'za', 'Aktualizacja', 'Dostarczono', 'Ten link jest nieważny.', 'Pojazd jest widoczny, gdy przesyłka jest w drodze.', 'Transport organizuje', 'Anulowano', 'Pojazd jest na miejscu', 'przyjechał', 'przy obecnym ruchu', 'Cała trasa', 'temu', 'min', 'godz.', 'przed chwilą', 'Plan'],
+    uk: ['Відстеження вантажу', 'Очікує', 'До завантаження', 'У дорозі', 'Доставлено', 'Завантаження', 'Вивантаження', 'Наживо', 'Прибуття на вивантаження', 'Прибуття на завантаження', 'через', 'Оновлено', 'Доставлено', 'Посилання недійсне.', 'Машину видно, поки вантаж у дорозі.', 'Перевезення організовує', 'Скасовано', 'Машина на місці', 'прибув', 'з урахуванням заторів', 'Весь маршрут', 'тому', 'хв', 'год', 'щойно', 'План'],
+    fr: ['Suivi de l’envoi', 'En attente', 'Vers le chargement', 'En route', 'Livré', 'Chargement', 'Déchargement', 'En direct', 'Arrivée au déchargement', 'Arrivée au chargement', 'dans', 'Mis à jour', 'Livré', 'Ce lien n’est pas valide.', 'Le véhicule est visible tant que l’envoi est en route.', 'Transport organisé par', 'Annulé', 'Le véhicule est sur place', 'arrivé', 'avec le trafic actuel', 'Tout l’itinéraire', 'il y a', 'min', 'h', 'à l’instant', 'Prévu'],
+    it: ['Tracciamento spedizione', 'In attesa', 'Verso il carico', 'In viaggio', 'Consegnato', 'Carico', 'Scarico', 'Dal vivo', 'Arrivo allo scarico', 'Arrivo al carico', 'tra', 'Aggiornato', 'Consegnato', 'Questo link non è valido.', 'Il veicolo è visibile finché la spedizione è in viaggio.', 'Trasporto organizzato da', 'Annullato', 'Il veicolo è sul posto', 'arrivato', 'con il traffico attuale', 'Tutto il percorso', 'fa', 'min', 'h', 'adesso', 'Previsto'],
+    es: ['Seguimiento del envío', 'En espera', 'Hacia la carga', 'En camino', 'Entregado', 'Carga', 'Descarga', 'En directo', 'Llegada a la descarga', 'Llegada a la carga', 'en', 'Actualizado', 'Entregado', 'Este enlace no es válido.', 'El vehículo se ve mientras el envío está en camino.', 'Transporte organizado por', 'Cancelado', 'El vehículo está en el lugar', 'llegó', 'con el tráfico actual', 'Toda la ruta', 'hace', 'min', 'h', 'ahora mismo', 'Previsto'],
+    pt: ['Rastreio do envio', 'Em espera', 'Para a carga', 'A caminho', 'Entregue', 'Carga', 'Descarga', 'Ao vivo', 'Chegada à descarga', 'Chegada à carga', 'em', 'Atualizado', 'Entregue', 'Este link não é válido.', 'O veículo é visível enquanto o envio está a caminho.', 'Transporte organizado por', 'Cancelado', 'O veículo está no local', 'chegou', 'com o trânsito atual', 'Rota completa', 'há', 'min', 'h', 'agora mesmo', 'Previsto'],
+    cs: ['Sledování zásilky', 'Čeká', 'Na nakládku', 'Na cestě', 'Doručeno', 'Nakládka', 'Vykládka', 'Živě', 'Příjezd na vykládku', 'Příjezd na nakládku', 'za', 'Aktualizováno', 'Doručeno', 'Tento odkaz není platný.', 'Vozidlo je vidět, dokud je zásilka na cestě.', 'Přepravu organizuje', 'Zrušeno', 'Vozidlo je na místě', 'přijel', 's aktuálním provozem', 'Celá trasa', 'před', 'min', 'h', 'právě teď', 'Plán']
   };
-  var W = T[L0] || T.en, LOC = { en: 'en-GB', de: 'de-AT', pl: 'pl-PL', uk: 'uk-UA' }[L0] || 'en-GB', m = document.getElementById('m'), map = null, layer = null;
-  document.documentElement.lang = T[L0] ? L0 : 'en'; document.title = W[0] + ' – TB Transport';
+  var W = {}; (T[L0] || T.en).forEach(function (x, i) { W[K[i]] = x; });
+  var LOC = { en: 'en-GB', de: 'de-AT', pl: 'pl-PL', uk: 'uk-UA', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', pt: 'pt-PT', cs: 'cs-CZ' }[L0] || 'en-GB';
+  document.documentElement.lang = T[L0] ? L0 : 'en'; document.title = W.title + ' – TB Transport';
+  var m = document.getElementById('m'), D = null, map = null, van = null, line = null, pins = null, user = false, R = { key: '', at: 0, sec: null, pts: null, busy: false };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var day = function (d, tm) { return d ? new Date(d + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + (tm ? ', ' + esc(tm) : '') : ''; };
-  var km = function (a, b) { var R = 6371, r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2), y = Math.sin((b[1] - a[1]) * r / 2); return 2 * R * Math.asin(Math.sqrt(x * x + Math.cos(a[0] * r) * Math.cos(b[0] * r) * y * y)); };
+  var hm = function (x) { return new Date(x).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); };
+  var when = function (x) { var d = new Date(x), td = new Date(); return (d.toDateString() === td.toDateString() ? '' : d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + ', ') + hm(x); };
+  var dur = function (sec) { var mi = Math.max(1, Math.round(sec / 60)); return mi >= 60 ? Math.floor(mi / 60) + ' ' + W.h + (mi % 60 ? ' ' + (mi % 60) + ' ' + W.min : '') : mi + ' ' + W.min; };
+  var ago = function (x) { var sec = (Date.now() - new Date(x)) / 1000; if (sec < 90) return W.now; return /^(vor|il y a|hace|há|před)$/.test(W.ago) ? W.ago + ' ' + dur(sec) : dur(sec) + ' ' + W.ago; };
+  var km = function (a, b) { var r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2), y = Math.sin((b[1] - a[1]) * r / 2); return 2 * 6371 * Math.asin(Math.sqrt(x * x + Math.cos(a[0] * r) * Math.cos(b[0] * r) * y * y)); };
+  var target = function (d) { return d.status === 'loaded' ? [d.to_lat, d.to_lng] : [d.from_lat, d.from_lng]; };
+  var live = function (d) { return d.pos && Date.now() - new Date(d.pos.at) < 20 * 6e4; };
+
   function load() {
     fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/tb_track', { method: 'POST', headers: { apikey: CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_t: t }) })
-      .then(function (r) { return r.json(); }).then(draw).catch(function () { if (!m.querySelector('.c')) m.innerHTML = '<div class="e">…</div>'; });
+      .then(function (r) { return r.json(); }).then(function (d) { D = d; draw(); route(); }).catch(function () { if (!D) m.innerHTML = '<div class="e">…</div>'; });
   }
-  function draw(d) {
-    if (!d || !d.status) { m.innerHTML = '<h1>' + esc(W[0]) + '</h1><div class="c e">' + esc(W[13]) + '</div>'; return; }
+  /* real driving time from the van to where it is going, with today's traffic (every 3 min or when the van moved) */
+  function route() {
+    var d = D; if (!d || !d.pos || !(d.status === 'onway' || d.status === 'loaded') || !CFG.TOMTOM_KEY || R.busy) return;
+    var a = [d.pos.lat, d.pos.lng], b = target(d), k = d.status + a.join(',');
+    if (km(a, b) < 0.5) { R.key = k; R.sec = 0; R.pts = null; draw(); return; }
+    if (R.key === k && Date.now() - R.at < 3 * 6e4) return;
+    var straight = km(a, b), full = straight < 700; /* the road line only for the last stretch – a whole continent of points is too heavy for a phone */
+    R.busy = true;
+    fetch('https://api.tomtom.com/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json?key=' + encodeURIComponent(CFG.TOMTOM_KEY) + '&travelMode=car&routeType=fastest&traffic=true&routeRepresentation=' + (full ? 'polyline' : 'summaryOnly'))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { var rt = j && j.routes && j.routes[0]; R.busy = false; R.key = k; R.at = Date.now(); if (!rt) return;
+        R.sec = rt.summary.travelTimeInSeconds; R.pts = full ? [].concat.apply([], rt.legs.map(function (g) { return g.points.map(function (p) { return [p.latitude, p.longitude]; }); })) : null; draw(); })
+      .catch(function () { R.busy = false; });
+  }
+  function etaHTML(d) {
+    if (d.status === 'cancelled' || d.status === 'declined') return '<div class="eta x"><div class="t">✕</div><div><b>' + esc(W.cx) + '</b></div></div>';
+    if (d.status === 'delivered') return '<div class="eta done"><div class="t">✓</div><div><small>' + esc(W.deliv) + '</small><b>' + (d.delivered_at ? esc(when(d.delivered_at)) : '') + '</b></div></div>';
+    if (!d.pos || !(d.status === 'onway' || d.status === 'loaded')) {
+      var pl = d.status === 'loaded' || d.at_from ? [d.unload_date, d.unload_time, W.unloading] : [d.load_date, d.load_time, W.loading];
+      return pl[0] ? '<div class="eta" style="background:#fff;color:#1c1d1f;border:1px solid #e6e2da"><div class="t">📅</div><div><small style="color:#6b6e73">' + esc(W.planned) + ' · ' + esc(pl[2]) + '</small><b>' + day(pl[0], pl[1]) + '</b></div></div>' : '';
+    }
+    var a = [d.pos.lat, d.pos.lng], b = target(d), sec = R.key === d.status + a.join(',') && R.sec != null ? R.sec : km(a, b) * 1.25 / 70 * 3600, tr = R.sec != null && R.key === d.status + a.join(',');
+    if (sec < 60 || km(a, b) < 0.5) return '<div class="eta done"><div class="t">📍</div><div><b>' + esc(W.here) + '</b><small style="color:#d7efe0;margin:2px 0 0">' + esc(d.status === 'loaded' ? W.unloading : W.loading) + '</small></div></div>';
+    var arr = new Date(new Date(d.pos.at).getTime() + sec * 1000); if (arr < new Date()) arr = new Date(Date.now() + 60000);
+    return '<div class="eta"><div><small>' + esc(d.status === 'loaded' ? W.eta_u : W.eta_l) + '</small><div class="t">≈ ' + esc(when(arr)) + '</div>' + (tr ? '<small style="margin:4px 0 0">🚦 ' + esc(W.traffic) + '</small>' : '') + '</div><div class="in">' + esc(W.in) + '<br>' + esc(dur((arr - Date.now()) / 1000)) + '</div></div>';
+  }
+  function draw() {
+    var d = D;
+    if (!d || !d.status) { m.innerHTML = '<h1>📦 ' + esc(W.title) + '</h1><div class="c e">' + esc(W.bad) + '</div>'; return; }
     var st = { open: 0, taken: 0, onway: 1, loaded: 2, delivered: 3 }[d.status], cx = d.status === 'cancelled' || d.status === 'declined';
-    var eta = '';
-    if (d.pos) { var tgt = d.status === 'loaded' ? [d.to_lat, d.to_lng] : [d.from_lat, d.from_lng], k = km([d.pos.lat, d.pos.lng], tgt) * 1.25, min = Math.round(k / 70 * 60);
-      eta = k < 3 ? W[17] : W[8] + ' ' + (min >= 60 ? Math.floor(min / 60) + ' h ' : '') + (min % 60) + ' min ' + (d.status === 'loaded' ? W[9] : W[10]); }
-    var stops = (d.stops || []).map(function (s) { return '<i>' + (s.t === 'u' ? '⤵️' : '⤴️') + '</i><b>' + esc(s.label) + '</b><small>' + esc(s.t === 'u' ? W[6] : W[5]) + (s.date ? ' · ' + day(s.date, s.time) : '') + '</small>'; }).join('');
-    m.innerHTML = '<h1>📦 ' + esc(W[0]) + '</h1>' + (d.company ? '<div class="sub">' + esc(W[15]) + ' ' + esc(d.company) + '</div>' : '') +
-      '<div class="c"><div class="r">' + esc(d.from) + ' <i>→</i> ' + esc(d.to) + '</div>' +
-      (cx ? '<div class="big" style="color:#c93c3c">' + esc(W[16]) + '</div>' : '<div class="steps">' + [W[1], W[2], W[3], W[4]].map(function (x, i) { return '<div class="' + (i <= st ? 'on' : '') + '">' + esc(x) + '</div>'; }).join('') + '</div>') +
-      (d.status === 'delivered' && d.delivered_at ? '<div class="big">✅ ' + esc(W[12]) + ' ' + new Date(d.delivered_at).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div>' : eta ? '<div class="big">🚐 ' + esc(eta) + '</div>' : '') +
-      '<div class="li"><i>⬆️</i><b>' + esc(d.from) + '</b><small>' + esc(W[5]) + ' · ' + day(d.load_date, d.load_time) + '</small>' + stops + '<i>⬇️</i><b>' + esc(d.to) + '</b><small>' + esc(W[6]) + (d.unload_date ? ' · ' + day(d.unload_date, d.unload_time) : '') + '</small></div></div>' +
-      '<div id="map"></div><div class="sub" style="margin:6px 4px 0">' + esc(W[14]) + (d.pos ? ' ' + esc(W[11]) + ': ' + new Date(d.pos.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) : '') + '</div>' +
-      '<div class="ft">TB Transport</div>';
+    var times = ['', d.at_from ? hm(d.at_from) : '', '', d.delivered_at ? hm(d.delivered_at) : ''];
+    var stops = (d.stops || []).map(function (s) { return '<i>' + (s.t === 'u' ? '⤵️' : '⤴️') + '</i><b>' + esc(s.label) + '</b><small>' + esc(s.t === 'u' ? W.unloading : W.loading) + (s.date ? ' · ' + day(s.date, s.time) : '') + '</small>'; }).join('');
+    var info = '<div class="r">' + esc(d.from) + ' <i>→</i> ' + esc(d.to) + '</div>' + etaHTML(d) +
+      (cx ? '' : '<div class="steps">' + [W.wait, W.toload, W.onway, W.deliv].map(function (x, i) { return '<div class="' + (i < st || (i === st && st === 3) ? 'on' : i === st ? 'on now' : '') + '">' + esc(x) + (times[i] ? '<small>' + esc(times[i]) + '</small>' : '') + '</div>'; }).join('') + '</div>') +
+      '<div class="li"><i>⬆️</i><b>' + esc(d.from) + '</b><small>' + esc(W.loading) + ' · ' + day(d.load_date, d.load_time) + (d.at_from ? ' · ✓ ' + esc(W.arrived) + ' ' + esc(hm(d.at_from)) : '') + '</small>' + stops +
+      '<i>⬇️</i><b>' + esc(d.to) + '</b><small>' + esc(W.unloading) + (d.unload_date ? ' · ' + day(d.unload_date, d.unload_time) : '') + (d.at_to ? ' · ✓ ' + esc(W.arrived) + ' ' + esc(hm(d.at_to)) : '') + '</small></div>';
+    var note = esc(W.posNote) + (d.pos ? ' · ' + esc(W.upd) + ' ' + esc(ago(d.pos.at)) : '');
+    if (!document.getElementById('map')) {
+      m.innerHTML = '<h1>📦 ' + esc(W.title) + '<span class="live" id="lv" hidden><b></b>' + esc(W.live) + '</span></h1>' + (d.company ? '<div class="sub">' + esc(W.by) + ' ' + esc(d.company) + '</div>' : '') +
+        '<div class="c" id="inf"></div><div id="map"><button type="button" class="fit" id="fit" hidden>⤢ ' + esc(W.all) + '</button></div><div class="sub" id="nt" style="margin:6px 4px 0"></div><div class="ft">TB Transport</div>';
+      document.getElementById('fit').onclick = function () { user = false; this.hidden = true; fit(); };
+    }
+    document.getElementById('inf').innerHTML = info; document.getElementById('nt').innerHTML = note;
+    document.getElementById('lv').hidden = !live(d) || cx || d.status === 'delivered';
     paint(d);
   }
+  function icon(h, cls, s) { return L.divIcon({ className: '', html: '<div class="' + cls + '">' + h + '</div>', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }); }
   function paint(d) {
-    var el = document.getElementById('map'); if (!window.L) return;
-    map = L.map(el, { zoomControl: false, attributionControl: true });
-    L.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(CFG.TOMTOM_KEY || ''), { maxZoom: 18, attribution: '© TomTom' }).addTo(map);
-    var P = [[d.from_lat, d.from_lng], [d.to_lat, d.to_lng]];
-    L.marker(P[0], { icon: L.divIcon({ className: '', html: '<div style="font-size:22px">⬆️</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
-    L.marker(P[1], { icon: L.divIcon({ className: '', html: '<div style="font-size:22px">⬇️</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
-    (d.stops || []).forEach(function (s) { if (s.lat) { P.push([s.lat, s.lng]); L.circleMarker([s.lat, s.lng], { radius: 6, color: '#257de0' }).addTo(map); } });
-    if (d.pos) { P.push([d.pos.lat, d.pos.lng]); L.marker([d.pos.lat, d.pos.lng], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map); }
-    map.fitBounds(P, { padding: [30, 30], maxZoom: 11 });
+    if (!window.L) return;
+    if (!map) {
+      map = L.map('map', { zoomControl: false, attributionControl: true });
+      L.tileLayer('https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(CFG.TOMTOM_KEY || ''), { maxZoom: 18, attribution: '© TomTom' }).addTo(map);
+      /* once the customer moves or zooms the map himself, it stops jumping back; «Whole route» brings it back */
+      var mine = function () { user = true; document.getElementById('fit').hidden = false; };
+      map.getContainer().addEventListener('pointerdown', function () { map.once('movestart', mine); setTimeout(function () { map.off('movestart', mine); }, 1200); });
+      map.getContainer().addEventListener('wheel', mine, { passive: true });
+      pins = L.layerGroup().addTo(map);
+      L.marker([d.from_lat, d.from_lng], { icon: icon('⬆️', 'pt', 26) }).addTo(pins);
+      L.marker([d.to_lat, d.to_lng], { icon: icon('⬇️', 'pt', 26) }).addTo(pins);
+      (d.stops || []).forEach(function (s) { if (s.lat) L.circleMarker([s.lat, s.lng], { radius: 6, color: '#257de0', weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(pins); });
+    }
+    var onRoad = d.pos && (d.status === 'onway' || d.status === 'loaded');
+    if (line) { map.removeLayer(line); line = null; }
+    if (onRoad) {
+      var a = [d.pos.lat, d.pos.lng], b = target(d);
+      line = R.pts && R.key === d.status + a.join(',') ? L.polyline(R.pts, { color: '#1d4f9c', weight: 5, opacity: .85 }) : L.polyline([a, b], { color: '#1d4f9c', weight: 3, opacity: .6, dashArray: '6 8' });
+      line.addTo(map);
+      if (!van) van = L.marker(a, { icon: icon('🚐', 'van', 34), zIndexOffset: 1000 }).addTo(map); else glide(van, a);
+    } else if (van) { map.removeLayer(van); van = null; }
+    if (!user) fit();
+  }
+  function fit() {
+    var d = D, P = [[d.from_lat, d.from_lng], [d.to_lat, d.to_lng]];
+    (d.stops || []).forEach(function (s) { if (s.lat) P.push([s.lat, s.lng]); });
+    if (d.pos && (d.status === 'onway' || d.status === 'loaded')) { var a = [d.pos.lat, d.pos.lng]; P = [a, target(d)]; if (R.pts && R.pts.length > 1) P = P.concat([R.pts[Math.floor(R.pts.length / 2)]]); }
+    map.fitBounds(P, { padding: [40, 40], maxZoom: 13 });
+  }
+  /* the van slides to its new place instead of jumping */
+  function glide(mk, to) {
+    var from = mk.getLatLng(), t0 = performance.now(), ms = 1500; if (Math.abs(from.lat - to[0]) < 1e-7 && Math.abs(from.lng - to[1]) < 1e-7) return;
+    (function step(n) { var k = Math.min(1, (n - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; mk.setLatLng([from.lat + (to[0] - from.lat) * e, from.lng + (to[1] - from.lng) * e]); if (k < 1) requestAnimationFrame(step); })(t0);
   }
   var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = load; s.onerror = load; document.head.appendChild(s);
-  setInterval(function () { if (!document.hidden) load(); }, 60000);
+  setInterval(function () { if (!document.hidden) load(); }, 30000);
+  setInterval(function () { if (!document.hidden && D) draw(); }, 60000); /* "in 25 min" and "updated 3 min ago" keep counting between loads */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 })();
 </script>
 </body>
