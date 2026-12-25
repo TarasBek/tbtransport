@@ -9,7 +9,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { MeService } from '../../../core/me';
 import { I18n } from '../../../core/i18n';
 import { LogistStore } from '../../../core/logist-store';
 import { isoDate, todayIso } from '../../../lib/dates';
@@ -51,7 +52,7 @@ const HM = 5;
 
 @Component({
   selector: 'tb-logist-view',
-  imports: [Button, Chips, TPipe, LgCard, LgDrivers, LgHome, LgInvoices, LoadOverlays],
+  imports: [RouterLink, Button, Chips, TPipe, LgCard, LgDrivers, LgHome, LgInvoices, LoadOverlays],
   providers: [LoadFlows, LgFlows],
   templateUrl: './logist-view.html',
   styleUrl: './logist-view.css',
@@ -66,6 +67,13 @@ export class LogistView {
   private readonly router = inject(Router);
   private readonly drafts = inject(LoadDraft);
   private readonly overlays = viewChild.required(LoadOverlays);
+  private readonly me = inject(MeService).me;
+  /** a dispatcher posts only after the firm is checked (tb_firm_apply → EU database) */
+  protected readonly locked = computed(() => {
+    const m = this.me();
+    return !!m && 'vat_status' in m && m.vat_status !== 'ok';
+  });
+  protected readonly lockState = computed(() => this.me()?.vat_status ?? '');
   protected readonly data = this.store.data;
   protected readonly error = this.store.error;
   protected readonly tab = signal<Tab>('home');
@@ -210,7 +218,9 @@ export class LogistView {
     }
   }
 
-  protected newLoad(target?: Driver): void {
+  protected async newLoad(target?: Driver): Promise<void> {
+    if (this.locked()) return void (await this.router.navigateByUrl('/cabinet/firm'));
+    if (!(await this.loadFlows.ready(true))) return;
     this.drafts.draft.set(target ? { target: { id: target.id, name: target.name ?? '' } } : {});
     void this.router.navigateByUrl('/loads/new');
   }

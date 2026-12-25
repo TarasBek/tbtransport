@@ -146,5 +146,10 @@
   "lg.tripsTogether": "jázd spolu: {n}",
   "form.forDriver": "Náklad pre {name}",
   "form.hm": "{h} h {m} min",
-  "form.tplDel": "Zmazať šablónu „{name}“?"
+  "form.tplDel": "Zmazať šablónu „{name}“?",
+  "loads.ready.title": "Najprv profil",
+  "loads.ready.text": "Dispečeri a vodiči vidia tvoje meno a telefón, keď sa dohodnete na náklade. Vyplň profil – zaberie to minútu.",
+  "loads.terms.more": "Celé: tbtransport.online/terms.html",
+  "lg.gate.need": "Potvrď firmu, aby si mohol zadávať náklady",
+  "lg.gate.text": "Moja firma: názov, IČ DPH, adresa"
 }

@@ -10,6 +10,9 @@ import { errKey, orderNo, tripIdOf, tripOfLoad } from '../../lib/loads';
 import { type Load } from '../../lib/loads.model';
 import { formatEur0, parseNum } from '../../lib/money';
 import { Dialogs } from '../../shared/dialog/dialogs';
+import { Router } from '@angular/router';
+import { MeService } from '../../core/me';
+import { Background } from '../../core/background';
 
 const MAX_STARS = 5;
 const GOOD_STARS = 4;
@@ -21,6 +24,9 @@ export class LoadFlows {
   private readonly dialogs = inject(Dialogs);
   private readonly i18n = inject(I18n);
   private readonly toasts = inject(Toasts);
+  private readonly meService = inject(MeService);
+  private readonly router = inject(Router);
+  private readonly bg = inject(Background);
   private readonly t = (k: string, p?: Record<string, string | number>): string =>
     this.i18n.t(k, p);
   private readonly eur = (n: unknown): string => formatEur0(Number(n) || 0, this.i18n.locale);
@@ -38,8 +44,40 @@ export class LoadFlows {
     }
   }
 
+  /** before the first offer: name and phone (a dispatcher also a firm), then the exchange terms once */
+  async ready(logist = false): Promise<boolean> {
+    const me = this.meService.me() ?? (await this.meService.load().catch(() => null));
+    if (!me?.phone || !me.name || (logist && !me.company)) {
+      const go = await this.dialogs.confirm({
+        icon: '👤',
+        title: this.t('loads.ready.title'),
+        text: this.t('loads.ready.text'),
+        ok: this.t('docs.fillFirm'),
+        cancel: this.t('common.cancel'),
+      });
+      if (go) await this.router.navigateByUrl('/cabinet/profile');
+      return false;
+    }
+    if (me.terms_at || !('terms_at' in me)) return true;
+    const ok = await this.dialogs.confirm({
+      icon: '📜',
+      title: this.t('loads.terms.title'),
+      text: this.t('loads.terms.text'),
+      note: this.t('loads.terms.more'),
+      ok: this.t('loads.terms.ok'),
+      cancel: this.t('loads.terms.later'),
+    });
+    if (!ok) return false;
+    return this.act(() =>
+      this.store
+        .rpc('tb_terms_ok')
+        .then(() => this.meService.me.set({ ...me, terms_at: new Date().toISOString() })),
+    );
+  }
+
   /** → true when the load is now the driver's (a personal offer), false when only offered */
   async take(l: Load): Promise<boolean | null> {
+    if (!(await this.ready())) return null;
     const ok = await this.confirm(
       this.t('loads.takeFor', { p: this.eur(l.price) }),
       l.from_label +
@@ -58,6 +96,7 @@ export class LoadFlows {
   }
 
   async bid(l: Load): Promise<boolean> {
+    if (!(await this.ready())) return false;
     const t = await this.dialogs.prompt({
       title: this.t('loads.bid.title'),
       text: this.t('loads.bid.text'),
@@ -112,7 +151,32 @@ export class LoadFlows {
     if (l.status === 'taken' && !l.order_ok_at && !(await this.orderOk(l, true))) return null;
     if (!(await this.act(() => this.store.step(l.id, to)))) return null;
     if (to === 'delivered') await this.tripSync(l);
+    if (to === 'loaded') await this.showWhileLoaded();
     return to;
+  }
+
+  /** while the load is in the vehicle the dispatcher sees the driver, also with the app closed (Android) */
+  private async showWhileLoaded(): Promise<void> {
+    if (!this.bg.available || (await this.bg.runs())) return;
+    const ok = await this.dialogs.confirm({
+      icon: '📡',
+      title: this.t('loads.live.title'),
+      text: this.t('loads.live.text'),
+      ok: this.t('grp.bgAsk.ok'),
+      cancel: this.t('grp.bgAsk.no'),
+    });
+    if (ok) await this.act(() => this.bg.start(this.liveTexts(), true));
+  }
+  private liveTexts(): Record<string, string> {
+    return {
+      title: this.t('loads.live.notify'),
+      body: this.t('loads.live.notifyBody'),
+      stop: this.t('grp.bg.stop'),
+      chBg: this.t('grp.bg.chBg'),
+      chNear: this.t('grp.bg.chNear'),
+      near: this.t('grp.bg.near1') + ': {name}, ~{km} km',
+      nearBody: this.t('grp.bg.nearBody'),
+    };
   }
 
   async cancel(l: Load): Promise<boolean> {

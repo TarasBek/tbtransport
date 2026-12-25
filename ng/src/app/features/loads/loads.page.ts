@@ -30,6 +30,7 @@ import { MineCard, type MineAction } from './mine-card/mine-card';
 import { NetInfo } from './net-info';
 import { LogistView } from './logist/logist-view';
 import { MeService } from '../../core/me';
+import { Background } from '../../core/background';
 import { LoadOverlays } from './overlays/load-overlays';
 import { BoardPrefs } from './board-prefs';
 
@@ -56,6 +57,8 @@ export class LoadsPage {
   private readonly netInfo = inject(NetInfo);
   private readonly overlays = viewChild.required(LoadOverlays);
   private readonly meService = inject(MeService);
+  private readonly bg = inject(Background);
+  private posAt = 0;
   /** the dispatcher sees the dispatcher's screens; null until the profile is known */
   protected readonly logist = signal<boolean | null>(null);
   protected readonly data = this.store.data;
@@ -113,7 +116,7 @@ export class LoadsPage {
   constructor() {
     void this.start();
     const t = setInterval(
-      () => void (document.hidden || this.logist() !== false ? undefined : this.store.load()),
+      () => void (document.hidden || this.logist() !== false ? undefined : this.reload()),
       RELOAD_MS,
     );
     inject(DestroyRef).onDestroy(() => clearInterval(t));
@@ -122,7 +125,19 @@ export class LoadsPage {
   private async start(): Promise<void> {
     const me = this.meService.me() ?? (await this.meService.load().catch(() => null));
     this.logist.set(me?.role === 'logist');
-    if (!this.logist()) await this.store.load();
+    if (!this.logist()) await this.reload();
+  }
+
+  /** fresh lists; then the dispatcher of a running load sees where the driver is (every 5 minutes, app open) */
+  private async reload(): Promise<void> {
+    await this.store.load();
+    const running = this.activeList();
+    if (this.settings.get(KEYS.nbLoads) && !running.some((l) => l.status === 'loaded'))
+      await this.bg.stop(); /* delivered */
+    if (!running.length || Date.now() - this.posAt < FOLLOW_MS) return;
+    this.posAt = Date.now();
+    const p = await this.geo.position().catch(() => null);
+    if (p) await this.store.position(p[0], p[1]).catch(() => undefined); /* next time */
   }
 
   protected net(l: Load, d: number | null): number | null {
@@ -251,3 +266,5 @@ export class LoadsPage {
 }
 
 const FREE_HOURS = 24;
+/* the dispatcher sees the driver's position at most this often */
+const FOLLOW_MS = 295_000; // 5 minutes, a little less so a tick on time counts

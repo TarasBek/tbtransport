@@ -146,5 +146,10 @@
   "lg.tripsTogether": "Fahrten zusammen: {n}",
   "form.forDriver": "Ladung für {name}",
   "form.hm": "{h} Std. {m} Min.",
-  "form.tplDel": "Vorlage „{name}“ löschen?"
+  "form.tplDel": "Vorlage „{name}“ löschen?",
+  "loads.ready.title": "Zuerst das Profil",
+  "loads.ready.text": "Disponenten und Fahrer sehen deinen Namen und dein Telefon, wenn ihr eine Ladung vereinbart. Fülle das Profil aus – das dauert eine Minute.",
+  "loads.terms.more": "Vollständig: tbtransport.online/terms.html",
+  "lg.gate.need": "Bestätige deine Firma, um Ladungen einzustellen",
+  "lg.gate.text": "Meine Firma: Name, UID, Adresse"
 }

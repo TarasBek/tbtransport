@@ -9,6 +9,8 @@ import { KEYS, LocalSettings } from './storage';
 import { SUPABASE } from './supabase';
 
 const KEY_BYTES = 32;
+/** a running load: the position every 5 minutes */
+const LOAD_EVERY_MIN = 5;
 const HEX = 16;
 const hex = (b: Uint8Array): string =>
   Array.from(b, (x) => x.toString(HEX).padStart(2, '0')).join('');
@@ -32,15 +34,23 @@ export class Background {
     return !!u && !this.settings.get(KEYS.nbLoads) && this.nearby.runs(u.id);
   }
 
-  /** texts: the notification texts, already translated */
-  async start(texts: Record<string, string>): Promise<void> {
+  /** running at all (for friends or for a load) */
+  async runs(): Promise<boolean> {
+    const u = this.auth.user();
+    return !!u && this.nearby.runs(u.id);
+  }
+
+  /** texts: the notification texts, already translated; forLoad: only the running load sees it (until delivery) */
+  async start(texts: Record<string, string>, forLoad = false): Promise<void> {
     const user = this.auth.user()?.id;
     if (!user) throw new Error('not_signed_in');
     const key = hex(crypto.getRandomValues(new Uint8Array(KEY_BYTES)));
     const hash = hex(
       new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))),
     );
-    const { error } = await this.sb.from('tb_devices').insert({ key_hash: hash, user_id: user });
+    const { error } = await this.sb
+      .from('tb_devices')
+      .insert({ key_hash: hash, user_id: user, ...(forLoad ? { loads_only: true } : {}) });
     if (error) throw error;
     try {
       await this.nearby.start({
@@ -48,7 +58,7 @@ export class Background {
         url: this.cfg.supabaseUrl,
         api: this.cfg.supabaseKey,
         user,
-        every: this.place.every(),
+        every: forLoad ? LOAD_EVERY_MIN : this.place.every(),
         km: this.place.nearKm(),
         texts,
       });
@@ -58,7 +68,8 @@ export class Background {
     }
     const old = this.settings.get(KEYS.nbHash);
     this.settings.set(KEYS.nbHash, hash);
-    this.settings.remove(KEYS.nbLoads);
+    if (forLoad) this.settings.set(KEYS.nbLoads, '1');
+    else this.settings.remove(KEYS.nbLoads);
     if (old) await this.sb.from('tb_devices').delete().eq('key_hash', old);
     await this.nearby.keepAlive();
   }

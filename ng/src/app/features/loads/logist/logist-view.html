@@ -1,4 +1,20 @@
 <tb-chips [options]="tabs()" [value]="tab()" [columns]="0" (valueChange)="setTab($event)" />
+@if (locked()) {
+  <a class="gate" routerLink="/cabinet/firm">
+    <b
+      >🏢
+      {{
+        (lockState() === 'pending'
+          ? 'lg.gate.pending'
+          : lockState() === 'review'
+            ? 'lg.gate.review'
+            : 'lg.gate.need'
+        ) | t
+      }}</b
+    >
+    <span>{{ 'lg.gate.text' | t }} ›</span>
+  </a>
+}
 @if (error()) {
   <p class="warn">📴 {{ 'loads.offlineCopy' | t }}</p>
 }

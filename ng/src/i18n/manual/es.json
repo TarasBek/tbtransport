@@ -146,5 +146,10 @@
   "lg.tripsTogether": "viajes juntos: {n}",
   "form.forDriver": "Carga para {name}",
   "form.hm": "{h} h {m} min",
-  "form.tplDel": "¿Borrar la plantilla «{name}»?"
+  "form.tplDel": "¿Borrar la plantilla «{name}»?",
+  "loads.ready.title": "Primero el perfil",
+  "loads.ready.text": "Transitarios y conductores ven tu nombre y teléfono cuando acordáis una carga. Rellena el perfil – es un minuto.",
+  "loads.terms.more": "Completo: tbtransport.online/terms.html",
+  "lg.gate.need": "Confirma tu empresa para publicar cargas",
+  "lg.gate.text": "Mi empresa: nombre, NIF-IVA, dirección"
 }

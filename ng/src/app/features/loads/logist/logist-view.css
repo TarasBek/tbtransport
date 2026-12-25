@@ -27,3 +27,20 @@ tb-chips {
   background: var(--warn-bg);
   font-size: var(--fs-s);
 }
+
+.gate {
+  display: block;
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-l);
+  background: var(--warn-bg);
+  color: var(--ink);
+  text-decoration: none;
+}
+.gate span {
+  display: block;
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}

@@ -146,5 +146,10 @@
   "lg.tripsTogether": "trajets ensemble : {n}",
   "form.forDriver": "Chargement pour {name}",
   "form.hm": "{h} h {m} min",
-  "form.tplDel": "Supprimer le modèle « {name} » ?"
+  "form.tplDel": "Supprimer le modèle « {name} » ?",
+  "loads.ready.title": "D'abord le profil",
+  "loads.ready.text": "Affréteurs et chauffeurs voient ton nom et ton téléphone quand vous vous mettez d'accord. Remplis le profil – une minute.",
+  "loads.terms.more": "En entier : tbtransport.online/terms.html",
+  "lg.gate.need": "Confirme ta société pour publier des chargements",
+  "lg.gate.text": "Ma société : nom, TVA, adresse"
 }

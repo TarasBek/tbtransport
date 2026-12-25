@@ -146,5 +146,10 @@
   "lg.tripsTogether": "kursów razem: {n}",
   "form.forDriver": "Ładunek dla {name}",
   "form.hm": "{h} godz. {m} min",
-  "form.tplDel": "Usunąć szablon „{name}”?"
+  "form.tplDel": "Usunąć szablon „{name}”?",
+  "loads.ready.title": "Najpierw profil",
+  "loads.ready.text": "Spedytorzy i kierowcy widzą twoje imię i telefon, gdy umawiacie się na ładunek. Uzupełnij profil – to minuta.",
+  "loads.terms.more": "W całości: tbtransport.online/terms.html",
+  "lg.gate.need": "Potwierdź firmę, aby wystawiać ładunki",
+  "lg.gate.text": "Moja firma: nazwa, NIP UE, adres"
 }
