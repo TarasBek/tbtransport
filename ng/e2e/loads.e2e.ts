@@ -64,3 +64,20 @@ test('loads: the transport order opens as a document, the history in a sheet', a
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('loads: chat with the dispatcher – a quick answer and a typed message', async () => {
+  const { page, errors, close } = await open('/loads');
+  await page.getByRole('radio', { name: /Мої/ }).click();
+  const card = page.locator('tb-mine-card', { hasText: 'Budapest' });
+  await card.getByRole('button', { name: /Детальніше/ }).click();
+  await card.getByRole('button', { name: /Чат/ }).click();
+  const chat = page.getByRole('dialog', { name: /Spedition XY/ });
+  await chat.getByText('Hallo! Wann bist du da?').waitFor();
+  await chat.getByRole('button', { name: 'Я на місці' }).click();
+  await chat.locator('[data-f=msg]').fill('Bin in 10 Minuten da');
+  await chat.locator('[data-f=msg]').press('Enter');
+  await chat.getByText('Bin in 10 Minuten da').waitFor();
+  await eventually(async () => assert.equal(await chat.locator('.m.me').count(), 2));
+  assert.deepEqual(errors, []);
+  await close();
+});

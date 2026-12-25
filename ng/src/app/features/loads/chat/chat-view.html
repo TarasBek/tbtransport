@@ -1,0 +1,35 @@
+<div class="chat" role="dialog" aria-modal="true" [attr.aria-label]="title()">
+  <header>
+    <button type="button" [attr.aria-label]="'docs.close' | t" (click)="closed.emit()">←</button>
+    <b>💬 {{ title() }}</b>
+  </header>
+  <div #list class="list">
+    @for (m of all(); track m.id) {
+      <div class="m" [class.me]="m.me">
+        {{ m.txt }}
+        <small>{{ m.wait ? '⏳ ' + ('chat.willSend' | t) : when(m.at) }}</small>
+      </div>
+    } @empty {
+      <p class="empty">{{ 'chat.empty' | t }}</p>
+    }
+  </div>
+  <div class="quick">
+    @for (q of quick(); track q) {
+      <button type="button" (click)="quickSend(q)">{{ q | t }}</button>
+    }
+  </div>
+  <form (submit)="$event.preventDefault(); send(box.value)">
+    <input
+      #box
+      maxlength="1000"
+      autocomplete="off"
+      enterkeyhint="send"
+      data-f="msg"
+      [placeholder]="'chat.message' | t"
+      [attr.aria-label]="'chat.message' | t"
+      [value]="text()"
+      (input)="text.set(box.value)"
+    />
+    <button type="submit" [attr.aria-label]="'chat.send' | t">➤</button>
+  </form>
+</div>

@@ -12,7 +12,7 @@ import { DocsStore } from '../../core/docs-store';
 import { I18n } from '../../core/i18n';
 import { LoadsStore, type Alert } from '../../core/loads-store';
 import { KEYS, LocalSettings } from '../../core/storage';
-import { boardItems, DATES, driverCosts, NO_FILTERS, SORTS, type Filters } from '../../lib/loads';
+import { boardItems, driverCosts, NEXT, type Filters } from '../../lib/loads';
 import { type Load } from '../../lib/loads.model';
 import { distanceKm, type LatLng } from '../../lib/km';
 import { netOfTrip } from '../../lib/trip';
@@ -27,9 +27,11 @@ import { BoardFilters } from './board-filters/board-filters';
 import { LoadFlows } from './load-flows';
 import { MineCard, type MineAction } from './mine-card/mine-card';
 import { NetInfo } from './net-info';
+import { BoardPrefs } from './board-prefs';
 import { DocFlows, type Shown } from './doc-flows';
 import { DocViewer } from './docs/doc-viewer';
 import { HistorySheet } from './docs/history-sheet';
+import { ChatView } from './chat/chat-view';
 import { type HistoryEvent } from '../../lib/load-history';
 
 const RELOAD_MS = 60_000;
@@ -37,7 +39,17 @@ const OLD_PAGE = '../loads.html';
 
 @Component({
   selector: 'tb-loads-page',
-  imports: [Button, Chips, TPipe, BoardCard, BoardFilters, MineCard, DocViewer, HistorySheet],
+  imports: [
+    Button,
+    Chips,
+    TPipe,
+    BoardCard,
+    BoardFilters,
+    MineCard,
+    DocViewer,
+    HistorySheet,
+    ChatView,
+  ],
   providers: [LoadFlows, NetInfo, DocFlows],
   templateUrl: './loads.page.html',
   styleUrl: './loads.page.css',
@@ -47,6 +59,7 @@ export class LoadsPage {
   private readonly store = inject(LoadsStore);
   private readonly docs = inject(DocsStore);
   private readonly settings = inject(LocalSettings);
+  private readonly prefs = inject(BoardPrefs);
   private readonly i18n = inject(I18n);
   private readonly geo = inject(Geo);
   private readonly links = inject(Links);
@@ -55,15 +68,16 @@ export class LoadsPage {
   private readonly docFlows = inject(DocFlows);
   /** a document over the screen */
   protected readonly shown = signal<Shown | null>(null);
+  protected readonly chat = signal<{ load: string; driver: string; title: string } | null>(null);
   protected readonly history = signal<{ events: HistoryEvent[]; route: string } | null>(null);
   protected readonly data = this.store.data;
   protected readonly error = this.store.error;
   protected readonly view = signal<'board' | 'mine'>(
     this.settings.get(KEYS.loadsView) === 'mine' ? 'mine' : 'board',
   );
-  protected readonly filters = signal<Filters>(this.savedFilters());
+  protected readonly filters = signal<Filters>(this.prefs.filters());
   protected readonly radius = signal(Number(this.settings.get(KEYS.loadsKm)) || 0);
-  protected readonly pos = signal<LatLng | null>(this.lastPos());
+  protected readonly pos = signal<LatLng | null>(this.prefs.lastPos());
   protected readonly open = signal<ReadonlySet<string>>(new Set());
   protected readonly alerts = signal<Alert[] | null>(null);
   protected readonly today = todayIso();
@@ -140,7 +154,7 @@ export class LoadsPage {
   }
   protected setFilters(f: Filters): void {
     this.filters.set(f);
-    this.settings.set(KEYS.loadsFilters, JSON.stringify({ ...this.rawFilters(), ...f }));
+    this.prefs.saveFilters(f);
   }
   protected async setRadius(r: number): Promise<void> {
     this.settings.set(KEYS.loadsKm, r ? String(r) : '');
@@ -158,7 +172,7 @@ export class LoadsPage {
   protected async onBoard(l: Load, a: BoardAction, d: number | null): Promise<void> {
     if (a === 'net') return this.netInfo.show(l, d, this.costs());
     if (a === 'reviews') return this.flows.reviews(l);
-    if (a === 'chat') return this.links.open(OLD_PAGE);
+    if (a === 'chat') return this.openChat(l);
     let ok: boolean | null = false;
     if (a === 'take') {
       ok = await this.flows.take(l);
@@ -175,9 +189,10 @@ export class LoadsPage {
     if (a === 'order') return this.show(this.docFlows.order(l));
     if (a === 'invoice') return this.show(this.docFlows.invoice(l)).then(() => this.store.load());
     if (a === 'history') return this.showHistory(l);
-    if (a === 'chat' || a === 'ecmr') return this.links.open(OLD_PAGE);
+    if (a === 'chat') return this.openChat(l);
+    if (a === 'ecmr') return this.links.open(OLD_PAGE);
     let ok = false;
-    if (a === 'step') ok = !!(await this.flows.step(l, nextOf(l)));
+    if (a === 'step') ok = !!(await this.flows.step(l, NEXT[l.status]?.[0] ?? ''));
     else if (a === 'orderOk') ok = await this.flows.orderOk(l, false);
     else if (a === 'cancel') ok = await this.flows.cancel(l);
     else if (a === 'paid' || a === 'unpaid') ok = await this.flows.paid(l, a === 'paid');
@@ -187,6 +202,21 @@ export class LoadsPage {
 
   protected async pod(l: Load, files: File[]): Promise<void> {
     if (await this.docFlows.pod(l, files)) await this.store.load();
+  }
+  private openChat(l: Load): void {
+    this.chat.set({
+      load: l.id,
+      driver: this.store.uid(),
+      title: l.other?.company || l.company || l.from_label + ' → ' + l.to_label,
+    });
+  }
+  protected closeChat(): void {
+    this.chat.set(null);
+    void this.store.load();
+  }
+  private savePos(p: LatLng): void {
+    this.pos.set(p);
+    this.prefs.savePos(p);
   }
   private async show(p: Promise<Shown | null>): Promise<void> {
     const s = await p;
@@ -244,49 +274,6 @@ export class LoadsPage {
   protected openOld(): void {
     this.links.open(OLD_PAGE);
   }
-
-  /** the old app's copy (tb_mk_f) may hold numbers as text and keys this screen does not use */
-  private savedFilters(): Filters {
-    const x = this.rawFilters();
-    return {
-      ...NO_FILTERS,
-      q: String(x['q'] ?? ''),
-      date: DATES.find((d) => d === x['date']) ?? 'all',
-      kmin: Number(x['kmin']) || 0,
-      body: String(x['body'] ?? 'any'),
-      wmax: Number(x['wmax']) || 0,
-      sort: SORTS.find((d) => d === x['sort']) ?? 'near',
-      back: !!x['back'],
-    };
-  }
-  private rawFilters(): Record<string, unknown> {
-    try {
-      return (
-        (JSON.parse(this.settings.get(KEYS.loadsFilters) ?? '{}') as Record<string, unknown>) ?? {}
-      );
-    } catch {
-      return {}; /* a broken copy: start clean */
-    }
-  }
-  private lastPos(): LatLng | null {
-    try {
-      const p = JSON.parse(this.settings.get(KEYS.lastPos) ?? 'null') as {
-        lat: number;
-        lon: number;
-        t: number;
-      } | null;
-      return p && Date.now() - p.t < DAY ? [p.lat, p.lon] : null;
-    } catch {
-      return null; /* no usable copy */
-    }
-  }
-  private savePos(p: LatLng): void {
-    this.pos.set(p);
-    this.settings.set(KEYS.lastPos, JSON.stringify({ lat: p[0], lon: p[1], t: Date.now() }));
-  }
 }
 
-const DAY = 864e5;
 const FREE_HOURS = 24;
-const nextOf = (l: Load): string =>
-  ({ taken: 'onway', onway: 'loaded', loaded: 'delivered' })[l.status as string] ?? '';

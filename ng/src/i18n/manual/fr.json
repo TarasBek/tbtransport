@@ -132,5 +132,6 @@
   "docs.pdfFail": "Impossible de créer le PDF. Vérifie Internet et réessaie.",
   "docs.noHistory": "Rien ne s'est encore passé.",
   "docs.fillFirm": "Remplir",
-  "hist.other": "Événement"
+  "hist.other": "Événement",
+  "chat.refused": "Envoi impossible ({code})"
 }

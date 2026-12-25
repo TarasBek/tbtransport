@@ -132,5 +132,6 @@
   "docs.pdfFail": "No se pudo crear el PDF. Revisa internet e inténtalo de nuevo.",
   "docs.noHistory": "Aún no ha pasado nada.",
   "docs.fillFirm": "Rellenar",
-  "hist.other": "Evento"
+  "hist.other": "Evento",
+  "chat.refused": "No se pudo enviar ({code})"
 }

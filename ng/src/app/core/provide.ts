@@ -17,6 +17,8 @@ import { DemoAccount, DemoFirm, DemoMe, DemoParts } from './demo-cabinet';
 import { Firm } from './firm';
 import { DemoGroups, DemoPlace } from './demo-groups';
 import { DemoLoads } from './demo-loads';
+import { DemoChat } from './demo-chat';
+import { ChatStore } from './chat';
 import { LoadsStore } from './loads-store';
 import { Groups } from './groups';
 import { MyPlace } from './my-place';
@@ -47,6 +49,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
           { provide: MyPlace, useClass: DemoPlace },
           { provide: LoadsStore, useClass: DemoLoads },
           { provide: Firm, useClass: DemoFirm },
+          { provide: ChatStore, useClass: DemoChat },
         ]
       : []),
     provideAppInitializer(() => {
