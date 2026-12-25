@@ -43,17 +43,12 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 17. **Receipt parser** (`lib/receipt.ts`) was split into small functions (total, date, litres, VAT, vendor,
     currency, payment) to meet the 50-line rule; its tests are unchanged and pass.
 
-## 18. Кабінет: що зроблено в новій версії
-Перенесено: головна Кабінету, профіль (ім'я, телефон, авто, пароль, вихід, видалення акаунта), аналітика,
-експорт в Excel (той самий файл, байт у байт), запчастини (свої й спільний список з другом), налаштування
-(тема, мова, сповіщення, Google Диск), «поділитися статусом», ідея для розробника.
-Ще ні: резервна копія, адмінка й скринька (лише для адміна), фірма/автопарк/запрошення й перемикач ролі
-(разом із «Вантажами»), перевірка оновлень. Ці пункти поки відкривають старі сторінки.
-
-## 19. Публічна сторінка статусу лишається старою
-Посилання статусу (`status.html?u=…`) роздано людям, тому його сторінку не переношу: нова версія лише
-показує й копіює те саме посилання.
-
-## 20. Демо Кабінету
-У демо профіль, пароль, вихід, ідея й запчастини працюють у пам'яті (core/demo-cabinet.ts); видалення
-акаунта в демо завжди відмовляє – так безпечніше.
+18. **Cabinet scope.** Moved: home, profile (name, phone, vehicle, password, sign out, delete account),
+    analytics, Excel export (the same file, byte for byte), car parts (own and shared with a friend),
+    settings (theme, language, notifications, Google Drive), share status, idea for the developer.
+    Not yet: backup, admin and inbox (admin only), firm/fleet/invites and role switch (with Loads), update
+    check – these still open the old pages.
+19. **Public status page stays old.** The `status.html?u=…` link is already handed out, so it is not moved;
+    the new app only shows and copies that link.
+20. **Cabinet demo.** Profile, password, sign out, idea and parts work in memory (`core/demo-cabinet.ts`);
+    deleting the account always refuses in the demo – the safer choice.
