@@ -1,6 +1,25 @@
 <tb-card [heading]="(editing() ? 'expenses.form.edit' : 'expenses.form.new') | t">
   <p class="hint top">{{ 'expenses.onlyYouDot' | t }}</p>
 
+  @if (canScan() && !editing()) {
+    @if (hasScanner()) {
+      <tb-button kind="secondary" wide [busy]="scanning()" (pressed)="scan.emit(d())">{{
+        'expenses.scan.button' | t
+      }}</tb-button>
+    } @else {
+      <tb-file-pick
+        kind="secondary"
+        wide
+        accept="image/*"
+        [busy]="scanning()"
+        (picked)="scanPhoto.emit({ draft: d(), file: $event[0] })"
+      >
+        {{ 'expenses.scan.button' | t }}
+      </tb-file-pick>
+    }
+    <p class="hint">{{ 'expenses.scan.hint' | t }}</p>
+  }
+
   <span class="label">{{ 'expenses.form.category' | t }}</span>
   <tb-chips
     [options]="categories()"
@@ -69,7 +88,12 @@
     }
   </p>
 
-  <tb-vendor-field [value]="d().vendor" [category]="d().cat" (picked)="vendor($event)" />
+  <tb-vendor-field
+    [value]="d().vendor"
+    [category]="d().cat"
+    [position]="d().vendorG"
+    (picked)="vendor($event)"
+  />
 
   <div class="g2">
     <tb-field [label]="'expenses.form.odo' | t">

@@ -24,5 +24,14 @@
   "showcase.dialog": "Okno",
   "showcase.sample": "Příklad",
   "showcase.openDialog": "Otevřít okno",
-  "showcase.toast": "Zobrazit zprávu"
+  "showcase.toast": "Zobrazit zprávu",
+  "expenses.scan.foreign": "⚠️ Účtenka není v eurech – před uložením přepočítej částku na eura ({cur})",
+  "expenses.scan.failed": "Účtenku se nepodařilo přečíst: {code}",
+  "receipts.none": "Zatím žádné účtenky.",
+  "receipts.uploading": "⏳ Nahrávám… {i}/{n}",
+  "receipts.saved": "✓ Uloženo ({n})",
+  "map.title": "Vybrat bod na mapě",
+  "map.searchGo": "Hledat",
+  "map.notFound": "Nenalezeno – zkus to jinak.",
+  "map.noGps": "GPS není k dispozici – zadej ručně."
 }

@@ -15,6 +15,7 @@ import { Geo } from '../../../platform/geo';
 import { type LatLng } from '../../../lib/km';
 import { Button } from '../../../shared/button/button';
 import { Field } from '../../../shared/field/field';
+import { MapPick, type MapPoint } from '../../../shared/map-pick/map-pick';
 import { NumPipe } from '../../../shared/pipes/money.pipe';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { nearCategories } from './near-categories';
@@ -30,7 +31,7 @@ const MIN_CHARS = 3;
   selector: 'tb-vendor-field',
   templateUrl: './vendor-field.html',
   styleUrl: './vendor-field.css',
-  imports: [Field, Button, TPipe, NumPipe],
+  imports: [Field, Button, MapPick, TPipe, NumPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorField {
@@ -39,11 +40,15 @@ export class VendorField {
   protected readonly links = inject(Links);
   readonly value = input('');
   readonly category = input('');
+  /** where the place is, when known (the map starts there) */
+  readonly position = input<LatLng | null>(null);
   readonly picked = output<VendorPick>();
 
   protected readonly items = signal<Place[]>([]);
   protected readonly status = signal('');
   protected readonly busy = signal(false);
+  protected readonly mapOpen = signal(false);
+  protected readonly mapStart = signal<LatLng | null>(null);
   private pos: LatLng | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
@@ -64,6 +69,18 @@ export class VendorField {
   protected choose(p: Place): void {
     this.items.set([]);
     this.status.set('');
+    this.picked.emit({ vendor: p.name, vendorG: p.pos });
+  }
+
+  protected openMap(): void {
+    this.items.set([]);
+    this.mapStart.set(this.position() ?? this.pos);
+    this.mapOpen.set(true);
+  }
+
+  protected fromMap(p: MapPoint): void {
+    this.mapOpen.set(false);
+    this.status.set('expenses.place.fromMap');
     this.picked.emit({ vendor: p.name, vendorG: p.pos });
   }
 

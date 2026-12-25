@@ -24,5 +24,14 @@
   "showcase.dialog": "Okno",
   "showcase.sample": "Príklad",
   "showcase.openDialog": "Otvoriť okno",
-  "showcase.toast": "Zobraziť správu"
+  "showcase.toast": "Zobraziť správu",
+  "expenses.scan.foreign": "⚠️ Bloček nie je v eurách – pred uložením prepočítaj sumu na eurá ({cur})",
+  "expenses.scan.failed": "Bloček sa nepodarilo prečítať: {code}",
+  "receipts.none": "Zatiaľ žiadne bločky.",
+  "receipts.uploading": "⏳ Nahrávam… {i}/{n}",
+  "receipts.saved": "✓ Uložené ({n})",
+  "map.title": "Vybrať bod na mape",
+  "map.searchGo": "Hľadať",
+  "map.notFound": "Nenájdené – skús inak.",
+  "map.noGps": "GPS nie je dostupné – zadaj ručne."
 }

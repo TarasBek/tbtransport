@@ -24,5 +24,14 @@
   "showcase.dialog": "Window",
   "showcase.sample": "Example",
   "showcase.openDialog": "Open window",
-  "showcase.toast": "Show message"
+  "showcase.toast": "Show message",
+  "expenses.scan.foreign": "⚠️ The receipt is not in euros – convert the amount to euros before saving ({cur})",
+  "expenses.scan.failed": "Could not read the receipt: {code}",
+  "receipts.none": "No receipts yet.",
+  "receipts.uploading": "⏳ Uploading… {i}/{n}",
+  "receipts.saved": "✓ Saved ({n})",
+  "map.title": "Choose a point on the map",
+  "map.searchGo": "Search",
+  "map.notFound": "Not found – try another way.",
+  "map.noGps": "GPS not available – type it in."
 }

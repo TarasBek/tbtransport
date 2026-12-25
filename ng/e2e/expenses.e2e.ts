@@ -58,6 +58,24 @@ test('expenses: a vignette fills «valid to» by itself', async () => {
   await close();
 });
 
+test('expenses: a place from the map, and the receipts of a row', async () => {
+  const { page, errors, close } = await open('/expenses');
+  await page.getByRole('button', { name: '🗺 Вибрати на карті' }).click();
+  await page.getByRole('dialog', { name: 'Вибір точки на карті' }).waitFor();
+  await page.waitForFunction(() =>
+    /\d+\.\d{5}, \d+\.\d{5}/.test(document.querySelector('.addr')?.textContent ?? ''),
+  );
+  await page.getByRole('button', { name: '✓ Вставити' }).click();
+  await eventually(async () =>
+    assert.match(await page.locator('[data-f=vendor]').inputValue(), /^48\.\d+, 16\.\d+$/),
+  );
+  await page.locator('tb-list-row').first().getByRole('button', { name: /Чек/ }).click();
+  await page.getByText('Чеків поки немає.').waitFor();
+  await page.keyboard.press('Escape');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 test('expenses in English and German, light and dark – screenshots for comparing with docs/reference', async () => {
   for (const [lang, theme] of [
     ['uk', 'light'],

@@ -24,5 +24,14 @@
   "showcase.dialog": "Okno",
   "showcase.sample": "Przykład",
   "showcase.openDialog": "Otwórz okno",
-  "showcase.toast": "Pokaż komunikat"
+  "showcase.toast": "Pokaż komunikat",
+  "expenses.scan.foreign": "⚠️ Paragon nie w euro – przelicz kwotę na euro przed zapisaniem ({cur})",
+  "expenses.scan.failed": "Nie udało się odczytać paragonu: {code}",
+  "receipts.none": "Brak paragonów.",
+  "receipts.uploading": "⏳ Przesyłanie… {i}/{n}",
+  "receipts.saved": "✓ Zapisano ({n})",
+  "map.title": "Wybierz punkt na mapie",
+  "map.searchGo": "Szukaj",
+  "map.notFound": "Nie znaleziono – spróbuj inaczej.",
+  "map.noGps": "GPS niedostępny – wpisz ręcznie."
 }

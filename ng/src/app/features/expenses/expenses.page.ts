@@ -11,7 +11,20 @@ import { TbDatePipe } from '../../shared/pipes/date.pipe';
 import { TPipe } from '../../shared/pipes/t.pipe';
 import { dmy } from '../../lib/dates';
 import { formatEur } from '../../lib/money';
-import { blankDraft, draftOf, problem, recordOf, type Draft, type Expense } from './expense.model';
+import {
+  blankDraft,
+  draftOf,
+  problem,
+  recordOf,
+  toExpense,
+  type Draft,
+  type Expense,
+} from './expense.model';
+import { applyReceipt } from './receipt-scan';
+import { ReceiptReader } from './receipt-reader.service';
+import { ReceiptsService } from './receipts.service';
+import { ReceiptsSheet } from './receipts-sheet/receipts-sheet';
+import { Toasts } from '../../core/toasts';
 import { ExpenseForm } from './expense-form/expense-form';
 import { ExpenseList } from './expense-list/expense-list';
 import { ExpenseSummary } from './expense-summary/expense-summary';
@@ -24,13 +37,36 @@ type Message = { key: string; params?: Record<string, string> } | null;
   selector: 'tb-expenses-page',
   templateUrl: './expenses.page.html',
   styleUrl: './expenses.page.css',
-  imports: [PageHeader, Card, Empty, ExpenseForm, ExpenseList, ExpenseSummary, TPipe, TbDatePipe],
+  imports: [
+    PageHeader,
+    Card,
+    Empty,
+    ExpenseForm,
+    ExpenseList,
+    ExpenseSummary,
+    ReceiptsSheet,
+    TPipe,
+    TbDatePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExpensesPage {
   private readonly service = inject(ExpensesService);
   private readonly dialogs = inject(Dialogs);
   private readonly i18n = inject(I18n);
+  private readonly reader = inject(ReceiptReader);
+  private readonly receipts = inject(ReceiptsService);
+  private readonly toasts = inject(Toasts);
+  protected readonly canScan = this.reader.available;
+  protected readonly hasScanner = this.reader.hasScanner;
+  protected readonly scanning = signal(false);
+  /** the scanned receipt photo, saved to the Drive together with the new expense */
+  private photo: Blob | null = null;
+  private readonly sheetId = signal<string | null>(null);
+  /** the expense whose receipts are open (follows the list, so new files show at once) */
+  protected readonly sheetFor = computed(
+    () => (this.all() ?? []).find((x) => x.id === this.sheetId()) ?? null,
+  );
 
   protected readonly all = this.service.expenses;
   protected readonly error = this.service.error;
@@ -66,7 +102,7 @@ export class ExpensesPage {
     try {
       const editing = this.editing();
       if (editing) await this.service.update(editing.id, recordOf(d));
-      else await this.service.add(recordOf(d));
+      else await this.attachPhoto(await this.service.add(recordOf(d)), recordOf(d));
       this.message.set({ key: editing ? 'expenses.msg.saved' : 'expenses.msg.added' });
       this.editing.set(null);
       this.start.set(blankDraft(d.cat, this.service.vatBackOff));
@@ -92,9 +128,56 @@ export class ExpensesPage {
         dmy(x.date) +
         ' · ' +
         formatEur(x.amount, this.i18n.locale),
-      note: t('expenses.del.note'),
+      note: t(x.files.length ? 'expenses.del.noteFiles' : 'expenses.del.note'),
     });
-    if (ok) await this.service.remove(x);
+    if (!ok) return;
+    await this.service.remove(x);
+    await this.receipts.trashAll(x.files).catch(() => this.toasts.show('receipts.failed'));
+  }
+
+  protected openReceipts(x: Expense): void {
+    this.sheetId.set(x.id);
+  }
+  protected closeReceipts(): void {
+    this.sheetId.set(null);
+  }
+
+  /** scans (or takes the photo), reads it and puts what was found into the form */
+  protected async scanReceipt(draft: Draft, file?: File): Promise<void> {
+    this.scanning.set(true);
+    try {
+      const r = await this.reader.read(file);
+      if (!r) return;
+      const s = applyReceipt(draft, r.receipt, this.service.vatBackOff);
+      this.photo = r.photo;
+      this.start.set(s.draft);
+      this.message.set({
+        key: s.foreign
+          ? 'expenses.scan.foreign'
+          : r.found
+            ? 'expenses.scan.check'
+            : 'expenses.scan.unread',
+        params: { cur: s.foreign ?? '' },
+      });
+    } catch (e) {
+      this.message.set({ key: 'expenses.scan.failed', params: { code: errorCode(e) } });
+    } finally {
+      this.scanning.set(false);
+    }
+  }
+
+  private async attachPhoto(id: string, record: Record<string, unknown>): Promise<void> {
+    const photo = this.photo;
+    this.photo = null;
+    if (!photo) return;
+    if (!(await this.receipts.connected().catch(() => false)))
+      return this.toasts.show('receipts.notSaved');
+    try {
+      await this.receipts.add(toExpense(id, record), [photo]);
+      this.toasts.show('receipts.onDrive');
+    } catch {
+      this.toasts.show('receipts.failed');
+    }
   }
 
   protected rememberVatBack(on: boolean): void {

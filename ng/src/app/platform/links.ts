@@ -8,6 +8,11 @@ export class Links {
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
   }
 
+  /** opens an address outside the app (the phone's browser) */
+  open(url: string): void {
+    window.open(url, '_blank', 'noopener');
+  }
+
   /** the phone's share sheet; false when there is none (then the screen copies the text) */
   async share(title: string, text: string, url?: string): Promise<boolean> {
     if (!navigator.share) return false;

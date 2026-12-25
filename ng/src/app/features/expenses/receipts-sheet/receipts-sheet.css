@@ -1,0 +1,24 @@
+.file {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-2);
+}
+.name {
+  flex: 1;
+  min-height: var(--tap);
+  overflow: hidden;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--soft);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.none {
+  margin: 0 0 var(--sp-3);
+  color: var(--mute);
+  font-size: var(--fs-s);
+}

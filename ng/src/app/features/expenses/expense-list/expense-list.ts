@@ -26,6 +26,7 @@ export class ExpenseList {
   readonly expenses = input.required<readonly Expense[]>();
   readonly edit = output<Expense>();
   readonly remove = output<Expense>();
+  readonly receipts = output<Expense>();
 
   protected readonly rows = computed(() => this.expenses().map((x) => ({ x, ...this.view(x) })));
 

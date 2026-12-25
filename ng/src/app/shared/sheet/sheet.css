@@ -1,0 +1,29 @@
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--overlay);
+}
+section {
+  width: 100%;
+  max-width: var(--page-w);
+  max-height: 80vh;
+  overflow: auto;
+  padding: var(--sp-2) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--card);
+}
+.grip {
+  width: 40px;
+  height: 4px;
+  margin: 0 auto var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--line);
+}
+h3 {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-m);
+}

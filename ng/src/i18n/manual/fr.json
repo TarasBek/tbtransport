@@ -24,5 +24,14 @@
   "showcase.dialog": "Fenêtre",
   "showcase.sample": "Exemple",
   "showcase.openDialog": "Ouvrir la fenêtre",
-  "showcase.toast": "Afficher un message"
+  "showcase.toast": "Afficher un message",
+  "expenses.scan.foreign": "⚠️ Le ticket n'est pas en euros – convertis le montant en euros avant d'enregistrer ({cur})",
+  "expenses.scan.failed": "Impossible de lire le ticket : {code}",
+  "receipts.none": "Pas encore de tickets.",
+  "receipts.uploading": "⏳ Envoi… {i}/{n}",
+  "receipts.saved": "✓ Enregistré ({n})",
+  "map.title": "Choisir un point sur la carte",
+  "map.searchGo": "Rechercher",
+  "map.notFound": "Introuvable – essaie autrement.",
+  "map.noGps": "GPS indisponible – saisis-le."
 }

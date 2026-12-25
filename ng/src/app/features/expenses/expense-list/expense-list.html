@@ -8,6 +8,10 @@
     [linkLabel]="'expenses.list.map' | t"
     [attr.data-id]="r.x.id"
   >
+    <tb-button kind="soft" small (pressed)="receipts.emit(r.x)">
+      {{ 'expenses.list.receipt' | t }}{{ r.x.files.length ? ' (' + r.x.files.length + ')' : '' }}
+    </tb-button>
+    <span class="grow"></span>
     <tb-button kind="ghost" small [label]="'common.edit' | t" (pressed)="edit.emit(r.x)"
       >✏️</tb-button
     >

@@ -8,6 +8,11 @@
   (save)="save($event)"
   (cancelled)="stopEdit()"
   (vatBackChosen)="rememberVatBack($event)"
+  [canScan]="canScan"
+  [hasScanner]="hasScanner"
+  [scanning]="scanning()"
+  (scan)="scanReceipt($event)"
+  (scanPhoto)="scanReceipt($event.draft, $event.file)"
 />
 
 <tb-card [heading]="'expenses.list.heading' | t">
@@ -28,7 +33,12 @@
     </div>
     <tb-expense-summary [summary]="summary()" />
     @if (shown().length) {
-      <tb-expense-list [expenses]="shown()" (edit)="startEdit($event)" (remove)="remove($event)" />
+      <tb-expense-list
+        [expenses]="shown()"
+        (edit)="startEdit($event)"
+        (remove)="remove($event)"
+        (receipts)="openReceipts($event)"
+      />
     } @else {
       <tb-empty [text]="'expenses.list.empty' | t" />
     }
@@ -43,3 +53,7 @@
   <summary>{{ 'expenses.help.title' | t }}</summary>
   <p>{{ 'expenses.help.text' | t }}</p>
 </details>
+
+@if (sheetFor(); as x) {
+  <tb-receipts-sheet [expense]="x" (closed)="closeReceipts()" />
+}

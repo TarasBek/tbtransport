@@ -1,5 +1,6 @@
 /* 💶 One expense as it is stored (Supabase `docs`, ns «ausgaben»), and the form that edits it.
    Category and payment codes are German and stored as they are; their names are translations (cat.*, pay.*). */
+import { type DriveFile } from '../../core/drive';
 import { vigEnd, vrDef } from '../../lib/expenses';
 import { parseNum } from '../../lib/money';
 import { todayIso } from '../../lib/dates';
@@ -53,7 +54,7 @@ export interface Expense {
   vigFrom: string;
   vigTo: string;
   created: string;
-  files: { id: string }[];
+  files: DriveFile[];
 }
 
 type Raw = Partial<Record<keyof Expense, unknown>>;
@@ -81,7 +82,7 @@ export function toExpense(id: string, data: unknown): Expense {
     vigFrom: String(x.vigFrom ?? ''),
     vigTo: String(x.vigTo ?? ''),
     created: String(x.created ?? ''),
-    files: Array.isArray(x.files) ? (x.files as { id: string }[]) : [],
+    files: Array.isArray(x.files) ? (x.files as DriveFile[]) : [],
   };
 }
 

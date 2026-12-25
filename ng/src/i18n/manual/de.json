@@ -24,5 +24,14 @@
   "showcase.dialog": "Fenster",
   "showcase.sample": "Beispiel",
   "showcase.openDialog": "Fenster öffnen",
-  "showcase.toast": "Meldung zeigen"
+  "showcase.toast": "Meldung zeigen",
+  "expenses.scan.foreign": "⚠️ Beleg nicht in Euro – Betrag vor dem Speichern in Euro umrechnen ({cur})",
+  "expenses.scan.failed": "Beleg konnte nicht gelesen werden: {code}",
+  "receipts.none": "Noch keine Belege.",
+  "receipts.uploading": "⏳ Wird hochgeladen… {i}/{n}",
+  "receipts.saved": "✓ Gespeichert ({n})",
+  "map.title": "Punkt auf der Karte wählen",
+  "map.searchGo": "Suchen",
+  "map.notFound": "Nicht gefunden – anders versuchen.",
+  "map.noGps": "GPS nicht verfügbar – bitte eintippen."
 }

@@ -2,6 +2,7 @@
    so the app can be tried without an account and without sending anything anywhere. */
 import { Injectable, signal } from '@angular/core';
 import { Auth, type User } from './auth';
+import { Drive } from './drive';
 import { DocsStore, type DocList } from './docs-store';
 import { type DocRow } from './offline-db';
 
@@ -99,5 +100,16 @@ export class DemoDocs extends DocsStore {
       this.lists.set(ns, e);
     }
     return e;
+  }
+}
+
+/** the demo has no Google Drive: photos ask to connect it, and connecting is not possible here */
+@Injectable()
+export class DemoDrive extends Drive {
+  override async accessToken(): Promise<string | null> {
+    return null;
+  }
+  override async connectUrl(): Promise<string> {
+    throw new Error('demo');
   }
 }

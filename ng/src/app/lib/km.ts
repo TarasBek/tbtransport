@@ -1,6 +1,8 @@
 /* 📏 Distances. Plain functions (no Angular). */
 
 export type LatLng = [number, number];
+/** where a map starts when nothing better is known */
+export const VIENNA: LatLng = [48.2082, 16.3738];
 const EARTH_DIAMETER_KM = 12742;
 
 /** straight-line distance between two points, km */

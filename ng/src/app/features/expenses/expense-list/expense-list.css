@@ -2,3 +2,6 @@
   display: block;
   margin-top: var(--sp-3);
 }
+.grow {
+  flex: 1;
+}

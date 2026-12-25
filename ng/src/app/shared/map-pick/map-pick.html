@@ -1,0 +1,53 @@
+<div class="mpk" role="dialog" aria-modal="true" [attr.aria-label]="'map.title' | t">
+  <form class="top" (submit)="$event.preventDefault(); find(q.value)">
+    <input
+      #q
+      type="search"
+      autocomplete="off"
+      [placeholder]="'map.search' | t"
+      [attr.aria-label]="'map.search' | t"
+    />
+    <tb-button kind="ghost" [label]="'map.searchGo' | t" (pressed)="find(q.value)">🔍</tb-button>
+    <tb-button kind="ghost" [label]="'common.cancel' | t" (pressed)="closed.emit()">✕</tb-button>
+  </form>
+  <div class="mapwrap">
+    <div #map class="map"></div>
+    <svg class="pin" viewBox="0 0 36 46" aria-hidden="true">
+      <path d="M18 45s15-15.6 15-27A15 15 0 0 0 3 18c0 11.4 15 27 15 27z" />
+      <circle cx="18" cy="18" r="5.5" />
+    </svg>
+    <button type="button" class="gps" [attr.aria-label]="'map.here' | t" (click)="here()">
+      📍
+    </button>
+  </div>
+  <div class="bottom">
+    <p class="addr" aria-live="polite">
+      @if (chosen(); as c) {
+        {{ c.name }}<small>{{ c.address }}</small>
+      } @else {
+        {{ looking() ? ('map.looking' | t) : address() }}
+      }
+    </p>
+    @if (status()) {
+      <p class="status">{{ status() | t }}</p>
+    }
+    <div class="pois">
+      @for (p of near(); track p.name + p.address) {
+        <button
+          type="button"
+          [class.on]="p === chosen()"
+          [attr.aria-pressed]="p === chosen()"
+          (click)="toggle(p)"
+        >
+          {{ p.name }}
+        </button>
+      }
+    </div>
+    <div class="btns">
+      <tb-button kind="ghost" wide (pressed)="closed.emit()">{{ 'common.cancel' | t }}</tb-button>
+      <tb-button wide [disabled]="looking() && !chosen()" (pressed)="confirm()">{{
+        'map.insert' | t
+      }}</tb-button>
+    </div>
+  </div>
+</div>

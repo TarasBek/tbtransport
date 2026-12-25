@@ -1,5 +1,6 @@
 /* 🔎 Finding places (petrol stations, parkings …) with the TomTom Search API – the same service the old app uses. */
 import { Injectable, inject } from '@angular/core';
+import { addressLine, type TtAddress } from '../lib/address';
 import { distanceKm, type LatLng } from '../lib/km';
 import { APP_CONFIG } from './config';
 import { I18n } from './i18n';
@@ -18,9 +19,11 @@ const NEAR_RADIUS_M = 3000;
 
 interface TtResult {
   poi?: { name?: string };
-  address?: { freeformAddress?: string };
+  address?: TtAddress;
   position?: { lat: number; lon: number };
 }
+const AROUND_PIN_M = 120;
+const ONE = 1;
 
 @Injectable({ providedIn: 'root' })
 export class Places {
@@ -51,6 +54,45 @@ export class Places {
     return this.get('search/' + encodeURIComponent(query) + '.json', { ...p, idxSet: 'POI' }, pos);
   }
 
+  /** the address at a point, in one line; '' when TomTom knows none */
+  async reverse(pos: LatLng): Promise<string> {
+    const q = new URLSearchParams({ language: this.lang, key: this.key });
+    const r = await fetch(
+      API + 'reverseGeocode/' + pos[0] + ',' + pos[1] + '.json?' + q.toString(),
+    );
+    if (!r.ok) throw new Error('tomtom_' + r.status);
+    const j = (await r.json()) as { addresses?: { address?: TtAddress }[] };
+    return addressLine(j.addresses?.[0]?.address);
+  }
+
+  /** named places right at a point (a petrol station under the pin) */
+  around(pos: LatLng): Promise<Place[]> {
+    return this.get(
+      'nearbySearch/.json',
+      {
+        lat: String(pos[0]),
+        lon: String(pos[1]),
+        radius: String(AROUND_PIN_M),
+        limit: String(NEARBY),
+      },
+      pos,
+    );
+  }
+
+  /** a town, address or street → its position; null when not found */
+  async geocode(query: string): Promise<LatLng | null> {
+    const q = new URLSearchParams({
+      idxSet: 'Geo,PAD,Addr,Str',
+      limit: String(ONE),
+      language: this.lang,
+      key: this.key,
+    });
+    const r = await fetch(API + 'search/' + encodeURIComponent(query) + '.json?' + q.toString());
+    if (!r.ok) throw new Error('tomtom_' + r.status);
+    const p = ((await r.json()) as { results?: TtResult[] }).results?.[0]?.position;
+    return p ? [p.lat, p.lon] : null;
+  }
+
   private async get(
     path: string,
     params: Record<string, string>,
@@ -69,7 +111,7 @@ export class Places {
         return [
           {
             name,
-            address: x.address?.freeformAddress ?? '',
+            address: addressLine(x.address),
             pos,
             km: from ? distanceKm(from, pos) : null,
           },

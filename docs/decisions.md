@@ -32,11 +32,13 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
     first screen (sign-in). Screens are loaded only when opened.
 13. **Bottom menu.** Screens that are not moved yet open the old page next to the new app (`../status.html`
     …). The menu is the driver's; a logist-only menu comes with the Loads screen.
-14. **Expenses: parts left on the old page for now** (the new screen is therefore not switched on):
-    choosing a place on the map (Leaflet), scanning a receipt with text recognition, and receipt photos on
-    Google Drive («📎 Чек»). Records made in the new screen keep every field, so the old page still shows
-    and edits them.
+14. **Expenses** now has everything the old page has: place on the map (Leaflet, in `shared/map-pick`, to be
+    reused by trips and the planner), receipt scan with text recognition (Android app only, as before) and
+    receipt photos on Google Drive. Shared components may use core services (places, translations) – the map
+    picker needs TomTom. What still needs a real phone: the scanner, text recognition and Drive upload.
 15. **Vignette type codes** (`y`, `d10` …) stay exactly as stored; their names are worked out from the length
     (`vignette.len.d10`), so old records keep working.
 16. **Test style.** Unit tests: Vitest (Angular's runner). Browser tests: Playwright against the demo build,
     with a short «eventually» wait, because the screen redraws a moment after a click.
+17. **Receipt parser** (`lib/receipt.ts`) was split into small functions (total, date, litres, VAT, vendor,
+    currency, payment) to meet the 50-line rule; its tests are unchanged and pass.

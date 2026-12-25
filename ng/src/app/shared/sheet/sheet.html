@@ -1,0 +1,7 @@
+<div class="veil" role="presentation" (click)="outside($event)" (keydown.escape)="closed.emit()">
+  <section role="dialog" aria-modal="true" [attr.aria-label]="heading()">
+    <div class="grip" aria-hidden="true"></div>
+    <h3>{{ heading() }}</h3>
+    <ng-content />
+  </section>
+</div>

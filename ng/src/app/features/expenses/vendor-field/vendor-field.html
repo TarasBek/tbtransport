@@ -38,6 +38,7 @@
   <tb-button kind="soft" small [busy]="busy()" (pressed)="nearMe()">{{
     'expenses.form.near' | t
   }}</tb-button>
+  <tb-button kind="soft" small (pressed)="openMap()">{{ 'expenses.form.onMap' | t }}</tb-button>
   @if (value()) {
     <a class="maps" [href]="links.mapsSearch(value())" target="_blank" rel="noopener">{{
       'expenses.list.map' | t
@@ -46,4 +47,7 @@
 </div>
 @if (status()) {
   <p class="status" aria-live="polite">{{ status() | t }}</p>
+}
+@if (mapOpen()) {
+  <tb-map-pick [start]="mapStart()" (picked)="fromMap($event)" (closed)="mapOpen.set(false)" />
 }

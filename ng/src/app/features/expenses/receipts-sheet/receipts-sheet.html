@@ -1,0 +1,20 @@
+<tb-sheet [heading]="'receipts.title' | t" (closed)="closed.emit()">
+  @for (f of files(); track f.id) {
+    <div class="file">
+      <button type="button" class="name" (click)="open(f)">
+        {{ f.type === 'application/pdf' ? '📄' : '🖼' }} {{ f.name }}
+      </button>
+      <tb-button kind="danger" small [label]="'common.delete' | t" (pressed)="remove(f)"
+        >✕</tb-button
+      >
+    </div>
+  } @empty {
+    <p class="none">{{ 'receipts.none' | t }}</p>
+  }
+  <tb-file-pick wide multiple kind="secondary" [busy]="busy()" (picked)="add($event)">{{
+    'receipts.add' | t
+  }}</tb-file-pick>
+</tb-sheet>
+@if (image(); as src) {
+  <tb-lightbox [src]="src" [alt]="'receipts.title' | t" (closed)="closeImage()" />
+}

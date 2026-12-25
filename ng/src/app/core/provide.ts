@@ -8,7 +8,8 @@ import {
 } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Auth, SupabaseAuth } from './auth';
-import { DemoAuth, DemoDocs } from './demo';
+import { DemoAuth, DemoDocs, DemoDrive } from './demo';
+import { Drive } from './drive';
 import { DocsStore } from './docs-store';
 import { AppErrorHandler } from './errors';
 import { I18n } from './i18n';
@@ -24,6 +25,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
     environment.demo
       ? { provide: DocsStore, useClass: DemoDocs }
       : { provide: DocsStore, useClass: SupabaseDocs },
+    ...(environment.demo ? [{ provide: Drive, useClass: DemoDrive }] : []),
     provideAppInitializer(() => {
       inject(Theme);
       return inject(I18n).load();

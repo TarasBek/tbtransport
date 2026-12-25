@@ -22,7 +22,7 @@ test('rows show category, vendor, sums and report edit / delete', async () => {
   const el = f.nativeElement as HTMLElement;
   expect(el.querySelector('.title b')?.textContent).toBe('⛽ cat.Diesel · OMV');
   expect(el.querySelector('small')?.textContent).toContain('l · ');
-  const [e, d] = Array.from(el.querySelectorAll<HTMLButtonElement>('tb-button button'));
+  const [, e, d] = Array.from(el.querySelectorAll<HTMLButtonElement>('tb-button button'));
   e.click();
   d.click();
   expect(edited[0].id).toBe('e1');

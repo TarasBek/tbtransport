@@ -16,6 +16,7 @@ import { Button } from '../../../shared/button/button';
 import { Card } from '../../../shared/card/card';
 import { Chips, type Chip } from '../../../shared/chips/chips';
 import { Field } from '../../../shared/field/field';
+import { FilePick } from '../../../shared/file-pick/file-pick';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import {
   CATEGORIES,
@@ -37,7 +38,7 @@ const PRICE_DECIMALS = 3;
   selector: 'tb-expense-form',
   templateUrl: './expense-form.html',
   styleUrl: './expense-form.css',
-  imports: [Card, Field, Chips, Button, TPipe, VignetteBox, VendorField],
+  imports: [Card, Field, Chips, Button, FilePick, TPipe, VignetteBox, VendorField],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExpenseForm {
@@ -52,6 +53,13 @@ export class ExpenseForm {
   readonly cancelled = output<void>();
   /** the user switched «VAT back» on a new expense: remembered for the next one */
   readonly vatBackChosen = output<boolean>();
+  /** receipts can be read on this phone: show «scan a receipt» on a new expense */
+  readonly canScan = input(false);
+  /** the phone's document scanner is there (otherwise the receipt comes from the camera / gallery) */
+  readonly hasScanner = input(false);
+  readonly scanning = input(false);
+  readonly scan = output<Draft>();
+  readonly scanPhoto = output<{ draft: Draft; file: File }>();
 
   protected readonly d = linkedSignal(() => this.start());
   protected readonly payments = PAYMENTS;
