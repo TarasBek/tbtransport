@@ -3,76 +3,10 @@
    Every text goes through tr() itself, the page is marked data-noi18n: what people typed is never translated. */
 import { buildXlsx, excelDate, S as XS } from './xlsx.js';
 import qrcode from 'qrcode-generator';
+import { MK_CSS, ICON } from './market/css.js';
+import { firmOf, ccOf, firmReady, orderNo, iso, dmy, fname, partyOf, money, pty, blk, sigSvg, phoneOf, docHTML } from './market/docs.js';
+export { MK_CSS };
 const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
-export const MK_CSS = `
-.mk{max-width:640px;margin:0 auto;padding:18px 12px 24px;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;box-sizing:border-box}.mk *{box-sizing:border-box}
-.mk h1{font-size:22px;font-weight:800;margin:4px 0 14px;letter-spacing:-.01em}.mk h2{font-size:13px;font-weight:800;color:#6b6e73;margin:18px 4px 8px}
-.mk-c{background:#fff;border:1px solid #e6e2da;border-radius:16px;padding:14px;margin-bottom:10px}.mk-c.me{border:2px solid #257de0}
-.mk-r{font-size:17px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}.mk-r i{font-style:normal;color:#a19c93}
-.mk-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.mk-p{font-size:18px;font-weight:800;white-space:nowrap;text-align:right}.mk-p small{display:block;font-size:12px;font-weight:700;color:#6b6e73}
-.mk-s{font-size:14px;line-height:1.5;color:#6b6e73;font-weight:600;margin-top:6px;overflow-wrap:anywhere}.mk-s b{color:#1c1d1f}.mk-n{font-size:14px;line-height:1.45;margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}
-.mk-tag{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:5px 10px;margin-bottom:8px;background:#f3f1ec;color:#6b6e73}.mk-tag.g{background:#e5f5ec;color:#178a4c}.mk-tag.b{background:#eef3fb;color:#1d4f9c}.mk-tag.r{background:#fbe9e9;color:#c93c3c}
-.mk-b{display:flex;gap:8px;margin-top:12px}.mk-b>*{flex:1;min-width:0}
-.mk button{font:inherit;cursor:pointer}.mk .mb{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:14px;border:0;background:#1c1d1f;color:#fff;font-weight:800;font-size:15px;line-height:1.2;text-decoration:none;padding:6px 10px;width:100%}
-.mk .mb.g{background:#178a4c}.mk .mb.w{background:#fff;color:#1c1d1f;border:1px solid #e6e2da}.mk .mb:disabled{opacity:.5}
-.mk .ml{border:0;background:none;color:#1d4f9c;font-weight:800;font-size:14px;padding:10px 4px 0}.mk .ml.r{color:#c93c3c}
-.mk-g{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e9e5dd;border-radius:14px;padding:4px;margin-bottom:12px}.mk-g button{border:0;background:none;min-height:44px;border-radius:11px;font-weight:800;font-size:15px;color:#6b6e73}.mk-g button.on{background:#fff;color:#1c1d1f}
-.mk-f{display:flex;align-items:center;gap:12px}.mk-f>div{flex:1;min-width:0}.mk-sw{flex:none;width:56px;height:32px;border-radius:999px;border:0;background:#d5d0c6;position:relative;padding:0}.mk-sw::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}.mk-sw.on{background:#178a4c}.mk-sw.on::after{transform:translateX(24px)}
-.mk label,.mk-pf label{display:block;font-size:13px;font-weight:700;color:#6b6e73;margin:12px 0 6px}
-.mk input,.mk select,.mk textarea{width:100%;font:inherit;font-size:16px;height:48px;padding:0 12px;border:1px solid #e6e2da;border-radius:12px;background:#fff;color:#1c1d1f}.mk textarea{height:auto;min-height:84px;padding:11px 12px;resize:vertical}
-.mk .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mk .g2>div{min-width:0}
-.mk-ac{border:1px solid #e6e2da;border-radius:12px;margin-top:4px;overflow:hidden;background:#fff}.mk-ac button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f0ede7;background:none;padding:12px;font-size:15px;font-weight:600;color:#1c1d1f}.mk-ac button:last-child{border-bottom:0}
-.mk-e{color:#6b6e73;font-size:15px;line-height:1.5;text-align:center;padding:26px 14px}.mk-err{color:#c93c3c;font-weight:700;font-size:14px;margin:10px 2px 0;min-height:20px}
-.mk-map{height:46vh;min-height:280px;border-radius:16px;overflow:hidden;border:1px solid #e6e2da;margin-bottom:12px;background:#e9e6df;position:relative;z-index:0}
-.mk-bid{display:flex;align-items:center;gap:10px;border-top:1px solid #efebe4;padding:10px 0 0;margin-top:10px}.mk-bid>div{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}.mk-bid small{display:block;color:#6b6e73;font-weight:600}.mk-bid .mk-x{color:#c93c3c!important;min-width:44px}.mk-bid .mb{width:auto;flex:none;min-height:42px}
-.mk-rt{display:grid;grid-template-columns:20px 1fr;gap:2px 8px;margin-top:10px}.mk-rt i{font-style:normal;font-size:15px;line-height:1.4;text-align:center}.mk-rt b{font-size:16px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}.mk-rt small{grid-column:2;font-size:14px;font-weight:700;color:#6b6e73;margin-bottom:6px;line-height:1.4;overflow-wrap:anywhere}
-.mk-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mk-ch span{font-size:12px;font-weight:800;border-radius:8px;padding:5px 8px;background:#f3f1ec;color:#1c1d1f}
-.mk-rq{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mk-rq button{border:1px solid #e6e2da;background:#fff;border-radius:999px;min-height:42px;padding:6px 14px;font-weight:700;font-size:14px;color:#6b6e73}.mk-rq button.on{background:#1c1d1f;border-color:#1c1d1f;color:#fff}
-.mk .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.mk .g3>div{min-width:0}.mk h3{font-size:16px;font-weight:800;margin:0}.mk input.bad{border-color:#c93c3c}
-.mk-st{display:flex;gap:2px;margin-top:8px}.mk-st button{border:0;background:none;font-size:30px;line-height:1;padding:4px 6px;color:#d5d0c6}.mk-st button.on{color:#e0a100}
-.tbx-dlg .mk-pf input{margin:0}.mk-pf{margin:0 0 6px}
-.mk-doc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mk-doc button,.mk-doc a{border:1px solid #e6e2da;background:#fff;border-radius:10px;min-height:40px;padding:6px 12px;font:inherit;font-size:14px;font-weight:800;color:#1c1d1f;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.mk-doc .hot{background:#178a4c;border-color:#178a4c;color:#fff}.mk-doc .warn{border-color:#e0a100;background:#fff8e1}
-.mk-pay{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #efebe4;margin-top:10px;padding-top:10px;font-size:14px;font-weight:700;color:#6b6e73}.mk-pay b{color:#1c1d1f}.mk-pay.late b{color:#c93c3c}.mk-pay .mb{width:auto;min-height:40px;font-size:14px}
-.mk-tr{font-size:13px;font-weight:700;color:#6b6e73;margin-top:4px;line-height:1.5}.mk-net{display:block;font-size:12px;font-weight:800;color:#178a4c}
-.mk-firm{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e6e2da;border-radius:14px;padding:10px 12px;margin:-4px 0 12px;font-size:14px;font-weight:700;color:#1c1d1f;width:100%;text-align:left}.mk-firm small{color:#c27c00;font-weight:800}
-.mk-att{display:block;width:100%;text-align:left;font:inherit;cursor:pointer}.mk-att b{display:block;font-size:15px;font-weight:800;color:#1c1d1f}.mk-att span{display:block;font-size:14px;font-weight:600;color:#6b6e73;margin-top:2px}
-.mk-g3,.mk-g4{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#e9e5dd;border-radius:14px;padding:4px;margin-bottom:12px}.mk-g4{grid-template-columns:repeat(4,1fr)}.mk-g3 button,.mk-g4 button{border:0;background:none;min-height:40px;border-radius:11px;font-weight:800;font-size:13px;color:#6b6e73;padding:0 4px}.mk-g3 button.on,.mk-g4 button.on{background:#fff;color:#1c1d1f}
-.mk-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.mk-kpi>div{background:#fff;border:1px solid #e6e2da;border-radius:14px;padding:10px}.mk-kpi small{display:block;font-size:12px;font-weight:700;color:#6b6e73}.mk-kpi b{display:block;font-size:17px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
-.mk-bars{display:flex;align-items:flex-end;gap:6px;height:110px}.mk-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.mk-bars i{display:block;width:100%;max-width:26px;background:#257de0;border-radius:6px 6px 2px 2px;min-height:3px}.mk-bars span{font-size:11px;font-weight:700;color:#6b6e73;margin-top:4px}
-.mk-li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #f0ede7;font-size:14px;font-weight:700}.mk-li:first-of-type{border-top:0}.mk-li span{color:#6b6e73;overflow-wrap:anywhere}
-.mk-stop{border-top:1px dashed #e6e2da;margin-top:12px;padding-top:4px}.mk-tpl{display:flex;gap:8px;margin:0 0 12px}.mk-tpl select{flex:1}
-.mk-dv{position:fixed;inset:0;z-index:9700;background:#e9e5dd;display:flex;flex-direction:column}.mk-dv>header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#fff;border-bottom:1px solid #e6e2da}.mk-dv>header b{flex:1;font:800 16px/1.2 Manrope,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mk-dv>header button{border:0;border-radius:12px;min-height:42px;padding:0 14px;font:800 14px Manrope,system-ui,sans-serif;background:#1c1d1f;color:#fff}.mk-dv>header button.x{background:#f3f1ec;color:#1c1d1f}
-.mk-dv>div{flex:1;overflow:auto;padding:12px 10px calc(16px + env(safe-area-inset-bottom))}.mk-pg{background:#fff;max-width:720px;margin:0 auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.08);padding:22px 20px;font:13px/1.45 Roboto,Arial,sans-serif;color:#1c1d1f;border-top:5px solid #00509d}
-.mk-pg h1{font-size:22px;margin:0;font-weight:800}.mk-pg .sub{color:#6b6e73;font-size:12px}.mk-pg .hd{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #dcd8d0;padding-bottom:10px;margin-bottom:12px}.mk-pg .hd .r{text-align:right}.mk-pg .hd .r b{font-size:13px}
-.mk-pg .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;border-bottom:1px solid #dcd8d0;padding-bottom:10px;margin-bottom:12px}.mk-pg .lb{font-size:10px;font-weight:800;color:#6b6e73;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}.mk-pg .bl{overflow-wrap:anywhere;margin-bottom:6px}
-.mk-pg .price{font-size:20px;font-weight:800}.mk-pg ul{margin:4px 0 0;padding-left:16px;font-size:12px}.mk-pg table{width:100%;border-collapse:collapse;margin:6px 0}.mk-pg td{padding:5px 0;vertical-align:top}.mk-pg td.n{text-align:right;white-space:nowrap}.mk-pg .tot td{border-top:1px solid #dcd8d0;font-weight:800;font-size:15px}.mk-pg .ft{color:#6b6e73;font-size:11px;text-align:center;margin-top:16px}
-.mk-short .mk-r{font-size:16px}.mk-plus{display:inline-block;font-size:12px;font-weight:800;background:#eef3fb;color:#1d4f9c;border-radius:8px;padding:2px 6px;vertical-align:middle}.mk .mk-more{display:block;width:100%;text-align:center;padding:10px 0 0;font-size:14px;color:#6b6e73}
-.mk .mk-chip{display:block;width:100%;text-align:left;border:1px solid #d8dbe0;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;font-weight:700;color:#1d4f9c}.mk .mk-chip.on{background:#1d4f9c;color:#fff;border-color:#1d4f9c}
-.mk-hl{max-height:60vh;overflow-y:auto;text-align:left}.mk-hi{display:flex;gap:10px;padding:8px 0;border-top:1px solid #eef0f3;font-size:14px;line-height:1.35}.mk-hi>span{flex:none;width:22px;text-align:center}.mk-hi small{display:block;color:#8a8d92;font-size:12px}.mk-hi div small{display:inline}.mk-hi div>small:last-child{display:block}
-.mk-bmap{height:58vh;min-height:320px;border-radius:16px;overflow:hidden;margin-bottom:10px;background:#e9e5dd}.mk-bp{display:inline-block;width:max-content;transform:translate(-50%,-100%);background:#1d4f9c;color:#fff;font:800 13px/1 Manrope,system-ui,sans-serif;padding:6px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}.mk-bp.me{background:#b87300}.mk-bp.on{background:#1f7a3f;transform:translate(-50%,-100%) scale(1.12)}
-.mk-inv{background:#f4f8ff;border-color:#d9e5f7}
-@media (min-width:1000px){.mk{max-width:1240px;padding-left:24px;padding-right:24px}.mk-fm{max-width:760px;margin:0 auto}
-  .mk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:start}.mk-list>.mk-c{margin:0}.mk-list>.mk-s,.mk-list>.mk-bmap,.mk-list>.mk-bsel,.mk-list>.mk-e{grid-column:1/-1}
-  .mk-bsel{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:start}.mk-bsel>.mk-c{margin:0}.mk-bmap{height:62vh}
-  .mk-home{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "c b";gap:0 24px;align-items:start}.mk-ha{grid-area:a}.mk-hb{grid-area:b;position:sticky;top:12px}.mk-hc{grid-area:c}.mk-hb .mk-map{height:52vh}
-  .mk-drv{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}.mk-drv .mk-map{position:sticky;top:12px;height:calc(100vh - 150px);margin:0}
-}
-.mk-att{box-shadow:inset 4px 0 0 #c93c3c,0 1px 2px rgba(0,0,0,.04)!important;background:#fffafa!important}
-.tbnav .ic{position:relative}.mk-nb{position:absolute;top:-4px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#c93c3c;color:#fff;font:800 10px/17px Manrope,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
-.mk-g4 .mk-badge{min-width:0;width:8px;height:8px;padding:0;font-size:0;line-height:0;vertical-align:super;margin-left:2px}
-.mk-badge{display:inline-block;min-width:18px;padding:1px 5px;border-radius:9px;background:#c93c3c;color:#fff;font-size:11px;font-weight:800;text-align:center;line-height:16px}
-.mk-chat{position:fixed;inset:0;z-index:9800;background:#f4f5f7;font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1d1f;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-.mk-chh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid #e3e5e8;font-size:15px}.mk-chh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mk-chh button{border:0;background:#eef0f3;border-radius:10px;width:40px;height:40px;font-size:18px}
-.mk-chl{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}.mk-m{max-width:80%;align-self:flex-start;background:#fff;border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:15px;line-height:1.35;box-shadow:0 1px 2px rgba(0,0,0,.06);word-wrap:break-word}
-.mk-m.me{align-self:flex-end;background:#1d4f9c;color:#fff;border-radius:14px 14px 4px 14px}.mk-m small{display:block;font-size:11px;opacity:.6;margin-top:3px}
-.mk-chq{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 0;background:#fff}.mk-chq button{flex:none;border:1px solid #d8dbe0;background:#fff;border-radius:16px;padding:6px 10px;font-size:13px}
-.mk-chf{display:flex;gap:8px;padding:10px;background:#fff}.mk-chf input{flex:1;margin:0;min-width:0;font:inherit;font-size:16px;height:48px;padding:0 14px;border:1px solid #e6e2da;border-radius:24px;background:#fff;color:#1c1d1f}.mk-chf button{border:0;border-radius:24px;width:56px;height:48px;background:#1f7a3f;color:#fff;font-size:20px}
-.tbx-dlg .mk-bl button{background:none;color:#1d4f9c;width:auto;min-height:0;height:auto;padding:6px 10px 6px 0;font-size:14px;font-weight:800;border:0;flex:none}.tbx-dlg .mk-bl button.r{color:#c93c3c}
-.mk-bl{display:block;margin-top:2px}.mk-bl .ml{padding:4px 8px 4px 0;font-size:13px}
-.mk-rv{border-top:1px solid #eef0f3;padding:8px 0;font-size:14px}.mk-rv small{color:#8a8d92}
-.mk-fbar{display:flex;gap:8px;margin-bottom:10px}.mk-fbar input{flex:1}.mk-fp{padding-top:2px}
-.mk-pf .chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;font-weight:700}.mk-pf .chk input{width:22px;height:22px;flex:none}.mk-pf h4{margin:16px 0 0;font-size:13px;font-weight:800;color:#1c1d1f}`;
 
 export function makeMarket(X) {
   const { sb, tr, esc, tbDialog, tbxToast, isNetErr, noTable, km: dist, ago, gps, leaflet, search, town, route, tolls, revGeo, PAGE, TOP, CFG, myName, reloadAll, OFF, isNative, bg, user, pdf, save, drive, driveConnect, pickFiles, shrinkPhoto, shareUrl } = X;
@@ -122,7 +56,6 @@ export function makeMarket(X) {
       tbxToast('✓ Збережено', 1500); return true;
     }
   }
-  const phoneOf = (s) => { const n = String(s).replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(n) ? n.slice(1) : null; };
   const NOTE = { rename: 'Змінив назву фірми – перевір ще раз', no_vat: 'Без UID', no_name: 'UID дійсний, але ця країна не показує назву фірми', down: 'База ЄС не відповіла', used: 'Цей UID уже має інший логіст', non_eu: 'Країни немає в базі ЄС', vies: 'UID дійсний, назва з бази ЄС', owner: 'Підтверджено вручну' };
   /* the app owner: dispatchers' companies, waiting ones first */
   async function firmsCount(ov) {
@@ -153,16 +86,8 @@ export function makeMarket(X) {
   /* ---------- documents of a load: firm data, terms of the exchange (the rest lives in boot) ---------- */
   const EU = 'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
   const VAT_STD = { AT: 20, DE: 19, PL: 23, CZ: 21, SK: 23, HU: 27, SI: 22, HR: 25, IT: 22, FR: 20, NL: 21, BE: 21, LU: 17, ES: 21, PT: 23, RO: 21, BG: 20, LT: 21, LV: 21, EE: 24, FI: 25.5, SE: 25, DK: 25, IE: 23, EL: 24, CY: 19, MT: 18 };
-  const firmOf = (p) => (p && p.firm) || {};
-  const ccOf = (p) => { const v = String((p && p.vat) || '').slice(0, 2).toUpperCase(); return /^[A-Z]{2}$/.test(v) ? v : (firmOf(p).country || ''); };
-  const firmReady = (p) => !!(p && (p.company || p.name) && firmOf(p).addr && firmOf(p).city && firmOf(p).country);
-  const orderNo = (l) => 'TB-' + String(l.created_at || '').slice(2, 10).replace(/-/g, '') + '-' + String(l.id).slice(0, 4).toUpperCase();
-  const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-  const dmy = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('.') : '');
-  const fname = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   const docsGet = async (ns, id) => { const { data, error } = await sb.from('docs').select('data').eq('user_id', user().id).eq('ns', ns).eq('id', id).maybeSingle(); if (error) throw error; return data ? data.data : null; };
   const docsPut = async (ns, id, data) => { const { error } = await sb.from('docs').upsert({ user_id: user().id, ns, id, data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,ns,id' }); if (error) throw error; };
-  const partyOf = (p) => { const f = firmOf(p); return { company: p.company || '', name: p.name || '', phone: p.phone || '', vat: p.vat || '', email: f.email || '', addr: f.addr || '', zip: f.zip || '', city: f.city || '', country: f.country || '', vies: f.vies || p.vat_address || '', gisa: f.gisa || '' }; };
   /* company address, UID, e-mail; for drivers also licence, CMR insurance and bank details (bank stays in the driver's own data) */
   async function firmDialog(why) {
     try { me = await rpc('tb_me'); } catch (e) { await fail(e); return false; }
@@ -254,44 +179,6 @@ export function makeMarket(X) {
     }
   }
   /* documents open inside the app first (the same content as the PDF); «PDF» saves or shares the file */
-  const money = (n) => Number(n || 0).toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  const pty = (p) => [p.company || p.name, p.addr, [p.zip, p.city].filter(Boolean).join(' ') + (p.country ? (p.zip || p.city ? ', ' : '') + p.country : ''), p.vies && !p.addr ? p.vies : '', p.vat ? 'UID / VAT: ' + p.vat : '', p.gisa ? 'GISA: ' + p.gisa : '', [p.name && p.company ? p.name : '', p.phone ? '+' + String(p.phone).replace(/^\+/, '') : ''].filter(Boolean).join(' · '), p.email].filter((x) => x && String(x).trim());
-  const blk = (label, lines, plain) => `<div class="bl"><div class="lb">${esc(label)}</div>${lines.filter((x) => x && String(x).trim()).map((x, i) => (i === 0 && !plain ? '<b>' + esc(x) + '</b>' : esc(x).replace(/\n/g, '<br>'))).join('<br>')}</div>`;
-  const sigSvg = (st) => `<svg viewBox="0 0 1000 400" style="width:100%;max-width:300px;height:auto;border:1px solid #dcd8d0;border-radius:8px;background:#fff"><path d="${(st || []).map((q) => q.map((pt, i) => (i ? 'L' : 'M') + pt[0] + ' ' + pt[1]).join('')).join('')}" fill="none" stroke="#1c1d1f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  function docHTML(kind, o) {
-    if (kind === 'ecmr') {
-      const sg = (s, t) => blk(t, !s || !s.signed ? ['– noch nicht unterschrieben / not signed yet –'] : [s.name + (s.company ? ', ' + s.company : ''), s.contact, new Date(s.signed).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }),
-        s.geo ? 'GPS ' + Number(s.geo.lat).toFixed(4) + ', ' + Number(s.geo.lng).toFixed(4) + (s.dist != null ? ' · ' + s.dist + ' km' : '') : 'GPS: –', s.same_device ? '⚠️ Auf dem Telefon des Fahrers / on the driver’s phone' : 'Eigenes Gerät / own device', s.remarks ? 'Vorbehalte / Reservations: ' + s.remarks : ''].filter(Boolean)) + (s && s.signed ? sigSvg(s.strokes) : '');
-      return `<div class="mk-pg"><div class="hd"><div><h1>Frachtbrief (e-CMR)</h1><div class="sub">Consignment note</div></div><div class="r"><b>Nr. ${esc(o.no)}</b><div class="sub">${dmy(o.date)}</div></div></div>
-        <div class="two">${blk('Absender / Sender', pty(o.logist))}${blk('Frachtführer / Carrier', pty(o.driver).concat(o.vehicle ? ['Fahrzeug: ' + o.vehicle] : [], o.drv ? ['Fahrer: ' + o.drv] : []))}</div>
-        <div class="two">${blk('Übernahme / Taking over', [o.from.label, o.from.addr !== o.from.label ? o.from.addr : '', dmy(o.from.date)])}${blk('Ablieferung / Delivery', [o.to.label, o.to.addr !== o.to.label ? o.to.addr : '', dmy(o.to.date)])}</div>
-        ${blk('Güter / Goods', o.cargo.length ? o.cargo : ['–'])}${o.note ? blk('Anweisungen / Instructions', [o.note], true) : ''}
-        <div class="two" style="margin-top:12px">${'<div>' + sg(o.sigs.sender, 'Absender – Übernahme / Sender') + '</div><div>' + sg(o.sigs.receiver, 'Empfänger – erhalten / Consignee') + '</div>'}</div>
-        <div class="ft">Erstellt mit TB Transport · e-CMR</div></div>`;
-    }
-    if (kind === 'order') {
-      const st = (o.stops || []).map((x) => (x.type === 'l' ? 'Beladung / Loading: ' : 'Entladung / Unloading: ') + [x.label, x.addr && x.addr !== x.label ? x.addr : '', dmy(x.date) + (x.time ? ', ' + x.time : '')].filter(Boolean).join(' · '));
-      return `<div class="mk-pg"><div class="hd"><div><h1>Transportauftrag</h1><div class="sub">Transport order</div></div><div class="r"><b>Nr. ${esc(o.no)}</b><div class="sub">${dmy(o.date)}</div></div></div>
-        <div class="two">${blk('Auftraggeber / Client', pty(o.logist))}${blk('Auftragnehmer / Carrier', pty(o.driver))}</div>
-        <div class="two">${blk('Beladung / Loading', [o.from.label, o.from.addr !== o.from.label ? o.from.addr : '', dmy(o.from.date) + (o.from.time ? ', ' + o.from.time : '')])}${blk('Entladung / Unloading', [o.to.label, o.to.addr !== o.to.label ? o.to.addr : '', dmy(o.to.date) + (o.to.time ? ', ' + o.to.time : '')])}</div>
-        ${st.length ? `<div style="border-bottom:1px solid #dcd8d0;padding-bottom:10px;margin-bottom:12px">${blk('Zwischenstopps / Stops', st, true)}</div>` : ''}
-        <div class="two">${blk('Ladung / Cargo', o.cargo.length ? o.cargo : ['–'])}${blk('Strecke / Distance', [o.km ? '~' + o.km + ' km' : '–'])}</div>
-        ${o.note ? blk('Hinweise / Notes', [o.note], true) : ''}${o.priv ? blk('Referenz, Kontakt / Reference, contact', [o.priv], true) : ''}
-        <div style="border-top:1px solid #dcd8d0;margin-top:10px;padding-top:10px"><div class="lb">Vereinbarter Preis / Agreed price</div><div class="price">${money(o.price)} netto</div><div class="sub">zzgl. USt., falls anwendbar / plus VAT if applicable</div>
-        <div style="margin-top:8px">Zahlungsziel / Payment term: ${+o.pay ? o.pay + ' Tage / days' : 'sofort / immediately'} nach Erhalt von Rechnung und unterschriebenem CMR / after receipt of invoice and signed CMR</div></div>
-        <div style="border-top:1px solid #dcd8d0;margin-top:10px;padding-top:10px"><div class="lb">Bedingungen / Terms</div><ul><li>Für die Beförderung gilt das CMR-Übereinkommen. / The carriage is subject to the CMR Convention.</li><li>Umladen, Beiladen oder Weitergabe an Dritte nur mit Zustimmung des Auftraggebers. / No reloading, groupage or subcontracting without the client’s consent.</li><li>Änderungen und Wartezeiten werden über die App oder schriftlich vereinbart. / Changes and waiting times are agreed in the app or in writing.</li><li>Der Frachtführer bestätigt eine gültige CMR-Versicherung. / The carrier confirms valid CMR insurance.</li></ul></div>
-        <div class="two" style="border:0;margin-top:12px">${blk('Erteilt / Issued', [o.logist.company || o.logist.name, 'in TB Transport · ' + dmy(o.ok.logist)])}${blk('Bestätigt / Confirmed', o.ok.driver ? [o.driver.company || o.driver.name, 'in TB Transport · ' + dmy(o.ok.driver)] : ['–', 'noch nicht bestätigt / not confirmed yet'])}</div>
-        <div class="ft">Erstellt mit TB Transport · Created with TB Transport</div></div>`;
-    }
-    return `<div class="mk-pg"><div class="hd"><div><h1>Rechnung</h1><div class="sub">Invoice</div></div><div class="r"><b>Nr. ${esc(o.no)}</b><div class="sub">${dmy(o.date)}</div></div></div>
-      <div class="two">${blk('Rechnungssteller / Seller', pty(o.seller))}${blk('Rechnungsempfänger / Bill to', pty(o.buyer))}</div>
-      <div class="sub">Leistungsdatum / Date of service: ${dmy(o.service)}${o.ref ? ' · ' + esc(o.ref) : ''}</div>
-      <table><tr><td class="lb">Leistung / Service</td><td class="lb n">Netto / Net</td></tr>${o.lines.map((x) => `<tr><td style="white-space:pre-line">${esc(x.text)}</td><td class="n">${money(x.net)}</td></tr>`).join('')}</table>
-      <table><tr><td>Summe netto / Net</td><td class="n">${money(o.net)}</td></tr><tr><td>USt. ${esc(o.rate)} % / VAT</td><td class="n">${money(o.vat)}</td></tr><tr class="tot"><td>Gesamt / Total</td><td class="n">${money(o.total)}</td></tr></table>
-      ${o.note ? `<div style="margin:8px 0">${esc(o.note)}</div>` : ''}<div style="border-top:1px solid #dcd8d0;padding-top:10px;margin-top:10px">Zahlbar bis / Payable by: <b>${dmy(o.due)}</b> ohne Abzug / without deduction</div>
-      ${o.bank && o.bank.iban ? `<div style="margin-top:10px">${blk('Bankverbindung / Bank details', [o.bank.name || o.seller.company, 'IBAN: ' + o.bank.iban + (o.bank.bic ? '   BIC: ' + o.bank.bic : ''), 'Verwendungszweck / Reference: ' + o.no])}</div>` : ''}
-      <div class="ft">${esc([o.seller.company, o.seller.vat ? 'UID ' + o.seller.vat : '', 'Erstellt mit TB Transport'].filter(Boolean).join(' · '))}</div></div>`;
-  }
   /* full-screen view; the back button closes it */
   function docOpen(kind, o, name) {
     const v = document.createElement('div'); v.className = 'mk-dv'; v.setAttribute('data-noi18n', '');
@@ -1274,11 +1161,3 @@ export function makeMarket(X) {
   const meSave = (v) => rpc('tb_me_set', { p_role: role(), p_name: v.name, p_company: v.company || null, p_phone: v.phone, p_vehicle: v.vehicle || null });
   return { on, role, init, signUpOn, signedOut, profile, switchRole, boot, bgKeep, addTab, fromPush, firms, firmsCount, firm: firmDialog, fleet: fleetDialog, meGet, meSave, phoneOf };
 }
-const ICON = {
-  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
-  box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
-  van: '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
-  log: '<path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 8h5M9 12h5M5 18a2 2 0 0 1 2-2h11"/>',
-  exp: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
-  plan: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'
-};
