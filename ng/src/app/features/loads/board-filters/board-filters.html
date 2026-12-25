@@ -1,0 +1,121 @@
+<div class="bar">
+  <input
+    #q
+    type="search"
+    autocomplete="off"
+    data-f="q"
+    [value]="filters().q"
+    [placeholder]="'loads.search' | t"
+    [attr.aria-label]="'loads.search' | t"
+    (input)="set('q', q.value)"
+  />
+  <button type="button" class="fbtn" [attr.aria-expanded]="open()" (click)="toggle()">
+    ⚙️{{ count() ? ' ' + count() : '' }}
+  </button>
+</div>
+@if (back(); as bk) {
+  <button
+    type="button"
+    class="chip"
+    [class.on]="filters().back"
+    (click)="set('back', !filters().back)"
+  >
+    🔁 {{ 'loads.back' | t: { place: bk.to_label } }}
+  </button>
+}
+<select
+  #r
+  data-f="km"
+  [attr.aria-label]="'loads.distance' | t"
+  (change)="radiusChange.emit(+r.value)"
+>
+  @for (x of radii; track x) {
+    <option [value]="x" [selected]="x === radius()">
+      {{ x ? ('loads.closerThan' | t: { n: x }) : ('loads.anyDistance' | t) }}
+    </option>
+  }
+</select>
+@if (open()) {
+  <div class="panel">
+    <div class="g2">
+      <label>
+        {{ 'loads.f.date' | t }}
+        <select #d (change)="setDate(d.value)">
+          @for (o of dates; track o) {
+            <option [value]="o" [selected]="filters().date === o">
+              {{ 'loads.f.date.' + o | t }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ 'loads.f.kmin' | t }}
+        <select #k (change)="set('kmin', +k.value)">
+          <option value="0" [selected]="!filters().kmin">{{ 'loads.f.anyPrice' | t }}</option>
+          @for (x of kmins; track x) {
+            <option [value]="x" [selected]="filters().kmin === x">≥ {{ x.toFixed(2) }} €/km</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="g2">
+      <label>
+        {{ 'loads.f.body' | t }}
+        <select #b (change)="set('body', b.value)">
+          <option value="any" [selected]="filters().body === 'any'">
+            {{ 'loads.f.anyBody' | t }}
+          </option>
+          @for (x of bodies; track x) {
+            <option [value]="x" [selected]="filters().body === x">
+              {{ 'loads.body.' + x | t }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ 'loads.f.wmax' | t }}
+        <input
+          #w
+          inputmode="numeric"
+          placeholder="950"
+          [value]="filters().wmax || ''"
+          (change)="set('wmax', +w.value || 0)"
+        />
+      </label>
+    </div>
+    <label>
+      {{ 'loads.f.sort' | t }}
+      <select #s (change)="setSort(s.value)">
+        @for (o of sorts; track o) {
+          <option [value]="o" [selected]="filters().sort === o">
+            {{ 'loads.f.sort.' + o | t }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (count()) {
+      <button type="button" class="lnk" (click)="reset()">{{ 'loads.f.reset' | t }}</button>
+    }
+    <tb-button kind="ghost" wide (pressed)="alertAdd.emit()"
+      >🔔 {{ 'loads.alert.add' | t }}</tb-button
+    >
+    @if (alerts()?.length) {
+      <h4>🔔 {{ 'loads.alert.mine' | t }}</h4>
+      @for (a of alerts(); track a.id) {
+        <div class="al">
+          <button type="button" class="lnk" (click)="alertUse.emit(a)">
+            {{ alertText(a).length ? alertText(a).join(' · ') : ('loads.alert.all' | t) }}
+          </button>
+          <button
+            type="button"
+            class="lnk bad"
+            [attr.aria-label]="'common.delete' | t"
+            (click)="alertDel.emit(a)"
+          >
+            ✕
+          </button>
+        </div>
+      }
+    }
+  </div>
+}

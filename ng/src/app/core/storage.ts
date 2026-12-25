@@ -18,6 +18,9 @@ export const KEYS = {
   nbAsked: 'tb_nb_asked',
   nbHash: 'tb_nb_hash',
   nbLoads: 'tb_nb_loads',
+  loadsView: 'tb_mk_view',
+  loadsKm: 'tb_mk_km',
+  loadsFilters: 'tb_mk_f',
 } as const;
 /** the name chosen in «Friends on the road», per account */
 export const nickKey = (uid: string): `tb_nick_${string}` => `tb_nick_${uid}`;

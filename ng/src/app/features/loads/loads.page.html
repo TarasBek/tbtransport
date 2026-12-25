@@ -1,0 +1,88 @@
+<h1 class="title">📦 {{ 'nav.loads' | t }}</h1>
+<tb-chips [options]="tabs()" [value]="view()" (valueChange)="setView($event)" />
+@if (error()) {
+  <p class="warn">📴 {{ 'loads.offlineCopy' | t }}</p>
+}
+
+@if (!data()) {
+  <p class="hint">⏳ {{ 'common.loading' | t }}</p>
+} @else if (view() === 'board') {
+  <div class="free" [class.on]="!!data()?.free">
+    <span>
+      {{ data()?.free ? '🟢 ' + ('loads.freeIs' | t) : '⚪ ' + ('loads.freeNot' | t) }}
+      <small>{{ 'loads.freeHint' | t }}</small>
+    </span>
+    <tb-button small [kind]="data()?.free ? 'ghost' : 'primary'" (pressed)="toggleFree()">
+      {{ (data()?.free ? 'loads.freeOff' : 'loads.freeOnBtn') | t }}
+    </tb-button>
+  </div>
+  <tb-board-filters
+    [filters]="filters()"
+    [radius]="radius()"
+    [back]="back()"
+    [alerts]="alerts()"
+    (changed)="setFilters($event)"
+    (radiusChange)="setRadius($event)"
+    (panel)="panel($event)"
+    (alertAdd)="alertAdd()"
+    (alertUse)="alertUse($event)"
+    (alertDel)="alertDel($event)"
+  />
+  <p class="hint">{{ 'loads.found' | t: { n: items().length } }}</p>
+  @for (it of items(); track it.l.id) {
+    <tb-board-card
+      [load]="it.l"
+      [dist]="it.d"
+      [net]="net(it.l, it.d)"
+      [open]="open().has(it.l.id)"
+      [unread]="unread(it.l.id)"
+      (flip)="flip(it.l.id)"
+      (act)="onBoard(it.l, $event, it.d)"
+    />
+  } @empty {
+    <div class="empty">
+      <p>
+        📭 <b>{{ 'loads.emptyBoard' | t }}</b>
+      </p>
+      <p class="hint">{{ 'loads.emptyHint' | t }}</p>
+    </div>
+  }
+} @else {
+  @for (l of activeList(); track l.id) {
+    <tb-mine-card
+      [load]="l"
+      [open]="open().has(l.id)"
+      [unread]="unread(l.id)"
+      [today]="today"
+      (flip)="flip(l.id)"
+      (act)="onMine(l, $event)"
+    />
+  } @empty {
+    <div class="empty">
+      <p class="hint">{{ 'loads.emptyMine' | t }}</p>
+    </div>
+  }
+  @if (data()?.lost?.length) {
+    <h2>{{ 'loads.lost' | t }}</h2>
+    @for (l of data()?.lost ?? []; track l.id) {
+      <div class="empty">
+        <p class="r">{{ l.from_label }} → {{ l.to_label }}</p>
+        <p class="hint">{{ (l.cancelled ? 'loads.lostCancelled' : 'loads.lostOther') | t }}</p>
+      </div>
+    }
+  }
+  @if (done().length) {
+    <h2>{{ 'loads.done' | t }}</h2>
+    @for (l of done(); track l.id) {
+      <tb-mine-card
+        [load]="l"
+        [open]="open().has(l.id)"
+        [unread]="unread(l.id)"
+        [today]="today"
+        (flip)="flip(l.id)"
+        (act)="onMine(l, $event)"
+      />
+    }
+  }
+}
+<button type="button" class="old" (click)="openOld()">{{ 'loads.oldPage' | t }} ↗</button>

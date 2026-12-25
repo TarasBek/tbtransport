@@ -15,7 +15,7 @@ const MENU: readonly (Omit<TabItem, 'label'> & { key: string })[] = [
   { id: 'trips', key: 'nav.trips', icon: 'trips', route: '/trips' },
   { id: 'expenses', key: 'nav.expenses', icon: 'receipt', route: '/expenses' },
   { id: 'planner', key: 'nav.planner', icon: 'map', href: '../planer.html' },
-  { id: 'loads', key: 'nav.loads', icon: 'box', href: '../loads.html' },
+  { id: 'loads', key: 'nav.loads', icon: 'box', route: '/loads' },
   { id: 'cabinet', key: 'nav.cabinet', icon: 'user', route: '/cabinet' },
 ];
 const NO_MENU = ['/login', '/showcase'];

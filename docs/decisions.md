@@ -52,3 +52,11 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
     the new app only shows and copies that link.
 20. **Cabinet demo.** Profile, password, sign out, idea and parts work in memory (`core/demo-cabinet.ts`);
     deleting the account always refuses in the demo – the safer choice.
+21. **Loads, step 1: the driver's side.** Board (search, filters, distance, return load, alerts, «I'm free»),
+    take / own price / counter offer / decline, «Mine» (confirm the order, next step, cancel, rating, «money
+    came»). A delivered load writes its logbook trip as the old app does. Chat, order PDF, e-CMR, CMR photos,
+    invoice and history still open the old page; the dispatcher's side comes next.
+22. **Net per load uses average tolls.** The old app asked TomTom for the tolls of each route; the new screen
+    uses the driver's own toll per km from his expenses (or 0.03 €/km) until the route tolls move too.
+23. **Shared settings keys.** Filters (`tb_mk_f`), distance (`tb_mk_km`), tab (`tb_mk_view`) and the offline copy
+    («loads») keep the old app's keys and shape, so switching between both apps keeps the choices.

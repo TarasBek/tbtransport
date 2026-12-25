@@ -1,0 +1,26 @@
+<div class="top">
+  <div><ng-content select="[tag]" /></div>
+  <tb-load-price [load]="load()" [logist]="logist()" />
+</div>
+<p class="r">
+  {{ load().from_label }} <i>→</i> {{ load().to_label }}
+  @if (stops()) {
+    <span class="plus">+{{ stops() }}</span>
+  }
+  @if (unread()) {
+    <span class="plus hot">💬 {{ unread() }} {{ 'loads.new' | t }}</span>
+  }
+  @if (newBids()) {
+    <span class="plus hot">🙋 {{ newBids() }} {{ 'loads.new' | t }}</span>
+  }
+</p>
+<p class="s">
+  📅 {{ load().load_date | tbDate: 'day' }}{{ load().load_time ? ', ' + load().load_time : '' }}
+  @if (load().unload_date && load().unload_date !== load().load_date) {
+    → {{ load().unload_date ?? '' | tbDate: 'day' }}
+  }
+  {{ load().km ? ' · ' + load().km + ' km' : ''
+  }}{{ load().weight ? ' · ' + load().weight + ' kg' : '' }}
+</p>
+<tb-arrived [load]="load()" [logist]="logist()" />
+<ng-content />

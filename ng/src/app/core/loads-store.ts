@@ -1,0 +1,147 @@
+/* 📦 The loads exchange (database functions tb_loads_*, tb_free_*, tb_load_* in supabase/market.sql).
+   A copy stays on the phone (key «loads», as in the old app), so the lists open without internet. */
+import { Injectable, inject, signal } from '@angular/core';
+import { type Load } from '../lib/loads.model';
+import { Auth } from './auth';
+import { OfflineDb } from './offline-db';
+import { SUPABASE } from './supabase';
+
+export interface FreeMe {
+  place?: string;
+  until?: string;
+}
+export interface LoadsData {
+  mine: Load[];
+  board: Load[];
+  free: FreeMe | null;
+  lost: Load[];
+  /** unread chat messages per load (and driver, for a dispatcher) */
+  unread: Unread[];
+}
+export interface Unread {
+  load: string;
+  driver?: string;
+  n: number;
+}
+export interface Reviews {
+  stars?: { avg?: number; n: number };
+  list?: { stars: number; text?: string; at?: string; by?: string }[];
+}
+export interface Alert {
+  id: number;
+  q?: string;
+  kmin?: number | string;
+  body?: string;
+  wmax?: number | string;
+  r?: number;
+}
+/* the same shape as the old app's copy, so both can read it */
+const EMPTY: LoadsData = { mine: [], board: [], free: null, lost: [], unread: [] };
+
+@Injectable({ providedIn: 'root' })
+export class LoadsStore {
+  private readonly sb = inject(SUPABASE);
+  private readonly auth = inject(Auth);
+  private readonly offline = inject(OfflineDb);
+  /** null while the first copy loads */
+  readonly data = signal<LoadsData | null>(null);
+  /** translation key or error code of the last failed reload; the copy on the phone is still shown */
+  readonly error = signal('');
+
+  async rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
+    const { data, error } = await this.sb.rpc(fn, args);
+    if (error) throw error;
+    return data as T;
+  }
+
+  /** the driver's lists; on failure the copy from the phone */
+  async load(): Promise<void> {
+    const uid = this.uid();
+    try {
+      const [mine, board, free, lost, unread] = await Promise.all([
+        this.rpc<Load[]>('tb_loads_mine'),
+        this.rpc<Load[]>('tb_loads_board'),
+        this.rpc<FreeMe | null>('tb_free_me'),
+        this.rpc<Load[]>('tb_bids_lost').catch(() => []),
+        this.rpc<Unread[]>('tb_msg_unread').catch(() => []),
+      ]);
+      const d: LoadsData = {
+        mine: (mine ?? []).filter((l) => !l.own),
+        board: board ?? [],
+        free,
+        lost: lost ?? [],
+        unread: unread ?? [],
+      };
+      this.data.set(d);
+      this.error.set('');
+      await this.offline
+        .saveKey(uid, 'loads', d)
+        .catch(() => undefined); /* the copy is only a convenience */
+    } catch (e) {
+      this.error.set(String((e as { message?: string }).message ?? e));
+      if (!this.data()) this.data.set((await this.offline.key<LoadsData>(uid, 'loads')) ?? EMPTY);
+    }
+  }
+
+  take(id: string, price: number): Promise<unknown> {
+    return this.rpc('tb_load_take', { p_id: id, p_price: price });
+  }
+  bid(id: string, price: number): Promise<unknown> {
+    return this.rpc('tb_load_bid', { p_id: id, p_price: price });
+  }
+  unbid(id: string): Promise<unknown> {
+    return this.rpc('tb_bid_drop', { p_id: id });
+  }
+  decline(id: string): Promise<unknown> {
+    return this.rpc('tb_load_decline', { p_id: id });
+  }
+  step(id: string, status: string): Promise<unknown> {
+    return this.rpc('tb_load_step', { p_id: id, p_status: status });
+  }
+  orderOk(id: string): Promise<unknown> {
+    return this.rpc('tb_order_ok', { p_id: id });
+  }
+  cancel(id: string): Promise<unknown> {
+    return this.rpc('tb_load_cancel', { p_id: id });
+  }
+  rate(id: string, stars: number, text: string | null): Promise<unknown> {
+    return this.rpc('tb_load_rate', { p_id: id, p_stars: stars, p_text: text });
+  }
+  paid(id: string, yes: boolean): Promise<unknown> {
+    return this.rpc('tb_load_paid', { p_id: id, p_paid: yes });
+  }
+  position(lat: number, lng: number): Promise<unknown> {
+    return this.rpc('tb_load_pos', { p_lat: lat, p_lng: lng });
+  }
+  /** «I am free»: where and for how many hours; 0 hours switches it off */
+  free(at: [number, number] | null, place: string, hours: number): Promise<unknown> {
+    return this.rpc('tb_free_set', {
+      p_lat: at?.[0] ?? null,
+      p_lng: at?.[1] ?? null,
+      p_place: place || null,
+      p_hours: hours,
+    });
+  }
+  alerts(): Promise<Alert[]> {
+    return this.rpc<Alert[]>('tb_alerts_list').then((r) => r ?? []);
+  }
+  addAlert(a: Omit<Alert, 'id'>): Promise<unknown> {
+    return this.rpc('tb_alert_add', { p: a });
+  }
+  delAlert(id: number): Promise<unknown> {
+    return this.rpc('tb_alert_del', { p_id: id });
+  }
+  /** a counter offer from the dispatcher, accepted */
+  counterOk(id: string, price: number): Promise<unknown> {
+    return this.rpc('tb_counter_ok', { p_id: id, p_price: price });
+  }
+  reviews(id: string): Promise<Reviews | null> {
+    return this.rpc<Reviews | null>('tb_reviews', { p_id: id, p_driver: null });
+  }
+
+  uid(): string {
+    const u = this.auth.user();
+    if (!u) throw new Error('not_signed_in');
+    return u.id;
+  }
+}

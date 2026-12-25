@@ -1,0 +1,173 @@
+<ng-template #hint>
+  @if (load().status === 'delivered') {
+    <p class="s">
+      @if (!pods().length) {
+        📷 {{ 'loads.addCmr' | t }}
+      } @else if (!load().inv) {
+        🧾 {{ 'loads.makeInvoice' | t }}
+      } @else if (load().paid_at) {
+        ✓ {{ 'loads.paid' | t }}
+      } @else if (late()) {
+        <b class="bad">⚠️ {{ 'loads.late' | t }}</b>
+      } @else {
+        💶 {{ 'loads.payUntil' | t }} {{ load().inv?.due ?? '' | tbDate: 'full' }}
+      }
+    </p>
+  }
+</ng-template>
+<ng-template #stepBtns>
+  @if (next(); as n) {
+    <div class="b">
+      @if (needOrder() && load().crew) {
+        <p class="s">⏳ {{ 'loads.waitFirm' | t }}</p>
+      } @else if (needOrder() && !open()) {
+        <tb-button wide (pressed)="act.emit('orderOk')">✍️ {{ 'loads.orderOk' | t }}</tb-button>
+      } @else {
+        <a class="mb" [href]="route()" target="_blank" rel="noopener">🗺 {{ 'loads.route' | t }}</a>
+        <tb-button wide (pressed)="act.emit('step')">{{ n[1] | t }}</tb-button>
+      }
+    </div>
+  }
+</ng-template>
+<ng-template #docs>
+  @if (hasDocs()) {
+    @if (load().crew && needOrder()) {
+      <p class="s">⏳ {{ 'loads.firmNotYet' | t }}</p>
+    } @else {
+      <div class="docs">
+        <button type="button" class="doc" (click)="act.emit('chat')">
+          💬 {{ 'loads.chat' | t }}
+          @if (unread()) {
+            <span class="badge">{{ unread() }}</span>
+          }
+        </button>
+        <button type="button" class="doc" (click)="act.emit('history')">
+          🕓 {{ 'loads.history' | t }}
+        </button>
+        <button type="button" class="doc" (click)="act.emit('ecmr')">✍️ e-CMR</button>
+        @if (!load().crew && !load().order_ok_at) {
+          <button type="button" class="doc hot" (click)="act.emit('orderOk')">
+            ✍️ {{ 'loads.orderOk' | t }}
+          </button>
+        }
+        @if (!load().crew) {
+          <button type="button" class="doc" (click)="act.emit('order')">
+            📄 {{ 'loads.order' | t }}{{ load().order_ok_at ? ' ✓' : '' }}
+          </button>
+        }
+        @for (f of pods(); track f.url; let i = $index) {
+          <a class="doc" [href]="f.url" target="_blank" rel="noopener"
+            >📎 CMR{{ pods().length > 1 ? ' ' + (i + 1) : '' }}</a
+          >
+        }
+        @if (load().status === 'loaded' || load().status === 'delivered') {
+          <button
+            type="button"
+            class="doc"
+            [class.warn]="load().status === 'delivered' && !pods().length"
+            (click)="act.emit('pod')"
+          >
+            📷 {{ (pods().length ? 'loads.moreCmr' : 'loads.cmrPhoto') | t }}
+          </button>
+        }
+        @if (!load().crew && load().status === 'delivered') {
+          <button
+            type="button"
+            class="doc"
+            [class.hot]="!load().inv && pods().length"
+            (click)="act.emit('invoice')"
+          >
+            🧾
+            {{
+              load().inv ? ('loads.invoice' | t) + ' ' + load().inv?.no : ('loads.makeInvoice' | t)
+            }}
+          </button>
+        }
+      </div>
+      @if (load().inv; as inv) {
+        <div class="pay" [class.late]="late()">
+          <span>
+            @if (load().paid_at) {
+              ✓ <b>{{ 'loads.paid' | t }}</b> {{ load().paid_at ?? '' | tbDate: 'full' }}
+            } @else if (late()) {
+              ⚠️ <b>{{ 'loads.lateBy' | t: { n: lateDays() } }}</b>
+            } @else {
+              💶 {{ 'loads.payUntil' | t }} <b>{{ inv.due | tbDate: 'full' }}</b>
+            }
+            @if (!load().paid_at && load().pay_sent_at) {
+              <br />💸 {{ 'loads.paySent' | t }}
+            }
+          </span>
+          @if (load().paid_at) {
+            <button type="button" class="lnk" (click)="act.emit('unpaid')">
+              {{ 'common.cancel' | t }}
+            </button>
+          } @else {
+            <tb-button small (pressed)="act.emit('paid')">✓ {{ 'loads.moneyCame' | t }}</tb-button>
+          }
+        </div>
+      }
+    }
+  }
+</ng-template>
+
+<tb-load-frame [open]="open()" [attention]="unread() > 0" (flip)="flip.emit()">
+  @if (open()) {
+    <tb-load-head [load]="load()"><tb-status-tag [status]="load().status" /></tb-load-head>
+    <p class="s">
+      🏢 {{ load().other?.company || '' }}{{ load().other?.vat ? ' · ' + load().other?.vat : ''
+      }}{{ load().other?.name ? ' · ' + load().other?.name : '' }}
+      @if (load().other?.stars?.n) {
+        ⭐ {{ load().other?.stars?.avg ?? 0 | num: 1 }} ({{ load().other?.stars?.n }})
+      }
+      <button type="button" class="lnk" (click)="act.emit('reviews')">
+        {{ 'loads.reviews' | t }}
+      </button>
+    </p>
+    <tb-trust-line [trust]="load().other?.trust" />
+    @if (load().note) {
+      <p class="n">{{ load().note }}</p>
+    }
+    <ng-container *ngTemplateOutlet="docs" />
+    @if (next()) {
+      @if (load().other?.phone; as ph) {
+        <div class="b">
+          <a class="mb" [href]="'tel:+' + ph">📞 {{ 'loads.call' | t }}</a>
+          <a class="mb" [href]="'https://wa.me/' + ph" target="_blank" rel="noopener"
+            >💬 WhatsApp</a
+          >
+        </div>
+      }
+      <ng-container *ngTemplateOutlet="stepBtns" />
+      @if (load().status !== 'loaded' && !load().crew) {
+        <button type="button" class="lnk bad" (click)="act.emit('cancel')">
+          {{ 'loads.refuse' | t }}
+        </button>
+      }
+    } @else if (load().status === 'delivered' && load().other && !load().crew) {
+      <p class="s">{{ (load().rated ? 'loads.yourRating' : 'loads.rateLogist') | t }}</p>
+      <div class="st">
+        @for (n of stars; track n) {
+          <button
+            type="button"
+            [class.on]="(load().rated ?? 0) >= n"
+            [attr.aria-label]="n"
+            (click)="rate(n)"
+          >
+            ★
+          </button>
+        }
+      </div>
+    }
+  } @else {
+    <tb-load-summary [load]="load()" [unread]="unread()">
+      <span tag><tb-status-tag [status]="load().status" /></span>
+      <p class="s">
+        🏢 {{ load().other?.company || ''
+        }}{{ load().crew_of ? ' · 👤 ' + (load().crew_of?.name || '') : '' }}
+      </p>
+      <ng-container *ngTemplateOutlet="hint" />
+    </tb-load-summary>
+    <ng-container *ngTemplateOutlet="stepBtns" />
+  }
+</tb-load-frame>

@@ -1,0 +1,31 @@
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.r {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-m);
+  font-weight: var(--fw-heavy);
+}
+.r i {
+  color: var(--mute);
+  font-style: normal;
+}
+.plus {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--soft-2);
+  font-size: var(--fs-xs);
+}
+.plus.hot {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.s {
+  margin: var(--sp-1) 0 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}

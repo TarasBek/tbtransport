@@ -1,0 +1,60 @@
+<div class="top">
+  <div><ng-content /></div>
+  <tb-load-price [load]="load()" [logist]="logist()" />
+</div>
+<div class="rt">
+  <i aria-hidden="true">⬆️</i><b>{{ load().from_label }}</b>
+  <small>
+    {{ load().load_date | tbDate: 'day' }}{{ load().load_time ? ', ' + load().load_time : '' }}
+    @if (addr('from'); as a) {
+      <br />{{ a }}
+    }
+  </small>
+  @for (x of stops(); track $index; let j = $index) {
+    <i aria-hidden="true">{{ x.t === 'u' ? '⤵️' : '⤴️' }}</i><b>{{ x.label }}</b>
+    <small>
+      {{ (x.t === 'u' ? 'loads.unload' : 'loads.loadAt') | t }}
+      @if (x.date) {
+        · {{ x.date | tbDate: 'day' }}{{ x.time ? ', ' + x.time : '' }}
+      }
+      @if (stopAddr(j); as a) {
+        <br />{{ a }}
+      }
+    </small>
+  }
+  <i aria-hidden="true">⬇️</i><b>{{ load().to_label }}</b>
+  <small>
+    @if (load().unload_date; as u) {
+      {{ u | tbDate: 'day' }}{{ load().unload_time ? ', ' + load().unload_time : '' }}
+    } @else {
+      {{ 'loads.noUnloadTime' | t }}
+    }
+    @if (addr('to'); as a) {
+      <br />{{ a }}
+    }
+  </small>
+</div>
+<p class="s">
+  @if (load().km) {
+    🛣 {{ approx() ? '~' : '' }}{{ load().km }} km<br />
+  }
+  @if (cargo()) {
+    📦 {{ cargo() }}<br />
+  }
+  @if (load().info?.pay !== undefined && load().info?.pay !== null) {
+    💶 {{ 'loads.payTerm' | t }}:
+    {{
+      load().info?.pay ? ('loads.payDays' | t: { n: load().info?.pay ?? 0 }) : ('loads.payNow' | t)
+    }}
+  }
+</p>
+@if (chips().length) {
+  <div class="ch">
+    @for (c of chips(); track c) {
+      <span>{{ c }}</span>
+    }
+  </div>
+}
+@if (load().priv) {
+  <p class="n">🔒 {{ load().priv }}</p>
+}

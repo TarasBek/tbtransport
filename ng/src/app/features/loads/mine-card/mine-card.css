@@ -1,0 +1,33 @@
+.docs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.mb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: var(--fw-heavy);
+  text-decoration: none;
+}
+.st {
+  display: flex;
+  gap: var(--sp-1);
+  margin: var(--sp-1) 0 var(--sp-2);
+}
+.st button {
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--line);
+  font-size: var(--fs-xl);
+  cursor: pointer;
+}
+.st button.on {
+  color: var(--warn);
+}

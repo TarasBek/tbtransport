@@ -1,0 +1,15 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+b {
+  font-size: var(--fs-l);
+  font-weight: var(--fw-heavy);
+}
+small {
+  color: var(--mute);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}

@@ -54,6 +54,11 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'loads',
+    canActivate: [signedIn],
+    loadComponent: () => import('./features/loads/loads.page').then((m) => m.LoadsPage),
+  },
+  {
     path: 'groups',
     canActivate: [signedIn],
     loadComponent: () => import('./features/groups/groups.page').then((m) => m.GroupsPage),

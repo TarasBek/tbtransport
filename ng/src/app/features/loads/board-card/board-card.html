@@ -1,0 +1,115 @@
+<ng-template #tag>
+  @if (load().direct) {
+    <span class="tag b">{{ 'loads.direct' | t }}</span>
+  } @else if (load().first) {
+    <span class="tag g">⭐ {{ 'loads.first' | t }}</span>
+  }
+</ng-template>
+<ng-template #netLine>
+  @if (net(); as n) {
+    <p class="net">
+      ≈ {{ n | eur0 }} {{ 'loads.netShort' | t }}
+      @if (load().km; as km) {
+        · {{ n / km | num: 2 }} €/km
+      }
+      <button
+        type="button"
+        class="lnk"
+        [attr.aria-label]="'loads.netHow' | t"
+        (click)="act.emit('net')"
+      >
+        ⓘ
+      </button>
+    </p>
+  }
+</ng-template>
+<ng-template #bidLine>
+  @if (load().my_bid; as b) {
+    <p class="s">
+      <b>{{ 'loads.youOffered' | t }} {{ b | eur0 }}</b> ·
+      @if (load().my_bid_no) {
+        <span class="bad">{{ 'loads.bidRefused' | t }}</span>
+      } @else {
+        {{ 'loads.bidWaiting' | t }}
+      }
+    </p>
+  }
+  @if (load().my_counter; as c) {
+    <div class="pay">
+      <span
+        >↔️ {{ 'loads.counter' | t }} <b>{{ c | eur0 }}</b></span
+      >
+      <tb-button small (pressed)="act.emit('cok')">{{ 'loads.agree' | t }}</tb-button>
+    </div>
+  }
+  @if (load().my_bid || load().direct) {
+    <button type="button" class="doc" (click)="act.emit('chat')">
+      💬 {{ 'loads.chat' | t }}
+      @if (unread()) {
+        <span class="badge">{{ unread() }}</span>
+      }
+    </button>
+  }
+</ng-template>
+<ng-template #acts>
+  <div class="b">
+    @if (canTake()) {
+      <tb-button wide (pressed)="act.emit('take')">{{ 'loads.take' | t }}</tb-button>
+    }
+    <tb-button wide [kind]="load().price ? 'ghost' : 'primary'" (pressed)="act.emit('bid')">
+      {{ (load().my_bid ? 'loads.changePrice' : 'loads.ownPrice') | t }}
+    </tb-button>
+    @if (load().direct) {
+      <tb-button wide kind="ghost" (pressed)="act.emit('no')">{{ 'loads.no' | t }}</tb-button>
+    }
+  </div>
+</ng-template>
+
+<tb-load-frame
+  [open]="open()"
+  [personal]="!!load().direct"
+  [attention]="unread() > 0"
+  (flip)="flip.emit()"
+>
+  @if (open()) {
+    <tb-load-head [load]="load()"><ng-container *ngTemplateOutlet="tag" /></tb-load-head>
+    <ng-container *ngTemplateOutlet="netLine" />
+    <p class="s">
+      @if (dist() !== null) {
+        {{ 'loads.toLoading' | t }} ~{{ dist() ?? 0 | num: 0 }} km<br />
+      }
+      🏢 {{ load().company || '' }}
+      @if (stars()?.n) {
+        ⭐ {{ stars()?.avg ?? 0 | num: 1 }} ({{ stars()?.n }})
+      } @else {
+        · {{ 'loads.noStars' | t }}
+      }
+      <button type="button" class="lnk" (click)="act.emit('reviews')">
+        {{ 'loads.reviews' | t }}
+      </button>
+    </p>
+    <tb-trust-line [trust]="load().trust" />
+    @if (load().note) {
+      <p class="n">{{ load().note }}</p>
+    }
+    <ng-container *ngTemplateOutlet="bidLine" />
+    <ng-container *ngTemplateOutlet="acts" />
+    @if (load().my_bid && !load().my_bid_no) {
+      <button type="button" class="lnk bad" (click)="act.emit('unbid')">
+        {{ 'loads.unbid' | t }}
+      </button>
+    }
+  } @else {
+    <tb-load-summary [load]="load()" [unread]="unread()">
+      <span tag><ng-container *ngTemplateOutlet="tag" /></span>
+      <ng-container *ngTemplateOutlet="netLine" />
+      @if (dist() !== null) {
+        <p class="s">
+          {{ 'loads.toLoading' | t }} ~{{ dist() ?? 0 | num: 0 }} km · 🏢 {{ load().company || '' }}
+        </p>
+      }
+    </tb-load-summary>
+    <ng-container *ngTemplateOutlet="bidLine" />
+    <ng-container *ngTemplateOutlet="acts" />
+  }
+</tb-load-frame>

@@ -1,0 +1,48 @@
+/* The driver's main path on the loads exchange: board, filters, take a personal offer, own price, next step. */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { eventually, open, stop } from './bench.ts';
+
+const SHOTS = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../docs/new');
+after(stop);
+
+test('loads: the board lists open loads, personal offer first; search narrows', async () => {
+  const { page, errors, close } = await open('/loads');
+  await page.getByText('Знайдено: 3').waitFor();
+  assert.match(await page.locator('tb-board-card').first().innerText(), /Особисто тобі/);
+  await page.fill('[data-f=q]', 'praha');
+  await page.getByText('Знайдено: 1').waitFor();
+  await page.fill('[data-f=q]', '');
+  await page
+    .locator('tb-board-card')
+    .nth(1)
+    .getByRole('button', { name: /Детальніше/ })
+    .click();
+  await page.getByText(/фірму перевірено/).waitFor();
+  await page.screenshot({ path: path.join(SHOTS, 'loads-board-uk-light.png'), fullPage: true });
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('loads: own price, then take a personal offer and drive it', async () => {
+  const { page, errors, close } = await open('/loads');
+  const card = page.locator('tb-board-card', { hasText: 'Praha' });
+  await card.getByRole('button', { name: 'Своя ціна' }).click();
+  await page.getByRole('dialog').locator('input').fill('520');
+  await page.getByRole('dialog').getByRole('button', { name: 'Запропонувати' }).click();
+  await card.getByText(/Ти запропонував 520/).waitFor();
+  await page
+    .locator('tb-board-card', { hasText: 'Graz' })
+    .getByRole('button', { name: 'Беру' })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Беру' }).click();
+  await eventually(async () => assert.equal(await page.locator('tb-mine-card').count(), 2));
+  const graz = page.locator('tb-mine-card', { hasText: 'Graz' });
+  await graz.getByRole('button', { name: /Підтвердити заявку/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Підтверджую' }).click();
+  await graz.getByRole('button', { name: 'Їду на завантаження' }).click();
+  await graz.getByText('Їде на завантаження').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});
