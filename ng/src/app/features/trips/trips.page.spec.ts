@@ -35,7 +35,9 @@ test('a new trip: km from TomTom, saved, and a new client is offered for the log
   type(el, 'to', 'München, DE');
   type(el, 'price', '420');
   type(el, 'client', 'Neu GmbH');
-  await new Promise((r) => setTimeout(r, 900)); /* the form waits for a pause in typing before asking TomTom */
+  await new Promise((r) =>
+    setTimeout(r, 900),
+  ); /* the form waits for a pause in typing before asking TomTom */
   await stable();
   expect(el.querySelector<HTMLInputElement>('[data-f=km]')?.value).toBe('236');
   press(el, 'trips.form.add');
