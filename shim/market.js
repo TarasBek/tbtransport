@@ -5,6 +5,9 @@ import { buildXlsx, excelDate, S as XS } from './xlsx.js';
 import qrcode from 'qrcode-generator';
 import { MK_CSS, ICON } from './market/css.js';
 import { openChat, flushWaiting } from './ui/Chat';
+import { h } from 'preact';
+import { renderToString as rts } from 'preact-render-to-string';
+import { boardItems as boardPick, BoardScreen, BoardList, BoardCard } from './market/board';
 import { firmOf, ccOf, firmReady, orderNo, iso, dmy, fname, partyOf, money, pty, blk, sigSvg, phoneOf, docHTML } from './market/docs';
 export { MK_CSS };
 const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
@@ -590,53 +593,19 @@ export function makeMarket(X) {
     const fsave = () => ls.set('tb_mk_f', JSON.stringify(Object.assign({}, F, { open: undefined })));
     const hay = (l) => [l.from_label, l.to_label, l.company, (l.other || {}).company, (l.other || {}).name, (l.info || {}).cargo].concat(((l.info || {}).stops || []).map((x) => x.label)).filter(Boolean).join(' ').toLowerCase();
     const fCount = () => [F.date !== 'all', +F.kmin > 0, F.body !== 'any', !!F.wmax, F.sort !== 'near'].filter(Boolean).length;
-    function boardItems() {
-      const R = +ls.get('tb_mk_km') || 0, q = F.q.trim().toLowerCase(), td = today(), tm = iso(new Date(Date.now() + 864e5)), wk = iso(new Date(Date.now() + 7 * 864e5));
-      const bk = backOf(); /* return load: start near where the current trip ends */
-      let L = data.board.map((l) => ({ l, d: bk && F.back ? dist([bk.to_lat, bk.to_lng], [l.from_lat, l.from_lng]) : pos ? dist(pos, [l.from_lat, l.from_lng]) : null })).filter((x) => (bk && F.back ? x.d != null && x.d <= 150 && (!bk.unload_date || !x.l.load_date || x.l.load_date >= bk.unload_date) : x.l.direct || !R || (x.d != null && x.d <= R)));
-      L = L.filter(({ l }) => { const i = l.info || {}, pk = l.price && l.km ? l.price / l.km : null;
-        if (q && !q.split(/\s+/).every((w) => hay(l).includes(w))) return false;
-        if (F.date === 'today' && l.load_date > td) return false; if (F.date === 'tomorrow' && l.load_date !== tm) return false; if (F.date === 'week' && l.load_date > wk) return false;
-        if (+F.kmin && (pk == null || pk < +F.kmin)) return false;
-        if (F.body !== 'any' && i.body && i.body !== 'any' && i.body !== F.body) return false;
-        if (+F.wmax && l.weight && l.weight > +F.wmax) return false;
-        return true; });
-      const by = { near: (a, b) => (pos ? a.d - b.d : 0), new: (a, b) => String(b.l.created_at).localeCompare(String(a.l.created_at)), price: (a, b) => (b.l.price || 0) - (a.l.price || 0), pkm: (a, b) => ((b.l.price || 0) / (b.l.km || 1e9)) - ((a.l.price || 0) / (a.l.km || 1e9)), date: (a, b) => String(a.l.load_date).localeCompare(String(b.l.load_date)) }[F.sort] || (() => 0);
-      L.sort((a, b) => (b.l.direct - a.l.direct) || by(a, b));
-      L.slice(0, 8).forEach((x) => tollWant(x.l)); /* the first cards get the exact tolls by themselves */
-      if (bk && F.back) L.sort((a, b) => a.d - b.d);
-      return L;
-    }
-    const tagOf = (l) => (l.direct ? `<span class="mk-tag b">${H('Особисто тобі')}</span>` : l.first ? `<span class="mk-tag g">⭐ ${H('Спершу для своїх водіїв')}</span>` : '');
-      const bidLine = (l) => (l.my_bid ? `<div class="mk-s"><b>${H('Ти запропонував')} ${eur(l.my_bid)}</b> · ${l.my_bid_no ? `<span style="color:#c93c3c">${H('логіст відхилив, можеш запропонувати іншу')}</span>` : H('логіст вибирає водія')}</div>` : '')
-        + (l.my_counter ? `<div class="mk-pay"><div>↔️ ${H('Логіст пропонує')} <b>${eur(l.my_counter)}</b></div>${btn('cok', H('Погоджуюсь'), 'g', l.id)}</div>` : '')
-        + (l.my_bid || l.direct ? `<div class="mk-doc">${chatBtn(l, myId())}</div>` : '');
-      const acts = (l) => `<div class="mk-b">${l.price && Number(l.my_bid) !== Number(l.price) ? btn('take', H('Беру'), 'g', l.id) : ''}${btn('bid', H(l.my_bid ? 'Змінити ціну' : 'Своя ціна'), l.price ? 'w' : '', l.id)}${l.direct ? btn('no', H('Ні'), 'w', l.id) : ''}</div>`;
-    const bcard = ({ l, d }) => wrap(l,
-        `<div class="mk-c${l.direct ? ' me' : ''}">${head(l, tagOf(l))}
-          ${netHTML(l, d)}<div class="mk-s">${d != null ? H('До завантаження') + ' ~' + Math.round(d) + ' km<br>' : ''}🏢 ${esc(l.company || '')}${esc(stars(l.stars))} <button type="button" class="ml" style="padding:0" data-m="revs" data-id="${l.id}">${H('Відгуки')}</button></div>${trustTxt(l.trust)}${note(l)}
-          ${bidLine(l)}${acts(l)}${l.my_bid && !l.my_bid_no ? link('unbid', 'Забрати пропозицію', l.id, 1) : ''}</div>`,
-        sumHTML(l, tagOf(l), netHTML(l, d) + (d != null ? `<div class="mk-s">${H('До завантаження')} ~${Math.round(d)} km · 🏢 ${esc(l.company || '')}</div>` : '')) + bidLine(l) + acts(l), l.direct ? 'me' : '');
+    /* 📋 the board itself is drawn by components (shim/market/board.tsx); here only what it needs from this screen */
+    const pctx = () => ({ tr, LG, eur, day, hm, stars, dmy, open: OPEN, unread, newBids, att, trustArr, netCalc, myId, loaded });
+    const bctx = () => Object.assign(pctx(), { F, R: +ls.get('tb_mk_km') || 0, back: backOf(), alerts: ALR, alertTxt, stats: MS, selKey: BSEL });
+    function boardItems() { const L = boardPick(data.board, { F, R: +ls.get('tb_mk_km') || 0, pos, back: backOf(), dist }); L.slice(0, 8).forEach((x) => tollWant(x.l)); /* the first cards get the exact tolls by themselves */ return L; }
+    const boardEmptyOk = (L) => { if (!L.length && !(+ls.get('tb_mk_km') || F.q.trim() || fCount() || F.back)) statsLoad(); return L; };
+    const bcard = (it) => rts(h(BoardCard, { c: bctx(), it }));
     const bkey = (l) => l.from_lat + ',' + l.from_lng;
     let BSEL = null, bmap = null, bmView = null, MS = null;
-    function boardList() {
-      const L = boardItems(), R = +ls.get('tb_mk_km') || 0, q = F.q.trim();
-      if (!L.length) return emptyBoard(R || q || fCount() || F.back);
-      const cnt = `<div class="mk-s" style="margin:0 4px 8px">${H('Знайдено')}: ${L.length}</div>`;
-      if (F.map) { const sel = BSEL ? L.filter((x) => bkey(x.l) === BSEL) : [];
-        return cnt + `<div class="mk-bmap"></div><div class="mk-bsel">${sel.length ? sel.map(bcard).join('') : `<div class="mk-s" style="text-align:center;margin:8px 0 14px">${H('Натисни на ціну на карті, щоб побачити вантаж')}</div>`}</div>`; }
-      return cnt + L.map(bcard).join('') + (L.length < 5 ? inviteCard('logist') : '');
-    }
+    function boardList() { return rts(h(BoardList, { c: bctx(), items: boardEmptyOk(boardItems()) })); }
     /* a new exchange: an empty board must not look dead – what is there, an alert for new loads, and an invite */
     const statsLine = () => (MS ? `<div class="mk-kpi" style="margin:10px 0 0"><div><small>${H('Водіїв')}</small><b>${MS.drivers}</b></div><div><small>${H('Логістів')}</small><b>${MS.logists}</b></div><div><small>${H('Вантажів за 7 днів')}</small><b>${MS.week}</b></div></div>` : '');
     function statsLoad() { if (MS) return; MS = { drivers: '…', logists: '…', week: '…', free: '…', open: '…' }; rpc('tb_market_stats').then((r) => { MS = r || null; draw(); }).catch(() => { MS = null; }); }
     const inviteCard = (who) => `<div class="mk-c mk-inv"><b>📨 ${H(who === 'logist' ? 'Знаєш логіста?' : 'Знаєш водіїв з бусами?')}</b><div class="mk-s" style="margin:4px 0 10px">${H(who === 'logist' ? 'Надішли йому посилання: його вантажі побачиш першим, а біржа швидше наповниться.' : 'Надішли їм посилання: що більше водіїв, то швидше беруть твої вантажі.')}</div>${btn('invite', H('Запросити'), 'w')}</div>`;
-    function emptyBoard(filtered) {
-      if (filtered) return empty('Нічого не знайдено. Спробуй інші фільтри.');
-      statsLoad();
-      return `<div class="mk-c mk-e" style="text-align:left"><div style="font-size:30px">📭</div><b>${H('Зараз вантажів немає')}</b><div class="mk-s" style="margin:4px 0 0">${H('Біржа нова й росте. Ось що можна зробити:')}</div>${statsLine()}
-        <div style="height:12px"></div>${btn('alertnow', '🔔 ' + H('Сповістити, коли з’явиться вантаж'), 'g')}<div style="height:8px"></div>${btn('free', '🟢 ' + H('Увімкнути «Я вільний»'), 'w')}<div class="mk-s" style="margin:6px 0 0">${H('Логісти побачать тебе на карті й запропонують вантаж самі.')}</div></div>` + inviteCard('logist');
-    }
     async function invite() {
       const base = (CFG.LINK_BASE_URL || CFG.PUBLIC_BASE_URL || new URL('.', location.href).href).replace(/\/$/, '') + '/?ref=' + encodeURIComponent(user().id.slice(0, 8)); /* the landing page explains the app and where to get it */
       await shareUrl('TB Transport', tr(LG ? 'Я викладаю вантажі на TB Transport – біржі для бусів до 3,5 т. Реєструйся, і зможеш брати мої вантажі:' : 'Я на TB Transport – біржі вантажів для бусів до 3,5 т. Виклади вантаж, і водії поруч одразу його побачать:'), base);
@@ -658,21 +627,7 @@ export function makeMarket(X) {
       bmap.on('moveend', () => { bmView = [bmap.getCenter(), bmap.getZoom()]; });
     }
     const backOf = () => (data.mine || []).filter((l) => l.status === 'taken' || l.status === 'loaded').sort((a, b) => String(b.unload_date || b.load_date).localeCompare(String(a.unload_date || a.load_date)))[0] || null;
-    function boardHTML() {
-      const bk = backOf(), backH = bk ? `<button type="button" class="mk-chip${F.back ? ' on' : ''}" data-m="fback">🔁 ${H('Зворотний вантаж')}: ${H('біля')} ${esc(bk.to_label)}</button>` : '';
-      const R = +ls.get('tb_mk_km') || 0, o = (k, v, t) => `<option value="${v}"${String(F[k]) === String(v) ? ' selected' : ''}>${H(t)}</option>`, n = fCount();
-      return `<div class="mk-fbar"><input id="mk-q" type="search" autocomplete="off" value="${esc(F.q)}" placeholder="${H('Пошук: місто, країна, вантаж')}" aria-label="${H('Пошук')}"><button type="button" class="mb w" data-m="fmap" style="width:auto" aria-label="${H(F.map ? 'Список' : 'Карта')}">${F.map ? '☰' : '🗺'}</button><button type="button" class="mb w" data-m="fopen" style="width:auto">⚙️${n ? ' ' + n : ''}</button></div>
-        ${backH}<select data-f="km" aria-label="${H('Відстань')}" style="margin-bottom:10px">${[0, 50, 100, 200, 500].map((x) => `<option value="${x}"${x === R ? ' selected' : ''}>${x ? H('Завантаження ближче ніж') + ' ' + x + ' km' : H('Будь-яка відстань')}</option>`).join('')}</select>
-        ${F.open ? `<div class="mk-c mk-fp"><div class="g2"><div><label>${H('Дата завантаження')}</label><select data-ff2="date">${o('date', 'all', 'Будь-яка')}${o('date', 'today', 'Сьогодні')}${o('date', 'tomorrow', 'Завтра')}${o('date', 'week', 'Найближчі 7 днів')}</select></div>
-          <div><label>${H('Мінімум €/км')}</label><select data-ff2="kmin">${o('kmin', 0, 'Будь-яка ціна')}${[0.8, 1, 1.2, 1.5, 2].map((x) => `<option value="${x}"${+F.kmin === x ? ' selected' : ''}>≥ ${x.toFixed(2)} €/km</option>`).join('')}</select></div></div>
-          <div class="g2"><div><label>${H('Кузов')}</label><select data-ff2="body">${o('body', 'any', 'Будь-який')}${['van', 'tent', 'box', 'reefer'].map((k) => o('body', k, BODY[k])).join('')}</select></div>
-          <div><label>${H('Моя вантажність, кг')}</label><input data-ff2="wmax" inputmode="numeric" value="${esc(F.wmax)}" placeholder="950"></div></div>
-          <label>${H('Сортування')}</label><select data-ff2="sort">${o('sort', 'near', 'Найближчі')}${o('sort', 'new', 'Нові')}${o('sort', 'date', 'За датою')}${o('sort', 'price', 'Найдорожчі')}${o('sort', 'pkm', 'Найкраще €/км')}</select>
-          ${n ? `<div style="text-align:center">${link('freset', 'Скинути фільтри')}</div>` : ''}
-          <div style="height:10px"></div>${btn('alertadd', '🔔 ' + H('Сповіщати про нові такі вантажі'), 'w')}
-          ${ALR && ALR.length ? `<h4 style="margin:12px 0 4px">🔔 ${H('Мої сповіщення')}</h4>` + ALR.map((x) => `<div class="mk-li"><button type="button" class="ml" style="text-align:left;padding:6px 0" data-m="alertuse" data-id="${x.id}">${esc(alertTxt(x))}</button><button type="button" class="ml r" data-m="alertdel" data-id="${x.id}" aria-label="${H('Видалити')}">✕</button></div>`).join('') : ''}</div>` : ''}
-        <div class="mk-list">${boardList()}</div>`;
-    }
+    function boardHTML() { return rts(h(BoardScreen, { c: bctx(), items: boardEmptyOk(boardItems()) })); }
     /* ---------- dispatcher: overview, invoices, client link ---------- */
     const LX = { stats: null, inv: null, per: 'm', f: 'open' };
     const perRange = () => { const d = new Date(), y = d.getFullYear(), m = d.getMonth(); return [iso(LX.per === 'y' ? new Date(y, 0, 1) : LX.per === 'q' ? new Date(y, m - (m % 3), 1) : new Date(y, m, 1)), iso(d)]; };
