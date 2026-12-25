@@ -9,9 +9,12 @@
     if (page === 'join.html') { if (!q.get('web')) location.replace(to + 'join' + location.hash); return; }
     if (page === 'about.html') { location.replace(to); return; }
     if (page === 'privacy.html') { location.replace(to + 'privacy'); return; }
-    if (page !== 'index.html' || location.search || location.hash) return; /* ?app=1: the app in the browser, chosen on purpose; #…: links from e-mails */
+    if (page !== 'index.html' || location.hash) return; /* #…: links from e-mails and the Google sign-in */
+    var app = to + 'app/index.html?from=old'; /* the app in the browser: tbtransport.online/app, which takes the sign-in along (arrive.js ↔ handoff.html) */
+    if (/(^|[?&])app=1/.test(location.search)) { location.replace(app); return; }
+    if (location.search) return;
+    for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || '')) { location.replace(app); return; } /* signed in here */
     if (localStorage.getItem('tb_join')) return;
-    for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || '')) return; /* signed in here */
     location.replace(to);
   } catch (e) {}
 })();
