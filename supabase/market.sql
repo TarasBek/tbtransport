@@ -190,7 +190,7 @@ begin
   if v is not null and v !~ '^[A-Z]{2}[A-Z0-9+*]{2,13}$' then raise exception 'bad_vat'; end if;
   if coalesce(p_phone, '') !~ '^[1-9][0-9]{7,14}$' then raise exception 'bad_phone'; end if;
   if coalesce(trim(p_company), '') = '' or coalesce(trim(p_name), '') = '' then raise exception 'need_profile'; end if;
-  if p.vat_at > now() - interval '1 day' and p.vat_tries >= 5 then raise exception 'too_many'; end if;
+  if p.vat_at > now() - interval '1 day' and p.vat_tries >= 5 then raise exception 'vat_tries'; end if;
   update tb_people set vat = v, company = left(trim(p_company), 80), name = left(trim(p_name), 60), phone = p_phone, vat_status = case when v is null then 'review' else 'pending' end,
     vat_note = case when v is null then 'no_vat' end, vat_address = null, vat_tries = case when p.vat_at > now() - interval '1 day' then p.vat_tries + 1 else 1 end, vat_at = now(), updated_at = now() where user_id = me;
   if v is null then perform tb_firm_admins('firm'); else insert into tb_load_events (user_id, kind) values (me, 'check'); end if;
