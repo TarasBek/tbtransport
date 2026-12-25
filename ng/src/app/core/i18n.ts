@@ -1,6 +1,7 @@
 /* 🌐 Texts in 8 languages. Every text has a key (expenses.form.title); the words live in src/i18n/<lang>.json.
-   The language is the old app's choice (tb_lang), default English. */
+   The language is the old app's choice (tb_lang); without one English (the demo: Ukrainian). */
 import { Injectable, inject, signal } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { KEYS, LocalSettings } from './storage';
 
 export const LANGS = [
@@ -55,5 +56,6 @@ export class I18n {
 }
 
 function pickLang(saved: string | null): Lang {
-  return LANGS.find((l) => l[0] === saved)?.[0] ?? 'en';
+  const ok = (l: string | null): Lang | undefined => LANGS.find((x) => x[0] === l)?.[0];
+  return ok(saved) ?? ok(environment.defaultLang) ?? 'en';
 }
