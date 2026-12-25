@@ -37,6 +37,7 @@ export class DemoMe extends MeService {
       vehicle: 'Fiat Doblo',
       company: 'Demo Transport',
       vat: 'ATU12345678',
+      vat_status: 'ok',
       firm: { addr: 'Hauptstraße 1', zip: '1100', city: 'Wien', country: 'AT' },
     });
   }
@@ -117,6 +118,11 @@ export class DemoFirm extends Firm {
   override async save(f: FirmFields): Promise<Me> {
     const { company, ins_company, ins_until, ...firm } = f;
     const me: Me = { ...this.people.me(), company, ins_company, ins_until, firm };
+    this.people.me.set(me);
+    return me;
+  }
+  override async applyVat(vat: string): Promise<Me | null> {
+    const me: Me = { ...this.people.me(), vat, vat_status: 'ok' };
     this.people.me.set(me);
     return me;
   }
