@@ -1,4 +1,4 @@
-name: Checks (build, translations, smoke test)
+name: Checks (build, translations, tests)
 # runs on every push; publishes nothing
 on:
   push:
@@ -19,3 +19,5 @@ jobs:
         run: node tools/i18n-extract.js --check
       - name: Pages open without errors, PDFs build
         run: npx playwright-core install chromium && node tools/smoke.mjs
+      - name: Tests (logic, source checks, driver, dispatcher, expenses, tracking, e-CMR, languages)
+        run: npm test
