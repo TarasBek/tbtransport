@@ -20,25 +20,37 @@
         <input
           #box
           class="box-in"
-          type="text"
+          [type]="dlg.type ?? 'text'"
           autocomplete="off"
+          [value]="dlg.value ?? ''"
           [placeholder]="dlg.input"
           [attr.aria-label]="dlg.title"
           (keydown.enter)="dlg.answer(true, box.value)"
         />
       }
-      <div class="btns">
+      @if (dlg.choices; as list) {
+        <div class="choices">
+          @for (c of list; track c.value) {
+            <button type="button" [class.danger]="c.danger" (click)="dlg.answer(true, c.value)">
+              {{ c.label }}
+            </button>
+          }
+        </div>
+      }
+      <div class="btns" [class.one]="dlg.choices">
         <button #cancel type="button" class="no" (click)="dlg.answer(false)">
           {{ dlg.cancel }}
         </button>
-        <button
-          type="button"
-          class="yes"
-          [class.danger]="dlg.danger"
-          (click)="dlg.answer(true, box()?.nativeElement?.value)"
-        >
-          {{ dlg.ok }}
-        </button>
+        @if (!dlg.choices) {
+          <button
+            type="button"
+            class="yes"
+            [class.danger]="dlg.danger"
+            (click)="dlg.answer(true, box()?.nativeElement?.value)"
+          >
+            {{ dlg.ok }}
+          </button>
+        }
       </div>
     </div>
   </div>

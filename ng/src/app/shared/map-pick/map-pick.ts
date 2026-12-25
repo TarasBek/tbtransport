@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import * as L from 'leaflet';
+import { tiles } from './tiles';
 import { APP_CONFIG } from '../../core/config';
 import { Places, type Place } from '../../core/places';
 import { roundPos } from '../../lib/address';
@@ -104,17 +105,7 @@ export class MapPick {
       s ?? VIENNA,
       s ? ZOOM_NEAR : ZOOM_CITY,
     );
-    const tiles = this.tomtomKey
-      ? L.tileLayer(
-          'https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' +
-            encodeURIComponent(this.tomtomKey),
-          { maxZoom: 22, attribution: '© TomTom' },
-        )
-      : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: '© OpenStreetMap',
-        });
-    tiles.addTo(this.map);
+    tiles(this.tomtomKey).addTo(this.map);
     this.map.on('movestart', () => this.reset());
     this.map.on('moveend', () => this.settle());
     this.settle();

@@ -1,0 +1,24 @@
+<tb-card [heading]="'grp.bg.title' | t">
+  <tb-chips
+    [options]="modes()"
+    [value]="on() ? '1' : '0'"
+    (valueChange)="switched.emit($event === '1')"
+  />
+  <p class="hint">{{ (on() ? 'grp.bg.onText' : 'grp.bg.offText') | t }}</p>
+  <label class="set">
+    <span>{{ 'grp.bg.near' | t }}</span>
+    <select #k (change)="pickKm(k.value)">
+      @for (n of kmList; track n) {
+        <option [value]="n" [selected]="n === km()">{{ n }} km</option>
+      }
+    </select>
+  </label>
+  <label class="set">
+    <span>{{ 'grp.bg.every' | t }}</span>
+    <select #e (change)="pickEvery(e.value)">
+      @for (n of everyList; track n) {
+        <option [value]="n" [selected]="n === every()">{{ 'grp.bg.everyN' | t: { n } }}</option>
+      }
+    </select>
+  </label>
+</tb-card>

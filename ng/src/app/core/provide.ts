@@ -14,6 +14,9 @@ import { Account } from './account';
 import { MeService } from './me';
 import { PartsStore } from './parts-store';
 import { DemoAccount, DemoMe, DemoParts } from './demo-cabinet';
+import { DemoGroups, DemoPlace } from './demo-groups';
+import { Groups } from './groups';
+import { MyPlace } from './my-place';
 import { Drive } from './drive';
 import { DocsStore } from './docs-store';
 import { AppErrorHandler } from './errors';
@@ -37,6 +40,8 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
           { provide: Account, useClass: DemoAccount },
           { provide: MeService, useClass: DemoMe },
           { provide: PartsStore, useClass: DemoParts },
+          { provide: Groups, useClass: DemoGroups },
+          { provide: MyPlace, useClass: DemoPlace },
         ]
       : []),
     provideAppInitializer(() => {

@@ -1,0 +1,120 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">👥 {{ 'grp.title.plain' | t }}</h1>
+
+@if (view(); as v) {
+  @if (!v.groups.length) {
+    <tb-card>
+      <p class="lead">{{ 'grp.intro' | t }}</p>
+      <p class="hint">{{ 'grp.introHint' | t }}</p>
+      <div class="two">
+        <tb-button (pressed)="create()">＋ {{ 'grp.create' | t }}</tb-button>
+        <tb-button kind="ghost" (pressed)="joinCode()">🔑 {{ 'grp.enterCode' | t }}</tb-button>
+      </div>
+      @if (msg()) {
+        <p class="msg">{{ msg() | t }}</p>
+      }
+    </tb-card>
+  } @else {
+    <div class="groups">
+      <tb-chips
+        [options]="chips()"
+        [value]="v.cur?.id ?? ''"
+        [columns]="0"
+        (valueChange)="pickGroup($event)"
+      />
+    </div>
+    <tb-group-map
+      [rows]="rows()"
+      [me]="me()"
+      [selected]="selected()"
+      [label]="'grp.title.plain' | t"
+      (picked)="selected.set($event)"
+    />
+    @if (hidden()) {
+      <p class="note">
+        🙈 {{ 'grp.hiddenNote' | t }}
+        <button type="button" class="lnk" (click)="show()">{{ 'grp.showMe' | t }}</button>
+      </p>
+    } @else if (v.blind) {
+      <p class="note">🔒 {{ 'grp.blindNote' | t }}</p>
+    }
+    @if (msg()) {
+      <p class="msg">{{ msg() | t }}</p>
+    }
+    @if (picked(); as p) {
+      <tb-member-card [row]="p" (closed)="selected.set(null)" (chat)="chat($event)" />
+    }
+    <tb-member-list
+      [rows]="rows()"
+      [owner]="v.cur?.owner ?? ''"
+      [boss]="boss()"
+      [hidden]="hidden()"
+      [blind]="v.blind"
+      (picked)="selected.set($event)"
+      (chat)="chat($event)"
+      (kick)="kick($event)"
+    />
+    @if (!hidden()) {
+      <tb-card>
+        <tb-chips
+          [options]="modeChips()"
+          [value]="mine()?.motion?.kind ?? ''"
+          (valueChange)="mode($event)"
+        />
+        <p class="hint">{{ 'grp.modeHint' | t }}</p>
+      </tb-card>
+    }
+    <div class="two">
+      <tb-button (pressed)="invite()">🔗 {{ 'grp.invite' | t }}</tb-button>
+      @if (hidden()) {
+        <tb-button kind="ghost" (pressed)="show()">👁 {{ 'grp.showMe' | t }}</tb-button>
+      } @else {
+        <tb-button kind="ghost" (pressed)="hide()">🙈 {{ 'grp.hide' | t }}</tb-button>
+      }
+    </div>
+    <div class="links">
+      <button type="button" class="lnk" (click)="rename()">
+        ✏️ {{ 'grp.myName' | t }}: {{ mine()?.m?.name || '—' }}
+      </button>
+      @if (v.wa) {
+        <button type="button" class="lnk" (click)="whatsApp()">
+          💬
+          @if (v.wa.get(uid()); as phone) {
+            {{ 'grp.myWa' | t }}: +{{ phone }}
+          } @else {
+            {{ 'grp.addWa' | t }}
+          }
+        </button>
+      }
+      <button type="button" class="lnk bad" (click)="leave()">
+        {{ 'grp.leaveBtn' | t: { name: v.cur?.name ?? '' } }}
+      </button>
+      @if (boss()) {
+        @if (v.bans.length) {
+          <button type="button" class="lnk" (click)="unban()">
+            🚫 {{ 'grp.bansBtn' | t: { n: v.bans.length } }}
+          </button>
+        }
+        <button type="button" class="lnk bad" (click)="remove()">🗑 {{ 'grp.delBtn' | t }}</button>
+      }
+    </div>
+    @if (bg.available) {
+      <tb-bg-card
+        [on]="bgOn()"
+        [every]="every()"
+        [km]="nearKm()"
+        (switched)="switchBg($event)"
+        (changed)="setEvery($event)"
+      />
+    } @else if (native) {
+      <tb-card>
+        <p class="hint">{{ 'grp.needApk' | t }}</p>
+        <tb-button wide (pressed)="install()">{{ 'grp.install' | t }}</tb-button>
+      </tb-card>
+    } @else {
+      <p class="hint">{{ 'grp.browserNote' | t }}</p>
+    }
+  }
+} @else {
+  <p class="hint">{{ 'common.loading' | t }}</p>
+}

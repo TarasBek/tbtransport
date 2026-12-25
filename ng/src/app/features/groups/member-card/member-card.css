@@ -1,0 +1,51 @@
+.card {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--card);
+  font-size: var(--fs-s);
+  line-height: 1.5;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.top b {
+  font-size: var(--fs-m);
+  font-weight: var(--fw-heavy);
+}
+.x {
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+p {
+  margin: 0;
+}
+.mo {
+  font-weight: var(--fw-heavy);
+}
+.acts {
+  display: flex;
+  gap: var(--sp-4);
+  margin: var(--sp-1) 0;
+}
+.acts a,
+.lnk {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-weight: var(--fw-heavy);
+  text-decoration: none;
+  cursor: pointer;
+}
+.g {
+  color: var(--mute);
+}

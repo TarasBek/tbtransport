@@ -9,8 +9,19 @@ export const KEYS = {
   vignettes: 'tb_vig',
   calc: 'tb_calc',
   driveShared: 'tb_gdshared',
+  cvGroups: 'tb_cv_groups',
+  cvHide: 'tb_cv_hide',
+  cvAt: 'tb_cv_at',
+  cvMin: 'tb_cv_min',
+  cvKm: 'tb_cv_km',
+  waAsked: 'tb_wa_asked',
+  nbAsked: 'tb_nb_asked',
+  nbHash: 'tb_nb_hash',
+  nbLoads: 'tb_nb_loads',
 } as const;
-export type Key = (typeof KEYS)[keyof typeof KEYS];
+/** the name chosen in «Friends on the road», per account */
+export const nickKey = (uid: string): `tb_nick_${string}` => `tb_nick_${uid}`;
+export type Key = (typeof KEYS)[keyof typeof KEYS] | `tb_nick_${string}`;
 
 @Injectable({ providedIn: 'root' })
 export class LocalSettings {
@@ -27,6 +38,14 @@ export class LocalSettings {
   set(key: Key, value: string): void {
     try {
       localStorage.setItem(key, value);
+    } catch {
+      return;
+    }
+  }
+
+  remove(key: Key): void {
+    try {
+      localStorage.removeItem(key);
     } catch {
       return;
     }

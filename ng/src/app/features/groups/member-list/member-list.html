@@ -1,0 +1,57 @@
+<div class="list">
+  @for (r of rows(); track r.m.user_id) {
+    <div class="row">
+      <button type="button" class="who" (click)="picked.emit(r.m.user_id)">
+        <span
+          class="av"
+          [class.open]="r.open"
+          [class.me]="!r.open && r.mine"
+          [class.old]="!r.open && !r.mine && r.old"
+          >{{ initial(r.m.name) }}</span
+        >
+        <span class="txt">
+          <b
+            >{{ r.m.name || '—' }}
+            @if (r.mine) {
+              ({{ 'grp.me' | t }})
+            }
+            @if (r.m.user_id === owner()) {
+              👑
+            }
+          </b>
+          <small>
+            @if (r.l; as l) {
+              @if (r.mine && hidden()) {
+                {{ 'grp.hiddenShort' | t }} ·
+              }
+              {{ icon(r.motion) }} {{ 'grp.updated' | t }}
+              {{ 'grp.ago.' + ago(l.updated_at)[1] | t: { n: ago(l.updated_at)[0] } }}
+            } @else if (blind() && !r.mine) {
+              {{ 'grp.locked' | t }}
+            } @else {
+              {{ 'grp.notShared' | t }}
+            }
+          </small>
+        </span>
+        @if (r.km !== null) {
+          <span class="d">{{ r.km < 1 ? '< 1' : (r.km | num: 0) }} km</span>
+        }
+      </button>
+      @if (r.wa) {
+        <button type="button" class="wa" [attr.aria-label]="'WhatsApp'" (click)="chat.emit(r.wa)">
+          💬
+        </button>
+      }
+      @if (boss() && !r.mine) {
+        <button
+          type="button"
+          class="ck"
+          [attr.aria-label]="'grp.kickLabel' | t"
+          (click)="kick.emit(r.m.user_id)"
+        >
+          ✕
+        </button>
+      }
+    </div>
+  }
+</div>

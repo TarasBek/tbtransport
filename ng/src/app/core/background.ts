@@ -1,0 +1,74 @@
+/* 📡 Seeing each other while the app is closed (Android only): the phone gets its own key that can only send
+   a position (tb_devices, nearby.sql), and the background service gets it. */
+import { Injectable, inject } from '@angular/core';
+import { Nearby } from '../platform/nearby';
+import { Auth } from './auth';
+import { APP_CONFIG } from './config';
+import { MyPlace } from './my-place';
+import { KEYS, LocalSettings } from './storage';
+import { SUPABASE } from './supabase';
+
+const KEY_BYTES = 32;
+const HEX = 16;
+const hex = (b: Uint8Array): string =>
+  Array.from(b, (x) => x.toString(HEX).padStart(2, '0')).join('');
+
+@Injectable({ providedIn: 'root' })
+export class Background {
+  private readonly sb = inject(SUPABASE);
+  private readonly auth = inject(Auth);
+  private readonly cfg = inject(APP_CONFIG);
+  private readonly nearby = inject(Nearby);
+  private readonly place = inject(MyPlace);
+  private readonly settings = inject(LocalSettings);
+
+  get available(): boolean {
+    return this.nearby.available;
+  }
+
+  /** on for friends (when it runs only for a load, friends see nothing, so it counts as off) */
+  async on(): Promise<boolean> {
+    const u = this.auth.user();
+    return !!u && !this.settings.get(KEYS.nbLoads) && this.nearby.runs(u.id);
+  }
+
+  /** texts: the notification texts, already translated */
+  async start(texts: Record<string, string>): Promise<void> {
+    const user = this.auth.user()?.id;
+    if (!user) throw new Error('not_signed_in');
+    const key = hex(crypto.getRandomValues(new Uint8Array(KEY_BYTES)));
+    const hash = hex(
+      new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))),
+    );
+    const { error } = await this.sb.from('tb_devices').insert({ key_hash: hash, user_id: user });
+    if (error) throw error;
+    try {
+      await this.nearby.start({
+        key,
+        url: this.cfg.supabaseUrl,
+        api: this.cfg.supabaseKey,
+        user,
+        every: this.place.every(),
+        km: this.place.nearKm(),
+        texts,
+      });
+    } catch (e) {
+      await this.sb.from('tb_devices').delete().eq('key_hash', hash);
+      throw e;
+    }
+    const old = this.settings.get(KEYS.nbHash);
+    this.settings.set(KEYS.nbHash, hash);
+    this.settings.remove(KEYS.nbLoads);
+    if (old) await this.sb.from('tb_devices').delete().eq('key_hash', old);
+    await this.nearby.keepAlive();
+  }
+
+  async stop(): Promise<void> {
+    this.settings.remove(KEYS.nbLoads);
+    await this.nearby.stop();
+    const h = this.settings.get(KEYS.nbHash);
+    if (!h) return;
+    this.settings.remove(KEYS.nbHash);
+    await this.sb.from('tb_devices').delete().eq('key_hash', h);
+  }
+}

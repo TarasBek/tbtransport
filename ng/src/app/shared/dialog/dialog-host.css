@@ -68,3 +68,24 @@ h3 {
   font-size: 16px;
   text-align: center;
 }
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
+}
+.choices button {
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--fw-heavy);
+}
+.choices button.danger {
+  color: var(--bad);
+}
+.btns.one {
+  grid-template-columns: 1fr;
+}

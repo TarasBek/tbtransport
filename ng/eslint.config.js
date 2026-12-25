@@ -46,7 +46,7 @@ module.exports = defineConfig([
   },
   {
     /* data tables (categories, vignettes, VAT rates) are numbers by nature; tests read the page they draw */
-    files: ['src/app/lib/**/*.ts', '**/*.spec.ts', 'src/app/**/*.model.ts', 'src/app/core/demo.ts'],
+    files: ['src/app/lib/**/*.ts', '**/*.spec.ts', 'src/app/**/*.model.ts', 'src/app/core/demo*.ts'],
     rules: { '@typescript-eslint/no-magic-numbers': 'off' },
   },
   {

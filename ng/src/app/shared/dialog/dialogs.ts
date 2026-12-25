@@ -12,9 +12,24 @@ export interface ConfirmOptions {
   cancel: string;
   danger?: boolean;
 }
+export interface Choice {
+  value: string;
+  label: string;
+  danger?: boolean;
+}
+export interface PromptOptions extends ConfirmOptions {
+  placeholder: string;
+  /** what the box starts with */
+  value?: string;
+  type?: 'text' | 'tel';
+}
 export interface OpenDialog extends ConfirmOptions {
   /** a text box in the window (prompt); its placeholder */
   input?: string;
+  value?: string;
+  type?: 'text' | 'tel';
+  /** buttons to choose from (choose); the chosen value comes back as the text */
+  choices?: Choice[];
   answer: (ok: boolean, text?: string) => void;
 }
 
@@ -37,7 +52,7 @@ export class Dialogs {
   }
 
   /** a window with a text box: the typed text, or null when cancelled */
-  prompt(o: ConfirmOptions & { placeholder: string }): Promise<string | null> {
+  prompt(o: PromptOptions): Promise<string | null> {
     this.current()?.answer(false);
     return new Promise((resolve) => {
       this.open.set({
@@ -46,6 +61,27 @@ export class Dialogs {
         answer: (ok, text) => {
           this.open.set(null);
           resolve(ok ? (text ?? '') : null);
+        },
+      });
+    });
+  }
+
+  /** a window with a few choices: the chosen value, or null when cancelled */
+  choose(o: {
+    icon?: string;
+    title: string;
+    text?: string;
+    cancel: string;
+    choices: Choice[];
+  }): Promise<string | null> {
+    this.current()?.answer(false);
+    return new Promise((resolve) => {
+      this.open.set({
+        ...o,
+        ok: '',
+        answer: (ok, value) => {
+          this.open.set(null);
+          resolve(ok && value ? value : null);
         },
       });
     });

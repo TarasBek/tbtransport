@@ -1,0 +1,25 @@
+<div class="card">
+  <div class="top">
+    <b>{{ row().m.name || '—' }}</b>
+    <button type="button" class="x" [attr.aria-label]="'common.cancel' | t" (click)="closed.emit()">
+      ✕
+    </button>
+  </div>
+  @if (text(); as t) {
+    <p class="mo">{{ icon(row().motion) }} {{ t[0] | t: t[1] }}</p>
+  }
+  @if (row().km; as km) {
+    <p>{{ 'grp.distance' | t }}: {{ km < 1 ? '< 1' : (km | num: 0) }} km</p>
+  }
+  <div class="acts">
+    @if (route()) {
+      <a [href]="route()" target="_blank" rel="noopener">🗺 {{ 'grp.route' | t }}</a>
+    }
+    @if (row().wa; as wa) {
+      <button type="button" class="lnk" (click)="chat.emit(wa)">💬 WhatsApp</button>
+    }
+  </div>
+  @if (ago(); as a) {
+    <p class="g">{{ 'grp.updated' | t }} {{ 'grp.ago.' + a[1] | t: { n: a[0] } }}</p>
+  }
+</div>
