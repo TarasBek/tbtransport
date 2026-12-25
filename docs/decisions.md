@@ -63,3 +63,9 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 24. **Loads, step 2: the driver's documents.** Transport order (on screen and as PDF), CMR photos to the driver's
     Drive, invoice (VAT rule, yearly number, PDF), history. PDF fonts are copied to `ng/public/fonts` (Angular
     only takes assets from inside its folder); the old app keeps its copy in `www/fonts`.
+25. **Loads, step 3: the dispatcher.** Overview (tasks, trips on the road, statistics), own loads with offers
+    (choose, refuse, counter, own drivers), tracking link for the client, drivers, invoices with Excel, the new
+    load form (address search, stops, km, templates in the old `_mk/tpl` shape). Who sees which side comes from
+    the profile's role (tb_me). In the demo, `localStorage.tb_role = 'logist'` opens the dispatcher's side.
+26. **Not moved yet in Loads:** the map views (board map, trips on the road on a map), tolls by the real route in
+    «net» (average toll per km for now), the desktop layout for dispatchers, the app owner's firm checks.
