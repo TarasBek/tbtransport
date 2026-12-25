@@ -1,0 +1,137 @@
+<tb-card [heading]="(editing() ? 'expenses.form.edit' : 'expenses.form.new') | t">
+  <p class="hint top">{{ 'expenses.onlyYouDot' | t }}</p>
+
+  <span class="label">{{ 'expenses.form.category' | t }}</span>
+  <tb-chips
+    [options]="categories()"
+    [value]="d().cat"
+    [label]="'expenses.form.category' | t"
+    (valueChange)="category($event)"
+  />
+  @if (isToll()) {
+    <tb-vignette-box [draft]="d()" (changed)="set($event)" />
+  }
+
+  <div class="g2">
+    <tb-field [label]="'expenses.form.date' | t">
+      <input
+        #dateIn
+        type="date"
+        data-f="date"
+        [value]="d().date"
+        (input)="set({ date: dateIn.value })"
+      />
+    </tb-field>
+    <tb-field [label]="'expenses.form.amount' | t">
+      <input
+        #amountIn
+        type="text"
+        inputmode="decimal"
+        data-f="amount"
+        placeholder="84,50"
+        [value]="d().amount"
+        (input)="set({ amount: amountIn.value })"
+      />
+    </tb-field>
+  </div>
+  <div class="g2">
+    <tb-field [label]="'expenses.form.vat' | t">
+      <select #vatIn data-f="vat" [value]="d().vat" (change)="vatRate(vatIn.value)">
+        @for (v of vatRates; track v) {
+          <option [value]="v" [selected]="v === d().vat">{{ v }} %</option>
+        }
+      </select>
+    </tb-field>
+    <tb-field [label]="'expenses.form.pay' | t">
+      <select #payIn data-f="pay" (change)="set({ pay: payIn.value })">
+        @for (p of payments; track p) {
+          <option [value]="p" [selected]="p === d().pay">{{ 'pay.' + p | t }}</option>
+        }
+      </select>
+    </tb-field>
+  </div>
+
+  @if (hasVat()) {
+    <label class="chk">
+      <input
+        #vrIn
+        type="checkbox"
+        data-f="vr"
+        [checked]="d().vr"
+        (change)="vatBack(vrIn.checked)"
+      />
+      {{ 'expenses.form.vatBack' | t }}
+    </label>
+  }
+  <p class="hint" data-calc>
+    @if (vat(); as v) {
+      {{ v.key | t: v.params }}
+    }
+  </p>
+
+  <tb-vendor-field [value]="d().vendor" [category]="d().cat" (picked)="vendor($event)" />
+
+  <div class="g2">
+    <tb-field [label]="'expenses.form.odo' | t">
+      <input
+        #odoIn
+        type="text"
+        inputmode="decimal"
+        data-f="odo"
+        placeholder="123456"
+        [value]="d().odo"
+        (input)="set({ odo: odoIn.value })"
+      />
+    </tb-field>
+  </div>
+  @if (isFuel()) {
+    <div class="g2">
+      <tb-field [label]="'expenses.form.liters' | t">
+        <input
+          #litIn
+          type="text"
+          inputmode="decimal"
+          data-f="liters"
+          placeholder="52,3"
+          [value]="d().liters"
+          (input)="set({ liters: litIn.value })"
+        />
+      </tb-field>
+      <tb-field [label]="'expenses.form.perLiter' | t">
+        <output class="lpr" data-f="perLiter">{{ perLiter() }}</output>
+      </tb-field>
+    </div>
+  }
+  <tb-field [label]="'expenses.form.note' | t">
+    <input
+      #noteIn
+      type="text"
+      data-f="note"
+      placeholder="Rechnung-Nr. …"
+      [value]="d().note"
+      (input)="set({ note: noteIn.value })"
+    />
+  </tb-field>
+
+  <div class="actions">
+    @if (editing()) {
+      <div class="g2">
+        <tb-button [busy]="busy()" wide (pressed)="save.emit(d())">{{
+          'common.save' | t
+        }}</tb-button>
+        <tb-button kind="ghost" wide (pressed)="cancelled.emit()">{{
+          'common.cancel' | t
+        }}</tb-button>
+      </div>
+    } @else {
+      <tb-button wide [busy]="busy()" (pressed)="save.emit(d())">{{
+        'expenses.form.add' | t
+      }}</tb-button>
+    }
+  </div>
+  <p class="msg" aria-live="polite">
+    @if (message(); as m) {
+      {{ m.key | t: m.params }}
+    }
+  </p>
+</tb-card>

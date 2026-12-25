@@ -1,0 +1,59 @@
+/* 🌐 Texts in 8 languages. Every text has a key (expenses.form.title); the words live in src/i18n/<lang>.json.
+   The language is the old app's choice (tb_lang), default English. */
+import { Injectable, inject, signal } from '@angular/core';
+import { KEYS, LocalSettings } from './storage';
+
+export const LANGS = [
+  ['en', 'English'],
+  ['de', 'Deutsch'],
+  ['fr', 'Français'],
+  ['pl', 'Polski'],
+  ['es', 'Español'],
+  ['cs', 'Čeština'],
+  ['sk', 'Slovenčina'],
+  ['uk', 'Українська'], // i18n-ok: each language in its own words
+] as const;
+export type Lang = (typeof LANGS)[number][0];
+const LOCALES: Record<Lang, string> = {
+  en: 'en-GB',
+  de: 'de-AT',
+  fr: 'fr-FR',
+  pl: 'pl-PL',
+  es: 'es-ES',
+  cs: 'cs-CZ',
+  sk: 'sk-SK',
+  uk: 'uk-UA',
+};
+type Dict = Record<string, string>;
+export type Params = Record<string, string | number>;
+
+@Injectable({ providedIn: 'root' })
+export class I18n {
+  private readonly settings = inject(LocalSettings);
+  readonly lang: Lang = pickLang(this.settings.get(KEYS.lang));
+  /** for Intl number and date formats */
+  readonly locale = LOCALES[this.lang];
+  private readonly dict = signal<Dict>({});
+
+  /** loads the words before the first screen is drawn */
+  async load(): Promise<void> {
+    const r = await fetch('i18n/' + this.lang + '.json');
+    if (r.ok) this.dict.set((await r.json()) as Dict);
+    document.documentElement.lang = this.lang;
+  }
+
+  /** the text of a key with {placeholders} filled in; the key itself when a word is missing (CI checks that none is) */
+  t(key: string, params?: Params): string {
+    const s = this.dict()[key] ?? key;
+    return params ? s.replace(/\{(\w+)\}/g, (all, k: string) => String(params[k] ?? all)) : s;
+  }
+
+  setLang(lang: Lang): void {
+    this.settings.set(KEYS.lang, lang);
+    location.reload(); /* every screen and number format follows the new language */
+  }
+}
+
+function pickLang(saved: string | null): Lang {
+  return LANGS.find((l) => l[0] === saved)?.[0] ?? 'en';
+}

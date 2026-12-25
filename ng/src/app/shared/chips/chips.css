@@ -1,0 +1,32 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.grid {
+  gap: var(--sp-2);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.cols3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--sp-2) 10px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+button.on {
+  border-color: var(--ink);
+  background: var(--chip-on);
+  color: var(--ink);
+}

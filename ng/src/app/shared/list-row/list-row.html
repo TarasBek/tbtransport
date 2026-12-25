@@ -1,0 +1,20 @@
+<article>
+  <div class="top">
+    @if (badge()) {
+      <span class="badge">{{ badge() }}</span>
+    }
+    @if (amount()) {
+      <b class="amount">{{ amount() }}</b>
+    }
+  </div>
+  <div class="title">
+    <b>{{ heading() }}</b>
+    @if (link()) {
+      <a [href]="link()" target="_blank" rel="noopener">{{ linkLabel() }}</a>
+    }
+  </div>
+  @if (sub()) {
+    <small>{{ sub() }}</small>
+  }
+  <div class="actions"><ng-content /></div>
+</article>

@@ -1,0 +1,9 @@
+<div class="chart" role="list">
+  @for (r of bars(); track r.label) {
+    <div class="row" role="listitem">
+      <span>{{ r.label }}</span>
+      <div class="bar"><i [style.transform]="'scaleX(' + r.share + ')'"></i></div>
+      <b>{{ r.text }}</b>
+    </div>
+  }
+</div>

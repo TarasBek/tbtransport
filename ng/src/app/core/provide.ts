@@ -1,0 +1,32 @@
+/* 🧩 Everything core/ gives the app, in one place: real data, or the demo (environment.demo). */
+import {
+  ErrorHandler,
+  inject,
+  provideAppInitializer,
+  type EnvironmentProviders,
+  type Provider,
+} from '@angular/core';
+import { environment } from '../../environments/environment';
+import { Auth, SupabaseAuth } from './auth';
+import { DemoAuth, DemoDocs } from './demo';
+import { DocsStore } from './docs-store';
+import { AppErrorHandler } from './errors';
+import { I18n } from './i18n';
+import { SupabaseDocs } from './supabase-docs';
+import { Theme } from './theme';
+
+export function provideCore(): (Provider | EnvironmentProviders)[] {
+  return [
+    { provide: ErrorHandler, useClass: AppErrorHandler },
+    environment.demo
+      ? { provide: Auth, useClass: DemoAuth }
+      : { provide: Auth, useClass: SupabaseAuth },
+    environment.demo
+      ? { provide: DocsStore, useClass: DemoDocs }
+      : { provide: DocsStore, useClass: SupabaseDocs },
+    provideAppInitializer(() => {
+      inject(Theme);
+      return inject(I18n).load();
+    }),
+  ];
+}

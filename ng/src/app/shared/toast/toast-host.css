@@ -1,0 +1,24 @@
+.stack {
+  position: fixed;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  bottom: calc(var(--nav-h) + var(--sp-3) + env(safe-area-inset-bottom));
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  pointer-events: none;
+}
+.toast {
+  max-width: var(--page-w);
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--fs-m);
+  font-weight: var(--fw-bold);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}

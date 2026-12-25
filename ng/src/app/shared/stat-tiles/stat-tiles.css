@@ -1,0 +1,22 @@
+.tiles {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 var(--sp-2);
+}
+.tiles div {
+  padding: 10px 4px;
+  border-radius: var(--r-m);
+  background: var(--soft);
+  text-align: center;
+}
+b {
+  display: block;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-heavy);
+}
+span {
+  font-size: var(--fs-xs);
+  color: var(--mute);
+}

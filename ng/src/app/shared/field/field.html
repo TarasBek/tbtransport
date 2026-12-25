@@ -1,0 +1,9 @@
+<label class="tb-field">
+  <span class="tb-field-label">{{ label() }}</span>
+  <ng-content />
+</label>
+@if (error()) {
+  <div class="tb-field-error" role="alert">{{ error() }}</div>
+} @else if (hint()) {
+  <div class="tb-field-hint">{{ hint() }}</div>
+}

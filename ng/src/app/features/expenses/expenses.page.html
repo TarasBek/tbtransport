@@ -1,0 +1,45 @@
+<tb-page-header [heading]="'expenses.title' | t" [sub]="'expenses.onlyYou' | t" />
+
+<tb-expense-form
+  [start]="start()"
+  [editing]="!!editing()"
+  [busy]="busy()"
+  [message]="message()"
+  (save)="save($event)"
+  (cancelled)="stopEdit()"
+  (vatBackChosen)="rememberVatBack($event)"
+/>
+
+<tb-card [heading]="'expenses.list.heading' | t">
+  @if (all(); as rows) {
+    <div class="head">
+      <select
+        #monthIn
+        data-f="month"
+        [attr.aria-label]="'expenses.list.allMonths' | t"
+        (change)="month.set(monthIn.value)"
+      >
+        <option value="">{{ 'expenses.list.allMonths' | t }}</option>
+        @for (m of months(); track m) {
+          <option [value]="m" [selected]="m === month()">{{ m | tbDate: 'month' }}</option>
+        }
+      </select>
+      <span class="count">{{ 'expenses.list.count' | t: { n: shown().length } }}</span>
+    </div>
+    <tb-expense-summary [summary]="summary()" />
+    @if (shown().length) {
+      <tb-expense-list [expenses]="shown()" (edit)="startEdit($event)" (remove)="remove($event)" />
+    } @else {
+      <tb-empty [text]="'expenses.list.empty' | t" />
+    }
+  } @else if (error(); as err) {
+    <tb-empty kind="error" [text]="err | t" />
+  } @else {
+    <tb-empty kind="loading" [text]="'common.loading' | t" />
+  }
+</tb-card>
+
+<details class="help">
+  <summary>{{ 'expenses.help.title' | t }}</summary>
+  <p>{{ 'expenses.help.text' | t }}</p>
+</details>

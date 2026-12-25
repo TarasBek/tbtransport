@@ -1,0 +1,17 @@
+<nav>
+  @for (it of items(); track it.id) {
+    @if (it.route) {
+      <a
+        [routerLink]="it.route"
+        [class.on]="it.id === active()"
+        [attr.aria-current]="it.id === active() ? 'page' : null"
+      >
+        <span class="ic"><tb-icon [name]="it.icon" /></span>{{ it.label }}
+      </a>
+    } @else {
+      <a [href]="it.href" [class.on]="it.id === active()"
+        ><span class="ic"><tb-icon [name]="it.icon" /></span>{{ it.label }}</a
+      >
+    }
+  }
+</nav>

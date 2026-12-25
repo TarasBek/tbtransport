@@ -1,0 +1,43 @@
+<div class="box">
+  <span class="q">{{ 'vignette.question' | t }}</span>
+  <tb-chips
+    [options]="countries()"
+    [value]="draft().vigC"
+    [label]="'vignette.question' | t"
+    (valueChange)="country($event)"
+  />
+  @if (draft().vigC) {
+    <span class="q">{{ 'vignette.type' | t }}</span>
+    <tb-chips
+      [options]="types()"
+      [value]="draft().vigT"
+      [label]="'vignette.type' | t"
+      (valueChange)="type($event)"
+    />
+    <div class="g2">
+      <tb-field [label]="'vignette.from' | t">
+        <input
+          #fromIn
+          type="date"
+          data-f="vigFrom"
+          [value]="draft().vigFrom"
+          (change)="from(fromIn.value)"
+        />
+      </tb-field>
+      <tb-field [label]="'vignette.to' | t">
+        <input #toIn type="date" data-f="vigTo" [value]="draft().vigTo" (change)="to(toIn.value)" />
+      </tb-field>
+    </div>
+    <p class="hint">
+      {{ (draft().vigManual ? 'vignette.manual' : 'vignette.auto') | t }}
+      @if (draft().vigC === 'AT') {
+        @if (draft().vigT === 'm2' || draft().vigT === 'y') {
+          {{ 'vignette.at18' | t }}
+        }
+        <a href="https://evidenz.asfinag.at" target="_blank" rel="noopener">{{
+          'vignette.check' | t
+        }}</a>
+      }
+    </p>
+  }
+</div>

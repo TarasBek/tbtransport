@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  // shim/pages/logic/trips.ts
+  // ng/src/app/lib/trips.ts
   var norm = (s) => String(s).toLowerCase().replace(/ß/g, "ss").replace(/[łŁ]/g, "l").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/đ/g, "d").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-'’.]/g, " ").replace(/\s+/g, " ").trim();
   function logSum(rows) {
     let km = 0, eur = 0, open = 0;
@@ -14,9 +14,13 @@
   function addrVariants(q) {
     q = String(q).trim().replace(/\s+/g, " ");
     const v = [q];
-    const m = q.match(/^(?:[A-Za-z]{1,3}[-\s]?)?(\d{4,5})\s+(.+?\s\d+[a-zA-Z]?(?:\/\d+)*)\s*,?\s+(.+)$/);
+    const m = q.match(
+      /^(?:[A-Za-z]{1,3}[-\s]?)?(\d{4,5})\s+(.+?\s\d+[a-zA-Z]?(?:\/\d+)*)\s*,?\s+(.+)$/
+    );
     if (m) v.push(m[2] + ", " + m[1] + " " + m[3]);
-    const m2 = q.match(/^(.+?\s\d+[a-zA-Z]?(?:\/\d+)*)(?:\s*,\s*|\s+)(?:(?:[A-Za-z]{1,3}[-\s]?)?(\d{4,5})(?:\s*,\s*|\s+))?([^\d,]{2,})$/);
+    const m2 = q.match(
+      /^(.+?\s\d+[a-zA-Z]?(?:\/\d+)*)(?:\s*,\s*|\s+)(?:(?:[A-Za-z]{1,3}[-\s]?)?(\d{4,5})(?:\s*,\s*|\s+))?([^\d,]{2,})$/
+    );
     if (m2 && !m) v.push(m2[1] + ", " + (m2[2] ? m2[2] + " " : "") + m2[3]);
     return v.filter((x, i) => v.indexOf(x) === i);
   }

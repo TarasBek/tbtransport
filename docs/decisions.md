@@ -24,3 +24,19 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
    sent anywhere) is published as a private Claude artifact so it can be opened on the phone.
 9. **Receipt photos.** Photos stay on the user's Google Drive only, as before. Until the Drive part is
    moved, the new Expenses screen keeps the photo flow of the old one (see the to-do list in the summary).
+10. **Addresses inside the new app** use `#/expenses` (hash routing): they work from any folder, offline and in
+    the Android app without a server that knows the addresses.
+11. **Fonts.** Manrope is loaded from Google Fonts at run time, like the old pages. The build does not inline
+    it (that needs Google Fonts during the build, which is not always reachable).
+12. **Size budget.** First load up to 600 kB (warning), because the Supabase library is needed before the
+    first screen (sign-in). Screens are loaded only when opened.
+13. **Bottom menu.** Screens that are not moved yet open the old page next to the new app (`../status.html`
+    …). The menu is the driver's; a logist-only menu comes with the Loads screen.
+14. **Expenses: parts left on the old page for now** (the new screen is therefore not switched on):
+    choosing a place on the map (Leaflet), scanning a receipt with text recognition, and receipt photos on
+    Google Drive («📎 Чек»). Records made in the new screen keep every field, so the old page still shows
+    and edits them.
+15. **Vignette type codes** (`y`, `d10` …) stay exactly as stored; their names are worked out from the length
+    (`vignette.len.d10`), so old records keep working.
+16. **Test style.** Unit tests: Vitest (Angular's runner). Browser tests: Playwright against the demo build,
+    with a short «eventually» wait, because the screen redraws a moment after a click.

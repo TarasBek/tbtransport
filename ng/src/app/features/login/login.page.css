@@ -1,0 +1,15 @@
+.brand {
+  margin: var(--sp-6) 0 var(--sp-4);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+  text-align: center;
+}
+.gap {
+  height: var(--sp-4);
+}
+.or {
+  margin: var(--sp-3) 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+  text-align: center;
+}

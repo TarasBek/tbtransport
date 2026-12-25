@@ -1,36 +1,82 @@
 "use strict";
 (() => {
-  // shim/pages/logic/expenses.ts
+  // ng/src/app/lib/expenses.ts
   var netOf = (x) => x.amount / (1 + (x.vat || 0) / 100);
   var vrDef = (cat, vat) => (+String(vat).replace(",", ".") || 0) > 0 && cat !== "Spesen/Essen" && cat !== "Unterkunft";
-  var VIGC = {
-    AT: ["\u0410\u0432\u0441\u0442\u0440\u0456\u044F", [["d1", "1 \u0434\u0435\u043D\u044C", "d", 1], ["d10", "10 \u0434\u043D\u0456\u0432", "d", 10], ["m2", "2 \u043C\u0456\u0441\u044F\u0446\u0456", "m", 2], ["y", "\u0420\u0456\u043A (\u0434\u043E 31.01)", "cal"]]],
-    CZ: ["\u0427\u0435\u0445\u0456\u044F", [["d1", "1 \u0434\u0435\u043D\u044C", "d", 1], ["d10", "10 \u0434\u043D\u0456\u0432", "d", 10], ["d30", "30 \u0434\u043D\u0456\u0432", "d", 30], ["y", "\u0420\u0456\u043A (365 \u0434\u043D\u0456\u0432)", "d", 365]]],
-    SK: ["\u0421\u043B\u043E\u0432\u0430\u0447\u0447\u0438\u043D\u0430", [["d1", "1 \u0434\u0435\u043D\u044C", "d", 1], ["d10", "10 \u0434\u043D\u0456\u0432", "d", 10], ["d30", "30 \u0434\u043D\u0456\u0432", "d", 30], ["y", "\u0420\u0456\u043A (365 \u0434\u043D\u0456\u0432)", "d", 365]]],
-    HU: ["\u0423\u0433\u043E\u0440\u0449\u0438\u043D\u0430", [["d1", "1 \u0434\u0435\u043D\u044C", "d", 1], ["d10", "10 \u0434\u043D\u0456\u0432", "d", 10], ["m1", "\u041C\u0456\u0441\u044F\u0446\u044C", "m", 1], ["y", "\u0420\u0456\u043A (\u0434\u043E 31.01)", "cal"]]],
-    SI: ["\u0421\u043B\u043E\u0432\u0435\u043D\u0456\u044F", [["d7", "7 \u0434\u043D\u0456\u0432", "d", 7], ["m1", "\u041C\u0456\u0441\u044F\u0446\u044C", "m", 1], ["m6", "6 \u043C\u0456\u0441\u044F\u0446\u0456\u0432", "m", 6], ["y", "\u0420\u0456\u043A (12 \u043C\u0456\u0441\u044F\u0446\u0456\u0432)", "m", 12]]],
-    CH: ["\u0428\u0432\u0435\u0439\u0446\u0430\u0440\u0456\u044F", [["y", "\u0420\u0456\u043A (\u0434\u043E 31.01)", "cal"]]],
-    BG: ["\u0411\u043E\u043B\u0433\u0430\u0440\u0456\u044F", [["d7", "7 \u0434\u043D\u0456\u0432", "d", 7], ["d30", "30 \u0434\u043D\u0456\u0432", "d", 30], ["m3", "3 \u043C\u0456\u0441\u044F\u0446\u0456", "m", 3], ["y", "\u0420\u0456\u043A (365 \u0434\u043D\u0456\u0432)", "d", 365]]],
-    RO: ["\u0420\u0443\u043C\u0443\u043D\u0456\u044F", [["d1", "1 \u0434\u0435\u043D\u044C", "d", 1], ["d7", "7 \u0434\u043D\u0456\u0432", "d", 7], ["d30", "30 \u0434\u043D\u0456\u0432", "d", 30], ["d90", "90 \u0434\u043D\u0456\u0432", "d", 90], ["y", "12 \u043C\u0456\u0441\u044F\u0446\u0456\u0432", "m", 12]]],
-    MD: ["\u041C\u043E\u043B\u0434\u043E\u0432\u0430", [["d7", "7 \u0434\u043D\u0456\u0432", "d", 7], ["d15", "15 \u0434\u043D\u0456\u0432", "d", 15], ["d30", "30 \u0434\u043D\u0456\u0432", "d", 30], ["d90", "90 \u0434\u043D\u0456\u0432", "d", 90], ["y", "\u0420\u0456\u043A (365 \u0434\u043D\u0456\u0432)", "d", 365]]]
+  var VIG = {
+    AT: [
+      ["d1", "d", 1],
+      ["d10", "d", 10],
+      ["m2", "m", 2],
+      ["y", "cal"]
+    ],
+    CZ: [
+      ["d1", "d", 1],
+      ["d10", "d", 10],
+      ["d30", "d", 30],
+      ["y", "d", 365]
+    ],
+    SK: [
+      ["d1", "d", 1],
+      ["d10", "d", 10],
+      ["d30", "d", 30],
+      ["y", "d", 365]
+    ],
+    HU: [
+      ["d1", "d", 1],
+      ["d10", "d", 10],
+      ["m1", "m", 1],
+      ["y", "cal"]
+    ],
+    SI: [
+      ["d7", "d", 7],
+      ["m1", "m", 1],
+      ["m6", "m", 6],
+      ["y", "m", 12]
+    ],
+    CH: [["y", "cal"]],
+    BG: [
+      ["d7", "d", 7],
+      ["d30", "d", 30],
+      ["m3", "m", 3],
+      ["y", "d", 365]
+    ],
+    RO: [
+      ["d1", "d", 1],
+      ["d7", "d", 7],
+      ["d30", "d", 30],
+      ["d90", "d", 90],
+      ["y", "m", 12]
+    ],
+    MD: [
+      ["d7", "d", 7],
+      ["d15", "d", 15],
+      ["d30", "d", 30],
+      ["d90", "d", 90],
+      ["y", "d", 365]
+    ]
+  };
+  var vigLen = (t) => {
+    var _a;
+    return t[1] === "cal" ? "cal" : t[1] + ((_a = t[2]) != null ? _a : 1);
   };
   var VIGK = ["AT", "CZ", "SK", "HU", "SI", "CH", "BG", "RO", "MD"];
   var pad = (n) => String(n).padStart(2, "0");
   var isoD = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   function vigEnd(c, t, from) {
-    const C = VIGC[c];
+    const C = VIG[c];
     if (!C || !from || !/^\d{4}-\d{2}-\d{2}$/.test(from)) return "";
-    const T = C[1].find((x) => x[0] === t);
+    const T = C.find((x) => x[0] === t);
     if (!T) return "";
     const p = from.split("-").map(Number), d = new Date(p[0], p[1] - 1, p[2], 12);
-    if (T[2] === "d") {
-      d.setDate(d.getDate() + (T[3] || 1) - 1);
+    if (T[1] === "d") {
+      d.setDate(d.getDate() + (T[2] || 1) - 1);
       return isoD(d);
     }
-    if (T[2] === "m") {
+    if (T[1] === "m") {
       const day = d.getDate();
       d.setDate(1);
-      d.setMonth(d.getMonth() + (T[3] || 1));
+      d.setMonth(d.getMonth() + (T[2] || 1));
       const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
       d.setDate(Math.min(day, last));
       return isoD(d);
@@ -38,6 +84,12 @@
     const vy = p[1] === 12 ? p[0] + 1 : p[0];
     return vy + 1 + "-01-31";
   }
+
+  // shim/pages/logic/expenses.ts
+  var COUNTRY = { AT: "\u0410\u0432\u0441\u0442\u0440\u0456\u044F", CZ: "\u0427\u0435\u0445\u0456\u044F", SK: "\u0421\u043B\u043E\u0432\u0430\u0447\u0447\u0438\u043D\u0430", HU: "\u0423\u0433\u043E\u0440\u0449\u0438\u043D\u0430", SI: "\u0421\u043B\u043E\u0432\u0435\u043D\u0456\u044F", CH: "\u0428\u0432\u0435\u0439\u0446\u0430\u0440\u0456\u044F", BG: "\u0411\u043E\u043B\u0433\u0430\u0440\u0456\u044F", RO: "\u0420\u0443\u043C\u0443\u043D\u0456\u044F", MD: "\u041C\u043E\u043B\u0434\u043E\u0432\u0430" };
+  var LEN = { d1: "1 \u0434\u0435\u043D\u044C", d7: "7 \u0434\u043D\u0456\u0432", d10: "10 \u0434\u043D\u0456\u0432", d15: "15 \u0434\u043D\u0456\u0432", d30: "30 \u0434\u043D\u0456\u0432", d90: "90 \u0434\u043D\u0456\u0432", d365: "\u0420\u0456\u043A (365 \u0434\u043D\u0456\u0432)", m1: "\u041C\u0456\u0441\u044F\u0446\u044C", m2: "2 \u043C\u0456\u0441\u044F\u0446\u0456", m3: "3 \u043C\u0456\u0441\u044F\u0446\u0456", m6: "6 \u043C\u0456\u0441\u044F\u0446\u0456\u0432", m12: "\u0420\u0456\u043A (12 \u043C\u0456\u0441\u044F\u0446\u0456\u0432)", cal: "\u0420\u0456\u043A (\u0434\u043E 31.01)" };
+  var label = (cc, t) => cc === "RO" && t[0] === "y" ? "12 \u043C\u0456\u0441\u044F\u0446\u0456\u0432" : LEN[vigLen(t)];
+  var VIGC = Object.fromEntries(Object.keys(VIG).map((cc) => [cc, [COUNTRY[cc], VIG[cc].map((t) => [t[0], label(cc, t)])]]));
 
   // shim/pages/ausgaben.js
   (function() {
@@ -641,10 +693,10 @@
       inp.addEventListener("blur", function() {
         setTimeout(close, 200);
       });
-      async function nearAt(pos, label) {
+      async function nearAt(pos, label2) {
         var m = await mcp();
         if (!m) throw { code: "no_mcp" };
-        if (st) st.textContent = "\u23F3 \u0428\u0443\u043A\u0430\u044E \u043F\u043E\u0440\u0443\u0447" + (label ? " \u0437 \xAB" + label + "\xBB" : "") + "\u2026";
+        if (st) st.textContent = "\u23F3 \u0428\u0443\u043A\u0430\u044E \u043F\u043E\u0440\u0443\u0447" + (label2 ? " \u0437 \xAB" + label2 + "\xBB" : "") + "\u2026";
         seq++;
         var cats = NEARCAT[F.cat], a = { position: [pos[1], pos[0]], radius: 3e3, limit: 8 }, p;
         if (cats) {
@@ -763,11 +815,11 @@
       };
     }
     function formHTML() {
-      function inp(k, label, ph, type) {
-        return "<div><label>" + label + '</label><input data-f="' + k + '" type="' + (type || "text") + '" value="' + esc(F[k]) + '" placeholder="' + esc(ph || "") + '"' + (type === "num" ? ' inputmode="decimal"' : "") + "></div>";
+      function inp(k, label2, ph, type) {
+        return "<div><label>" + label2 + '</label><input data-f="' + k + '" type="' + (type || "text") + '" value="' + esc(F[k]) + '" placeholder="' + esc(ph || "") + '"' + (type === "num" ? ' inputmode="decimal"' : "") + "></div>";
       }
-      function sel(k, label, opts, fmt) {
-        return "<div><label>" + label + '</label><select data-f="' + k + '">' + opts.map(function(o) {
+      function sel(k, label2, opts, fmt) {
+        return "<div><label>" + label2 + '</label><select data-f="' + k + '">' + opts.map(function(o) {
           return '<option value="' + esc(o) + '"' + (String(F[k]) === String(o) ? " selected" : "") + ">" + esc(fmt ? fmt(o) : o) + "</option>";
         }).join("") + "</select></div>";
       }

@@ -1,0 +1,7 @@
+<tb-stat-tiles [tiles]="tiles()" />
+@if (diesel()) {
+  <p class="diesel">{{ diesel() }}</p>
+}
+@if (bars().length) {
+  <tb-bar-chart [rows]="bars()" />
+}

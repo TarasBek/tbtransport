@@ -1,0 +1,9 @@
+<header>
+  <h1>
+    {{ heading() }}
+    @if (sub()) {
+      <small>{{ sub() }}</small>
+    }
+  </h1>
+  <ng-content />
+</header>

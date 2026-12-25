@@ -1,0 +1,14 @@
+<button
+  type="button"
+  [class]="kind()"
+  [class.small]="small()"
+  [disabled]="disabled() || busy()"
+  [attr.aria-label]="label()"
+  [attr.aria-busy]="busy()"
+  (click)="pressed.emit()"
+>
+  @if (busy()) {
+    <span class="spin" aria-hidden="true"></span>
+  }
+  <ng-content />
+</button>

@@ -1,0 +1,27 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+select {
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+}
+.count {
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.help {
+  margin: var(--sp-3) 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+  text-align: center;
+}
+.help summary {
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}

@@ -1,0 +1,24 @@
+.row {
+  display: grid;
+  grid-template-columns: 150px 1fr 70px;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-s);
+}
+b {
+  text-align: right;
+}
+.bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--soft-2);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--ink);
+  transform-origin: left;
+}

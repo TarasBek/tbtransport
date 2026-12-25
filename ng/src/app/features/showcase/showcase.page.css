@@ -1,0 +1,9 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.icons {
+  margin-top: var(--sp-3);
+  color: var(--mute);
+}

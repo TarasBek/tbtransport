@@ -1,0 +1,22 @@
+<div
+  class="chips"
+  role="radiogroup"
+  [attr.aria-label]="label()"
+  [class.grid]="columns() > 0"
+  [class.cols3]="columns() === 3"
+>
+  @for (o of options(); track o.value) {
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="o.value === value()"
+      [class.on]="o.value === value()"
+      (click)="valueChange.emit(o.value)"
+    >
+      @if (o.icon) {
+        <span aria-hidden="true">{{ o.icon }}</span>
+      }
+      {{ o.label }}
+    </button>
+  }
+</div>

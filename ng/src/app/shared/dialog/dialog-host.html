@@ -1,0 +1,29 @@
+@if (d(); as dlg) {
+  <div
+    class="veil"
+    (click)="outside($event)"
+    (keydown.escape)="dlg.answer(false)"
+    role="presentation"
+  >
+    <div class="box" role="dialog" aria-modal="true" aria-labelledby="tb-dlg-title">
+      @if (dlg.icon) {
+        <div class="icon" aria-hidden="true">{{ dlg.icon }}</div>
+      }
+      <h3 id="tb-dlg-title">{{ dlg.title }}</h3>
+      @if (dlg.text) {
+        <p class="text">{{ dlg.text }}</p>
+      }
+      @if (dlg.note) {
+        <p class="note">{{ dlg.note }}</p>
+      }
+      <div class="btns">
+        <button #cancel type="button" class="no" (click)="dlg.answer(false)">
+          {{ dlg.cancel }}
+        </button>
+        <button type="button" class="yes" [class.danger]="dlg.danger" (click)="dlg.answer(true)">
+          {{ dlg.ok }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

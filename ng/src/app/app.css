@@ -1,0 +1,8 @@
+main {
+  max-width: var(--page-w);
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-4) 40px;
+}
+main.with-menu {
+  padding-bottom: calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));
+}

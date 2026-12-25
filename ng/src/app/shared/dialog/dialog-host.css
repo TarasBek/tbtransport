@@ -1,0 +1,60 @@
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+  background: var(--overlay);
+}
+.box {
+  width: 100%;
+  max-width: 380px;
+  padding: var(--sp-6) var(--sp-5) var(--sp-5);
+  border-radius: var(--r-xl);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.icon {
+  font-size: 34px;
+}
+h3 {
+  margin: var(--sp-2) 0;
+  font-size: var(--fs-l);
+}
+.text {
+  margin: 0 0 var(--sp-2);
+  font-weight: var(--fw-bold);
+  white-space: pre-line;
+}
+.note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+.btns button {
+  min-height: var(--tap);
+  border: 0;
+  border-radius: var(--r-m);
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+.no {
+  background: var(--soft-2);
+}
+.yes {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.yes.danger {
+  background: var(--bad);
+  color: var(--on-ink);
+}

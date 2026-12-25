@@ -1,0 +1,72 @@
+<tb-page-header [heading]="'showcase.title' | t" [sub]="'showcase.sub' | t" />
+
+<tb-card [heading]="'showcase.theme' | t">
+  <tb-chips
+    [options]="themes()"
+    [value]="theme.pref()"
+    [columns]="3"
+    (valueChange)="setTheme($event)"
+  />
+</tb-card>
+
+<tb-card [heading]="'showcase.buttons' | t">
+  <div class="row">
+    <tb-button>{{ 'expenses.form.add' | t }}</tb-button>
+    <tb-button kind="secondary">{{ 'common.edit' | t }}</tb-button>
+    <tb-button kind="soft" small>{{ 'expenses.form.near' | t }}</tb-button>
+    <tb-button kind="ghost" small>✏️</tb-button>
+    <tb-button kind="danger" small>✕</tb-button>
+    <tb-button [busy]="true">{{ 'common.save' | t }}</tb-button>
+  </div>
+  <div class="row icons">
+    @for (i of icons; track i) {
+      <tb-icon [name]="i" />
+    }
+  </div>
+</tb-card>
+
+<tb-card [heading]="'showcase.fields' | t">
+  <tb-field [label]="'expenses.form.amount' | t" [hint]="'expenses.form.vendorHint' | t"
+    ><input type="text" placeholder="84,50"
+  /></tb-field>
+  <tb-field [label]="'expenses.form.date' | t" [error]="'expenses.msg.date' | t"
+    ><input type="date"
+  /></tb-field>
+  <tb-field [label]="'expenses.form.pay' | t"
+    ><select>
+      <option>Karte</option>
+    </select></tb-field
+  >
+</tb-card>
+
+<tb-card [heading]="'showcase.chips' | t">
+  <tb-chips [options]="cats()" [value]="cat()" (valueChange)="cat.set($event)" />
+</tb-card>
+
+<tb-card [heading]="'showcase.numbers' | t">
+  <tb-stat-tiles [tiles]="tiles" />
+  <tb-bar-chart [rows]="bars()" />
+</tb-card>
+
+<tb-card [heading]="'showcase.list' | t">
+  <tb-list-row
+    badge="20.12"
+    [heading]="'⛽ ' + ('cat.Diesel' | t) + ' · OMV'"
+    sub="Netto 70,42 € · USt 20 %"
+    [amount]="sample.fuel | eur"
+    link="https://www.google.com/maps"
+    [linkLabel]="'expenses.list.map' | t"
+  >
+    <tb-button kind="ghost" small>✏️</tb-button>
+  </tb-list-row>
+  <tb-empty [text]="'expenses.list.empty' | t" />
+  <tb-empty kind="loading" [text]="'common.loading' | t" />
+  <tb-empty kind="error" [text]="'errors.loadFailed' | t" />
+</tb-card>
+
+<tb-card [heading]="'showcase.dialog' | t">
+  <div class="row">
+    <tb-button kind="secondary" (pressed)="dialog()">{{ 'showcase.openDialog' | t }}</tb-button>
+    <tb-button kind="secondary" (pressed)="toast()">{{ 'showcase.toast' | t }}</tb-button>
+  </div>
+</tb-card>

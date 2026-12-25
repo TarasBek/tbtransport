@@ -1,0 +1,6 @@
+.diesel {
+  margin: 0 0 var(--sp-2);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  text-align: center;
+}

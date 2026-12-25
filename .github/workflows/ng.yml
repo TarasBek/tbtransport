@@ -1,0 +1,47 @@
+name: New app (Angular) – checks
+# runs on every push that touches the new app; publishes nothing (the old app keeps running for people)
+on:
+  push:
+    paths: ['ng/**', 'www/i18n/**', '.github/workflows/ng.yml']
+  pull_request:
+    paths: ['ng/**']
+permissions:
+  contents: read
+jobs:
+  ng:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ng
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install (old app too – its dictionaries and the browser driver are shared)
+        run: npm ci && (cd .. && npm ci)
+      - name: Formatting (Prettier)
+        run: npm run format:check
+      - name: Lint (ESLint + angular-eslint)
+        run: npm run lint
+      - name: Structure (features apart, no cycles, no text in code, file size)
+        run: npm run check:arch
+      - name: Every text in 8 languages
+        run: npm run check:i18n
+      - name: Types
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build (real and demo)
+        run: npm run build && npm run build:demo
+      - name: Browser tests (demo build)
+        run: (cd .. && npx playwright-core install chromium) && npm run e2e
+      - name: Keep the builds and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tb-transport-angular
+          path: |
+            ng/dist/browser
+            ng/dist-demo/browser
+            docs/new

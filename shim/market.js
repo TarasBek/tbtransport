@@ -351,7 +351,8 @@ export function makeMarket(X) {
       let bank = (await docsGet('_profile', 'bank').catch(() => null)) || {};
       if (!firmReady(me) || !bank.iban) { if (!(await firmDialog('Для рахунку потрібні адреса фірми й IBAN.'))) return; bank = (await docsGet('_profile', 'bank').catch(() => null)) || {}; if (!firmReady(me) || !bank.iban) return; }
       const oth = partyOf(l.other || {}), sc = ccOf(me) || 'AT', bc = ccOf(l.other || {}), net = Number(l.agreed || l.price) || 0;
-      const { rate, why, note } = vatRule(sc, bc, !!oth.vat, !!bank.small); /* shim/lib/invoice.ts */
+      const { rate, kind, note } = vatRule(sc, bc, !!oth.vat, !!bank.small); /* ng/src/app/lib/invoice.ts */
+      const why = { small: 'без ПДВ', reverse: 'reverse charge, 0 % ПДВ', nonEu: 'поза ЄС, 0 % ПДВ', std: '' }[kind];
       let inv = l.inv;
       if (!inv) {
         const td = iso(new Date()), pay = +((l.info || {}).pay ?? 30), due = iso(new Date(Date.now() + pay * 864e5));

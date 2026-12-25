@@ -1,0 +1,45 @@
+{
+  "name": "tb-transport-ng",
+  "version": "0.0.0",
+  "scripts": {
+    "start": "node tools/i18n.mjs && ng serve",
+    "start:demo": "node tools/i18n.mjs && ng serve --configuration demo",
+    "build": "node tools/i18n.mjs && ng build",
+    "build:demo": "node tools/i18n.mjs && ng build --configuration demo",
+    "test": "node tools/i18n.mjs && ng test --watch=false",
+    "e2e": "node --test --test-concurrency=1 e2e/*.e2e.ts",
+    "lint": "ng lint",
+    "format": "prettier --write \"src/**/*.{ts,html,css,json}\" \"tools/*.mjs\" \"e2e/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,css,json}\" \"tools/*.mjs\" \"e2e/*.ts\"",
+    "check:arch": "node tools/check-arch.mjs",
+    "check:i18n": "node tools/i18n.mjs --check",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit"
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11",
+    "@supabase/supabase-js": "^2.121.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
+    "angular-eslint": "22.9.0",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "8.73.0",
+    "vitest": "^5.0.0"
+  }
+}

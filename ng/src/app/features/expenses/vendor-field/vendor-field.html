@@ -1,0 +1,49 @@
+<tb-field [label]="'expenses.form.vendor' | t">
+  <input
+    type="text"
+    data-f="vendor"
+    autocomplete="off"
+    role="combobox"
+    aria-controls="tb-vendor-list"
+    aria-autocomplete="list"
+    [attr.aria-expanded]="items().length > 0"
+    [placeholder]="'expenses.form.vendorHint' | t"
+    [value]="value()"
+    (input)="typed(vendorIn.value)"
+    #vendorIn
+  />
+</tb-field>
+@if (items().length) {
+  <ul id="tb-vendor-list" class="ac" role="listbox">
+    @for (p of items(); track p.name + p.address) {
+      <li
+        role="option"
+        aria-selected="false"
+        tabindex="0"
+        (click)="choose(p)"
+        (keydown.enter)="choose(p)"
+      >
+        <b>{{ p.name }}</b>
+        <span
+          >{{ p.address }}
+          @if (p.km !== null) {
+            · {{ p.km | num: 1 }} km
+          }
+        </span>
+      </li>
+    }
+  </ul>
+}
+<div class="tools">
+  <tb-button kind="soft" small [busy]="busy()" (pressed)="nearMe()">{{
+    'expenses.form.near' | t
+  }}</tb-button>
+  @if (value()) {
+    <a class="maps" [href]="links.mapsSearch(value())" target="_blank" rel="noopener">{{
+      'expenses.list.map' | t
+    }}</a>
+  }
+</div>
+@if (status()) {
+  <p class="status" aria-live="polite">{{ status() | t }}</p>
+}

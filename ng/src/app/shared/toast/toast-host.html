@@ -1,0 +1,7 @@
+<div class="stack" role="status" aria-live="polite">
+  @for (t of toasts.items(); track t.id) {
+    <button type="button" class="toast" (click)="toasts.dismiss(t.id)">
+      {{ t.key | t: t.params }}
+    </button>
+  }
+</div>
