@@ -84,3 +84,31 @@ test('chat: messages shown, a quick reply is sent; without internet it waits on 
     assert.deepEqual(app.errs, []);
   } finally { await app.close(); }
 });
+
+const place = (name, cc, lat, lon) => ({ results: [{ type: 'Geography', entityType: 'Municipality', position: { lat, lon }, address: { freeformAddress: name, municipality: name, country: cc, countryCode: cc, countryCodeISO3: cc === 'AT' ? 'AUT' : 'DEU' } }] });
+test('new load: addresses from suggestions, kilometres, a stop, reefer temperature, price per km, posting', async () => {
+  const d = make('logist');
+  const app = await lg(d, { tomtom: (u) => (u.includes('/search/2/search/Linz') ? place('Linz', 'AT', 48.31, 14.29) : u.includes('/search/2/search/M') ? place('München', 'DE', 48.14, 11.58) : u.includes('calculateRoute') ? { routes: [{ summary: { lengthInMeters: 236000, travelTimeInSeconds: 9000 }, legs: [{ points: [] }] }] } : null) });
+  try {
+    const pg = app.pg;
+    await app.click('#tbnav [data-n=loads]'); await app.wait(600); await app.click('[data-m=new]'); await app.wait(600);
+    assert.match(await app.text('h1'), /Новий вантаж/);
+    await pg.fill('#mk-from', 'Linz'); await app.wait(1200); await app.click('.mk-ac [data-pick="0"]'); await app.wait(400);
+    await pg.fill('#mk-to', 'München'); await app.wait(1200); await app.click('.mk-ac [data-pick="0"]'); await app.wait(1500);
+    assert.match(await app.text('.mk-km'), /236 km/);
+    assert.ok(app.tomtom.some((u) => /calculateRoute.*routeType=fastest/.test(u)));
+    await app.click('[data-m=stopadd]'); await app.wait(300);
+    assert.equal(await pg.$$eval('.mk-stop', (s) => s.length), 1);
+    await pg.selectOption('#mk-body', 'reefer'); await app.wait(300);
+    assert.equal(await pg.$eval('.mk-tw', (e) => e.style.display), '', 'temperature appears for a reefer');
+    await app.click('[data-m=stopdel]'); await app.wait(200);
+    const dt = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    await pg.fill('#mk-ld', dt); await pg.fill('#mk-l1', '08:00'); await pg.fill('#mk-ud', dt); await pg.fill('#mk-u1', '15:00'); await pg.fill('#mk-cargo', 'Möbel'); await pg.fill('#mk-weight', '600'); await pg.fill('#mk-price', '420'); await app.wait(300);
+    assert.match(await app.text('.mk-ek'), /1\.78 €\/km/);
+    await app.click('[data-m=post]'); await app.wait(1500);
+    const post = app.called('tb_load_post').pop();
+    assert.ok(post, 'posted: ' + (await app.text('.mk-err')));
+    assert.equal(post.body.p.km, 236); assert.equal(Number(post.body.p.price), 420); assert.match(post.body.p.from, /Linz/); assert.equal(post.body.p.info.body, 'reefer');
+    assert.deepEqual(app.errs, []);
+  } finally { await app.close(); }
+});

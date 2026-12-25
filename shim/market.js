@@ -10,6 +10,7 @@ import { renderToString as rts } from 'preact-render-to-string';
 import { boardItems as boardPick, BoardScreen, BoardList, BoardCard } from './market/board';
 import { MineScreen, Docs } from './market/mine';
 import { Home as LgHome, Invoices, LgLoads, LgList, Drivers } from './market/logist';
+import { LoadForm, Stop, Manual } from './market/form';
 import { firmOf, ccOf, firmReady, orderNo, iso, dmy, fname, partyOf, money, pty, blk, sigSvg, phoneOf, docHTML } from './market/docs';
 export { MK_CSS };
 const KEY_ON = 'tb_mk', KEY_ROLE = 'tb_role', KEY_VIEW = 'tb_mk_view';
@@ -613,37 +614,10 @@ export function makeMarket(X) {
     const isPartner = (id) => data.partners.some((d) => d.id === id);
     const driversList = () => rts(h(Drivers, { c: lctx(), partners: data.partners, free: data.drivers }));
 
-    function formHTML() {
-      const f = form, pl = (k, l) => `<label for="mk-${k}">${H(l)}</label><input id="mk-${k}" data-pl="${k}" maxlength="200" autocomplete="off" value="${esc(f[k] ? f[k].addr || f[k].label : '')}" placeholder="${H('Адреса або місто')}"><div class="mk-ap" data-ap="${k}">${f[k] && f[k].manual ? apHTML(k) : ''}</div>`;
-      const i = f.info || {}, inp = (k, l, v, x) => `<label for="mk-${k}">${H(l)}</label><input id="mk-${k}" autocomplete="off" value="${esc(v || '')}" ${x || ''}>`;
-      const sel = (k, l, O, v) => `<label for="mk-${k}">${H(l)}</label><select id="mk-${k}">${Object.keys(O).map((o) => `<option value="${o}"${o === v ? ' selected' : ''}>${H(O[o])}</option>`).join('')}</select>`;
-      const dt = (k, v, l) => `<label for="mk-${k}d">${H(l)}</label><input id="mk-${k}d" type="date" min="${today()}" value="${esc(v || '')}"><div class="g2"><div><label for="mk-${k}1">${H('Час від')}</label><input id="mk-${k}1" type="time"></div><div><label for="mk-${k}2">${H('Час до')}</label><input id="mk-${k}2" type="time"></div></div>`;
-      const T = LX.tpl || [];
-      return `<button type="button" class="ml" data-m="close" style="padding:0 0 12px;font-size:15px">‹ ${H('Назад')}</button><h1>${f.target ? H('Вантаж для') + ' ' + esc(f.name) : H('Новий вантаж')}</h1>
-        ${T.length ? `<div class="mk-tpl"><select id="mk-tpl" aria-label="${H('Шаблони')}"><option value="">📋 ${H('Із шаблону…')}</option>${T.map((t, j) => `<option value="${j}">${esc(t.name)}</option>`).join('')}</select><button type="button" class="mb w" data-m="tpldel" style="width:auto;min-width:48px" aria-label="${H('Видалити шаблон')}">🗑</button></div>` : ''}
-        <div class="mk-c"><h3>⬆️ ${H('Завантаження')}</h3>${pl('from', 'Звідки')}${dt('l', f.date, 'Дата завантаження')}</div>
-        <div class="mk-c"><h3>⬇️ ${H('Вивантаження')}</h3>${pl('to', 'Куди')}${dt('u', f.udate, 'Дата вивантаження')}</div>
-        <div class="mk-c"><h3>↕️ ${H('Проміжні точки')}</h3><div class="mk-stops">${(f.stops || []).map((st, j) => stopHTML(st, j)).join('')}</div><button type="button" class="ml" data-m="stopadd" style="padding:10px 0 0">＋ ${H('Додати завантаження або розвантаження')}</button></div>
-        <div class="mk-c mk-km" style="display:none;font-weight:800"></div>
-        <div class="mk-s" style="margin:0 4px 10px">🔒 ${H('На дошці видно лише місто. Точну адресу й твій телефон побачить водій, який візьме вантаж.')}</div>
-        <div class="mk-c"><h3>📦 ${H('Вантаж')}</h3>${inp('cargo', 'Що везти', i.cargo, 'maxlength="80" placeholder="' + H('Наприклад: меблі, запчастини') + '"')}
-        <div class="g2"><div>${inp('weight', 'Вага разом, кг', f.weight, 'inputmode="numeric"')}</div><div>${inp('qty', 'Кількість', i.qty, 'inputmode="numeric"')}</div></div>${sel('pack', 'Упаковка', PACK, i.pack || 'euro')}
-        <label>${H('Розмір одного місця, см')}</label><div class="g3">${[['l', 'Довжина'], ['w', 'Ширина'], ['h', 'Висота']].map((x) => `<div><input id="mk-${x[0]}" inputmode="numeric" aria-label="${H(x[1])}" placeholder="${H(x[1])}" value="${esc(i[x[0]] || (i.pack || x[0] === 'h' ? '' : x[0] === 'l' ? 120 : 80))}"></div>`).join('')}</div><div class="mk-s mk-ldm"></div></div>
-        <div class="mk-c"><h3>🚐 ${H('Яке авто потрібне')}</h3>${sel('body', 'Кузов', BODY, i.body || 'any')}<div class="mk-tw"${i.body === 'reefer' ? '' : ' style="display:none"'}>${inp('temp', 'Температура', i.temp, 'maxlength="20" placeholder="+2…+8 °C"')}</div>
-        <div class="mk-rq">${Object.keys(REQ).map((k) => `<button type="button" data-rq="${k}" aria-pressed="${(i.req || []).includes(k)}"${(i.req || []).includes(k) ? ' class="on"' : ''}>${H(REQ[k])}</button>`).join('')}</div></div>
-        <div class="mk-c"><h3>💶 ${H('Ціна й оплата')}</h3><div class="g2"><div>${inp('price', 'Ціна без ПДВ, €', f.price, 'inputmode="decimal"')}</div><div>${sel('pay', 'Оплата, днів', PAY, String(i.pay ?? 30))}</div></div><div class="mk-s mk-ek"></div>
-        ${data.partners.length && !f.target ? sel('who', 'Кому показати', { 0: 'Усім на дошці одразу', 30: 'Спершу моїм водіям (30 хв)', 120: 'Спершу моїм водіям (2 год)' }, String(f.who || 0)) : ''}</div>
-        <div class="mk-c"><label for="mk-note" style="margin-top:0">${H('Коментар для всіх')}</label><textarea id="mk-note" maxlength="600">${esc(f.note || '')}</textarea>
-        <label for="mk-priv">🔒 ${H('Лише для водія, який візьме вантаж')}</label><textarea id="mk-priv" maxlength="400" placeholder="${H('Номер завантаження, контакт на складі, рампа')}">${esc(f.priv || '')}</textarea>
-        <div class="mk-err"></div>${btn('post', H(f.target ? 'Запропонувати' : 'Викласти'), 'g')}<div style="text-align:center">${link('tplsave', '💾 Зберегти як шаблон')}</div></div>`;
-    }
-    /* a stop between loading and unloading: its own address search (form.s0, s1 …), date and time */
-    function stopHTML(st, j) {
-      const k = 's' + j, v = form[k];
-      return `<div class="mk-stop" data-si="${j}"${st.gone ? ' style="display:none"' : ''}><div class="g2"><div><label for="mk-st${j}">${H('Що там')}</label><select id="mk-st${j}"><option value="l"${st.t === 'l' ? ' selected' : ''}>${H('Завантаження')}</option><option value="u"${st.t === 'u' ? ' selected' : ''}>${H('Вивантаження')}</option></select></div><div style="display:flex;align-items:flex-end;justify-content:flex-end"><button type="button" class="ml r" data-m="stopdel" data-id="${j}">${H('Прибрати')}</button></div></div>
-        <label for="mk-${k}">${H('Адреса')}</label><input id="mk-${k}" data-pl="${k}" maxlength="200" autocomplete="off" value="${esc(v ? v.addr || v.label : '')}" placeholder="${H('Адреса або місто')}"><div class="mk-ap" data-ap="${k}">${v && v.manual ? apHTML(k) : ''}</div>
-        <div class="g2"><div><label for="mk-sd${j}">${H('Дата')}</label><input id="mk-sd${j}" type="date" value="${esc(st.date || '')}"></div><div><label for="mk-sh${j}">${H('Час')}</label><input id="mk-sh${j}" type="time" value="${esc(st.time || '')}"></div></div></div>`;
-    }
+    /* ＋ the new-load form: components in shim/market/form.tsx */
+    const fctx = () => Object.assign(pctx(), { today, templates: LX.tpl || [], hasPartners: data.partners.length > 0 });
+    function formHTML() { return rts(h(LoadForm, { c: fctx(), f: form })); }
+    function stopHTML(st, j) { return rts(h(Stop, { c: pctx(), f: form, st, j })); }
     const viaPts = () => (form.stops || []).map((st, j) => !st.gone && form['s' + j]).filter(Boolean).map((x) => x.p);
     /* templates for repeated loads: the form as it is now, kept in the dispatcher's own data */
     async function tplLoad() { try { const d = await docsGet('_mk', 'tpl'); LX.tpl = (d && Array.isArray(d.list)) ? d.list : []; } catch (e) { LX.tpl = LX.tpl || []; } }
@@ -674,8 +648,7 @@ export function makeMarket(X) {
       if (n !== wayN || !form) return r; way = r; wayShow(r ? '' : 'Не вдалося порахувати кілометри.'); return r;
     }
     /* an address the search does not know is kept as typed; the kilometres are counted from its town */
-    const apHTML = (k, ask) => (ask ? `<label for="mk-t-${k}">${H('Яке це місто? Потрібно для кілометрів')}</label><input id="mk-t-${k}" data-town="${k}" autocomplete="off" placeholder="${H('Місто або індекс')}">`
-      : `<div class="mk-s">✓ ${H('Додано так, як написано. Кілометри рахую від')} <b>${esc(form[k].label)}</b> <button type="button" class="ml" style="padding:0 4px" data-m="town" data-id="${k}">${H('Змінити')}</button></div>`);
+    const apHTML = (k, ask) => rts(h(Manual, { c: pctx(), k, label: form[k] && form[k].label, ask }));
     const ap = (k, ask) => { const d = root.querySelector(`[data-ap="${k}"]`); if (d) { d.innerHTML = apHTML(k, ask); if (ask) d.querySelector('input').focus(); } };
     async function manual(k, text) {
       const d = root.querySelector(`[data-ap="${k}"]`); d.innerHTML = '<div class="mk-s">⏳</div>'; let r = []; try { r = await town(text); } catch (e) {}
