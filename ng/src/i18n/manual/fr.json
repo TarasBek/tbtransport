@@ -241,5 +241,6 @@
   "own.preview": "{u} utilisateurs · {a} actifs aujourd'hui",
   "own.fc.wait": "{n} en attente",
   "loads.mapN": "{n} · chargements",
-  "loads.mapTap": "Touche un prix sur la carte pour voir le chargement."
+  "loads.mapTap": "Touche un prix sur la carte pour voir le chargement.",
+  "loads.netVig": "Vignettes ({list}) non comptées : c'est un coût annuel, pas par trajet."
 }

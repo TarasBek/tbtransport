@@ -241,5 +241,6 @@
   "own.preview": "{u} Nutzer · {a} heute aktiv",
   "own.fc.wait": "{n} warten",
   "loads.mapN": "{n} · Ladungen",
-  "loads.mapTap": "Tippe auf einen Preis auf der Karte, um die Ladung zu sehen."
+  "loads.mapTap": "Tippe auf einen Preis auf der Karte, um die Ladung zu sehen.",
+  "loads.netVig": "Vignetten ({list}) nicht gerechnet: das sind Jahreskosten, nicht pro Fahrt."
 }

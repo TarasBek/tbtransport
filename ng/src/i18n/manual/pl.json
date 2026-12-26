@@ -241,5 +241,6 @@
   "own.preview": "{u} użytkowników · {a} aktywnych dziś",
   "own.fc.wait": "{n} czeka",
   "loads.mapN": "{n} · ładunki",
-  "loads.mapTap": "Dotknij ceny na mapie, aby zobaczyć ładunek."
+  "loads.mapTap": "Dotknij ceny na mapie, aby zobaczyć ładunek.",
+  "loads.netVig": "Winiety ({list}) nie wliczone: to koszt roczny, nie za kurs."
 }

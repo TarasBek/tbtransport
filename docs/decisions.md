@@ -56,8 +56,8 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
     take / own price / counter offer / decline, «Mine» (confirm the order, next step, cancel, rating, «money
     came»). A delivered load writes its logbook trip as the old app does. Chat, order PDF, e-CMR, CMR photos,
     invoice and history still open the old page; the dispatcher's side comes next.
-22. **Net per load uses average tolls.** The old app asked TomTom for the tolls of each route; the new screen
-    uses the driver's own toll per km from his expenses (or 0.03 €/km) until the route tolls move too.
+22. **Net per load: tolls of the real route** (moved later, see 37); until they are counted, the driver's own
+    toll per km from his expenses (or 0.03 €/km), as the old app.
 23. **Shared settings keys.** Filters (`tb_mk_f`), distance (`tb_mk_km`), tab (`tb_mk_view`) and the offline copy
     («loads») keep the old app's keys and shape, so switching between both apps keeps the choices.
 24. **Loads, step 2: the driver's documents.** Transport order (on screen and as PDF), CMR photos to the driver's
@@ -105,6 +105,10 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 36. **Loads on a computer screen** (≥ 1000 px): the page widens to 1240 px, cards stand in a grid, the dispatcher's
     overview has two columns with the trips map kept in view, the drivers list has the map beside it – as the old app.
     The «documents, chat and dispatcher – in the old version» link is gone: all of that is in the new app now.
+
+37. **Route tolls for loads moved** (`lib/load-tolls.ts`, `core/load-tolls.ts`): the same rates and rule as the old app
+    (toll-road km that are not vignette roads × the country rate; vignettes named, not counted), one TomTom request per
+    load, kept in `tb_toll2` (shared with the old app, newest 300). The «how was it counted» window shows km by country.
 
 ## Old bugs found (not fixed in the old app – for the owner)
 - **Planner, saved routes:** the old page saves detours without their version (`v`), so every opened route

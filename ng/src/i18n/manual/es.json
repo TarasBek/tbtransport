@@ -241,5 +241,6 @@
   "own.preview": "{u} usuarios · {a} activos hoy",
   "own.fc.wait": "{n} esperando",
   "loads.mapN": "{n} · cargas",
-  "loads.mapTap": "Toca un precio en el mapa para ver la carga."
+  "loads.mapTap": "Toca un precio en el mapa para ver la carga.",
+  "loads.netVig": "Viñetas ({list}) no incluidas: son un gasto anual, no por viaje."
 }

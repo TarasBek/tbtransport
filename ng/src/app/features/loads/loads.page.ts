@@ -28,6 +28,7 @@ import { BoardFilters } from './board-filters/board-filters';
 import { LoadFlows } from './load-flows';
 import { MineCard, type MineAction } from './mine-card/mine-card';
 import { NetInfo } from './net-info';
+import { LoadTolls } from '../../core/load-tolls';
 import { LogistView } from './logist/logist-view';
 import { FleetBox } from './fleet/fleet-box';
 import { MeService } from '../../core/me';
@@ -65,6 +66,7 @@ export class LoadsPage {
   private readonly geo = inject(Geo);
   protected readonly flows = inject(LoadFlows);
   private readonly netInfo = inject(NetInfo);
+  private readonly tolls = inject(LoadTolls);
   private readonly overlays = viewChild.required(LoadOverlays);
   private readonly meService = inject(MeService);
   private readonly bg = inject(Background);
@@ -159,8 +161,13 @@ export class LoadsPage {
   protected net(l: Load, d: number | null): number | null {
     const c = this.costs();
     return (
-      netOfTrip(Number(l.price), l.km, d, { diesel: (c.cons / 100) * c.lp, toll: c.tollKm }, null)
-        ?.net ?? null
+      netOfTrip(
+        Number(l.price),
+        l.km,
+        d,
+        { diesel: (c.cons / 100) * c.lp, toll: c.tollKm },
+        this.tolls.of(l),
+      )?.net ?? null
     );
   }
   protected unread(id: string): number {
@@ -203,7 +210,7 @@ export class LoadsPage {
   }
 
   protected async onBoard(l: Load, a: BoardAction, d: number | null): Promise<void> {
-    if (a === 'net') return this.netInfo.show(l, d, this.costs());
+    if (a === 'net') return this.netInfo.show(l, d, this.costs(), this.tolls.of(l));
     if (a === 'reviews') return this.flows.reviews(l);
     if (a === 'chat') return this.overlays().open(l, 'chat');
     let ok: boolean | null = false;

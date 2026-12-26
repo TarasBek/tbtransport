@@ -241,5 +241,6 @@
   "own.preview": "{u} users · {a} active today",
   "own.fc.wait": "{n} waiting",
   "loads.mapN": "{n} · loads",
-  "loads.mapTap": "Tap a price on the map to see the load."
+  "loads.mapTap": "Tap a price on the map to see the load.",
+  "loads.netVig": "Vignettes ({list}) not counted: they are a yearly cost, not per trip."
 }

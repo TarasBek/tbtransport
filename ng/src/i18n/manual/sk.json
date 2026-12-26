@@ -241,5 +241,6 @@
   "own.preview": "{u} používateľov · {a} aktívnych dnes",
   "own.fc.wait": "{n} čaká",
   "loads.mapN": "{n} · nákladov",
-  "loads.mapTap": "Ťukni na cenu na mape a uvidíš náklad."
+  "loads.mapTap": "Ťukni na cenu na mape a uvidíš náklad.",
+  "loads.netVig": "Diaľničné známky ({list}) nezapočítané: je to ročný náklad, nie za jazdu."
 }

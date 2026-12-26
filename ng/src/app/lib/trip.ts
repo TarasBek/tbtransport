@@ -7,6 +7,10 @@ export interface Costs {
 } /* € per km */
 export interface TollInfo {
   toll: number;
+  /** toll-road km by country, vignette countries (the real route) */
+  by?: Record<string, number>;
+  tollKm?: number;
+  vig?: string[];
 }
 export interface Net {
   p: number;
