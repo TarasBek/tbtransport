@@ -13,3 +13,47 @@
   font-size: var(--fs-s);
   text-align: center;
 }
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.lang {
+  max-width: 150px;
+  min-height: 36px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-s);
+}
+.hint {
+  margin: 0 0 var(--sp-3);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+.msg {
+  margin: var(--sp-3) 0 0;
+  color: var(--warn);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}
+.msg.ok {
+  color: var(--ok);
+}
+.link {
+  display: block;
+  margin-top: var(--sp-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}

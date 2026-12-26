@@ -1,29 +1,58 @@
-<h1 class="brand">{{ 'login.title' | t }}</h1>
-<tb-card [heading]="'login.heading' | t">
-  <form (ngSubmit)="withPassword()">
+<div class="top">
+  <h1 class="brand">{{ 'login.title' | t }}</h1>
+  <select #lg class="lang" [attr.aria-label]="'cab.lang' | t" (change)="setLang(lg.value)">
+    @for (l of langs; track l[0]) {
+      <option [value]="l[0]" [selected]="l[0] === lang">{{ l[1] }}</option>
+    }
+  </select>
+</div>
+<tb-card [heading]="(mode() === 'in' ? 'login.heading' : 'login.upHeading') | t">
+  <p class="hint">{{ (mode() === 'in' ? 'login.inHint' : 'login.upHint') | t }}</p>
+  @if (mode() === 'up') {
+    <p class="hint">
+      <b>{{ 'login.who' | t }}</b>
+    </p>
+    <tb-chips [options]="roles()" [value]="role()" [columns]="2" (valueChange)="setRole($event)" />
+    <div class="gap"></div>
+  }
+  <tb-button wide kind="secondary" [disabled]="busy()" (pressed)="google()">{{
+    'login.google' | t
+  }}</tb-button>
+  <p class="or">{{ 'login.or' | t }}</p>
+  <form (ngSubmit)="go()">
     <tb-field [label]="'login.email' | t">
       <input
         type="email"
         name="email"
         autocomplete="username"
+        inputmode="email"
         [ngModel]="email()"
         (ngModelChange)="email.set($event)"
       />
     </tb-field>
-    <tb-field [label]="'login.password' | t" [error]="error() ? (error() | t) : undefined">
+    <tb-field [label]="'login.password' | t">
       <input
         type="password"
         name="password"
-        autocomplete="current-password"
+        [attr.autocomplete]="mode() === 'in' ? 'current-password' : 'new-password'"
         [ngModel]="password()"
         (ngModelChange)="password.set($event)"
       />
     </tb-field>
     <div class="gap"></div>
-    <tb-button wide [busy]="busy()" (pressed)="withPassword()">{{ 'login.signIn' | t }}</tb-button>
+    <tb-button wide [busy]="busy()" (pressed)="go()">{{
+      (mode() === 'in' ? 'login.signIn' : 'login.signUp') | t
+    }}</tb-button>
   </form>
-  <p class="or">{{ 'login.or' | t }}</p>
-  <tb-button wide kind="secondary" [disabled]="busy()" (pressed)="google()">{{
-    'login.google' | t
-  }}</tb-button>
+  @if (msg()) {
+    <p class="msg" [class.ok]="ok()" role="alert">{{ msg() | t }}</p>
+  }
+  <button type="button" class="link" data-x="flip" (click)="flip()">
+    {{ (mode() === 'in' ? 'login.toUp' : 'login.toIn') | t }}
+  </button>
+  @if (mode() === 'in') {
+    <button type="button" class="link" data-x="forgot" (click)="forgot()">
+      {{ 'login.forgot' | t }}
+    </button>
+  }
 </tb-card>

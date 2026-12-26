@@ -42,5 +42,8 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
-public/i18n/
 /dist-demo
+
+# made on every build / start
+/public/lang
+/public/config.js

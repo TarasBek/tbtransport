@@ -12,7 +12,7 @@ import { StatusStore } from '../../../core/status-store';
 import { Theme, type ThemePref } from '../../../core/theme';
 import { analyticsData, range, sum } from '../../../lib/analytics';
 import { formatEur0 } from '../../../lib/money';
-import { APK_URL, Updates } from '../../../core/updates';
+import { AppUpdate } from '../../../app-update';
 import { Device } from '../../../platform/device';
 import { Links } from '../../../platform/links';
 import { Push, type PushState } from '../../../platform/push';
@@ -38,7 +38,7 @@ export class CabinetPage {
   private readonly push = inject(Push);
   private readonly drive = inject(Drive);
   private readonly statusStore = inject(StatusStore);
-  private readonly updates = inject(Updates);
+  private readonly appUpdate = inject(AppUpdate);
   /** «check for updates» only inside the Android app */
   protected readonly native = inject(Device).native;
   protected readonly theme = inject(Theme);
@@ -136,41 +136,8 @@ export class CabinetPage {
       this.links.open(await this.drive.connectUrl());
   }
 
-  /** the newest Android app on GitHub against this phone's; installing goes over the old one, data stays */
-  protected async checkUpdate(): Promise<void> {
-    const t = this.i18n.t.bind(this.i18n);
-    let v: { mine: number; latest: number };
-    try {
-      v = await this.updates.check();
-    } catch {
-      const go = await this.dialogs.confirm({
-        icon: '🔄',
-        title: t('upd.failTitle'),
-        text: t('upd.failText'),
-        ok: t('upd.download'),
-        cancel: t('upd.close'),
-      });
-      if (go) this.links.open(APK_URL);
-      return;
-    }
-    if (v.latest && v.mine && v.latest <= v.mine) {
-      await this.dialogs.confirm({
-        icon: '✅',
-        title: t('upd.latestTitle'),
-        text: t('upd.latestText', { v: v.mine }),
-        ok: 'OK',
-        cancel: t('upd.close'),
-      });
-      return;
-    }
-    const go = await this.dialogs.confirm({
-      icon: '🔄',
-      title: t('upd.newTitle', { v: v.latest }),
-      text: t('upd.newText', { v: v.mine || '?' }),
-      ok: t('upd.install'),
-      cancel: t('upd.later'),
-    });
-    if (go) this.links.open(APK_URL);
+  protected checkUpdate(): void {
+    void this.appUpdate.check();
   }
 
   /** the status link through the phone's share menu (always English for logists) */

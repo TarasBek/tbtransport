@@ -242,5 +242,8 @@
   "own.fc.wait": "{n} czeka",
   "loads.mapN": "{n} · ładunki",
   "loads.mapTap": "Dotknij ceny na mapie, aby zobaczyć ładunek.",
-  "loads.netVig": "Winiety ({list}) nie wliczone: to koszt roczny, nie za kurs."
+  "loads.netVig": "Winiety ({list}) nie wliczone: to koszt roczny, nie za kurs.",
+  "push.askText": "Aplikacja może informować o ważnych sprawach, nawet gdy jest zamknięta: nowe ładunki, wiadomości, przypomnienia. Można to zmienić w ustawieniach telefonu.",
+  "login.upHeading": "Nowe konto",
+  "login.notConfirmed": "Najpierw potwierdź e-mail z listu."
 }

@@ -242,5 +242,8 @@
   "own.fc.wait": "{n} waiting",
   "loads.mapN": "{n} · loads",
   "loads.mapTap": "Tap a price on the map to see the load.",
-  "loads.netVig": "Vignettes ({list}) not counted: they are a yearly cost, not per trip."
+  "loads.netVig": "Vignettes ({list}) not counted: they are a yearly cost, not per trip.",
+  "push.askText": "The app can tell you about important things even when it is closed: new loads, messages, reminders. You can change this in the phone's settings.",
+  "login.upHeading": "New account",
+  "login.notConfirmed": "First confirm your e-mail from the letter."
 }

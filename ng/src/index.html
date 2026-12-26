@@ -1,18 +1,41 @@
 <!doctype html>
-<html lang="en">
+<html lang="uk">
   <head>
     <meta charset="utf-8" />
     <title>TB Transport</title>
     <base href="./" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!-- the build writes the version here; a newer version.txt on the website makes the app reload once -->
+    <meta name="tb-version" content="dev" />
+    <meta name="theme-color" content="#f3f1ec" />
+    <script>
+      /* a sign-in that came in the address (#access_token=… from an e-mail link) is kept for the app and the
+         address cleaned before the router reads it; the dark background is set before anything is drawn */
+      (function () {
+        try {
+          if (/access_token=/.test(location.hash)) {
+            sessionStorage.setItem('tb_oauth', location.hash);
+            history.replaceState(null, '', location.pathname + location.search);
+          }
+          var p = localStorage.getItem('tb_theme') || 'auto';
+          if (p === 'dark' || (p === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches))
+            document.documentElement.classList.add('pre-dark');
+        } catch (e) {}
+      })();
+    </script>
+    <!-- moving between tarasbek.github.io and tbtransport.online (files of the website next to the app) -->
+    <script src="moved.js"></script>
+    <script src="arrive.js"></script>
+    <link rel="icon" href="favicon.ico" sizes="32x32" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <!-- settings of the old app (Supabase project, TomTom key); the new app sits in a folder next to it -->
-    <script src="../config.js"></script>
+    <!-- settings (Supabase project, TomTom key): the same file as the website's pages -->
+    <script src="config.js"></script>
   </head>
   <body>
     <tb-root></tb-root>

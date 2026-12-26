@@ -27,6 +27,25 @@ export class Push {
     }
   }
 
+  /** the phone has not been asked yet */
+  async canAsk(): Promise<boolean> {
+    if ((await this.state()) === 'old' || !this.device.native) return false;
+    const p = (await PushNotifications.checkPermissions()).receive;
+    return p === 'prompt' || p === 'prompt-with-rationale';
+  }
+
+  /** the phone's key for notifications (to save it), and taps on notifications */
+  async listen(
+    token: (t: string) => void,
+    tap: (data: Record<string, string>) => void,
+  ): Promise<void> {
+    if (!this.device.native) return;
+    await PushNotifications.addListener('registration', (t) => token(t.value));
+    await PushNotifications.addListener('pushNotificationActionPerformed', (a) =>
+      tap((a.notification.data ?? {}) as Record<string, string>),
+    );
+  }
+
   /** asks the phone, then registers; returns the new state */
   async enable(): Promise<PushState> {
     const s = await this.state();

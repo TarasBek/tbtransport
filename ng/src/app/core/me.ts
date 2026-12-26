@@ -81,4 +81,10 @@ export class MeService {
     const { data, error } = await this.sb.rpc('tb_ref_stats');
     return error || !data ? null : (data as { n: number; active?: number });
   }
+
+  /** came by an invite link: tell the server once (a new account only; the server decides) */
+  async refSet(code: string): Promise<boolean> {
+    const { error } = await this.sb.rpc('tb_ref_set', { p_code: code });
+    return !error;
+  }
 }

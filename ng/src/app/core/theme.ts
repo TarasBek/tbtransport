@@ -28,6 +28,7 @@ export class Theme {
     const p = this.pref();
     const dark = p === 'dark' || (p === 'auto' && this.media.matches);
     this.root.dataset['theme'] = dark ? 'dark' : 'light';
+    this.root.classList.remove('pre-dark'); /* index.html's early guess is no longer needed */
   }
 }
 

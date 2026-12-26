@@ -122,3 +122,19 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
   that fine.
 - **Planner, diesel per country:** the kilometres between two country sections (one route point) are not counted,
   so the diesel total is a few km short. Kept as it is in both apps.
+
+## 40. Switch-over: the new app is the app (26.12.2026)
+- The owner said to switch fully. `main` now builds the Angular app into `www/` (`tools/build-ng.mjs`, part of
+  `npm run build`), so GitHub Pages and tbtransport.online both serve it, and the APK loads it as before – no new APK.
+- `www/index.html` is generated (not in git); `tb-version` carries the commit, and the app reloads once when
+  `version.txt` shows a newer one (as the old shell did).
+- Old page addresses (`ausgaben.html`, `fahrtenbuch.html`, `planer.html`, `loads.html`) are small redirects to the
+  matching screen, so old bookmarks and links keep working. Public pages (status link, track, sign, join, drive,
+  reset, terms, privacy …) stay as they were.
+- The Google return on the web still goes through `status.html?tbg=1`, which the old code handles and then opens
+  the app. Native Google in the APK uses the same plugin and client as before.
+- Login got everything the old one had: new account with driver / dispatcher choice, «forgot password», language,
+  Google with the role.
+- Old browser tests of the retired pages were removed; the new app's e2e tests cover those screens now.
+- Not moved yet (small, noted for later): the live ideas bar for the owner, «what's new» after an update,
+  keeping GPS alive at start, vignette reminders.

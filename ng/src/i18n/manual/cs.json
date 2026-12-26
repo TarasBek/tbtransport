@@ -242,5 +242,8 @@
   "own.fc.wait": "{n} čeká",
   "loads.mapN": "{n} · nákladů",
   "loads.mapTap": "Klepni na cenu na mapě a uvidíš náklad.",
-  "loads.netVig": "Dálniční známky ({list}) nezapočteny: jsou to roční náklady, ne za jízdu."
+  "loads.netVig": "Dálniční známky ({list}) nezapočteny: jsou to roční náklady, ne za jízdu.",
+  "push.askText": "Aplikace tě může upozornit na důležité věci, i když je zavřená: nové náklady, zprávy, připomínky. Změnit to jde v nastavení telefonu.",
+  "login.upHeading": "Nový účet",
+  "login.notConfirmed": "Nejdřív potvrď e-mail z dopisu."
 }

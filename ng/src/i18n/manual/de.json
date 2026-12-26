@@ -242,5 +242,8 @@
   "own.fc.wait": "{n} warten",
   "loads.mapN": "{n} · Ladungen",
   "loads.mapTap": "Tippe auf einen Preis auf der Karte, um die Ladung zu sehen.",
-  "loads.netVig": "Vignetten ({list}) nicht gerechnet: das sind Jahreskosten, nicht pro Fahrt."
+  "loads.netVig": "Vignetten ({list}) nicht gerechnet: das sind Jahreskosten, nicht pro Fahrt.",
+  "push.askText": "Die App kann dich über Wichtiges informieren, auch wenn sie geschlossen ist: neue Ladungen, Nachrichten, Erinnerungen. Das lässt sich in den Einstellungen des Telefons ändern.",
+  "login.upHeading": "Neues Konto",
+  "login.notConfirmed": "Bestätige zuerst deine E-Mail aus dem Brief."
 }

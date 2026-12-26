@@ -242,5 +242,8 @@
   "own.fc.wait": "{n} esperando",
   "loads.mapN": "{n} · cargas",
   "loads.mapTap": "Toca un precio en el mapa para ver la carga.",
-  "loads.netVig": "Viñetas ({list}) no incluidas: son un gasto anual, no por viaje."
+  "loads.netVig": "Viñetas ({list}) no incluidas: son un gasto anual, no por viaje.",
+  "push.askText": "La app puede avisarte de lo importante aunque esté cerrada: nuevas cargas, mensajes, recordatorios. Se puede cambiar en los ajustes del teléfono.",
+  "login.upHeading": "Cuenta nueva",
+  "login.notConfirmed": "Primero confirma tu e-mail desde el mensaje."
 }

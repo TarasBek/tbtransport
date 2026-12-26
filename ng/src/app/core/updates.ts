@@ -14,6 +14,11 @@ export const buildOfTag = (tag: string): number =>
 export class Updates {
   private readonly device = inject(Device);
 
+  /** the build on this phone (0 in a browser) */
+  mine(): Promise<number> {
+    return this.device.build();
+  }
+
   /** mine and the newest build; throws when GitHub cannot be reached */
   async check(): Promise<{ mine: number; latest: number }> {
     const mine = await this.device.build();

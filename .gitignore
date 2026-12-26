@@ -2,3 +2,11 @@
 *.jks
 *.keystore
 node_modules/
+# the new app's build, put into www/ by tools/build-ng.mjs (npm run build)
+www/index.html
+www/main-*.js
+www/chunk-*.js
+www/polyfills-*.js
+www/styles-*.css
+www/media/
+www/lang/

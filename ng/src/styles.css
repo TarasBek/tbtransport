@@ -58,6 +58,7 @@
   --tap: 44px;
 }
 
+html.pre-dark,
 html[data-theme='dark'] {
   --bg: #1b1915;
   --map-sea: #1f2a33;

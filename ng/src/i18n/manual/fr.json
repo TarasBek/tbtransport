@@ -242,5 +242,8 @@
   "own.fc.wait": "{n} en attente",
   "loads.mapN": "{n} · chargements",
   "loads.mapTap": "Touche un prix sur la carte pour voir le chargement.",
-  "loads.netVig": "Vignettes ({list}) non comptées : c'est un coût annuel, pas par trajet."
+  "loads.netVig": "Vignettes ({list}) non comptées : c'est un coût annuel, pas par trajet.",
+  "push.askText": "L'appli peut te prévenir de ce qui est important même fermée : nouveaux chargements, messages, rappels. Modifiable dans les réglages du téléphone.",
+  "login.upHeading": "Nouveau compte",
+  "login.notConfirmed": "Confirme d'abord ton e-mail depuis le message."
 }

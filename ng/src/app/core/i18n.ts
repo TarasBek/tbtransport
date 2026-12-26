@@ -38,7 +38,7 @@ export class I18n {
 
   /** loads the words before the first screen is drawn */
   async load(): Promise<void> {
-    const r = await fetch('i18n/' + this.lang + '.json');
+    const r = await fetch('lang/' + this.lang + '.json');
     if (r.ok) this.dict.set((await r.json()) as Dict);
     document.documentElement.lang = this.lang;
   }

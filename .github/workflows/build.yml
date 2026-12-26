@@ -33,7 +33,7 @@ jobs:
           sed -i "s#src=\"shim.js\"#src=\"shim.js?v=$V\"#; s#src=\"config.js\"#src=\"config.js?v=$V\"#; s#src=\"\([a-z]*\)\.page\.js\"#src=\"\1.page.js?v=$V\"#" www/*.html
           printf '%s' "$V" > www/version.txt
           grep -c "shim.js?v=$V" www/status.html
-          grep -c "ausgaben.page.js?v=$V" www/ausgaben.html
+          grep -c "tb-version\" content=\"$V\"" www/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

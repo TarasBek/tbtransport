@@ -1,7 +1,7 @@
 /* 🧪 Demo mode: a made-up driver with sample records, kept in memory. Used by the demo build and the browser tests,
    so the app can be tried without an account and without sending anything anywhere. */
 import { Injectable, signal } from '@angular/core';
-import { Auth, type User } from './auth';
+import { Auth, type SignUp, type User } from './auth';
 import { Drive } from './drive';
 import { StatusStore } from './status-store';
 import { toStatus } from '../lib/status';
@@ -19,6 +19,13 @@ export class DemoAuth extends Auth {
   }
   async signInWithGoogle(): Promise<void> {
     this.current.set(DEMO_USER);
+  }
+  /** the demo makes no accounts: a new one is «confirm by e-mail» */
+  async signUp(email: string): Promise<SignUp> {
+    return email.startsWith('exists@') ? 'exists' : 'confirm';
+  }
+  async resetPassword(): Promise<void> {
+    /* nothing is sent in the demo */
   }
   async signOut(): Promise<void> {
     this.current.set(null);

@@ -3,7 +3,7 @@ import { type Routes } from '@angular/router';
 import { signedIn } from './core/auth.guard';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'expenses' },
+  { path: '', pathMatch: 'full', redirectTo: 'status' },
   {
     path: 'login',
     loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPage),
@@ -98,5 +98,5 @@ export const routes: Routes = [
     path: 'showcase',
     loadComponent: () => import('./features/showcase/showcase.page').then((m) => m.ShowcasePage),
   },
-  { path: '**', redirectTo: 'expenses' },
+  { path: '**', redirectTo: 'status' },
 ];
