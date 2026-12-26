@@ -1,0 +1,92 @@
+:host {
+  display: block;
+}
+.back {
+  display: inline-block;
+  margin-bottom: var(--sp-2);
+  color: var(--info);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.title {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-xl);
+}
+.sub,
+.hint {
+  margin: 0 0 var(--sp-3);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+.li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-s);
+}
+.person,
+.idea,
+.firm {
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+.person b,
+.firm b {
+  display: block;
+}
+.person.away {
+  opacity: 0.6;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+}
+.chips span {
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--soft);
+  font-size: var(--fs-xs);
+}
+.chips .ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.chips .warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.idea.done {
+  opacity: 0.55;
+}
+.idea p {
+  margin: var(--sp-1) 0 var(--sp-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-m);
+  font-weight: var(--fw-bold);
+}
+.acts {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.acts tb-button {
+  flex: 1;
+}
+.gap {
+  height: var(--sp-3);
+}
+.msg {
+  color: var(--ok);
+  font-size: var(--fs-s);
+}
+.bad {
+  color: var(--bad);
+}

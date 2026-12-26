@@ -1,0 +1,84 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">{{ 'own.title' | t }}</h1>
+@if (err()) {
+  <tb-card
+    ><p class="bad">{{ err() | t }}</p></tb-card
+  >
+} @else if (s(); as st) {
+  <p class="sub">
+    {{ 'own.onlyYou' | t }} ·
+    <button type="button" class="back" (click)="load()">{{ 'own.reload' | t }}</button>
+  </p>
+  <tb-stat-tiles [tiles]="tiles()" [columns]="2" />
+  <tb-card [heading]="'own.activity' | t"
+    ><tb-bar-chart [rows]="activity()" />
+    <p class="hint">{{ 'own.activityHint' | t }}</p></tb-card
+  >
+  <tb-card [heading]="'own.signups' | t"><tb-bar-chart [rows]="signups()" /></tb-card>
+  <tb-card [heading]="'own.path' | t"><tb-bar-chart [rows]="funnel()" /></tb-card>
+  <tb-card [heading]="'own.uses' | t"><tb-bar-chart [rows]="features()" /></tb-card>
+  <tb-card [heading]="'own.loads' | t">
+    @for (r of loads(); track r[0]) {
+      <div class="li">
+        <span>{{ r[0] }}</span><b>{{ r[1] }}</b>
+      </div>
+    }
+  </tb-card>
+  <tb-card [heading]="'own.data' | t">
+    @for (r of data(); track r[0]) {
+      <div class="li">
+        <span>{{ r[0] }}</span><b>{{ r[1] }}</b>
+      </div>
+    }
+  </tb-card>
+  <tb-card [heading]="'own.versions' | t"><tb-bar-chart [rows]="builds()" /></tb-card>
+  <tb-card [heading]="'own.langs' | t"><tb-bar-chart [rows]="langs()" /></tb-card>
+  <tb-card [heading]="'own.people' | t: { n: st.people?.length ?? 0 }">
+    @for (p of st.people ?? []; track p.email) {
+      <div class="person" [class.away]="away(p)">
+        <b>{{ p.name || '—' }}{{ p.admin ? ' 👑' : '' }}</b>
+        <span>{{ p.email }}{{ p.company ? ' · ' + p.company : '' }}</span>
+        <div class="hint">
+          {{
+            online(p)
+              ? ('own.nowIn' | t)
+              : ('own.seen' | t) + ' ' + ((p.active ?? '').slice(0, 10) | tbDate: 'full')
+          }}
+          ·
+          {{ (p.role === 'logist' ? 'profile.role.logist' : 'profile.role.driver') | t }}
+        </div>
+        <div class="chips">
+          @if (p.trips) {
+            <span>🚐 {{ p.trips }} · {{ p.km ?? 0 }} km</span>
+          }
+          @if (p.expenses) {
+            <span>💸 {{ p.expenses }}</span>
+          }
+          @if (p.posted || p.driven) {
+            <span>📦 {{ p.posted ?? 0 }} / {{ p.driven ?? 0 }}</span>
+          }
+          @if (p.groups) {
+            <span>👥</span>
+          }
+          <span
+            [class.ok]="p.build && p.build >= top()"
+            [class.warn]="p.build && p.build < top()"
+            >{{ p.build ? 'v1.' + p.build : ('own.noApk' | t) }}</span
+          >
+          <span [class.ok]="p.push" [class.warn]="!p.push">{{ p.push ? '🔔' : '🔕' }}</span>
+          @if (p.lang) {
+            <span>🌐 {{ p.lang }}</span>
+          }
+          @if (!p.confirmed) {
+            <span class="warn">{{ 'own.notConfirmed' | t }}</span>
+          }
+        </div>
+      </div>
+    }
+    <p class="hint">{{ 'own.peopleHint' | t }}</p>
+  </tb-card>
+} @else {
+  <tb-card
+    ><p class="hint">{{ 'common.loading' | t }}</p></tb-card
+  >
+}

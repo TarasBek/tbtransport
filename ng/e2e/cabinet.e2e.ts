@@ -120,3 +120,25 @@ test('cabinet: the owner switches to dispatcher – the menu keeps only loads an
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('cabinet: the owner sees statistics, ideas and firm checks', async () => {
+  const { page, errors, close } = await open('/cabinet');
+  await page.locator('[data-x="inbox"]', { hasText: '1 нових' }).waitFor();
+  await page.locator('[data-x="admin"]').click();
+  await page.getByText('Шлях користувача').waitFor();
+  await page.getByText('Demo Driver 👑').waitFor();
+  await page.goBack();
+  await page.locator('[data-x="inbox"]').click();
+  await page
+    .locator('[data-idea="2"]')
+    .getByRole('button', { name: /Зроблено/ })
+    .click();
+  await page.getByText('Поки що ідей немає.').waitFor();
+  await page.goBack();
+  await page.locator('[data-x="firms"]').click();
+  await page.locator('[data-firm="f1"]').getByRole('button', { name: 'Підтвердити' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Підтвердити' }).click();
+  await page.getByText('Нових заявок немає.').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

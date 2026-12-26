@@ -230,5 +230,15 @@
   "backup.restored": "Przywrócono wpisów: {n} ✓",
   "upd.latestText": "Masz wersję 1.{v}, to najnowsza.",
   "upd.newTitle": "Nowa wersja 1.{v}",
-  "upd.newText": "Teraz masz 1.{v}. Pobierz plik i zainstaluj na starą – dane zostaną, są w chmurze."
+  "upd.newText": "Teraz masz 1.{v}. Pobierz plik i zainstaluj na starą – dane zostaną, są w chmurze.",
+  "own.week": "aktywni w 7 dni",
+  "own.month": "aktywni w 30 dni",
+  "own.daily": "dzienni z miesięcznych",
+  "own.actDay": "{u} · {e} zmian",
+  "own.ofUsers": "{n} z {all}",
+  "own.new": "{n} nowych",
+  "own.people": "Użytkownicy ({n})",
+  "own.fail": "Nie udało się wczytać.",
+  "own.preview": "{u} użytkowników · {a} aktywnych dziś",
+  "own.fc.wait": "{n} czeka"
 }

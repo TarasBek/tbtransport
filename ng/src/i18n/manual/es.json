@@ -230,5 +230,15 @@
   "backup.restored": "Registros restaurados: {n} ✓",
   "upd.latestText": "Tienes la versión 1.{v}, es la más nueva.",
   "upd.newTitle": "Nueva versión 1.{v}",
-  "upd.newText": "Ahora tienes la 1.{v}. Descarga el archivo e instálalo encima – tus datos se quedan, están en la nube."
+  "upd.newText": "Ahora tienes la 1.{v}. Descarga el archivo e instálalo encima – tus datos se quedan, están en la nube.",
+  "own.week": "activos en 7 días",
+  "own.month": "activos en 30 días",
+  "own.daily": "diarios de mensuales",
+  "own.actDay": "{u} · {e} cambios",
+  "own.ofUsers": "{n} de {all}",
+  "own.new": "{n} nuevas",
+  "own.people": "Usuarios ({n})",
+  "own.fail": "No se pudo cargar.",
+  "own.preview": "{u} usuarios · {a} activos hoy",
+  "own.fc.wait": "{n} esperando"
 }

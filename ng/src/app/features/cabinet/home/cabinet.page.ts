@@ -21,12 +21,13 @@ import { Card } from '../../../shared/card/card';
 import { Chips, type Chip } from '../../../shared/chips/chips';
 import { Dialogs } from '../../../shared/dialog/dialogs';
 import { TPipe } from '../../../shared/pipes/t.pipe';
+import { OwnerBox } from '../owner-box/owner-box';
 
 @Component({
   selector: 'tb-cabinet-page',
   templateUrl: './cabinet.page.html',
   styleUrl: './cabinet.page.css',
-  imports: [RouterLink, Card, Chips, Button, TPipe],
+  imports: [RouterLink, Card, Chips, Button, TPipe, OwnerBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CabinetPage {

@@ -1,0 +1,27 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">{{ 'own.firms' | t }}</h1>
+@if (err()) {
+  <tb-card
+    ><p class="bad">{{ err() | t }}</p></tb-card
+  >
+}
+@if (list()) {
+  <tb-card>
+    @for (x of parts().wait; track x.id) {
+      <tb-firm-card [x]="x" (decided)="decide(x, $event)" />
+    } @empty {
+      <p class="hint">{{ 'own.fc.none' | t }}</p>
+    }
+  </tb-card>
+  @if (parts().rest.length) {
+    <tb-card [heading]="'own.fc.checked' | t">
+      @for (x of parts().rest; track x.id) {
+        <tb-firm-card [x]="x" (decided)="decide(x, $event)" />
+      }
+    </tb-card>
+  }
+} @else if (!err()) {
+  <tb-card
+    ><p class="hint">{{ 'common.loading' | t }}</p></tb-card
+  >
+}

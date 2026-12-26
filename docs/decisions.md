@@ -95,6 +95,10 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 33. **Step 5 waits.** Deleting the old code needs the switch first: the new app is not live yet, and the public
     pages (status, track, sign, join, privacy, terms, delete-account, reset) stay old on purpose.
 
+34. **Owner tools moved** (`features/owner`, shown in the Cabinet only when `is_app_admin` says so): app statistics
+    (the same `tb_admin_stats`; activity and sign-ups are drawn as horizontal bars), ideas from users (done / back /
+    delete, copy the open ones for Claude) and firm checks (`tb_firms`, `tb_firm_decide`). Nothing new in the database.
+
 ## Old bugs found (not fixed in the old app – for the owner)
 - **Planner, saved routes:** the old page saves detours without their version (`v`), so every opened route
   looks for all its detours again (TomTom calls) and shows «changed». The new app saves `v: 2`; the old page reads

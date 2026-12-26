@@ -1,0 +1,49 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">{{ 'own.ideas' | t }}{{ open().length ? ' (' + open().length + ')' : '' }}</h1>
+@if (err()) {
+  <tb-card
+    ><p class="bad">{{ err() | t }}</p></tb-card
+  >
+} @else if (list(); as L) {
+  @if (open().length) {
+    <tb-button wide (pressed)="copy()">📋 {{ 'own.copyIdeas' | t }}</tb-button>
+    <div class="gap"></div>
+  }
+  @if (msg()) {
+    <p class="msg" role="status">{{ msg() | t }}</p>
+  }
+  <tb-card>
+    @for (x of open(); track x.id) {
+      <div class="idea" [attr.data-idea]="x.id">
+        <span class="hint"
+          >{{ x.email }} · {{ when(x.created_at) }}{{ x.page ? ' · ' + page(x.page) : '' }}</span
+        >
+        <p>{{ x.text }}</p>
+        <div class="acts">
+          <tb-button kind="primary" (pressed)="flip(x)">✓ {{ 'own.doneBtn' | t }}</tb-button>
+          <tb-button kind="secondary" (pressed)="remove(x)">🗑</tb-button>
+        </div>
+      </div>
+    } @empty {
+      <p class="hint">{{ 'own.noIdeas' | t }}</p>
+    }
+  </tb-card>
+  @if (done().length) {
+    <tb-card [heading]="'own.doneList' | t">
+      @for (x of done(); track x.id) {
+        <div class="idea done" [attr.data-idea]="x.id">
+          <span class="hint">{{ x.email }} · {{ when(x.created_at) }}</span>
+          <p>{{ x.text }}</p>
+          <div class="acts">
+            <tb-button kind="secondary" (pressed)="flip(x)">↩ {{ 'own.undone' | t }}</tb-button>
+            <tb-button kind="secondary" (pressed)="remove(x)">🗑</tb-button>
+          </div>
+        </div>
+      }
+    </tb-card>
+  }
+} @else {
+  <tb-card
+    ><p class="hint">{{ 'common.loading' | t }}</p></tb-card
+  >
+}

@@ -230,5 +230,15 @@
   "backup.restored": "Obnovených záznamov: {n} ✓",
   "upd.latestText": "Máš verziu 1.{v}, je najnovšia.",
   "upd.newTitle": "Nová verzia 1.{v}",
-  "upd.newText": "Teraz máš 1.{v}. Stiahni súbor a nainštaluj ho cez starú – dáta zostanú, sú v cloude."
+  "upd.newText": "Teraz máš 1.{v}. Stiahni súbor a nainštaluj ho cez starú – dáta zostanú, sú v cloude.",
+  "own.week": "aktívni za 7 dní",
+  "own.month": "aktívni za 30 dní",
+  "own.daily": "denní z mesačných",
+  "own.actDay": "{u} · {e} zmien",
+  "own.ofUsers": "{n} z {all}",
+  "own.new": "{n} nových",
+  "own.people": "Používatelia ({n})",
+  "own.fail": "Načítanie sa nepodarilo.",
+  "own.preview": "{u} používateľov · {a} aktívnych dnes",
+  "own.fc.wait": "{n} čaká"
 }

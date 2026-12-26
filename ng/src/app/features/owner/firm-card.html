@@ -1,0 +1,37 @@
+@let f = x();
+<div class="firm" [attr.data-firm]="f.id">
+  <b>{{ f.role === 'driver' ? '🚐' : '🏢' }} {{ f.company }}</b>
+  <span>{{ f.vat ? f.vat + ' · ' : '' }}{{ note() ? (note() | t) : '' }}</span>
+  @if (address()) {
+    <div>📍 {{ address() }}</div>
+  }
+  @if (f.firm?.gisa) {
+    <div>GISA {{ f.firm?.gisa }}</div>
+  }
+  @if (f.role === 'driver') {
+    <div>
+      🛡
+      {{
+        f.ins_company
+          ? f.ins_company + (f.ins_until ? ' · ' + f.ins_until : '')
+          : ('own.fc.noIns' | t)
+      }}
+      @if (f.ins_url) {
+        · <a [href]="f.ins_url" target="_blank" rel="noopener">📎</a>
+      }
+    </div>
+  }
+  <div>{{ f.name }} · +{{ f.phone }}</div>
+  <div>{{ f.email }}</div>
+  <div>📦 {{ f.loads }}{{ f.stars?.n ? ' · ⭐ ' + f.stars?.avg : '' }}</div>
+  <div class="acts">
+    @if (f.status !== 'ok') {
+      <tb-button kind="primary" (pressed)="decided.emit(true)">{{ 'own.fc.ok' | t }}</tb-button>
+    }
+    @if (f.status !== 'blocked') {
+      <tb-button kind="secondary" (pressed)="decided.emit(false)">{{
+        (f.status === 'ok' ? 'own.fc.block' : 'own.fc.refuse') | t
+      }}</tb-button>
+    }
+  </div>
+</div>
