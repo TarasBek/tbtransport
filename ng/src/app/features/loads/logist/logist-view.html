@@ -57,19 +57,21 @@
         [columns]="0"
         (valueChange)="setFilter($event)"
       />
-      @for (l of list(); track l.id) {
-        <tb-lg-card
-          [load]="l"
-          [open]="open().has(l.id)"
-          [today]="today"
-          [unread]="unreadOf(l)"
-          [partner]="isPartner"
-          (flip)="flip(l.id)"
-          (act)="onCard(l, $event)"
-        />
-      } @empty {
-        <p class="hint">{{ (q() || lf() !== 'act' ? 'lg.nothing' : 'lg.firstLoad') | t }}</p>
-      }
+      <div class="cards">
+        @for (l of list(); track l.id) {
+          <tb-lg-card
+            [load]="l"
+            [open]="open().has(l.id)"
+            [today]="today"
+            [unread]="unreadOf(l)"
+            [partner]="isPartner"
+            (flip)="flip(l.id)"
+            (act)="onCard(l, $event)"
+          />
+        } @empty {
+          <p class="hint">{{ (q() || lf() !== 'act' ? 'lg.nothing' : 'lg.firstLoad') | t }}</p>
+        }
+      </div>
     }
     @case ('drivers') {
       <tb-lg-drivers

@@ -102,7 +102,6 @@
   "grp.invite.title": "Gruppencode „{name}“",
   "grp.invite.copied": "Einladung kopiert – füge sie im Messenger ein.",
   "loads.offlineCopy": "Keine Verbindung – zeige, was am Handy gespeichert ist.",
-  "loads.oldPage": "Dokumente, Chat und Disponent – in der alten Version",
   "loads.freeIs": "Ich bin frei",
   "loads.freeNot": "Ich bin belegt",
   "loads.freeHint": "Disponenten sehen dich auf der Karte und bieten eine Ladung an",
@@ -240,5 +239,7 @@
   "own.people": "Nutzer ({n})",
   "own.fail": "Laden fehlgeschlagen.",
   "own.preview": "{u} Nutzer · {a} heute aktiv",
-  "own.fc.wait": "{n} warten"
+  "own.fc.wait": "{n} warten",
+  "loads.mapN": "{n} · Ladungen",
+  "loads.mapTap": "Tippe auf einen Preis auf der Karte, um die Ladung zu sehen."
 }

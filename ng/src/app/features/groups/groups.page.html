@@ -23,9 +23,9 @@
         (valueChange)="pickGroup($event)"
       />
     </div>
-    <tb-group-map
-      [rows]="rows()"
-      [me]="me()"
+    <tb-pin-map
+      [pins]="pins()"
+      [maxZoom]="11"
       [selected]="selected()"
       [label]="'grp.title.plain' | t"
       (picked)="selected.set($event)"

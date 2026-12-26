@@ -55,6 +55,8 @@ export class App {
   protected readonly active = computed(
     () => MENU.find((m) => m.route && this.url().startsWith(m.route))?.id ?? '',
   );
+  /** Loads use the whole width of a computer screen (as the old app) */
+  protected readonly wide = computed(() => this.url().startsWith('/loads'));
   protected readonly showMenu = computed(() => !NO_MENU.some((u) => this.url().startsWith(u)));
 
   constructor() {

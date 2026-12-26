@@ -61,14 +61,36 @@ h2 {
 .r {
   font-weight: var(--fw-heavy);
 }
-.old {
-  display: block;
-  margin: var(--sp-5) auto;
-  border: 0;
-  background: none;
-  color: var(--info);
+.found {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.maptg {
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink);
   font: inherit;
   font-size: var(--fs-s);
-  font-weight: var(--fw-heavy);
+  font-weight: var(--fw-bold);
   cursor: pointer;
+}
+.cards > * {
+  display: block;
+}
+@media (min-width: 1000px) {
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: var(--sp-3);
+    align-items: start;
+  }
+}
+.cards > .empty,
+.cards > p {
+  grid-column: 1 / -1;
 }

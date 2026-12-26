@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+.drv {
+  display: flex;
+  flex-direction: column-reverse;
+}
+@media (min-width: 1000px) {
+  .drv {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: var(--sp-5);
+    align-items: start;
+  }
+  .dm {
+    position: sticky;
+    top: var(--sp-3);
+  }
+}

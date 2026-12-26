@@ -102,7 +102,6 @@
   "grp.invite.title": "Código del grupo «{name}»",
   "grp.invite.copied": "Invitación copiada – pégala en un mensajero.",
   "loads.offlineCopy": "Sin conexión – muestro lo guardado en el teléfono.",
-  "loads.oldPage": "Documentos, chat y transitario – en la versión antigua",
   "loads.freeIs": "Estoy libre",
   "loads.freeNot": "Estoy ocupado",
   "loads.freeHint": "Los transitarios te verán en el mapa y te ofrecerán una carga",
@@ -240,5 +239,7 @@
   "own.people": "Usuarios ({n})",
   "own.fail": "No se pudo cargar.",
   "own.preview": "{u} usuarios · {a} activos hoy",
-  "own.fc.wait": "{n} esperando"
+  "own.fc.wait": "{n} esperando",
+  "loads.mapN": "{n} · cargas",
+  "loads.mapTap": "Toca un precio en el mapa para ver la carga."
 }

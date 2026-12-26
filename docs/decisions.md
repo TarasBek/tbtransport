@@ -99,6 +99,13 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
     (the same `tb_admin_stats`; activity and sign-ups are drawn as horizontal bars), ideas from users (done / back /
     delete, copy the open ones for Claude) and firm checks (`tb_firms`, `tb_firm_decide`). Nothing new in the database.
 
+35. **Maps in Loads and one map component.** `shared/pin-map` draws people pins and price tags; groups, the driver's
+    board map (a tag per loading place, the «map» choice kept in `tb_mk_f` as before), the dispatcher's trips on
+    the road and the drivers map all use it (the groups map component was replaced by it).
+36. **Loads on a computer screen** (≥ 1000 px): the page widens to 1240 px, cards stand in a grid, the dispatcher's
+    overview has two columns with the trips map kept in view, the drivers list has the map beside it – as the old app.
+    The «documents, chat and dispatcher – in the old version» link is gone: all of that is in the new app now.
+
 ## Old bugs found (not fixed in the old app – for the owner)
 - **Planner, saved routes:** the old page saves detours without their version (`v`), so every opened route
   looks for all its detours again (TomTom calls) and shows «changed». The new app saves `v: 2`; the old page reads

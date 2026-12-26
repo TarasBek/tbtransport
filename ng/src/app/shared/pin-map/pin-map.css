@@ -49,3 +49,32 @@
   white-space: nowrap;
   box-shadow: var(--shadow);
 }
+.map.short {
+  height: 40vh;
+  min-height: 260px;
+}
+:host ::ng-deep .pm-tag {
+  transform: translate(-50%, -50%);
+  padding: 4px 8px;
+  border: 2px solid var(--card);
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-heavy);
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+:host ::ng-deep .pm-tag.me {
+  background: var(--ok);
+}
+:host ::ng-deep .pm-tag.on {
+  background: var(--info);
+}
+:host ::ng-deep .pm-me {
+  fill: var(--info);
+  fill-opacity: 1;
+  stroke: var(--card);
+  stroke-width: 2;
+}

@@ -239,3 +239,15 @@ export function tripOfLoad(l: Load, orderWord: string, now = new Date()): Record
     load: l.id,
   };
 }
+
+/** loads that start at the same place share one pin on the board map */
+export const fromKey = (l: Pick<Load, 'from_lat' | 'from_lng'>): string =>
+  l.from_lat + ',' + l.from_lng;
+export function byStart<T extends { l: Load }>(items: T[]): Map<string, T[]> {
+  const G = new Map<string, T[]>();
+  for (const x of items) {
+    const k = fromKey(x.l);
+    G.set(k, [...(G.get(k) ?? []), x]);
+  }
+  return G;
+}

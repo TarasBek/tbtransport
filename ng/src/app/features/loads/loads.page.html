@@ -33,25 +33,46 @@
       (alertUse)="alertUse($event)"
       (alertDel)="alertDel($event)"
     />
-    <p class="hint">{{ 'loads.found' | t: { n: items().length } }}</p>
-    @for (it of items(); track it.l.id) {
-      <tb-board-card
-        [load]="it.l"
-        [dist]="it.d"
-        [net]="net(it.l, it.d)"
-        [open]="open().has(it.l.id)"
-        [unread]="unread(it.l.id)"
-        (flip)="flip(it.l.id)"
-        (act)="onBoard(it.l, $event, it.d)"
+    <div class="found">
+      <p class="hint">{{ 'loads.found' | t: { n: items().length } }}</p>
+      <button type="button" class="maptg" data-a="fmap" (click)="flipMap()">
+        {{ (mapOn() ? 'loads.asList' : 'loads.asMap') | t }}
+      </button>
+    </div>
+    @if (mapOn()) {
+      <tb-board-map
+        [items]="items()"
+        [pos]="pos()"
+        [selected]="mapSel()"
+        [label]="'nav.loads' | t"
+        (picked)="mapSel.set($event)"
       />
-    } @empty {
-      <div class="empty">
-        <p>
-          📭 <b>{{ 'loads.emptyBoard' | t }}</b>
-        </p>
-        <p class="hint">{{ 'loads.emptyHint' | t }}</p>
-      </div>
+      @if (!mapSel() && items().length) {
+        <p class="hint">{{ 'loads.mapTap' | t }}</p>
+      }
     }
+    <div class="cards">
+      @for (it of shown(); track it.l.id) {
+        <tb-board-card
+          [load]="it.l"
+          [dist]="it.d"
+          [net]="net(it.l, it.d)"
+          [open]="open().has(it.l.id)"
+          [unread]="unread(it.l.id)"
+          (flip)="flip(it.l.id)"
+          (act)="onBoard(it.l, $event, it.d)"
+        />
+      } @empty {
+        @if (!mapOn() || !items().length) {
+          <div class="empty">
+            <p>
+              📭 <b>{{ 'loads.emptyBoard' | t }}</b>
+            </p>
+            <p class="hint">{{ 'loads.emptyHint' | t }}</p>
+          </div>
+        }
+      }
+    </div>
   } @else {
     <tb-fleet-box [fleet]="data()?.fleet" (changed)="reload()" />
     @for (l of activeList(); track l.id) {
@@ -94,6 +115,5 @@
       }
     }
   }
-  <button type="button" class="old" (click)="openOld()">{{ 'loads.oldPage' | t }} ↗</button>
 }
 <tb-load-overlays />

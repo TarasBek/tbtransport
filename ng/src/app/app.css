@@ -6,3 +6,10 @@ main {
 main.with-menu {
   padding-bottom: calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));
 }
+@media (min-width: 1000px) {
+  main.wide {
+    max-width: 1240px;
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+  }
+}

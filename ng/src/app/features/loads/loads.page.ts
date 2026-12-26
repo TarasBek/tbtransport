@@ -13,13 +13,13 @@ import { DocsStore } from '../../core/docs-store';
 import { I18n } from '../../core/i18n';
 import { LoadsStore, type Alert } from '../../core/loads-store';
 import { KEYS, LocalSettings } from '../../core/storage';
-import { boardItems, driverCosts, NEXT, type Filters } from '../../lib/loads';
+import { boardItems, driverCosts, fromKey, NEXT, type Filters } from '../../lib/loads';
+import { BoardMap } from './board-map/board-map';
 import { type Load } from '../../lib/loads.model';
 import { distanceKm, type LatLng } from '../../lib/km';
 import { netOfTrip } from '../../lib/trip';
 import { todayIso } from '../../lib/dates';
 import { Geo } from '../../platform/geo';
-import { Links } from '../../platform/links';
 import { Button } from '../../shared/button/button';
 import { Chips, type Chip } from '../../shared/chips/chips';
 import { TPipe } from '../../shared/pipes/t.pipe';
@@ -36,7 +36,6 @@ import { LoadOverlays } from './overlays/load-overlays';
 import { BoardPrefs } from './board-prefs';
 
 const RELOAD_MS = 60_000;
-const OLD_PAGE = '../loads.html';
 
 @Component({
   selector: 'tb-loads-page',
@@ -50,6 +49,7 @@ const OLD_PAGE = '../loads.html';
     LoadOverlays,
     LogistView,
     FleetBox,
+    BoardMap,
   ],
   providers: [LoadFlows, NetInfo],
   templateUrl: './loads.page.html',
@@ -63,7 +63,6 @@ export class LoadsPage {
   private readonly prefs = inject(BoardPrefs);
   private readonly i18n = inject(I18n);
   private readonly geo = inject(Geo);
-  private readonly links = inject(Links);
   protected readonly flows = inject(LoadFlows);
   private readonly netInfo = inject(NetInfo);
   private readonly overlays = viewChild.required(LoadOverlays);
@@ -80,6 +79,12 @@ export class LoadsPage {
   protected readonly filters = signal<Filters>(this.prefs.filters());
   protected readonly radius = signal(Number(this.settings.get(KEYS.loadsKm)) || 0);
   protected readonly pos = signal<LatLng | null>(this.prefs.lastPos());
+  /** the board as a map; the cards of the tapped loading place below it */
+  protected readonly mapOn = signal(this.prefs.mapOn());
+  protected readonly mapSel = signal<string | null>(null);
+  protected readonly shown = computed(() =>
+    this.mapOn() ? this.items().filter((x) => fromKey(x.l) === this.mapSel()) : this.items(),
+  );
   protected readonly open = signal<ReadonlySet<string>>(new Set());
   protected readonly alerts = signal<Alert[] | null>(null);
   protected readonly today = todayIso();
@@ -174,6 +179,11 @@ export class LoadsPage {
       else n.add(id);
       return n;
     });
+  }
+  protected flipMap(): void {
+    this.mapOn.update((v) => !v);
+    this.mapSel.set(null);
+    this.prefs.setMap(this.mapOn());
   }
   protected setFilters(f: Filters): void {
     this.filters.set(f);
@@ -271,9 +281,6 @@ export class LoadsPage {
   protected async alertDel(a: Alert): Promise<void> {
     if (await this.flows.act(() => this.store.delAlert(a.id)))
       this.alerts.set(await this.store.alerts().catch(() => []));
-  }
-  protected openOld(): void {
-    this.links.open(OLD_PAGE);
   }
 }
 

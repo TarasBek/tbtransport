@@ -102,7 +102,6 @@
   "grp.invite.title": "Group code “{name}”",
   "grp.invite.copied": "Invitation copied – paste it into a messenger.",
   "loads.offlineCopy": "No connection – showing what is saved on the phone.",
-  "loads.oldPage": "Documents, chat and dispatcher – in the old version",
   "loads.freeIs": "I'm free",
   "loads.freeNot": "I'm busy",
   "loads.freeHint": "Dispatchers will see you on the map and offer a load",
@@ -240,5 +239,7 @@
   "own.people": "Users ({n})",
   "own.fail": "Could not load.",
   "own.preview": "{u} users · {a} active today",
-  "own.fc.wait": "{n} waiting"
+  "own.fc.wait": "{n} waiting",
+  "loads.mapN": "{n} · loads",
+  "loads.mapTap": "Tap a price on the map to see the load."
 }

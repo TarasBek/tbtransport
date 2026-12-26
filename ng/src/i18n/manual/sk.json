@@ -102,7 +102,6 @@
   "grp.invite.title": "Kód skupiny „{name}“",
   "grp.invite.copied": "Pozvánka skopírovaná – vlož ju do messengera.",
   "loads.offlineCopy": "Bez pripojenia – ukazujem uložené v telefóne.",
-  "loads.oldPage": "Dokumenty, chat a dispečer – v starej verzii",
   "loads.freeIs": "Som voľný",
   "loads.freeNot": "Som obsadený",
   "loads.freeHint": "Dispečeri ťa uvidia na mape a ponúknu náklad",
@@ -240,5 +239,7 @@
   "own.people": "Používatelia ({n})",
   "own.fail": "Načítanie sa nepodarilo.",
   "own.preview": "{u} používateľov · {a} aktívnych dnes",
-  "own.fc.wait": "{n} čaká"
+  "own.fc.wait": "{n} čaká",
+  "loads.mapN": "{n} · nákladov",
+  "loads.mapTap": "Ťukni na cenu na mape a uvidíš náklad."
 }

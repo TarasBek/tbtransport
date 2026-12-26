@@ -102,7 +102,6 @@
   "grp.invite.title": "Kod grupy „{name}”",
   "grp.invite.copied": "Zaproszenie skopiowane – wklej je w komunikatorze.",
   "loads.offlineCopy": "Brak połączenia – pokazuję zapisane w telefonie.",
-  "loads.oldPage": "Dokumenty, czat i spedytor – w starej wersji",
   "loads.freeIs": "Jestem wolny",
   "loads.freeNot": "Jestem zajęty",
   "loads.freeHint": "Spedytorzy zobaczą cię na mapie i zaproponują ładunek",
@@ -240,5 +239,7 @@
   "own.people": "Użytkownicy ({n})",
   "own.fail": "Nie udało się wczytać.",
   "own.preview": "{u} użytkowników · {a} aktywnych dziś",
-  "own.fc.wait": "{n} czeka"
+  "own.fc.wait": "{n} czeka",
+  "loads.mapN": "{n} · ładunki",
+  "loads.mapTap": "Dotknij ceny na mapie, aby zobaczyć ładunek."
 }

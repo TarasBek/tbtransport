@@ -122,3 +122,16 @@ test('loads: my fleet – a new code; a load handed to a fleet driver', async ()
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('loads: the board as a map – a price tag per loading place, tap shows its cards', async () => {
+  const { page, errors, close } = await open('/loads');
+  await page.locator('[data-a="fmap"]').click();
+  await eventually(async () => assert.ok((await page.locator('.pm-tag').count()) > 0));
+  assert.equal(await page.locator('tb-board-card').count(), 0);
+  await page.locator('.pm-tag').first().click();
+  await eventually(async () => assert.ok((await page.locator('tb-board-card').count()) > 0));
+  await page.locator('[data-a="fmap"]').click();
+  await eventually(async () => assert.equal(await page.locator('.pm-tag').count(), 0));
+  assert.deepEqual(errors, []);
+  await close();
+});

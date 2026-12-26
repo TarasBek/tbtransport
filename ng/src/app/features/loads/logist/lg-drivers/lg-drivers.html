@@ -1,63 +1,72 @@
-<h2>⭐ {{ 'lg.myDrivers' | t }} · {{ partners().length }}</h2>
-@for (d of partners(); track d.id) {
-  <div class="c">
-    <div class="top">
-      <p class="r">⭐ {{ d.name }}</p>
-      @if (d.busy) {
-        <span class="s">{{ 'lg.inTrip' | t }}</span>
-      } @else if (d.free_at) {
-        <span class="s">🟢 {{ 'lg.free' | t }}</span>
-      }
-    </div>
-    <p class="s">
-      {{ d.company || '' }}{{ d.vehicle ? ' · 🚐 ' + d.vehicle : '' }}
-      @if (d.stars?.n) {
-        ⭐ {{ d.stars?.avg ?? 0 | num: 1 }} ({{ d.stars?.n }})
-      }
-      @if (d.place) {
-        <br />📍 ~ {{ d.place }}
-      }
-      <br />📦 {{ 'lg.tripsTogether' | t: { n: d.n ?? 0 } }}
-      @if (d.last) {
-        · {{ 'lg.last' | t }} {{ d.last | tbDate: 'full' }}
-      }
-    </p>
-    <tb-trust-line [trust]="d.trust" />
-    <div class="b">
-      <tb-button wide (pressed)="offer.emit(d)">{{ 'lg.offer' | t }}</tb-button>
-      @if (d.phone) {
-        <a class="doc" [href]="'https://wa.me/' + d.phone" target="_blank" rel="noopener"
-          >💬 WhatsApp</a
-        >
-      }
-    </div>
-    <button type="button" class="lnk bad" (click)="star.emit({ id: d.id, on: false })">
-      {{ 'lg.unstarOk' | t }}
-    </button>
-  </div>
-} @empty {
-  <div class="c ok">{{ 'lg.noPartners' | t }}</div>
-}
+<div class="drv">
+  <div class="dl">
+    <h2>⭐ {{ 'lg.myDrivers' | t }} · {{ partners().length }}</h2>
+    @for (d of partners(); track d.id) {
+      <div class="c">
+        <div class="top">
+          <p class="r">⭐ {{ d.name }}</p>
+          @if (d.busy) {
+            <span class="s">{{ 'lg.inTrip' | t }}</span>
+          } @else if (d.free_at) {
+            <span class="s">🟢 {{ 'lg.free' | t }}</span>
+          }
+        </div>
+        <p class="s">
+          {{ d.company || '' }}{{ d.vehicle ? ' · 🚐 ' + d.vehicle : '' }}
+          @if (d.stars?.n) {
+            ⭐ {{ d.stars?.avg ?? 0 | num: 1 }} ({{ d.stars?.n }})
+          }
+          @if (d.place) {
+            <br />📍 ~ {{ d.place }}
+          }
+          <br />📦 {{ 'lg.tripsTogether' | t: { n: d.n ?? 0 } }}
+          @if (d.last) {
+            · {{ 'lg.last' | t }} {{ d.last | tbDate: 'full' }}
+          }
+        </p>
+        <tb-trust-line [trust]="d.trust" />
+        <div class="b">
+          <tb-button wide (pressed)="offer.emit(d)">{{ 'lg.offer' | t }}</tb-button>
+          @if (d.phone) {
+            <a class="doc" [href]="'https://wa.me/' + d.phone" target="_blank" rel="noopener"
+              >💬 WhatsApp</a
+            >
+          }
+        </div>
+        <button type="button" class="lnk bad" (click)="star.emit({ id: d.id, on: false })">
+          {{ 'lg.unstarOk' | t }}
+        </button>
+      </div>
+    } @empty {
+      <div class="c ok">{{ 'lg.noPartners' | t }}</div>
+    }
 
-<h2>{{ 'lg.freeDrivers' | t }} · {{ free().length }}</h2>
-@for (d of free(); track d.id) {
-  <div class="c">
-    <p class="r">{{ isPartner()(d.id) ? '⭐ ' : '' }}{{ d.name }}</p>
-    <p class="s">
-      📍 ~ {{ d.place || '' }}{{ d.vehicle ? ' · 🚐 ' + d.vehicle : '' }}
-      @if (d.stars?.n) {
-        ⭐ {{ d.stars?.avg ?? 0 | num: 1 }} ({{ d.stars?.n }})
-      }
-    </p>
-    <div class="b">
-      <tb-button wide (pressed)="offer.emit(d)">{{ 'lg.offer' | t }}</tb-button>
-    </div>
-    @if (!isPartner()(d.id)) {
-      <button type="button" class="lnk c2" (click)="star.emit({ id: d.id, on: true })">
-        ⭐ {{ 'lg.addMine' | t }}
-      </button>
+    <h2>{{ 'lg.freeDrivers' | t }} · {{ free().length }}</h2>
+    @for (d of free(); track d.id) {
+      <div class="c">
+        <p class="r">{{ isPartner()(d.id) ? '⭐ ' : '' }}{{ d.name }}</p>
+        <p class="s">
+          📍 ~ {{ d.place || '' }}{{ d.vehicle ? ' · 🚐 ' + d.vehicle : '' }}
+          @if (d.stars?.n) {
+            ⭐ {{ d.stars?.avg ?? 0 | num: 1 }} ({{ d.stars?.n }})
+          }
+        </p>
+        <div class="b">
+          <tb-button wide (pressed)="offer.emit(d)">{{ 'lg.offer' | t }}</tb-button>
+        </div>
+        @if (!isPartner()(d.id)) {
+          <button type="button" class="lnk c2" (click)="star.emit({ id: d.id, on: true })">
+            ⭐ {{ 'lg.addMine' | t }}
+          </button>
+        }
+      </div>
+    } @empty {
+      <div class="c ok">{{ 'lg.noFree' | t }}</div>
     }
   </div>
-} @empty {
-  <div class="c ok">{{ 'lg.noFree' | t }}</div>
-}
+  <div class="dm">
+    @if (pins().length) {
+      <tb-pin-map short [pins]="pins()" [maxZoom]="9" [label]="'lg.myDrivers' | t" />
+    }
+  </div>
+</div>

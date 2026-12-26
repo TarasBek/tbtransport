@@ -48,6 +48,13 @@ export class BoardPrefs {
   savePos(p: LatLng): void {
     this.settings.set(KEYS.lastPos, JSON.stringify({ lat: p[0], lon: p[1], t: Date.now() }));
   }
+  /** the board as a map instead of a list (the old app's «map» choice in tb_mk_f) */
+  mapOn(): boolean {
+    return !!this.raw()['map'];
+  }
+  setMap(on: boolean): void {
+    this.settings.set(KEYS.loadsFilters, JSON.stringify({ ...this.raw(), map: on }));
+  }
   saveFilters(f: Filters): void {
     this.settings.set(KEYS.loadsFilters, JSON.stringify({ ...this.raw(), ...f }));
   }

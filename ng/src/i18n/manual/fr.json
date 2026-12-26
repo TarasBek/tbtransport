@@ -102,7 +102,6 @@
   "grp.invite.title": "Code du groupe « {name} »",
   "grp.invite.copied": "Invitation copiée – colle-la dans une messagerie.",
   "loads.offlineCopy": "Pas de connexion – j'affiche ce qui est enregistré sur le téléphone.",
-  "loads.oldPage": "Documents, chat et affréteur – dans l'ancienne version",
   "loads.freeIs": "Je suis libre",
   "loads.freeNot": "Je suis occupé",
   "loads.freeHint": "Les affréteurs te verront sur la carte et te proposeront un chargement",
@@ -240,5 +239,7 @@
   "own.people": "Utilisateurs ({n})",
   "own.fail": "Chargement impossible.",
   "own.preview": "{u} utilisateurs · {a} actifs aujourd'hui",
-  "own.fc.wait": "{n} en attente"
+  "own.fc.wait": "{n} en attente",
+  "loads.mapN": "{n} · chargements",
+  "loads.mapTap": "Touche un prix sur la carte pour voir le chargement."
 }

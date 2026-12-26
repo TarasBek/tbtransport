@@ -25,7 +25,8 @@ import { Chips, type Chip } from '../../shared/chips/chips';
 import { TPipe } from '../../shared/pipes/t.pipe';
 import { BgCard } from './bg-card/bg-card';
 import { GroupFlows } from './group-flows';
-import { GroupMap } from './group-map/group-map';
+import { PinMap, type Pin } from '../../shared/pin-map/pin-map';
+import { initial } from '../../lib/convoy';
 import { rowsOf } from './group-rows';
 import { MemberCard } from './member-card/member-card';
 import { MemberList } from './member-list/member-list';
@@ -36,7 +37,7 @@ const PLUS = '+';
 
 @Component({
   selector: 'tb-groups-page',
-  imports: [RouterLink, Button, Card, Chips, TPipe, GroupMap, MemberList, MemberCard, BgCard],
+  imports: [RouterLink, Button, Card, Chips, TPipe, PinMap, MemberList, MemberCard, BgCard],
   providers: [GroupFlows],
   templateUrl: './groups.page.html',
   styleUrl: './groups.page.css',
@@ -77,6 +78,23 @@ export class GroupsPage {
     { value: 'road', label: '🚐 ' + this.i18n.t('grp.road') },
   ]);
   protected readonly boss = computed(() => this.view()?.cur?.owner === this.uid());
+  /** members with a fresh point, as map pins */
+  protected readonly pins = computed<Pin[]>(() =>
+    this.rows().flatMap((r) =>
+      r.l
+        ? [
+            {
+              id: r.m.user_id,
+              at: [r.l.lat, r.l.lng],
+              kind: 'person',
+              text: (r.m.name ?? '').split(' ')[0],
+              initial: initial(r.m.name),
+              cls: r.open ? 'open' : r.mine ? 'me' : r.old ? 'old' : '',
+            },
+          ]
+        : [],
+    ),
+  );
   protected readonly mine = computed(() => this.rows().find((r) => r.mine));
   protected readonly picked = computed(() =>
     this.rows().find((r) => r.m.user_id === this.selected()),

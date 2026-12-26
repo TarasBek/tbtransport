@@ -44,3 +44,18 @@ tb-chips {
   color: var(--mute);
   font-size: var(--fs-s);
 }
+.cards > * {
+  display: block;
+}
+@media (min-width: 1000px) {
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: var(--sp-3);
+    align-items: start;
+  }
+}
+.cards > .empty,
+.cards > p {
+  grid-column: 1 / -1;
+}

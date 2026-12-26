@@ -45,3 +45,25 @@ tb-chips {
   display: block;
   margin: 0 0 var(--sp-2);
 }
+@media (min-width: 1000px) {
+  :host {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'a b'
+      'c b';
+    gap: 0 var(--sp-6);
+    align-items: start;
+  }
+  .ha {
+    grid-area: a;
+  }
+  .hb {
+    grid-area: b;
+    position: sticky;
+    top: var(--sp-3);
+  }
+  .hc {
+    grid-area: c;
+  }
+}
