@@ -60,6 +60,8 @@ export class LgCard {
   readonly load = input.required<Load>();
   readonly open = input(false);
   readonly today = input.required<string>();
+  /** parts the driver changed since the last look */
+  readonly changed = input<readonly string[]>([]);
   /** unread messages: per driver */
   readonly unread = input<(driver?: string) => number>(() => 0);
   readonly partner = input<(id: string) => boolean>(() => false);

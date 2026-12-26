@@ -376,5 +376,19 @@
   "cad.err.to": "Gib den letzten Tag ein.",
   "cad.err.future": "Das Datum darf nicht in der Zukunft liegen.",
   "cad.err.order": "Der letzte Tag liegt vor dem ersten.",
-  "cad.err.overlap": "Diese Tage gehören schon zu einem anderen Turnus."
+  "cad.err.overlap": "Diese Tage gehören schon zu einem anderen Turnus.",
+  "chg.title": "Geändert",
+  "chg.seen": "Gesehen ✓",
+  "chg.loads": "Geänderte Ladungen: {n}",
+  "chg.p.now": "Status",
+  "chg.p.plan": "Planung",
+  "chg.p.vehicle": "Fahrzeug",
+  "chg.p.contact": "Kontakt",
+  "chg.p.status": "Status",
+  "chg.p.bids": "Angebote der Fahrer",
+  "chg.p.order": "Auftrag bestätigt",
+  "chg.p.at": "Ankunft",
+  "chg.p.pod": "CMR",
+  "chg.p.inv": "Rechnung",
+  "chg.p.paid": "Zahlung"
 }

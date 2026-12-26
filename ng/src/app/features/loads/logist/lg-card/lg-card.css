@@ -58,3 +58,10 @@
   color: var(--info);
   font-weight: var(--fw-heavy);
 }
+
+.chg {
+  margin: 0 0 var(--sp-2);
+  color: var(--ok);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-heavy);
+}

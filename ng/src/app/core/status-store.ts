@@ -1,11 +1,13 @@
 /* 🚐 The user's own status (table `status`, one JSON per user), kept on the phone too; saving works offline
    (it waits in the shared queue). The profile's name, phone and firm are laid over it, as in the old app. */
 import { Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BLANK_STATUS, toStatus, type StatusState } from '../lib/status';
 import { Auth } from './auth';
 import { APP_CONFIG } from './config';
 import { DocsQueue } from './docs-queue';
 import { isNetworkError } from './errors';
+import { Live, statusTopic } from './live';
 import { type Me } from './me';
 import { OfflineDb } from './offline-db';
 import { SUPABASE } from './supabase';
@@ -50,6 +52,14 @@ export class StatusStore {
   readonly state = signal<StatusState | null>(null);
   /** the link for logists (?s=code once one was made, otherwise ?u=id) */
   readonly link = signal('');
+  private readonly live = inject(Live);
+  /** the code of the link, when it has one */
+  private token: string | null = null;
+
+  constructor() {
+    /* a status saved offline has just been sent */
+    this.queue.sent.pipe(takeUntilDestroyed()).subscribe(() => this.tell());
+  }
 
   async load(): Promise<void> {
     const uid = this.uid();
@@ -65,7 +75,8 @@ export class StatusStore {
       /* the same as the copy already shown: keep it, so what is being typed stays */
       if (JSON.stringify(st) !== JSON.stringify(this.state())) this.state.set(st);
       await this.offline.saveKey(uid, 'status', st);
-      this.link.set(this.linkFor(uid, data?.share_token as string | null));
+      this.token = (data?.share_token as string | null) ?? null;
+      this.link.set(this.linkFor(uid, this.token));
       return;
     }
     await this.fromCopy(uid);
@@ -93,10 +104,16 @@ export class StatusStore {
     const { error } = await this.sb
       .from('status')
       .upsert({ user_id: uid, state, updated_at: state.updated });
-    if (!error) return;
+    if (!error) return this.tell();
     if (!isNetworkError(error)) throw error;
     await this.queue.add(uid, { t: 'status', state, at: Date.now() });
     this.toasts.show('offline.saved');
+  }
+
+  /** the logists who have the page open see the change at once */
+  private tell(): void {
+    const u = this.auth.user();
+    if (u) void this.live.ping(statusTopic(this.token, u.id));
   }
 
   private linkFor(uid: string, token: string | null): string {

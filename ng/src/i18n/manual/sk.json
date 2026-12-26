@@ -376,5 +376,19 @@
   "cad.err.to": "Zadaj posledný deň.",
   "cad.err.future": "Dátum nemôže byť v budúcnosti.",
   "cad.err.order": "Posledný deň je pred prvým.",
-  "cad.err.overlap": "Tieto dni už sú v inom turnuse."
+  "cad.err.overlap": "Tieto dni už sú v inom turnuse.",
+  "chg.title": "Zmenené",
+  "chg.seen": "Videné ✓",
+  "chg.loads": "Zmenené náklady: {n}",
+  "chg.p.now": "Stav",
+  "chg.p.plan": "Plán",
+  "chg.p.vehicle": "Vozidlo",
+  "chg.p.contact": "Kontakt",
+  "chg.p.status": "Stav",
+  "chg.p.bids": "Ponuky vodičov",
+  "chg.p.order": "Objednávka potvrdená",
+  "chg.p.at": "Príchod",
+  "chg.p.pod": "CMR",
+  "chg.p.inv": "Faktúra",
+  "chg.p.paid": "Platba"
 }

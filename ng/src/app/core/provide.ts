@@ -16,6 +16,8 @@ import { PartsStore } from './parts-store';
 import { DemoAccount, DemoFirm, DemoMe, DemoParts } from './demo-cabinet';
 import { Firm } from './firm';
 import { DemoGroups, DemoPlace } from './demo-groups';
+import { DemoLive } from './demo-live';
+import { Live } from './live';
 import { DemoLoads } from './demo-loads';
 import { DemoChat } from './demo-chat';
 import { DemoLogist } from './demo-logist';
@@ -52,6 +54,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
       : { provide: DocsStore, useClass: SupabaseDocs },
     ...(environment.demo
       ? [
+          { provide: Live, useClass: DemoLive },
           { provide: Drive, useClass: DemoDrive },
           { provide: StatusStore, useClass: DemoStatusStore },
           { provide: PublicStatus, useClass: DemoPublicStatus },

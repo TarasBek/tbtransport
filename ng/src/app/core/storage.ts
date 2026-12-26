@@ -31,7 +31,7 @@ export const KEYS = {
 } as const;
 /** the name chosen in «Friends on the road», per account */
 export const nickKey = (uid: string): `tb_nick_${string}` => `tb_nick_${uid}`;
-export type Key = (typeof KEYS)[keyof typeof KEYS] | `tb_nick_${string}`;
+export type Key = (typeof KEYS)[keyof typeof KEYS] | `tb_nick_${string}` | `tb_seen_${string}`;
 
 @Injectable({ providedIn: 'root' })
 export class LocalSettings {

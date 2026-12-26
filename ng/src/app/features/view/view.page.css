@@ -112,3 +112,46 @@ svg {
 .gone {
   font-size: var(--fs-m);
 }
+
+/* what changed since the last look */
+.chg {
+  position: sticky;
+  z-index: 2;
+  top: var(--sp-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--ok);
+  border-radius: var(--r-l);
+  background: var(--ok-bg);
+  font-size: var(--fs-s);
+}
+.chg button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+[data-fresh] {
+  display: block;
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2) 0;
+  border: 2px solid var(--ok);
+  border-radius: var(--r-xl);
+}
+[data-fresh]::before {
+  content: attr(data-fresh);
+  display: block;
+  margin: 0 var(--sp-2) var(--sp-2);
+  color: var(--ok);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-heavy);
+}

@@ -376,5 +376,19 @@
   "cad.err.to": "Enter the last day.",
   "cad.err.future": "The date cannot be in the future.",
   "cad.err.order": "The last day is before the first.",
-  "cad.err.overlap": "These days are already in another rotation."
+  "cad.err.overlap": "These days are already in another rotation.",
+  "chg.title": "Changed",
+  "chg.seen": "Seen ✓",
+  "chg.loads": "Loads changed: {n}",
+  "chg.p.now": "Status",
+  "chg.p.plan": "Schedule",
+  "chg.p.vehicle": "Vehicle",
+  "chg.p.contact": "Contact",
+  "chg.p.status": "Status",
+  "chg.p.bids": "Drivers’ offers",
+  "chg.p.order": "Order confirmed",
+  "chg.p.at": "Arrival",
+  "chg.p.pod": "CMR",
+  "chg.p.inv": "Invoice",
+  "chg.p.paid": "Payment"
 }

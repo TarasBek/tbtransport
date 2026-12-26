@@ -1,4 +1,12 @@
 <tb-chips [options]="tabs()" [value]="tab()" [columns]="0" (valueChange)="setTab($event)" />
+@if (marks.changed().size; as n) {
+  <div class="chg" role="status">
+    <button type="button" class="go" (click)="showChanged()">
+      🔔 {{ 'chg.loads' | t: { n } }} ›
+    </button>
+    <button type="button" class="ok" (click)="marks.seen()">{{ 'chg.seen' | t }}</button>
+  </div>
+}
 @if (locked()) {
   <a class="gate" routerLink="/cabinet/firm">
     <b
@@ -63,6 +71,7 @@
             [load]="l"
             [open]="open().has(l.id)"
             [today]="today"
+            [changed]="marks.changed().get(l.id) ?? []"
             [unread]="unreadOf(l)"
             [partner]="isPartner"
             (flip)="flip(l.id)"

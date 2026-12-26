@@ -11,6 +11,9 @@
 .c.me {
   border-color: var(--info);
 }
+.c.fresh {
+  border: 2px solid var(--ok);
+}
 .more {
   display: block;
   width: 100%;

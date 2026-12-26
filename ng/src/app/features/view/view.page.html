@@ -106,17 +106,34 @@
 
   @if (state(); as s) {
     @if (eff(); as e) {
-      <tb-view-hero [state]="s" [eff]="e" [now]="now()" [towns]="towns()" />
+      @if (fresh().length) {
+        <div class="chg" role="status">
+          <span
+            >🔔 {{ 'chg.title' | t }}:
+            @for (p of fresh(); track p; let last = $last) {
+              <b>{{ 'chg.p.' + p | t }}</b>{{ last ? '' : ', ' }}
+            }
+          </span>
+          <button type="button" (click)="seen()">{{ 'chg.seen' | t }}</button>
+        </div>
+      }
+      <tb-view-hero
+        [attr.data-fresh]="mark('now')"
+        [state]="s"
+        [eff]="e"
+        [now]="now()"
+        [towns]="towns()"
+      />
       @if (scene(); as m) {
         <tb-view-map [scene]="m" />
       }
       <tb-view-days [state]="s" [eff]="e" [today]="today()" />
-      <tb-view-plan [items]="plan()" [today]="today()" />
+      <tb-view-plan [attr.data-fresh]="mark('plan')" [items]="plan()" [today]="today()" />
       @if (phone()) {
         <tb-view-offer [phone]="s.phone" [extraRoute]="extraRoute()" [cap]="e.cap ?? ''" />
       }
-      <tb-view-van [vehicle]="s.vehicle" [photos]="s.photos" />
-      <tb-view-contact [state]="s" />
+      <tb-view-van [attr.data-fresh]="mark('vehicle')" [vehicle]="s.vehicle" [photos]="s.photos" />
+      <tb-view-contact [attr.data-fresh]="mark('contact')" [state]="s" />
       <p class="foot">{{ 'pub.updated' | t }}: {{ ago() }} · {{ s.updated | tbDate: 'stamp' }}</p>
     }
   } @else if (state() === null) {

@@ -5,6 +5,7 @@ import { type Signature } from '../lib/docs.model';
 import { type HistoryEvent } from '../lib/load-history';
 import { type Load } from '../lib/loads.model';
 import { Auth } from './auth';
+import { BOARD_TOPIC, Live, userTopic } from './live';
 import { OfflineDb } from './offline-db';
 import { SUPABASE } from './supabase';
 
@@ -60,6 +61,7 @@ export class LoadsStore {
   private readonly sb = inject(SUPABASE);
   private readonly auth = inject(Auth);
   private readonly offline = inject(OfflineDb);
+  private readonly live = inject(Live);
   /** null while the first copy loads */
   readonly data = signal<LoadsData | null>(null);
   /** translation key or error code of the last failed reload; the copy on the phone is still shown */
@@ -100,6 +102,11 @@ export class LoadsStore {
       this.error.set(String((e as { message?: string }).message ?? e));
       if (!this.data()) this.data.set((await this.offline.key<LoadsData>(uid, 'loads')) ?? EMPTY);
     }
+  }
+
+  /** calls back when something in my loads or on the board changed; → stop */
+  watch(changed: () => void): () => void {
+    return this.live.listen([userTopic(this.uid()), BOARD_TOPIC], changed);
   }
 
   take(id: string, price: number): Promise<unknown> {

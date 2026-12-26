@@ -64,7 +64,12 @@ export class DemoLogist extends LogistStore {
   };
 
   override async load(): Promise<void> {
-    this.data.set({ ...this.state });
+    /* what «drivers» changed meanwhile (browser tests): load id → fields */
+    const x = JSON.parse(localStorage.getItem('tb_demo_lg') ?? '{}') as Record<
+      string,
+      Partial<Load>
+    >;
+    this.data.set({ ...this.state, mine: this.state.mine.map((l) => ({ ...l, ...x[l.id] })) });
   }
   override async stats(): Promise<LogistStats> {
     return {

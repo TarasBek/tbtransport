@@ -376,5 +376,19 @@
   "cad.err.to": "Indica el último día.",
   "cad.err.future": "La fecha no puede estar en el futuro.",
   "cad.err.order": "El último día es anterior al primero.",
-  "cad.err.overlap": "Estos días ya están en otra rotación."
+  "cad.err.overlap": "Estos días ya están en otra rotación.",
+  "chg.title": "Cambiado",
+  "chg.seen": "Visto ✓",
+  "chg.loads": "Cargas con cambios: {n}",
+  "chg.p.now": "Estado",
+  "chg.p.plan": "Planificación",
+  "chg.p.vehicle": "Vehículo",
+  "chg.p.contact": "Contacto",
+  "chg.p.status": "Estado",
+  "chg.p.bids": "Ofertas de conductores",
+  "chg.p.order": "Orden confirmada",
+  "chg.p.at": "Llegada",
+  "chg.p.pod": "CMR",
+  "chg.p.inv": "Factura",
+  "chg.p.paid": "Pago"
 }

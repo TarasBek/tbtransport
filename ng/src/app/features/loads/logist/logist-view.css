@@ -59,3 +59,29 @@ tb-chips {
 .cards > p {
   grid-column: 1 / -1;
 }
+
+.chg {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--ok);
+  border-radius: var(--r-l);
+  background: var(--ok-bg);
+}
+.chg button {
+  min-height: var(--tap);
+  border: 0;
+  background: none;
+  font-size: var(--fs-s);
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+.chg .go {
+  flex: 1;
+  text-align: left;
+}
+.chg .ok {
+  color: var(--ok);
+}

@@ -24,8 +24,17 @@
 <tb-load-frame
   [open]="open()"
   [attention]="unread()() > 0 || (load().status === 'open' && bids().length > 0)"
+  [fresh]="changed().length > 0"
   (flip)="flip.emit()"
 >
+  @if (changed().length) {
+    <p class="chg">
+      🔔 {{ 'chg.title' | t }}:
+      @for (p of changed(); track p; let last = $last) {
+        {{ 'chg.p.' + p | t }}{{ last ? '' : ', ' }}
+      }
+    </p>
+  }
   @if (open()) {
     <tb-load-head [load]="load()" [logist]="true"
       ><ng-container *ngTemplateOutlet="tag"

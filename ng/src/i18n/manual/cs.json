@@ -376,5 +376,19 @@
   "cad.err.to": "Zadej poslední den.",
   "cad.err.future": "Datum nemůže být v budoucnosti.",
   "cad.err.order": "Poslední den je před prvním.",
-  "cad.err.overlap": "Tyto dny už jsou v jiném turnusu."
+  "cad.err.overlap": "Tyto dny už jsou v jiném turnusu.",
+  "chg.title": "Změněno",
+  "chg.seen": "Viděno ✓",
+  "chg.loads": "Změněné náklady: {n}",
+  "chg.p.now": "Stav",
+  "chg.p.plan": "Plán",
+  "chg.p.vehicle": "Vozidlo",
+  "chg.p.contact": "Kontakt",
+  "chg.p.status": "Stav",
+  "chg.p.bids": "Nabídky řidičů",
+  "chg.p.order": "Objednávka potvrzena",
+  "chg.p.at": "Příjezd",
+  "chg.p.pod": "CMR",
+  "chg.p.inv": "Faktura",
+  "chg.p.paid": "Platba"
 }

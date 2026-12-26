@@ -42,6 +42,7 @@ import { LoadOverlays } from '../overlays/load-overlays';
 import { LgCard, type LgEvent } from './lg-card/lg-card';
 import { LgDrivers } from './lg-drivers/lg-drivers';
 import { LgFlows } from './lg-flows';
+import { LgMarks } from './lg-marks';
 import { LgHome } from './lg-home/lg-home';
 import { LgInvoices } from './lg-invoices/lg-invoices';
 
@@ -53,7 +54,7 @@ const HM = 5;
 @Component({
   selector: 'tb-logist-view',
   imports: [RouterLink, Button, Chips, TPipe, LgCard, LgDrivers, LgHome, LgInvoices, LoadOverlays],
-  providers: [LoadFlows, LgFlows],
+  providers: [LoadFlows, LgFlows, LgMarks],
   templateUrl: './logist-view.html',
   styleUrl: './logist-view.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +62,7 @@ const HM = 5;
 export class LogistView {
   private readonly store = inject(LogistStore);
   private readonly flows = inject(LgFlows);
+  protected readonly marks = inject(LgMarks);
   private readonly loadFlows = inject(LoadFlows);
   private readonly i18n = inject(I18n);
   private readonly files = inject(Files);
@@ -110,7 +112,10 @@ export class LogistView {
   protected readonly list = computed(() => {
     const q = this.q().trim().toLowerCase(),
       L = this.mine().filter(
-        (l) => inFilter(this.lf(), l) && (!q || q.split(/\s+/).every((w) => hay(l).includes(w))),
+        (l) =>
+          /* a changed load shows in every list: «delivered» would otherwise just disappear */
+          (inFilter(this.lf(), l) || this.marks.changed().has(l.id)) &&
+          (!q || q.split(/\s+/).every((w) => hay(l).includes(w))),
       );
     return [...L].sort((a, b) => Number(this.attention(b)) - Number(this.attention(a)));
   });
@@ -171,7 +176,11 @@ export class LogistView {
     return (this.data()?.unread ?? []).filter((u) => u.load === id).reduce((a, u) => a + u.n, 0);
   }
   private attention(l: Load): boolean {
-    return this.unread(l.id) > 0 || (l.status === 'open' && (l.bids?.length ?? 0) > 0);
+    return (
+      this.marks.changed().has(l.id) ||
+      this.unread(l.id) > 0 ||
+      (l.status === 'open' && (l.bids?.length ?? 0) > 0)
+    );
   }
 
   protected async reload(): Promise<void> {
@@ -192,7 +201,12 @@ export class LogistView {
     this.per.set(v === 'q' || v === 'y' ? v : 'm');
     void this.loadStats();
   }
+  protected showChanged(): void {
+    this.q.set('');
+    this.setTab('loads');
+  }
   protected flip(id: string): void {
+    if (this.open().has(id)) this.marks.seen(id);
     this.open.update((s) => {
       const n = new Set(s);
       if (n.has(id)) n.delete(id);
@@ -255,7 +269,9 @@ export class LogistView {
       ok = await this.flows.partner(e.driver, e.a === 'star');
     else if (e.a === 'paySent') ok = await this.flows.paySent(l.id, !l.pay_sent_at);
     else if (e.a === 'cancel') ok = await this.flows.cancel(l);
-    if (ok) await this.store.load();
+    if (!ok) return;
+    await this.store.load();
+    this.marks.seen(l.id); /* the dispatcher's own change is no news */
   }
   private reviews(l: Load): Promise<void> {
     return this.loadFlows.reviews(l);

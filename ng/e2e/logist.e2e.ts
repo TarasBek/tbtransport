@@ -79,3 +79,22 @@ test('logist: a new load – address search, checks, km, post', async () => {
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('logist: a driver delivers – seen at once, marked, also outside the «active» list', async () => {
+  const { page, errors, close } = await open('/loads', LG);
+  await page.getByText('Вибери водія · 2').waitFor();
+  await page.evaluate(() => {
+    const l2 = { status: 'delivered', pod: [{ url: 'https://example.com/cmr' }] };
+    localStorage.setItem('tb_demo_lg', JSON.stringify({ l2 }));
+    window.dispatchEvent(new Event('tb-demo-ping'));
+  });
+  await page.getByRole('button', { name: /Зміни у вантажах: 1/ }).click();
+  const card = page.locator('tb-lg-card', { hasText: 'Змінено: Статус, CMR' });
+  await card.waitFor();
+  await page.screenshot({ path: path.join(SHOTS, 'loads-logist-changed-uk-light.png') });
+  await card.getByRole('button', { name: /Детальніше/ }).click();
+  await card.getByRole('button', { name: /Згорнути|Менше/ }).click();
+  await eventually(async () => assert.equal(await page.getByText(/Змінено:/).count(), 0));
+  assert.deepEqual(errors, []);
+  await close();
+});

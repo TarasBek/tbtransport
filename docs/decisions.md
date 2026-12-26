@@ -223,3 +223,12 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
   saw nothing and went to tbtransport.online without it. Now `moved.js` takes it along.
 - Shorter way, for the owner: Supabase → Authentication → URL Configuration → Redirect URLs → add
   `https://tbtransport.online/app/**`. It works without that too.
+
+## 52. Changes at once, and marked (26.12.2026)
+- The owner wants a dispatcher to see a driver's change at once, and where something changed.
+- `core/live.ts`: signals without data over Supabase Realtime. For loads the database already sent them
+  (`tb-u-<user>`, `tb-board`); the new app had stopped listening. For the public status the driver's phone sends one
+  after saving (`tb-status-<code or id>`). No database change. A lost signal: the page reads again every minute.
+- `lib/changes.ts` + `core/seen.ts`: what differs since the last «seen», kept on the dispatcher's device. Things that
+  move by themselves (the van, the time) and the dispatcher's own actions are not marked.
+- No new push notifications: the owner wants as few as possible.

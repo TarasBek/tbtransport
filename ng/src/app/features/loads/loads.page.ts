@@ -133,11 +133,11 @@ export class LoadsPage {
 
   constructor() {
     void this.start();
-    const t = setInterval(
-      () => void (document.hidden || this.logist() !== false ? undefined : this.reload()),
-      RELOAD_MS,
-    );
-    inject(DestroyRef).onDestroy(() => clearInterval(t));
+    const again = (): void =>
+        void (document.hidden || this.logist() !== false ? undefined : this.reload()),
+      t = setInterval(again, RELOAD_MS),
+      off = this.store.watch(again);
+    inject(DestroyRef).onDestroy(() => (off(), clearInterval(t)));
   }
 
   private async start(): Promise<void> {
