@@ -217,5 +217,18 @@
   "pl.sv.delFail": "Vymazanie sa nepodarilo.",
   "pl.sv.isSaved": "⭐ Uložené ako «{n}» – otvorí sa bez prepočtu",
   "pl.sv.update": "💾 Aktualizovať «{n}»",
-  "pl.sv.fail": "Uloženie sa nepodarilo."
+  "pl.sv.fail": "Uloženie sa nepodarilo.",
+  "profile.invited": "Pozvaných: {n}",
+  "profile.active": "aktívni: {n}",
+  "profile.switchFail": "Rolu sa nepodarilo zmeniť.",
+  "backup.last": "Posledná kópia",
+  "backup.needDrive": "Je potrebný Disk Google: pripoj ho v Kabinete → ⚙️ Nastavenia.",
+  "backup.now": "Urobiť kópiu teraz",
+  "backup.copies": "Kópie na Disku Google",
+  "backup.made": "Kópia uložená ✓",
+  "backup.empty": "Zatiaľ nie sú záznamy na kopírovanie.",
+  "backup.restored": "Obnovených záznamov: {n} ✓",
+  "upd.latestText": "Máš verziu 1.{v}, je najnovšia.",
+  "upd.newTitle": "Nová verzia 1.{v}",
+  "upd.newText": "Teraz máš 1.{v}. Stiahni súbor a nainštaluj ho cez starú – dáta zostanú, sú v cloude."
 }

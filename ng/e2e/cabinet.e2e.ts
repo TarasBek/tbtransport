@@ -93,3 +93,30 @@ test('cabinet: my firm checks the country and IBAN, then saves', async () => {
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('cabinet: backup copies on the Drive, restore one after asking', async () => {
+  const { page, errors, close } = await open('/cabinet/backup');
+  await page.locator('[data-t="last"]').waitFor();
+  assert.equal(await page.locator('[data-copy]').count(), 2);
+  await page.locator('[data-copy]').first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Відновити' }).click();
+  await page.getByText('Відновлено записів: 2 ✓').waitFor();
+  await page.getByRole('button', { name: 'Зробити копію зараз' }).click();
+  await page.getByText('Копію збережено ✓').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('cabinet: the owner switches to dispatcher – the menu keeps only loads and the cabinet', async () => {
+  const { page, errors, close } = await open('/cabinet/profile');
+  await page.getByText('Запрошено: 2').waitFor();
+  await page.getByRole('radio', { name: 'Логіст' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Перейти' }).click();
+  await eventually(async () =>
+    assert.equal(await page.locator('tb-tabs a, tb-tabs button').count(), 2),
+  );
+  await page.goto(page.url().replace('/cabinet/profile', '/trips'));
+  await page.waitForURL(/#\/loads/);
+  assert.deepEqual(errors, []);
+  await close();
+});

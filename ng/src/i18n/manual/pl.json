@@ -217,5 +217,18 @@
   "pl.sv.delFail": "Nie udało się usunąć.",
   "pl.sv.isSaved": "⭐ Zapisano jako «{n}» – otwiera się bez przeliczania",
   "pl.sv.update": "💾 Zaktualizuj «{n}»",
-  "pl.sv.fail": "Nie udało się zapisać."
+  "pl.sv.fail": "Nie udało się zapisać.",
+  "profile.invited": "Zaproszono: {n}",
+  "profile.active": "aktywni: {n}",
+  "profile.switchFail": "Nie udało się zmienić roli.",
+  "backup.last": "Ostatnia kopia",
+  "backup.needDrive": "Potrzebny Dysk Google: podłącz go w Kabinecie → ⚙️ Ustawienia.",
+  "backup.now": "Zrób kopię teraz",
+  "backup.copies": "Kopie na Dysku Google",
+  "backup.made": "Kopia zapisana ✓",
+  "backup.empty": "Brak jeszcze wpisów do kopii.",
+  "backup.restored": "Przywrócono wpisów: {n} ✓",
+  "upd.latestText": "Masz wersję 1.{v}, to najnowsza.",
+  "upd.newTitle": "Nowa wersja 1.{v}",
+  "upd.newText": "Teraz masz 1.{v}. Pobierz plik i zainstaluj na starą – dane zostaną, są w chmurze."
 }

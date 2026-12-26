@@ -15,12 +15,13 @@ const TOKEN_LIFE_S = 3600;
 const RETRY_NOT_CONNECTED_MS = 60_000;
 const MS = 1000;
 
-export type DriveKind = 'beleg' | 'cmr' | 'docs';
+export type DriveKind = 'beleg' | 'cmr' | 'docs' | 'backup';
 const FOLDER_NAME: Record<DriveKind | 'root', string> = {
   root: 'TB Transport',
   beleg: 'Receipts',
   cmr: 'CMR',
   docs: 'Documents',
+  backup: 'Backup',
 };
 export interface DriveFile {
   id: string;
@@ -73,7 +74,10 @@ export class Drive {
     return this.call<{ url: string }>('connect').then((j) => j.url);
   }
 
-  async upload(blob: Blob, o: { type: string; name: string; kind: DriveKind }): Promise<DriveFile> {
+  async upload(
+    blob: Blob,
+    o: { type: string; name: string; kind: DriveKind; tag?: string },
+  ): Promise<DriveFile> {
     try {
       return await this.put(blob, o);
     } catch (e) {
@@ -114,6 +118,23 @@ export class Drive {
     );
   }
 
+  /** files with a mark (e.g. backup copies), newest first */
+  async list(tag: string): Promise<{ id: string; at: string }[]> {
+    const q = `trashed=false and appProperties has { key='tb' and value='${tag}' }`;
+    const r = await this.req(
+      API +
+        '?pageSize=100&fields=files(id,createdTime)&orderBy=createdTime desc&q=' +
+        encodeURIComponent(q),
+    );
+    return ((await r.json()) as { files: { id: string; createdTime: string }[] }).files.map(
+      (f) => ({ id: 'gd:' + f.id, at: f.createdTime }),
+    );
+  }
+
+  async text(id: string): Promise<string> {
+    return (await this.req(API + '/' + fileId(id) + '?alt=media')).text();
+  }
+
   /** to the Drive's trash, so a mistake can be undone for 30 days */
   async trash(id: string): Promise<void> {
     try {
@@ -129,11 +150,15 @@ export class Drive {
 
   private async put(
     blob: Blob,
-    o: { type: string; name: string; kind: DriveKind },
+    o: { type: string; name: string; kind: DriveKind; tag?: string },
   ): Promise<DriveFile> {
     const dir = await this.folder(o.kind, await this.folder('root'));
     const b = 'tb' + crypto.randomUUID();
-    const meta = JSON.stringify({ name: o.name, parents: [dir], appProperties: { tb: 'file' } });
+    const meta = JSON.stringify({
+      name: o.name,
+      parents: [dir],
+      appProperties: { tb: o.tag ?? 'file' },
+    });
     const body = new Blob([
       `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${o.type}\r\n\r\n`,
       blob,

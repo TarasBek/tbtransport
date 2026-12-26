@@ -217,5 +217,18 @@
   "pl.sv.delFail": "No se pudo eliminar.",
   "pl.sv.isSaved": "⭐ Guardado como «{n}» – se abre sin recalcular",
   "pl.sv.update": "💾 Actualizar «{n}»",
-  "pl.sv.fail": "No se pudo guardar."
+  "pl.sv.fail": "No se pudo guardar.",
+  "profile.invited": "Invitados: {n}",
+  "profile.active": "activos: {n}",
+  "profile.switchFail": "No se pudo cambiar el rol.",
+  "backup.last": "Última copia",
+  "backup.needDrive": "Hace falta Google Drive: conéctalo en Gabinete → ⚙️ Ajustes.",
+  "backup.now": "Hacer una copia ahora",
+  "backup.copies": "Copias en Google Drive",
+  "backup.made": "Copia guardada ✓",
+  "backup.empty": "Aún no hay registros para copiar.",
+  "backup.restored": "Registros restaurados: {n} ✓",
+  "upd.latestText": "Tienes la versión 1.{v}, es la más nueva.",
+  "upd.newTitle": "Nueva versión 1.{v}",
+  "upd.newText": "Ahora tienes la 1.{v}. Descarga el archivo e instálalo encima – tus datos se quedan, están en la nube."
 }

@@ -217,5 +217,18 @@
   "pl.sv.delFail": "Could not delete.",
   "pl.sv.isSaved": "⭐ Saved as «{n}» – opens without recalculating",
   "pl.sv.update": "💾 Update «{n}»",
-  "pl.sv.fail": "Could not save."
+  "pl.sv.fail": "Could not save.",
+  "profile.invited": "Invited: {n}",
+  "profile.active": "active: {n}",
+  "profile.switchFail": "Could not change the role.",
+  "backup.last": "Last copy",
+  "backup.needDrive": "Google Drive needed: connect it in Cabinet → ⚙️ Settings.",
+  "backup.now": "Make a copy now",
+  "backup.copies": "Copies on Google Drive",
+  "backup.made": "Copy saved ✓",
+  "backup.empty": "No records to copy yet.",
+  "backup.restored": "Records restored: {n} ✓",
+  "upd.latestText": "You have version 1.{v}, it is the newest.",
+  "upd.newTitle": "New version 1.{v}",
+  "upd.newText": "You have 1.{v} now. Download the file and install it over the old one – your data stays, it is in the cloud."
 }

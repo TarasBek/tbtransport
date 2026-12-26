@@ -217,5 +217,18 @@
   "pl.sv.delFail": "Suppression impossible.",
   "pl.sv.isSaved": "⭐ Enregistré sous « {n} » – s'ouvre sans recalcul",
   "pl.sv.update": "💾 Mettre à jour « {n} »",
-  "pl.sv.fail": "Enregistrement impossible."
+  "pl.sv.fail": "Enregistrement impossible.",
+  "profile.invited": "Invités : {n}",
+  "profile.active": "actifs : {n}",
+  "profile.switchFail": "Impossible de changer de rôle.",
+  "backup.last": "Dernière copie",
+  "backup.needDrive": "Google Drive nécessaire : connecte-le dans Cabinet → ⚙️ Réglages.",
+  "backup.now": "Faire une copie maintenant",
+  "backup.copies": "Copies sur Google Drive",
+  "backup.made": "Copie enregistrée ✓",
+  "backup.empty": "Pas encore de données à copier.",
+  "backup.restored": "Données restaurées : {n} ✓",
+  "upd.latestText": "Tu as la version 1.{v}, c'est la plus récente.",
+  "upd.newTitle": "Nouvelle version 1.{v}",
+  "upd.newText": "Tu as la 1.{v}. Télécharge le fichier et installe-le par-dessus – tes données restent, elles sont dans le cloud."
 }

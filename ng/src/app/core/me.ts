@@ -1,8 +1,11 @@
 /* 👤 The user's own profile (Cabinet → Profile, database function tb_me): name, phone, company, firm data.
    The status page shows a copy of it, so the two never disagree. */
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { SUPABASE } from './supabase';
+
+/** the role the old app reads to build its menu (shared key) */
+export const ROLE_KEY = 'tb_role';
 
 export interface MeFirm {
   vies?: string;
@@ -40,6 +43,8 @@ export class MeService {
   private readonly sb = inject(SUPABASE);
   /** null until loaded or when there is no profile yet */
   readonly me = signal<Me | null>(null);
+  /** driver ↔ dispatcher switch: the app owner only */
+  readonly canSwitchRole = computed(() => !!this.me()?.admin);
 
   async load(): Promise<Me | null> {
     if (environment.demo) return this.me();
@@ -61,5 +66,19 @@ export class MeService {
     if (error) throw error;
     this.me.set(data as Me);
     return data as Me;
+  }
+
+  /** driver ↔ dispatcher (the app owner only, as in the old app); the menu follows */
+  async setRole(role: 'driver' | 'logist'): Promise<void> {
+    const { data, error } = await this.sb.rpc('tb_me_set', { p_role: role });
+    if (error) throw error;
+    if (data) this.me.set(data as Me);
+    localStorage.setItem(ROLE_KEY, role);
+  }
+
+  /** how many people signed up with my invite link, and how many of them use the app */
+  async refStats(): Promise<{ n: number; active?: number } | null> {
+    const { data, error } = await this.sb.rpc('tb_ref_stats');
+    return error || !data ? null : (data as { n: number; active?: number });
   }
 }

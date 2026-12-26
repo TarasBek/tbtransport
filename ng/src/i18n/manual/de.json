@@ -217,5 +217,18 @@
   "pl.sv.delFail": "Löschen fehlgeschlagen.",
   "pl.sv.isSaved": "⭐ Gespeichert als «{n}» – öffnet ohne Neuberechnung",
   "pl.sv.update": "💾 «{n}» aktualisieren",
-  "pl.sv.fail": "Speichern fehlgeschlagen."
+  "pl.sv.fail": "Speichern fehlgeschlagen.",
+  "profile.invited": "Eingeladen: {n}",
+  "profile.active": "aktiv: {n}",
+  "profile.switchFail": "Rolle konnte nicht geändert werden.",
+  "backup.last": "Letzte Kopie",
+  "backup.needDrive": "Google Drive nötig: in Kabinett → ⚙️ Einstellungen verbinden.",
+  "backup.now": "Jetzt Kopie erstellen",
+  "backup.copies": "Kopien auf Google Drive",
+  "backup.made": "Kopie gespeichert ✓",
+  "backup.empty": "Noch keine Einträge für eine Kopie.",
+  "backup.restored": "Wiederhergestellte Einträge: {n} ✓",
+  "upd.latestText": "Du hast Version 1.{v}, das ist die neueste.",
+  "upd.newTitle": "Neue Version 1.{v}",
+  "upd.newText": "Jetzt hast du 1.{v}. Lade die Datei und installiere sie drüber – die Daten bleiben, sie sind in der Cloud."
 }

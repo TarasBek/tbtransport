@@ -86,6 +86,15 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
     (`okccHTML`, `rp_okcc`) is never drawn – both stay out. A checked link saved by an old version is kept and
     saved again as it was.
 
+31. **Cabinet extras moved.** Backup (weekly copy to the user's own Google Drive, the same files and `_profile/gdbackup`
+    row as the old app, list of copies, restore from a copy or a file, plus «make a copy now»), «check for updates»
+    (Android app only, GitHub releases as before), «invite people» with the count, and the driver / dispatcher
+    switch for the app owner (`tb_me.admin`, as in the old app; in the demo everyone sees it, to try the dispatcher).
+32. **A dispatcher's menu** has only Loads and the Cabinet, as in the old app; a dispatcher who opens a driver's
+    screen is sent to Loads. No weekly copy for dispatchers (they keep no trips or expenses), as before.
+33. **Step 5 waits.** Deleting the old code needs the switch first: the new app is not live yet, and the public
+    pages (status, track, sign, join, privacy, terms, delete-account, reset) stay old on purpose.
+
 ## Old bugs found (not fixed in the old app – for the owner)
 - **Planner, saved routes:** the old page saves detours without their version (`v`), so every opened route
   looks for all its detours again (TomTom calls) and shows «changed». The new app saves `v: 2`; the old page reads

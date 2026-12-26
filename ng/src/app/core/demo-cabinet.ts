@@ -1,8 +1,8 @@
 /* 🧪 Demo versions of the Cabinet services: everything stays in memory, nothing goes to the cloud. */
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { Account } from './account';
 import { Firm, type Bank, type FirmFields } from './firm';
-import { MeService, type Me } from './me';
+import { MeService, ROLE_KEY, type Me } from './me';
 import { PartsStore, type Garage, type Part } from './parts-store';
 
 const DEMO_CODE = 'DEMO42';
@@ -31,7 +31,7 @@ export class DemoMe extends MeService {
   constructor() {
     super();
     this.me.set({
-      role: localStorage.getItem('tb_role') === 'logist' ? 'logist' : 'driver', // a test can open the dispatcher's side
+      role: localStorage.getItem(ROLE_KEY) === 'logist' ? 'logist' : 'driver', // a test can open the dispatcher's side
       name: 'Demo Driver',
       phone: '436601234567',
       vehicle: 'Fiat Doblo',
@@ -50,6 +50,15 @@ export class DemoMe extends MeService {
     const me: Me = { ...this.me(), ...v };
     this.me.set(me);
     return me;
+  }
+  /** the demo shows the driver / dispatcher switch to everyone */
+  override readonly canSwitchRole = computed(() => true);
+  override async setRole(role: 'driver' | 'logist'): Promise<void> {
+    this.me.set({ ...this.me(), role });
+    localStorage.setItem(ROLE_KEY, role);
+  }
+  override async refStats(): Promise<{ n: number; active?: number }> {
+    return { n: 2, active: 1 };
   }
 }
 

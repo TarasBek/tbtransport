@@ -2,7 +2,7 @@
   <router-outlet />
 </main>
 @if (showMenu()) {
-  <tb-tabs [items]="menu" [active]="active()" />
+  <tb-tabs [items]="menu()" [active]="active()" />
 }
 <tb-toast-host />
 <tb-dialog-host />

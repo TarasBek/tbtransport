@@ -63,6 +63,8 @@
   ><span aria-hidden="true">›</span>
 </a>
 
+<tb-people-card />
+
 <tb-card>
   <button type="button" class="row" [attr.aria-expanded]="pwOpen()" (click)="pwOpen.set(!pwOpen())">
     🔑 {{ (sign()?.password ? 'profile.pwChange' : 'profile.pwAdd') | t }}

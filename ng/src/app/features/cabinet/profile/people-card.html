@@ -1,0 +1,25 @@
+@let s = stats();
+<tb-card>
+  <button type="button" class="row" data-x="invite" (click)="invite()">
+    📨 {{ 'profile.invite' | t }}
+    @if (s) {
+      <small
+        >{{ 'profile.invited' | t: { n: s.n } }}
+        @if (s.active) {
+          · {{ 'profile.active' | t: { n: s.active } }}
+        }
+      </small>
+    } @else {
+      <small>{{ 'profile.inviteHint' | t }}</small>
+    }
+  </button>
+  @if (canSwitch()) {
+    <p class="hint">🔁 {{ 'profile.roleTitle' | t }}</p>
+    <tb-chips
+      [options]="roles()"
+      [value]="me()?.role ?? 'driver'"
+      [columns]="2"
+      (valueChange)="setRole($event)"
+    />
+  }
+</tb-card>

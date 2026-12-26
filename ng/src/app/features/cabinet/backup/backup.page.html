@@ -1,0 +1,37 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">{{ 'backup.title' | t }}</h1>
+
+<tb-card>
+  <p class="hint">{{ 'backup.hint' | t }}</p>
+  @let l = last();
+  @if (l) {
+    <p class="hint" data-t="last">{{ 'backup.last' | t }}: {{ l | tbDate: 'full' }}</p>
+  }
+  @let c = copies();
+  @if (c === null) {
+    <p class="hint">{{ 'backup.needDrive' | t }}</p>
+  } @else if (c !== undefined) {
+    <tb-button wide [busy]="busy()" (pressed)="now()">{{ 'backup.now' | t }}</tb-button>
+  }
+</tb-card>
+
+@if (c) {
+  <tb-card [heading]="'backup.copies' | t">
+    @for (x of c; track x.id) {
+      <button type="button" class="row" [attr.data-copy]="x.id" (click)="fromDrive(x.id)">
+        📅 {{ x.at.slice(0, 10) | tbDate: 'full' }}<small>{{ 'backup.restore' | t }} ›</small>
+      </button>
+    } @empty {
+      <p class="hint">{{ 'backup.none' | t }}</p>
+    }
+  </tb-card>
+}
+
+<tb-card>
+  <tb-file-pick wide accept="application/json,.json" (picked)="fromFile($event)"
+    >📄 {{ 'backup.file' | t }}</tb-file-pick
+  >
+  @if (msg(); as m) {
+    <p class="msg" [class.ok]="m.ok" role="status">{{ m.key | t: m.params }}</p>
+  }
+</tb-card>

@@ -80,6 +80,19 @@
         >›</span
       >
     </button>
+    @if (me()?.role !== 'logist') {
+      <a class="row" routerLink="/cabinet/backup">
+        <span class="i" aria-hidden="true">💾</span><span class="t">{{ 'backup.title' | t }}</span
+        ><small>{{ 'backup.rowHint' | t }}</small
+        ><span class="go" aria-hidden="true">›</span>
+      </a>
+    }
+    @if (native) {
+      <button type="button" class="row" data-x="update" (click)="checkUpdate()">
+        <span class="i" aria-hidden="true">🔄</span><span class="t">{{ 'upd.title' | t }}</span
+        ><span class="go" aria-hidden="true">›</span>
+      </button>
+    }
     @if (driveOn() !== null) {
       <button type="button" class="row" (click)="toggleDrive()">
         <span class="i" aria-hidden="true">📁</span><span class="t">Google Drive</span>
