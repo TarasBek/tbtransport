@@ -1,7 +1,9 @@
 name: New app (Angular) – checks
-# runs on every push that touches the new app; publishes nothing (the old app keeps running for people)
+# on main it is started by build.yml, which publishes only when it is green; on its own it runs for other branches
 on:
+  workflow_call:
   push:
+    branches-ignore: [main]
     paths: ['ng/**', 'www/i18n/**', '.github/workflows/ng.yml']
   pull_request:
     paths: ['ng/**']

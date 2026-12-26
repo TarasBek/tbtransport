@@ -64,20 +64,22 @@ npm run check:dupes      # jscpd: copied code at most 3 %
 npm run typecheck
 ```
 
-## Which checks, when (saves a lot of time)
-- While working: only what the change touches – `npm run typecheck`, the unit tests of the changed files
-  (`npx ng test --watch=false --include='src/app/lib/<file>.spec.ts'`) and that screen's browser test
-  (`npm run build:demo`, then `node --test e2e/<screen>.e2e.ts`).
-- Once, right before pushing: everything (see below). Something failed? Fix it, repeat only that check, and
-  repeat the full run only if the fix changed the app's code.
-- Several small changes asked for together: one full run and one push for all of them.
+## Which checks, when (the owner wants as little of Claude's time as possible)
+- While working and right before pushing: only `node tools/check-changed.mjs`. It finds the changed files, the
+  screens that use them, and runs just their checks (`--list` shows which). Do not run the full set by hand.
+- After the push GitHub runs everything and publishes only when all of it is green (about 4 minutes; a red check
+  keeps the last good version online, and GitHub e-mails the owner). Do not wait for it or poll it; say that the
+  change goes live by itself once the checks are green.
+- Red on GitHub? Read only the failed step (`gh run view <id> --log-failed`), fix it, push again.
+- Several small changes asked for together: one check and one push for all of them.
+- Do not touch the root `package.json` without need: a change there builds a new APK.
 
 ## When a change is done
 It works offline where the screen did, with photos, the back button, 8 languages and both themes; it has tests
-for its logic and its main path in a browser; typecheck, lint, tests, smoke and translations are green.
+for its logic and its main path in a browser; `node tools/check-changed.mjs` is green.
 Other languages come from `ng/src/i18n/old/` (the old app's dictionaries) or `ng/src/i18n/manual/`.
 
 ## Publishing
-`main` is published automatically (GitHub Pages + tbtransport.online every 15 minutes). Before pushing:
+`main` is published automatically after green checks (GitHub Pages, then tbtransport.online with the same version). Before pushing:
 `git fetch && git rebase origin/main`. tbtransport.online is built by the repository TarasBek/tbtransport-links
 (it checks the version tag in `www/index.html`).

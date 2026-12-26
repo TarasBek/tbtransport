@@ -1,7 +1,9 @@
 name: Checks (build, translations, tests)
-# runs on every push; publishes nothing
+# on main it is started by build.yml, which publishes only when it is green; on its own it runs for other branches
 on:
+  workflow_call:
   push:
+    branches-ignore: [main]
   pull_request:
 permissions:
   contents: read

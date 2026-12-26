@@ -1,8 +1,10 @@
 name: Publish app pages (auto-update)
+# first the full checks, then publishing: a red check stops it, and people keep the last good version
 
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
 concurrency:
@@ -15,7 +17,12 @@ permissions:
   id-token: write
 
 jobs:
+  site-checks:
+    uses: ./.github/workflows/checks.yml
+  app-checks:
+    uses: ./.github/workflows/ng.yml
   web:
+    needs: [site-checks, app-checks]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -48,4 +55,4 @@ jobs:
           if [ -z "$LINKS_TOKEN" ]; then echo "no LINKS_TOKEN secret: tbtransport.online waits for its timer"; exit 0; fi
           curl -fsS -X POST -H "Authorization: Bearer $LINKS_TOKEN" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/TarasBek/tbtransport-links/actions/workflows/pages.yml/dispatches \
-            -d '{"ref":"main"}'
+            -d "{\"ref\":\"main\",\"inputs\":{\"version\":\"$GITHUB_SHA\"}}"
