@@ -180,3 +180,6 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 - `build.yml` now starts the tbtransport-links build at the end of every publish, when the secret
   `LINKS_TOKEN` exists (the owner adds it: a fine-grained token for TarasBek/tbtransport-links with
   «Actions: read and write»). Without it, Claude starts that build by hand after each publish.
+
+## 46. «What's new» removed (26.12.2026)
+- The owner asked on 25.12 to remove the «What's new» window once the migration is done; it is done, so it is gone.

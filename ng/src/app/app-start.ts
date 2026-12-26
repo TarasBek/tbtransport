@@ -13,7 +13,7 @@ import { MeService } from './core/me';
 import { MyPlace } from './core/my-place';
 import { OfflineDb, type QueueOp } from './core/offline-db';
 import { SiteVersion } from './core/site-version';
-import { AppIdeas, AppNews } from './app-news';
+import { AppIdeas } from './app-ideas';
 import { Background, loadLiveTexts } from './core/background';
 import { LoadsStore } from './core/loads-store';
 import { type Load } from './lib/loads.model';
@@ -46,7 +46,6 @@ export class AppStart {
   private readonly place = inject(MyPlace);
   private readonly backup = inject(Backup);
   private readonly version = inject(SiteVersion);
-  private readonly news = inject(AppNews);
   private readonly ideas = inject(AppIdeas);
   private readonly bg = inject(Background);
   private readonly loads = inject(LoadsStore);
@@ -75,12 +74,9 @@ export class AppStart {
       () => null,
     );
     setTimeout(
-      () =>
-        void this.whatsNew(logist())
-          .then(() => this.push.setup())
-          .catch(() => undefined),
+      () => void this.push.setup().catch(() => undefined),
       LATER.push,
-    ); /* why: ask after the screen is there, one question after another */
+    ); /* why: ask after the screen is there */
     setTimeout(() => void this.place.send(false).catch(() => null), LATER.place);
     setTimeout(() => (logist() ? undefined : void this.keepLoadLive()), LATER.place);
     setInterval(() => void this.place.send(false).catch(() => null), PLACE_EVERY_MS);
@@ -107,11 +103,6 @@ export class AppStart {
           true,
         )
         .catch(() => undefined);
-  }
-
-  /** «what's new», not on the logists' page or the e-mail link page */
-  private whatsNew(logist: boolean): Promise<void> {
-    return /^\/(view|reset)/.test(this.router.url) ? Promise.resolve() : this.news.show(logist);
   }
 
   /** changes not sent yet that came from the old address (handoff) join the queue */
