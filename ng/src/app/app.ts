@@ -39,7 +39,9 @@ export class App {
       filter((e) => e instanceof NavigationEnd),
       map((e) => e.urlAfterRedirects),
     ),
-    { initialValue: '' },
+    {
+      initialValue: location.hash.replace(/^#/, ''),
+    } /* why: no menu flash on #/view before routing ends */,
   );
   private readonly me = inject(MeService);
   private readonly router = inject(Router);
