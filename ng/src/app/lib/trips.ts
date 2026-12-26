@@ -78,8 +78,7 @@ export const viaTxt = (v?: Via[]): string =>
     .map((p) => (p.c ? short(p.c) : p.a))
     .join(' → ');
 
-/** @public – also used by the old app (shim/pages/fahrtenbuch.js) */
-export const gmapQ = (c?: string, a?: string): string =>
+const gmapQ = (c?: string, a?: string): string =>
   [String(a || '').trim(), String(c || '').trim()].filter(Boolean).join(', ');
 export const gmapPlace = (c?: string, a?: string): string =>
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(gmapQ(c, a));

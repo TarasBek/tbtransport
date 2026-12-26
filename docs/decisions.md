@@ -138,3 +138,12 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 - Old browser tests of the retired pages were removed; the new app's e2e tests cover those screens now.
 - Not moved yet (small, noted for later): the live ideas bar for the owner, «what's new» after an update,
   keeping GPS alive at start, vignette reminders.
+
+## 41. Old screens' code removed (26.12.2026)
+- Gone: `shim/pages/` (old Expenses, Trips, Planner and their logic), the `*.page.js` bundles and the `build:pages`
+  step, plus the test that only checked those files.
+- `status.html` opened without a logist link (`?u=` / `?s=`) or the Google return (`?tbg=1`) now goes to the app
+  (`index.html#/status`); the public status link itself is untouched.
+- Kept on purpose: `shim.js` (with Preact inside), because the public status page and `reset.html` still run on it.
+  Removing Preact means rebuilding the public status page in the new app first – next step, so the logists' link
+  cannot break in the middle.
