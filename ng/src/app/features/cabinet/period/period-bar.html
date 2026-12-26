@@ -1,0 +1,34 @@
+@let p = period();
+<tb-chips [options]="p.modes()" [value]="p.mode()" (valueChange)="p.setMode($event)" />
+@if (p.mode() === 'c') {
+  <div class="g2">
+    <label
+      >{{ 'status.plan.start' | t
+      }}<input #f type="date" [value]="p.range().a" (change)="p.setFrom(f.value)"
+    /></label>
+    <label
+      >{{ 'status.plan.end' | t
+      }}<input #t2 type="date" [value]="p.range().b" (change)="p.setTo(t2.value)"
+    /></label>
+  </div>
+} @else {
+  <div class="per">
+    <button
+      type="button"
+      [attr.aria-label]="'ana.prev' | t"
+      [disabled]="!p.older()"
+      (click)="p.step(-1)"
+    >
+      ‹
+    </button>
+    <b>{{ p.label() }}</b>
+    <button
+      type="button"
+      [attr.aria-label]="'ana.next' | t"
+      [disabled]="!p.newer()"
+      (click)="p.step(1)"
+    >
+      ›
+    </button>
+  </div>
+}

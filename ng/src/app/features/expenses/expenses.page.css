@@ -4,13 +4,6 @@
   justify-content: space-between;
   gap: var(--sp-2);
 }
-select {
-  min-height: 40px;
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-m);
-  background: var(--card);
-}
 .count {
   color: var(--mute);
   font-size: var(--fs-s);

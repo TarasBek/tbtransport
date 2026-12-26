@@ -1,0 +1,34 @@
+<section [class.on]="now()">
+  <div class="top">
+    <span class="ti" aria-hidden="true">🚚</span>
+    @if (now(); as n) {
+      <a class="who" routerLink="/cabinet/analytics" [queryParams]="{ c: n.c.id }">
+        <b>{{ 'cad.day' | t: { n: n.day } }}</b>
+        <small>{{ n.label }}</small>
+      </a>
+      <b class="sum" [class.bad]="!n.good"
+        >{{ n.profit }}<small>{{ 'ana.profit' | t }}</small></b
+      >
+    } @else {
+      <span class="who">
+        <b>{{ 'cad.title' | t }}</b>
+        <small>{{ 'cad.hint' | t }}</small>
+      </span>
+    }
+  </div>
+  @if (asking()) {
+    <tb-cadence-form
+      [kind]="now() ? 'finish' : 'start'"
+      [cadence]="now()?.c ?? null"
+      (done)="done()"
+      (cancelled)="asking.set(false)"
+    />
+  } @else if (cadences.loaded()) {
+    <tb-button wide [kind]="now() ? 'secondary' : 'primary'" (pressed)="asking.set(true)">{{
+      (now() ? 'cad.finish' : 'cad.start') | t
+    }}</tb-button>
+  }
+  @if (listLink()) {
+    <a class="all" routerLink="/cabinet/cadences">{{ 'cad.list' | t }} ›</a>
+  }
+</section>

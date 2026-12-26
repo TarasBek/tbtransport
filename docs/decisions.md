@@ -200,3 +200,12 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 - Mapy.com links have no «avoid tolls», so toll-free parts go through up to 6 points of the detour (15 points at
   most in one link). Waze takes only a destination: each part and the user's stop is its own button, no whole road.
 - Trips and loads still open Google Maps.
+
+## 49. Cadences (26.12.2026)
+- The owner works in cadences (leaving home → coming back), not calendar months. «Start» / «finish» is in the Cabinet.
+  Records are ordinary `docs` rows, `ns = 'kadenz'`, `{ from, to }` (`to` empty = going on): no database change,
+  works offline, goes into the backup.
+- A trip or expense belongs to a cadence by its date (nothing is written into it), so changing the dates is enough.
+  Two cadences never share a day: otherwise money would count twice.
+- While one is open, Trips, Expenses, Analytics and Excel open on it; a choice by hand wins until the screen is left.
+- Expenses between cadences (at home) are in none of them; the month, quarter and year views still have them.

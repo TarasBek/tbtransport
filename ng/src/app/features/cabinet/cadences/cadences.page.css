@@ -1,0 +1,49 @@
+.title {
+  margin: 0 0 var(--sp-3);
+  font-size: 22px;
+  font-weight: var(--fw-heavy);
+}
+.h {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.who {
+  color: var(--ink);
+  text-decoration: none;
+}
+.who small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.sum {
+  color: var(--ok);
+  font-size: var(--fs-l);
+  white-space: nowrap;
+}
+.sum.bad {
+  color: var(--bad);
+}
+.hint {
+  margin: var(--sp-2) 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.act {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.more {
+  flex: 1;
+  color: var(--info);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+.nw {
+  white-space: nowrap;
+}

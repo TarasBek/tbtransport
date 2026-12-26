@@ -1,0 +1,46 @@
+.per {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin: 10px 0 var(--sp-3);
+}
+.per b {
+  flex: 1;
+  font-size: var(--fs-l);
+  text-align: center;
+}
+.per button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  font-size: 20px;
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+.per button:disabled {
+  opacity: 0.3;
+}
+.g2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+}
+.g2 label {
+  color: var(--mute);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}
+.g2 input {
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  font-size: 16px;
+}

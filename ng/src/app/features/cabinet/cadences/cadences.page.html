@@ -1,0 +1,51 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">🚚 {{ 'cad.list' | t }}</h1>
+<tb-cadence-card [listLink]="false" />
+@for (x of list(); track x.c.id) {
+  <tb-card>
+    <div class="h" [attr.data-cadence]="x.c.id">
+      <a class="who" routerLink="/cabinet/analytics" [queryParams]="{ c: x.c.id }">
+        <b>{{ x.label }}</b>
+        <small
+          >{{ 'cad.days' | t }}: {{ x.days }} · {{ 'trips.sum.trips' | t }}: {{ x.trips }} ·
+          {{ x.km }} km</small
+        >
+      </a>
+      <b class="sum" [class.bad]="!x.good">{{ x.profit }}</b>
+    </div>
+    @if (editing() === x.c.id) {
+      <tb-cadence-form
+        kind="both"
+        [cadence]="x.c"
+        (done)="editing.set('')"
+        (cancelled)="editing.set('')"
+      />
+    } @else {
+      <p class="hint">
+        {{ 'ana.earned' | t }} {{ x.earn }} · {{ 'ana.spent' | t }} {{ x.cost }} ·
+        <span class="nw">{{ 'cad.perDay' | t }} {{ x.perDay }}</span>
+      </p>
+      <div class="act">
+        <a class="more" routerLink="/cabinet/analytics" [queryParams]="{ c: x.c.id }"
+          >📈 {{ 'cab.analytics' | t }}</a
+        >
+        <tb-button kind="ghost" small [label]="'common.edit' | t" (pressed)="editing.set(x.c.id)"
+          >✏️</tb-button
+        >
+        <tb-button kind="danger" small [label]="'common.delete' | t" (pressed)="remove(x.c)"
+          >✕</tb-button
+        >
+      </div>
+    }
+  </tb-card>
+} @empty {
+  <tb-empty [text]="'cad.empty' | t" />
+}
+@if (editing() === NEW) {
+  <tb-card [heading]="'cad.addOld' | t">
+    <tb-cadence-form kind="both" (done)="editing.set('')" (cancelled)="editing.set('')" />
+  </tb-card>
+} @else {
+  <tb-button kind="secondary" wide (pressed)="editing.set(NEW)">+ {{ 'cad.addOld' | t }}</tb-button>
+}
+<p class="hint">{{ 'cad.help' | t }}</p>

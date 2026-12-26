@@ -1,31 +1,6 @@
 <a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
 <h1 class="title">📤 {{ 'export.title' | t }}</h1>
-<tb-chips [options]="modes()" [value]="mode()" (valueChange)="setMode($event)" />
-@if (mode() === 'c') {
-  <div class="g2">
-    <label
-      >{{ 'status.plan.start' | t
-      }}<input #f type="date" [value]="r().a" (change)="from.set(f.value)"
-    /></label>
-    <label
-      >{{ 'status.plan.end' | t
-      }}<input #t2 type="date" [value]="r().b" (change)="to.set(t2.value)"
-    /></label>
-  </div>
-} @else {
-  <div class="per">
-    <button type="button" [attr.aria-label]="'ana.prev' | t" (click)="off.set(off() - 1)">‹</button>
-    <b>{{ label() }}</b>
-    <button
-      type="button"
-      [attr.aria-label]="'ana.next' | t"
-      [disabled]="off() >= 0"
-      (click)="off.set(off() + 1)"
-    >
-      ›
-    </button>
-  </div>
-}
+<tb-period-bar [period]="period" />
 <tb-card>
   <p class="hint">{{ 'export.what' | t }}</p>
   <label class="chk">

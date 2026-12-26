@@ -1,0 +1,31 @@
+<div [class.g2]="kind() === 'both'">
+  @if (kind() !== 'finish') {
+    <tb-field [label]="'cad.first' | t">
+      <input
+        #a
+        type="date"
+        data-f="from"
+        [max]="today"
+        [value]="from()"
+        (change)="from.set(a.value)"
+      />
+    </tb-field>
+  }
+  @if (kind() !== 'start') {
+    <tb-field [label]="'cad.last' | t">
+      <input #b type="date" data-f="to" [max]="today" [value]="to()" (change)="to.set(b.value)" />
+    </tb-field>
+  }
+</div>
+@if (kind() === 'both') {
+  <p class="hint">{{ 'cad.openHint' | t }}</p>
+}
+@if (error(); as e) {
+  <p class="err" role="alert">{{ e.key | t: e.params }}</p>
+}
+<div class="g2 act">
+  <tb-button wide [busy]="busy()" (pressed)="save()">{{
+    (kind() === 'start' ? 'cad.go' : kind() === 'finish' ? 'cad.end' : 'common.save') | t
+  }}</tb-button>
+  <tb-button kind="ghost" wide (pressed)="cancelled.emit()">{{ 'common.cancel' | t }}</tb-button>
+</div>

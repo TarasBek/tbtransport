@@ -1,4 +1,4 @@
-/* 👤 Cabinet: the profile, analytics, groups, sharing the status, Excel, parts, settings, an idea for the developer. */
+/* 👤 Cabinet: the profile, the cadence, analytics, groups, sharing the status, Excel, parts, settings, an idea for the developer. */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Account } from '../../../core/account';
@@ -21,6 +21,7 @@ import { Push, type PushState } from '../../../platform/push';
 import { Button } from '../../../shared/button/button';
 import { Dialogs } from '../../../shared/dialog/dialogs';
 import { TPipe } from '../../../shared/pipes/t.pipe';
+import { CadenceCard } from '../cadences/cadence-card';
 import { OwnerHero } from '../owner-box/owner-hero';
 import { OwnerSummary } from '../owner-box/owner-summary';
 import { OwnerTiles } from '../owner-box/owner-tiles';
@@ -35,7 +36,7 @@ const THEME_ICONS = [
   selector: 'tb-cabinet-page',
   templateUrl: './cabinet.page.html',
   styleUrl: './cabinet.page.css',
-  imports: [RouterLink, Button, TPipe, OwnerHero, OwnerTiles],
+  imports: [RouterLink, Button, TPipe, CadenceCard, OwnerHero, OwnerTiles],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CabinetPage {

@@ -9,6 +9,9 @@ export const isoDate = (d: Date): string =>
 /** today as «2026-12-25» */
 export const todayIso = (): string => isoDate(new Date());
 
+/** «2026-12-25T10:00…» → «2026-12-25» */
+export const dayOf = (iso: string): string => iso.slice(0, 10);
+
 /** «2026-12-25» → «2026-12» */
 export const monthOf = (iso: string): string => iso.slice(0, 7);
 

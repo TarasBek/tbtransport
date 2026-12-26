@@ -1,28 +1,21 @@
-/* 📈 Analytics: earned, spent and profit for a month, quarter, year or own dates; 12 months chart; costs per
+/* 📈 Analytics: earned, spent and profit for a cadence, month, quarter, year or own dates; 12 months chart; costs per
    category; clients; unpaid trips; cabotage in the last 7 days. */
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DocsStore } from '../../../core/docs-store';
 import { I18n } from '../../../core/i18n';
 import { MeService } from '../../../core/me';
-import {
-  analyticsData,
-  byKey,
-  cabotage,
-  months12,
-  previous,
-  range,
-  sum,
-  type Mode,
-} from '../../../lib/analytics';
+import { analyticsData, byKey, cabotage, months12, sum } from '../../../lib/analytics';
+import { daysBetween } from '../../../lib/cadence';
 import { todayIso } from '../../../lib/dates';
 import { formatEur0, formatNum } from '../../../lib/money';
 import { BarChart, type Bar } from '../../../shared/bar-chart/bar-chart';
 import { Card } from '../../../shared/card/card';
-import { Chips, type Chip } from '../../../shared/chips/chips';
 import { TbDatePipe } from '../../../shared/pipes/date.pipe';
 import { TPipe } from '../../../shared/pipes/t.pipe';
-import { periodLabel, change } from './labels';
+import { change } from '../period/labels';
+import { createPeriod } from '../period/period';
+import { PeriodBar } from '../period/period-bar';
 
 const TOP_CLIENTS = 6;
 const CABOTAGE_LIMIT = 3;
@@ -31,7 +24,7 @@ const CABOTAGE_LIMIT = 3;
   selector: 'tb-analytics-page',
   templateUrl: './analytics.page.html',
   styleUrl: './analytics.page.css',
-  imports: [RouterLink, Card, Chips, BarChart, TPipe, TbDatePipe],
+  imports: [RouterLink, Card, PeriodBar, BarChart, TPipe, TbDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnalyticsPage {
@@ -39,24 +32,18 @@ export class AnalyticsPage {
   private readonly me = inject(MeService).me;
   private readonly trips = inject(DocsStore).list('fahrtenbuch');
   private readonly exps = inject(DocsStore).list('ausgaben');
-  protected readonly mode = signal<Mode>('m');
-  protected readonly off = signal(0);
-  protected readonly from = signal('');
-  protected readonly to = signal('');
-  protected readonly modes = computed<Chip[]>(() =>
-    (['m', 'q', 'y', 'c'] as const).map((v) => ({ value: v, label: this.i18n.t('ana.mode.' + v) })),
-  );
+  /** «?c=<id>» opens that cadence */
+  protected readonly period = createPeriod(inject(ActivatedRoute).snapshot.queryParamMap.get('c'));
   protected readonly limit = CABOTAGE_LIMIT;
 
   private readonly data = computed(() =>
     analyticsData(this.trips.rows() ?? [], this.exps.rows() ?? []),
   );
-  protected readonly r = computed(() => range(this.mode(), this.off(), this.from(), this.to()));
-  protected readonly label = computed(() => periodLabel(this.r(), this.i18n));
+  private readonly r = this.period.range;
   protected readonly s = computed(() => sum(this.data(), this.r().a, this.r().b));
   private readonly p = computed(() => {
-    const x = previous(this.r());
-    return sum(this.data(), x.a, x.b);
+    const x = this.period.before();
+    return x ? sum(this.data(), x.a, x.b) : sum({ trips: [], exps: [] }, '', '');
   });
   protected readonly kpi = computed(() => {
     const s = this.s(),
@@ -82,6 +69,11 @@ export class AnalyticsPage {
       [t('trips.sum.trips'), String(s.trips.length)],
       [t('ana.km'), formatNum(Math.round(s.km), 0, this.i18n.locale) + ' km'],
     ];
+    if (this.period.mode() === 'k') {
+      const n = daysBetween(this.r().a, this.r().b);
+      out.unshift([t('cad.days'), String(n)]);
+      out.push([t('cad.perDay'), eur(s.profit / n)]);
+    }
     if (s.trips.length) out.push([t('ana.avgTrip'), eur(s.earn / s.trips.length)]);
     if (s.km)
       out.push(
@@ -155,10 +147,5 @@ export class AnalyticsPage {
     inject(MeService)
       .load()
       .catch(() => null);
-  }
-
-  protected setMode(v: string): void {
-    this.mode.set(v as Mode);
-    this.off.set(0);
   }
 }

@@ -74,6 +74,11 @@ export const routes: Routes = [
           import('./features/cabinet/analytics/analytics.page').then((m) => m.AnalyticsPage),
       },
       {
+        path: 'cadences',
+        loadComponent: () =>
+          import('./features/cabinet/cadences/cadences.page').then((m) => m.CadencesPage),
+      },
+      {
         path: 'export',
         loadComponent: () =>
           import('./features/cabinet/export/export.page').then((m) => m.ExportPage),

@@ -1,0 +1,18 @@
+.g2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.act {
+  margin-top: var(--sp-3);
+}
+.hint,
+.err {
+  margin: var(--sp-2) 0 0;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.err {
+  color: var(--bad);
+  font-weight: var(--fw-bold);
+}

@@ -1,0 +1,20 @@
+<select
+  #box
+  data-f="month"
+  [attr.aria-label]="'cad.period' | t"
+  (change)="valueChange.emit(box.value)"
+>
+  <option value="" [selected]="value() === ''">{{ 'expenses.list.allMonths' | t }}</option>
+  @if (cadences().length) {
+    <optgroup [label]="'cad.list' | t">
+      @for (c of cadences(); track c.value) {
+        <option [value]="c.value" [selected]="c.value === value()">🚚 {{ c.label }}</option>
+      }
+    </optgroup>
+  }
+  <optgroup [label]="'cad.months' | t">
+    @for (m of months(); track m) {
+      <option [value]="m" [selected]="m === value()">{{ m | tbDate: 'month' }}</option>
+    }
+  </optgroup>
+</select>

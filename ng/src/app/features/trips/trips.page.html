@@ -29,17 +29,12 @@
 <tb-card [heading]="'trips.list.heading' | t">
   @if (all(); as rows) {
     <div class="head">
-      <select
-        #monthIn
-        data-f="month"
-        [attr.aria-label]="'expenses.list.allMonths' | t"
-        (change)="month.set(monthIn.value)"
-      >
-        <option value="">{{ 'expenses.list.allMonths' | t }}</option>
-        @for (m of months(); track m) {
-          <option [value]="m" [selected]="m === month()">{{ m | tbDate: 'month' }}</option>
-        }
-      </select>
+      <tb-period-select
+        [cadences]="period.cadences()"
+        [months]="period.months()"
+        [value]="period.value()"
+        (valueChange)="period.set($event)"
+      />
       <span class="count">{{
         'trips.list.total' | t: { n: total().n, sum: eur0(total().eur) }
       }}</span>

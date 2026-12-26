@@ -1,9 +1,10 @@
-/* 📒 Trip journal: the form, the month filter, the sums and the trips. Data from TripsService; the parts only draw. */
+/* 📒 Trip journal: the form, the period filter, the sums and the trips. Data from TripsService; the parts only draw. */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DocFiles } from '../../core/doc-files';
+import { periodFilter } from '../../core/cadences';
 import { errorCode } from '../../core/errors';
 import { I18n } from '../../core/i18n';
-import { dmy, monthsOf } from '../../lib/dates';
+import { dmy } from '../../lib/dates';
 import { formatEur0, formatNum } from '../../lib/money';
 import { logSum } from '../../lib/trips';
 import { Button } from '../../shared/button/button';
@@ -12,7 +13,7 @@ import { Dialogs } from '../../shared/dialog/dialogs';
 import { Empty } from '../../shared/empty/empty';
 import { FilesSheet } from '../../shared/files-sheet/files-sheet';
 import { PageHeader } from '../../shared/page-header/page-header';
-import { TbDatePipe } from '../../shared/pipes/date.pipe';
+import { PeriodSelect } from '../../shared/period-select/period-select';
 import { TPipe } from '../../shared/pipes/t.pipe';
 import { Sheet } from '../../shared/sheet/sheet';
 import { StatTiles, type Tile } from '../../shared/stat-tiles/stat-tiles';
@@ -47,7 +48,7 @@ type Message = { key: string; params?: Record<string, string> } | null;
     TripForm,
     TripList,
     TPipe,
-    TbDatePipe,
+    PeriodSelect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -60,11 +61,9 @@ export class TripsPage {
   protected readonly all = this.service.trips;
   protected readonly error = this.service.error;
   protected readonly logists = this.service.logists;
-  protected readonly month = signal('');
-  protected readonly months = computed(() => monthsOf(this.all() ?? []));
-  protected readonly shown = computed(() =>
-    (this.all() ?? []).filter((x) => !this.month() || x.date.startsWith(this.month())),
-  );
+  /** opens on the cadence that is going on; without one – everything */
+  protected readonly period = periodFilter(this.all);
+  protected readonly shown = this.period.shown;
   protected readonly total = computed(() => logSum(this.all() ?? []));
   protected readonly sum = computed(() => logSum(this.shown()));
   protected readonly tiles = computed<Tile[]>(() => {

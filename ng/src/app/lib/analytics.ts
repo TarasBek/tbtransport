@@ -71,7 +71,8 @@ export function analyticsData(trips: readonly Row[], exps: readonly Row[]): ADat
   };
 }
 
-export type Mode = 'm' | 'q' | 'y' | 'c';
+/** month, quarter, year, own dates, cadence (work period) */
+export type Mode = 'm' | 'q' | 'y' | 'c' | 'k';
 export interface Range {
   a: string;
   b: string;
@@ -132,7 +133,7 @@ export function previous(r: Range): { a: string; b: string } {
   const end = new Date(r.a + 'T12:00:00');
   end.setDate(end.getDate() - 1);
   const start = new Date(r.a + 'T12:00:00');
-  if (r.mode === 'c') {
+  if (r.mode === 'c' || r.mode === 'k') {
     const days = Math.round((new Date(r.b).getTime() - new Date(r.a).getTime()) / 86_400_000) + 1;
     start.setDate(start.getDate() - days);
   } else start.setMonth(start.getMonth() - { m: 1, q: 3, y: 12 }[r.mode]);
