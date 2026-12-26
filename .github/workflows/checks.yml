@@ -15,11 +15,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
-      - name: Types (TypeScript parts)
+      - name: Types (tests and tools)
         run: npm run typecheck
-      - name: Every Ukrainian text has a translation
-        run: node tools/i18n-extract.js --check
-      - name: Pages open without errors, PDFs build
+      - name: Pages open without errors
         run: npx playwright-core install chromium && node tools/smoke.mjs
       - name: Tests (logic, source checks, tracking, e-CMR)
         run: npm test

@@ -154,3 +154,13 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
   (a visitor without a choice gets the browser's language). `status.html` only forwards (old links keep working).
 - E-mail links (new password, sign-up confirmation) land on `reset.html`, which hands what they brought to `#/reset`.
 - tbtransport-links: its build check now looks for the version tag in `index.html` instead of `shim.js`.
+
+## 43. The old app is removed (26.12.2026)
+- Gone: `shim/` (old scripts and Preact), `www/shim.js`, `www/pdf.js`, `www/tomtom-sdk.js`, their esbuild steps,
+  the old string extractor and the module-cutting tool; root packages only the old app used (preact, jspdf,
+  the TomTom SDK, supabase-js, esbuild, acorn).
+- The old dictionaries moved to `ng/src/i18n/old/` (the app's translations still reuse them).
+- The source checks now look at the new app: every database call has a matching SQL function and parameter
+  names (69 calls checked, all fine), TomTom route types are valid.
+- New in the app at the same time: «What's new» once after the update, the owner's alert about a new idea, and
+  live location turned back on after a restart while a load is in the van (as the old app did).

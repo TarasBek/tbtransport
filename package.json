@@ -3,15 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build:shim": "esbuild shim/index.js --bundle --minify --format=iife --target=es2019 --outfile=www/shim.js",
-    "build": "npm run build:shim && npm run build:sdk && npm run build:pdf && npm run build:ng",
-    "build:sdk": "esbuild shim/tomtom-sdk.js --bundle --minify --format=iife --target=es2019 --outfile=www/tomtom-sdk.js",
-    "build:pdf": "esbuild shim/pdf.js --bundle --minify --format=iife --target=es2019 --external:html2canvas --external:dompurify --external:canvg --outfile=www/pdf.js",
+    "build": "node tools/build-ng.mjs",
     "test": "node --test --test-concurrency=3 tests/unit/*.test.ts tests/e2e/*.test.ts",
     "test:unit": "node --test tests/unit/*.test.ts",
-    "typecheck": "tsc -p . && tsc -p tests",
-    "pretest": "npm run -s build",
-    "build:ng": "node tools/build-ng.mjs"
+    "typecheck": "tsc -p tests",
+    "pretest": "npm run -s build"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -19,20 +15,11 @@
     "@capacitor/core": "^7.0.0",
     "@capacitor/filesystem": "^7.0.0",
     "@capacitor/push-notifications": "^7.0.7",
-    "@capacitor/share": "^7.0.0",
-    "@supabase/supabase-js": "^2.45.0",
-    "@tomtom-org/maps-sdk": "1.0.0-rc.2",
-    "preact": "^10.29.8",
-    "preact-render-to-string": "^6.8.4",
-    "qrcode-generator": "^1.4.4"
+    "@capacitor/share": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
     "@types/node": "^22.20.8",
-    "acorn": "^8.19.2",
-    "acorn-walk": "^8.3.5",
-    "esbuild": "^0.24.0",
-    "jspdf": "^2.5.2",
     "leaflet": "^1.9.4",
     "playwright-core": "^1.66.1",
     "typescript": "^5.9.3"

@@ -1,6 +1,6 @@
 /* Translations of the new app.
    Source: src/i18n/uk.json (key → Ukrainian text). The other 7 languages come from the old app's dictionaries
-   (../www/i18n/<lang>.json, Ukrainian text → translation), so words translated once are reused; texts the old
+   (src/i18n/old/<lang>.json, Ukrainian text → translation; kept from the old app), so words translated once are reused; texts the old
    app never had go to src/i18n/manual/<lang>.json. Output: public/lang/<lang>.json (made on every build).
    node tools/i18n.mjs          → writes the files
    node tools/i18n.mjs --check  → also fails when a key has no translation in some language (CI) */
@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const SRC = path.join(HERE, '../src/i18n');
-const OLD = path.join(HERE, '../../www/i18n');
+const OLD = path.join(HERE, '../src/i18n/old');
 const OUT = path.join(HERE, '../public/lang');
 const LANGS = ['en', 'de', 'fr', 'pl', 'es', 'cs', 'sk'];
 const read = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {});

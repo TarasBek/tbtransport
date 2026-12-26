@@ -8,7 +8,7 @@ Texts live in `src/i18n/uk.json`. Find the text, change the words, keep the key:
 ```json
 "expenses.form.add": "+ Додати витрату"
 ```
-Other languages are made from the old app's dictionaries. If the new words are not there, the check
+Other languages are made from the old app's dictionaries (ng/src/i18n/old). If the new words are not there, the check
 (`npm run check:i18n`) lists the key; add the translation to `src/i18n/manual/<lang>.json`:
 ```json
 { "expenses.form.add": "+ Add expense" }
@@ -51,7 +51,7 @@ Open `#/showcase` to see every component with the new colour.
 cd ng
 npm ci
 npm run start:demo     # sample data
-npm start              # real data (put config.js of the old app one folder up, as on the website)
+npm start              # real data (put config.js one folder up, as on the website)
 ```
 
 ## Check

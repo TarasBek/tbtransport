@@ -6,12 +6,15 @@ import path from 'node:path';
 import vm from 'node:vm';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const read = (f: string): string => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const SRC = ['shim/index.js', 'shim/market.js', ...fs.readdirSync(path.join(ROOT, 'www')).filter((f) => f.endsWith('.html')).map((f) => 'www/' + f)];
+const SRC = fs.readdirSync(path.join(ROOT, 'www')).filter((f) => f.endsWith('.html')).map((f) => 'www/' + f);
+/** every TypeScript file of the app (ng/src/app), tests left out */
+const walk = (d: string): string[] => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : e.name.endsWith('.ts') && !e.name.endsWith('.spec.ts') ? [d + '/' + e.name] : []));
+const APP = walk('ng/src/app');
 
 /* the classic TomTom Routing API rejects any other name with HTTP 400 (a «fast» once cost us all kilometres and tolls) */
 test('TomTom calculateRoute only gets route types it knows', () => {
   const OK = new Set(['fastest', 'shortest', 'short', 'eco', 'thrilling']);
-  for (const f of ['shim/index.js', 'www/track.html']) {
+  for (const f of ['www/track.html', ...APP]) {
     const s = read(f);
     for (const m of s.matchAll(/calculateRoute[^\n]{0,400}?routeType[=:]\s*'?([a-z]+)/g)) assert.ok(OK.has(m[1]), `${f}: routeType ${m[1]}`);
     for (const m of s.matchAll(/routeType=([a-z]+)/g)) assert.ok(OK.has(m[1]), `${f}: routeType=${m[1]}`);
@@ -58,11 +61,11 @@ test('database calls match the SQL functions: names and parameter names', () => 
   const sql = fs.readdirSync(path.join(ROOT, 'supabase')).filter((f) => f.endsWith('.sql')).map((f) => read('supabase/' + f)).join('\n');
   const fns: Record<string, string[][]> = {};
   for (const m of sql.matchAll(/create or replace function public\.(\w+)\(([^)]*)\)/g)) (fns[m[1]] = fns[m[1]] || []).push(m[2].split(',').map((p) => p.trim().split(/\s+/)[0]).filter(Boolean));
-  const files = ['shim/market.js', ...fs.readdirSync(path.join(ROOT, 'shim/app')).map((f) => 'shim/app/' + f), ...fs.readdirSync(path.join(ROOT, 'shim/market')).map((f) => 'shim/market/' + f), 'shim/ui/Chat.tsx'];
+  const files = APP;
   const bad: string[] = [];
   for (const f of files) {
     const s = read(f);
-    for (const m of s.matchAll(/(?:rpc|act|sb\.rpc|nativeRpc)\(\s*'(tb_\w+|get_\w+|new_\w+|is_app_admin)'\s*(?:,\s*\{([^{}]*)\})?/g)) {
+    for (const m of s.matchAll(/(?:rpc|act|nativeRpc)(?:<[^>()]*>)?\(\s*'(tb_\w+|get_\w+|new_\w+|is_app_admin)'\s*(?:,\s*\{([^{}]*)\})?/g)) {
       const name = m[1], sigs = fns[name];
       if (!sigs) { bad.push(`${f}: ${name} – no such function`); continue; }
       const keys = [...(m[2] || '').matchAll(/(?:^|,)\s*(p_?\w*|t)\s*:/g)].map((x) => x[1]);

@@ -1,9 +1,10 @@
 # TB Transport – rules for working on the code
 
-Two apps live in this repository:
-- **old app** – `www/` (pages) + `shim/` (scripts, built with esbuild). This is what people use today.
-- **new app** – `ng/` (Angular). Screens move here one by one; a screen is switched on for people only when
-  it is done (see «When a screen is done»). Plan: `docs/angular-plan.md`, decisions: `docs/decisions.md`.
+- **the app** – `ng/` (Angular). `npm run build` at the root puts it into `www/` (index.html at the site root),
+  next to the website's own small pages. Decisions: `docs/decisions.md`.
+- **website pages** – `www/` (tracking, e-CMR signing, invites, Drive, terms, privacy…). Plain HTML with their
+  own small scripts. `status.html` and `reset.html` only forward old addresses into the app
+  (`#/view` = the logists' page, `#/reset` = e-mail links). The old app (`shim/`, Preact) is gone.
 
 ## Never touch
 The database, access rights (RLS), keys, the Java part (`android/`), SQL that already ran. Updates without a
@@ -11,7 +12,7 @@ new APK and the public status link must keep working. Found an old bug? Do not f
 down for the owner.
 
 ## New app structure (`ng/src/app`)
-- `lib/` – plain functions: money, dates, km, VAT, trip money. No Angular. The old app imports these too.
+- `lib/` – plain functions: money, dates, km, VAT, trip money. No Angular.
 - `core/` – sign-in, database (`DocsStore`), offline queue, translations (`I18n`), theme, errors, messages.
   The only place that talks to Supabase.
 - `platform/` – GPS, scanner, back button, links. The only place that talks to Capacitor (later iOS).
@@ -39,16 +40,14 @@ down for the owner.
 - Simple and readable beats clever and short.
 
 ## Commands
-Old app (repository root):
+Repository root (the whole website):
 ```
-npm run build            # builds www/shim.js and the page scripts
-npm run typecheck
-npm test                 # browser + unit tests (CHROME=/usr/bin/google-chrome locally)
-node tools/i18n-extract.js --check
+npm run build            # builds the app into www/
+npm run typecheck        # tests and tools
+npm test                 # website pages in a browser + source checks (CHROME=/usr/bin/google-chrome locally)
 CHROME=/usr/bin/google-chrome node tools/smoke.mjs
-CHROME=/usr/bin/google-chrome node tools/reference-shots.ts   # reference screenshots → docs/reference
 ```
-New app (`cd ng`):
+The app (`cd ng`):
 ```
 npm start                # dev server with the real data (needs ../config.js next to it)
 npm run start:demo       # dev server with sample data, no account
@@ -65,12 +64,12 @@ npm run check:dupes      # jscpd: copied code at most 3 %
 npm run typecheck
 ```
 
-## When a screen is done
-It does everything the old one does (offline, photos, back button, 8 languages, two themes), matches the
-screenshots in `docs/reference`, has tests for its logic and its main path in a browser, and typecheck,
-lint, tests, smoke and translations are green. Only then switch it on; until then the old screen runs.
+## When a change is done
+It works offline where the screen did, with photos, the back button, 8 languages and both themes; it has tests
+for its logic and its main path in a browser; typecheck, lint, tests, smoke and translations are green.
+Other languages come from `ng/src/i18n/old/` (the old app's dictionaries) or `ng/src/i18n/manual/`.
 
 ## Publishing
 `main` is published automatically (GitHub Pages + tbtransport.online every 15 minutes). Before pushing:
-`git fetch && git rebase origin/main`. The `angular` branch publishes nothing; CI keeps the builds as an
-artifact.
+`git fetch && git rebase origin/main`. tbtransport.online is built by the repository TarasBek/tbtransport-links
+(it checks the version tag in `www/index.html`).

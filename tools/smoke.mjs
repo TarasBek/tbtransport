@@ -22,19 +22,5 @@ for (const lang of ['en', 'uk']) for (const p of pages) {
   console.log((errs.length ? '✗ ' : '✓ ') + lang + ' ' + p + (errs.length ? '\n    ' + errs.join('\n    ') : ''));
   bad += errs.length; await ctx.close();
 }
-/* PDF documents build */
-{
-  const ctx = await browser.newContext(), pg = await ctx.newPage(), errs = []; pg.on('pageerror', (e) => errs.push(String(e.message)));
-  await pg.goto(base + 'terms.html');
-  const n = await pg.evaluate(async () => {
-    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    const p = { company: 'Łódź Spółka z o.o.', addr: 'Hauptstraße 1', zip: '1100', city: 'Wien', country: 'AT', vat: 'ATU12345678', name: 'Тарас', phone: '436601234567' };
-    const a = await window.TBPDF.order({ no: 'TB-261224-ABCD', date: '2026-12-24', logist: p, driver: p, from: { label: 'Linz, AT', addr: 'Linz, AT', date: '2026-12-24', time: '08:00' }, to: { label: 'München, DE', addr: 'München', date: '2026-12-24', time: '15:00' }, cargo: ['2 × Euro pallets', '600 kg'], km: 236, price: 420, pay: 30, note: '', priv: '', ok: { logist: '2026-12-24', driver: null } });
-    const b = await window.TBPDF.invoice({ no: '2026-001', date: '2026-12-24', due: '2027-01-23', service: '2026-12-24', seller: p, buyer: p, lines: [{ text: 'Transport Linz → München', net: 420 }], rate: 0, note: 'Reverse charge', net: 420, vat: 0, total: 420, bank: { iban: 'AT611904300234573201' } });
-    return [a.length, b.length];
-  });
-  console.log((n[0] > 2000 && n[1] > 2000 && !errs.length ? '✓ ' : '✗ ') + 'pdf ' + n.join(' / ') + ' bytes'); if (!(n[0] > 2000 && n[1] > 2000) || errs.length) bad++;
-  await ctx.close();
-}
 await browser.close(); srv.close();
 if (bad) { console.error(bad + ' problem(s)'); process.exit(1); }

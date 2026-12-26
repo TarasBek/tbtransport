@@ -30,9 +30,8 @@ jobs:
       - name: Mark this version (the app reloads itself when it changes)
         run: |
           V="${GITHUB_SHA::8}"
-          sed -i "s#src=\"shim.js\"#src=\"shim.js?v=$V\"#; s#src=\"config.js\"#src=\"config.js?v=$V\"#" www/*.html
+          sed -i "s#src=\"config.js\"#src=\"config.js?v=$V\"#" www/*.html
           printf '%s' "$V" > www/version.txt
-          grep -c "shim.js?v=$V" www/status.html
           grep -c "tb-version\" content=\"$V\"" www/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
