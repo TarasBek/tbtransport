@@ -36,15 +36,18 @@ test('SQL functions do not declare variables named like columns they update', ()
 
 test('the redirect from the old address keeps the app and the e-mail links, moves signed-in browsers with their sign-in', () => {
   const src = read('www/moved.js');
-  interface Case { signed?: boolean; app?: boolean; host?: string; page?: string; search?: string; hash?: string; ua?: string }
+  interface Case { signed?: boolean; back?: string; app?: boolean; host?: string; page?: string; search?: string; hash?: string; ua?: string }
   const run = (o: Case): string | null => { let to: string | null = null; const L = { _: (o.signed ? { 'sb-x-auth-token': '1' } : {}) as Record<string, string>, getItem(k: string) { return this._[k] ?? null; }, key(i: number) { return Object.keys(this._)[i]; }, get length() { return Object.keys(this._).length; } };
     const w: { top?: unknown; Capacitor?: object } = {}; w.top = w; if (o.app) w.Capacitor = {};
-    vm.runInNewContext(src, { location: { hostname: o.host || 'tarasbek.github.io', pathname: '/tbtransport/' + (o.page || ''), search: o.search || '', hash: o.hash || '', replace: (u: string) => { to = u; } }, window: w, localStorage: L, navigator: { userAgent: o.ua || 'Chrome' }, URLSearchParams });
+    vm.runInNewContext(src, { location: { hostname: o.host || 'tarasbek.github.io', pathname: '/tbtransport/' + (o.page || ''), search: o.search || '', hash: o.hash || '', replace: (u: string) => { to = u; } }, window: w, localStorage: L, sessionStorage: { getItem: () => o.back ?? null, removeItem: () => {} }, navigator: { userAgent: o.ua || 'Chrome' }, URLSearchParams });
     return to; };
   assert.equal(run({ signed: true }), 'https://tbtransport.online/app/index.html?from=old');
   assert.equal(run({}), 'https://tbtransport.online/');
   assert.equal(run({ search: '?app=1' }), 'https://tbtransport.online/app/index.html?from=old');
-  assert.equal(run({ signed: true, hash: '#access_token=x' }), null, 'Google sign-in stays');
+  assert.equal(run({ signed: true, hash: '#/status' }), null);
+  assert.equal(run({ back: '#access_token=x' }), 'https://tbtransport.online/app/index.html#access_token=x', 'the Google sign-in goes along');
+  assert.equal(run({ back: '#access_token=x', search: '?tbg=1' }), 'https://tbtransport.online/app/index.html#access_token=x');
+  assert.equal(run({ back: '#access_token=x', app: true }), null);
   assert.equal(run({ signed: true, app: true }), null, 'the Android app is never sent away');
   assert.equal(run({ signed: true, ua: 'Mozilla/5.0 (Linux; Android 14; wv) Chrome' }), null);
   assert.equal(run({ signed: true, host: 'tbtransport.online' }), null);

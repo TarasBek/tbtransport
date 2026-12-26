@@ -1,7 +1,9 @@
 /* Pages for people outside the app: the customer's live tracking and the e-CMR signature page. */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { open, stop, type App, type OpenOptions } from './harness.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import { open, stop, ROOT, SESSION, type App, type OpenOptions } from './harness.ts';
 after(stop);
 
 const TRACK = { status: 'loaded', from: 'Porto, PT', to: 'Wien, AT', from_lat: 41.15, from_lng: -8.61, to_lat: 48.21, to_lng: 16.37, load_date: '2026-12-25', load_time: '13:00–14:00', unload_date: '2026-12-28', unload_time: '10:00–11:00', stops: [], company: 'Gamma Transport', at_from: '2026-12-25T12:58:00Z' };
@@ -43,5 +45,26 @@ test('e-CMR: receiver signs with name, contact and strokes; the language switch 
     const s = app.called('tb_ecmr_sign').pop();
     assert.ok(s, 'sent'); assert.equal(s.body.p.name, 'Hans Huber'); assert.ok(s.body.p.strokes.length >= 1);
     assert.deepEqual(app.errs, []);
+  } finally { await app.close(); }
+});
+
+/* the whole way on both real addresses: Google → the old address → tbtransport.online/app, signed in */
+test('Google sign-in in a browser: back on the old address, it ends signed in on the new one', async () => {
+  const app = await open({ page: 'terms.html', signedIn: false, wait: 0 });
+  try {
+    await app.ctx.route(/^https:\/\/(tarasbek\.github\.io\/tbtransport|tbtransport\.online\/app)\//, (r) => {
+      const f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/(tbtransport|app)\//, '') || 'index.html');
+      return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' });
+    });
+    await app.ctx.route(/\/auth\/v1\/user/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SESSION.user) }));
+    for (const back of ['', 'status.html?tbg=1']) {
+      await app.pg.goto('https://tbtransport.online/app/terms.html');
+      await app.pg.evaluate(() => { localStorage.clear(); localStorage.setItem('tb_moved', '1'); });
+      await app.pg.goto(`https://tarasbek.github.io/tbtransport/${back}#access_token=${SESSION.access_token}&expires_in=3600&refresh_token=r&token_type=bearer`);
+      await app.pg.waitForURL(/^https:\/\/tbtransport\.online\/app\/(index\.html)?#\/status/, { timeout: 15000 });
+      await app.wait(1500);
+      assert.match(app.pg.url(), /#\/status/, 'not back on the sign-in page');
+      assert.ok(await app.pg.evaluate(() => Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k))), 'signed in');
+    }
   } finally { await app.close(); }
 });

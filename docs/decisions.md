@@ -216,3 +216,10 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 - On a phone new texts showed as keys («cad.title»): `lang/uk.json` came from the cache (10 minutes) while the code was
   new. The address now carries the version of the app: `lang/uk.json?v=<commit>`.
 - Panels (`tb-sheet`) stand in the middle on a computer, at the bottom on a phone.
+
+## 51. Google sign-in in a browser came back to the sign-in page (26.12.2026)
+- Supabase sent the browser back to its Site URL (tarasbek.github.io/tbtransport/): `tbtransport.online/app/status.html`
+  is missing in its list of allowed addresses. There `index.html` took the sign-in out of the address, then `moved.js`
+  saw nothing and went to tbtransport.online without it. Now `moved.js` takes it along.
+- Shorter way, for the owner: Supabase → Authentication → URL Configuration → Redirect URLs → add
+  `https://tbtransport.online/app/**`. It works without that too.

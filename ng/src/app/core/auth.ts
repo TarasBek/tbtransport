@@ -47,7 +47,10 @@ export class SupabaseAuth extends Auth {
   constructor() {
     super();
     void this.start();
-    this.sb.auth.onAuthStateChange((_event, session) => this.current.set(toUser(session?.user)));
+    this.sb.auth.onAuthStateChange((_event, session) => {
+      /* «nobody» counts only after the start: a sign-in from the address may still be on its way */
+      if (session || this.current() !== undefined) this.current.set(toUser(session?.user));
+    });
   }
 
   private async start(): Promise<void> {

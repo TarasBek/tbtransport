@@ -9,7 +9,11 @@
     if (page === 'join.html') { if (!q.get('web')) location.replace(to + 'join' + location.hash); return; }
     if (page === 'about.html') { location.replace(to); return; }
     if (page === 'privacy.html') { location.replace(to + 'privacy'); return; }
-    if (page !== 'index.html' || location.hash) return; /* #…: links from e-mails and the Google sign-in */
+    if (page !== 'index.html' || location.hash) return;
+    /* back from Google (or an e-mail link): index.html has just taken the sign-in out of the address. It goes along to the new
+       address, after «#», which browsers never send to a server; without it people landed on the sign-in page again */
+    var signIn = sessionStorage.getItem('tb_oauth');
+    if (signIn) { sessionStorage.removeItem('tb_oauth'); location.replace(to + 'app/index.html' + signIn); return; }
     var app = to + 'app/index.html?from=old'; /* the app in the browser: tbtransport.online/app, which takes the sign-in along (arrive.js ↔ handoff.html) */
     if (/(^|[?&])app=1/.test(location.search)) { location.replace(app); return; }
     if (location.search) return;
