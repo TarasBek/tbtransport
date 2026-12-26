@@ -209,3 +209,10 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
   Two cadences never share a day: otherwise money would count twice.
 - While one is open, Trips, Expenses, Analytics and Excel open on it; a choice by hand wins until the screen is left.
 - Expenses between cadences (at home) are in none of them; the month, quarter and year views still have them.
+
+## 50. Dropdowns in the app's style; words with the version (26.12.2026)
+- Every `<select>` opens in the app's own panel: one host in the app shell (`shared/select/`) catches the tap and sends
+  the choice back as «change». Screens keep plain `<select>`s, nothing to add for a new one.
+- On a phone new texts showed as keys («cad.title»): `lang/uk.json` came from the cache (10 minutes) while the code was
+  new. The address now carries the version of the app: `lang/uk.json?v=<commit>`.
+- Panels (`tb-sheet`) stand in the middle on a computer, at the bottom on a phone.

@@ -17,7 +17,8 @@ down for the owner.
   The only place that talks to Supabase.
 - `platform/` – GPS, scanner, back button, links. The only place that talks to Capacitor (later iOS).
 - `shared/` – display components (`tb-button`, `tb-card`, `tb-field`, `tb-chips`, `tb-tabs`, `tb-list-row`,
-  `tb-stat-tiles`, `tb-bar-chart`, `tb-empty`, `tb-page-header`, `tb-icon`, dialog and toast hosts) and pipes
+  `tb-stat-tiles`, `tb-bar-chart`, `tb-empty`, `tb-page-header`, `tb-icon`, dialog, select and toast hosts;
+  a plain `<select>` opens in the app's panel by itself, see `shared/select/`) and pipes
   (`t`, `eur`, `eur0`, `num`, `tbDate`). All of them on one page: `#/showcase`.
 - `features/<screen>/` – one folder per screen. Features never import each other.
 

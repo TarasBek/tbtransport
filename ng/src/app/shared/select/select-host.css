@@ -1,0 +1,40 @@
+[role='listbox'] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--r-m);
+  background: transparent;
+  font-size: var(--fs-m);
+  font-weight: var(--fw-bold);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+button:hover {
+  background: var(--soft);
+}
+button[aria-selected='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: var(--fw-heavy);
+}
+button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+.group {
+  padding: var(--sp-3) var(--sp-3) var(--sp-1);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-heavy);
+}

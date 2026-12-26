@@ -9,6 +9,7 @@ import { I18n } from './core/i18n';
 import { MeService } from './core/me';
 import { BackButton } from './platform/back-button';
 import { DialogHost } from './shared/dialog/dialog-host';
+import { SelectHost } from './shared/select/select-host';
 import { Tabs, type TabItem } from './shared/tabs/tabs';
 import { ToastHost } from './shared/toast/toast-host';
 
@@ -29,7 +30,7 @@ const LOGIST_MENU = ['loads', 'cabinet'];
   selector: 'tb-root',
   templateUrl: './app.html',
   styleUrl: './app.css',
-  imports: [RouterOutlet, Tabs, ToastHost, DialogHost],
+  imports: [RouterOutlet, Tabs, ToastHost, DialogHost, SelectHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {

@@ -2,6 +2,7 @@
    The language is the old app's choice (tb_lang); without one English (the demo: Ukrainian), on the logists'
    page the browser's language. */
 import { Injectable, inject, signal } from '@angular/core';
+import { Meta } from '@angular/platform-browser';
 import { environment } from '../../environments/environment';
 import { KEYS, LocalSettings } from './storage';
 
@@ -32,14 +33,17 @@ export type Params = Record<string, string | number>;
 @Injectable({ providedIn: 'root' })
 export class I18n {
   private readonly settings = inject(LocalSettings);
+  /** the version of the app (stamped by the build) */
+  private readonly version = inject(Meta).getTag('name="tb-version"')?.content ?? 'dev';
   readonly lang: Lang = pickLang(this.settings.get(KEYS.lang));
   /** for Intl number and date formats */
   readonly locale = LOCALES[this.lang];
   private readonly dict = signal<Dict>({});
 
-  /** loads the words before the first screen is drawn */
+  /** loads the words before the first screen is drawn. With the version in the address: a phone must not take the
+      words of the previous version from its cache (new texts then showed as «cad.title») */
   async load(): Promise<void> {
-    const r = await fetch('lang/' + this.lang + '.json');
+    const r = await fetch('lang/' + this.lang + '.json?v=' + this.version);
     if (r.ok) this.dict.set((await r.json()) as Dict);
     document.documentElement.lang = this.lang;
   }

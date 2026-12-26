@@ -27,3 +27,17 @@ h3 {
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-m);
 }
+/* on a computer in the middle, like the other windows */
+@media (width >= 700px) {
+  .veil {
+    align-items: center;
+  }
+  section {
+    max-width: 420px;
+    padding-top: var(--sp-4);
+    border-radius: var(--r-xl);
+  }
+  .grip {
+    display: none;
+  }
+}

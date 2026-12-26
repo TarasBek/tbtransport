@@ -1,0 +1,26 @@
+@if (open(); as o) {
+  <tb-sheet [heading]="o.name" (closed)="close()">
+    <div role="listbox" [attr.aria-label]="o.name">
+      @for (i of o.items; track i.index) {
+        @if (i.group) {
+          <div class="group" role="presentation">{{ i.group }}</div>
+        }
+        @if (i.index === o.chosen) {
+          <button #current type="button" role="option" aria-selected="true" (click)="close()">
+            <span>{{ i.label }}</span><span class="mark" aria-hidden="true">✓</span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            role="option"
+            aria-selected="false"
+            [disabled]="i.disabled"
+            (click)="pick(i.index)"
+          >
+            <span>{{ i.label }}</span>
+          </button>
+        }
+      }
+    </div>
+  </tb-sheet>
+}
