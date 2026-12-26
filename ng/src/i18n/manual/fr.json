@@ -339,5 +339,12 @@
   "news.ng.login": "🔑 Rien n’est perdu : toutes les entrées, photos et réglages sont là. Si quelque chose cloche, écris-nous via « Idées » dans le Cabinet.",
   "own.newIdea": "💡 Une nouvelle idée",
   "own.newIdeaFrom": "💡 Une nouvelle idée de {who}",
-  "own.look": "Voir"
+  "own.look": "Voir",
+  "own.row.stats": "Analyses de l’app",
+  "own.row.ideas": "Idées",
+  "own.row.firms": "Entreprises",
+  "backup.row": "Sauvegarde",
+  "own.heroHint": "Utilisateurs et activité – visible par toi seul",
+  "cab.settingsHint": "thème, langue, données",
+  "profile.inviteRow": "Inviter des gens"
 }

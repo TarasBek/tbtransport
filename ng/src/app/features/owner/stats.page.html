@@ -7,7 +7,7 @@
 } @else if (s(); as st) {
   <p class="sub">
     {{ 'own.onlyYou' | t }} ·
-    <button type="button" class="back" (click)="load()">{{ 'own.reload' | t }}</button>
+    <button type="button" class="reload" (click)="load()">{{ 'own.reload' | t }}</button>
   </p>
   <tb-stat-tiles [tiles]="tiles()" [columns]="2" />
   <tb-card [heading]="'own.activity' | t"

@@ -1,0 +1,12 @@
+<a class="tile" routerLink="/cabinet/firms" data-x="firms">
+  <span class="ti" aria-hidden="true">🏢</span><b>{{ 'own.row.firms' | t }}</b
+  ><small [class.new]="firms()">{{
+    firms() ? ('own.fc.wait' | t: { n: firms() }) : ('own.fc.checked' | t)
+  }}</small>
+</a>
+<a class="tile" routerLink="/cabinet/inbox" data-x="inbox">
+  <span class="ti" aria-hidden="true">📬</span><b>{{ 'own.row.ideas' | t }}</b
+  ><small [class.new]="ideas()">{{
+    ideas() ? ('own.new' | t: { n: ideas() }) : ('own.fromUsers' | t)
+  }}</small>
+</a>

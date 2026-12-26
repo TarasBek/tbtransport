@@ -19,7 +19,7 @@ type Msg = { key: string; params?: Record<string, string | number>; ok?: boolean
   selector: 'tb-backup-page',
   imports: [RouterLink, Button, Card, FilePick, TPipe, TbDatePipe],
   templateUrl: './backup.page.html',
-  styleUrl: '../profile/profile.page.css',
+  styleUrls: ['../home/cabinet.page.css', '../profile/profile.page.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BackupPage {

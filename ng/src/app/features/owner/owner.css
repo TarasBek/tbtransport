@@ -1,13 +1,6 @@
 :host {
   display: block;
 }
-.back {
-  display: inline-block;
-  margin-bottom: var(--sp-2);
-  color: var(--info);
-  font-weight: var(--fw-bold);
-  text-decoration: none;
-}
 .title {
   margin: 0 0 var(--sp-1);
   font-size: var(--fs-xl);
@@ -89,4 +82,13 @@
 }
 .bad {
   color: var(--bad);
+}
+.reload {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
 }

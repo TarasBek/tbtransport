@@ -339,5 +339,12 @@
   "news.ng.login": "🔑 Nič sa nestratilo: všetky záznamy, fotky aj nastavenia ostali. Ak niečo nesedí, napíš nám cez „Nápady“ v Kabinete.",
   "own.newIdea": "💡 Nový nápad",
   "own.newIdeaFrom": "💡 Nový nápad od {who}",
-  "own.look": "Zobraziť"
+  "own.look": "Zobraziť",
+  "own.row.stats": "Analýza aplikácie",
+  "own.row.ideas": "Nápady",
+  "own.row.firms": "Firmy",
+  "backup.row": "Záloha",
+  "own.heroHint": "Používatelia a aktivita – vidíš len ty",
+  "cab.settingsHint": "motív, jazyk, dáta",
+  "profile.inviteRow": "Pozvať ľudí"
 }

@@ -339,5 +339,12 @@
   "news.ng.login": "🔑 Nic nie zginęło: wszystkie wpisy, zdjęcia i ustawienia są na miejscu. Jeśli coś wygląda źle, napisz przez „Pomysły” w Gabinecie.",
   "own.newIdea": "💡 Nowy pomysł",
   "own.newIdeaFrom": "💡 Nowy pomysł od {who}",
-  "own.look": "Zobacz"
+  "own.look": "Zobacz",
+  "own.row.stats": "Analityka aplikacji",
+  "own.row.ideas": "Pomysły",
+  "own.row.firms": "Firmy",
+  "backup.row": "Kopia zapasowa",
+  "own.heroHint": "Użytkownicy i aktywność – widzisz tylko ty",
+  "cab.settingsHint": "motyw, język, dane",
+  "profile.inviteRow": "Zaproś ludzi"
 }

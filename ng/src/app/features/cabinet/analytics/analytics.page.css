@@ -1,9 +1,3 @@
-.back {
-  display: inline-block;
-  margin-bottom: 10px;
-  font-weight: var(--fw-heavy);
-  text-decoration: none;
-}
 .title {
   margin: 0 0 var(--sp-3);
   font-size: 22px;

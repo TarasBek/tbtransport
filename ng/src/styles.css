@@ -121,3 +121,19 @@ button {
 a {
   color: var(--info);
 }
+
+/* «‹ Cabinet» – the way back from a sub-page (a small white button, as in the old app) */
+.back {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  margin-bottom: var(--sp-3);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-heavy);
+  text-decoration: none;
+}

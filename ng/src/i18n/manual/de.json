@@ -339,5 +339,12 @@
   "news.ng.login": "🔑 Nichts geht verloren: Alle Einträge, Fotos und Einstellungen sind da. Wenn etwas nicht stimmt, schreib uns über „Ideen“ im Kabinett.",
   "own.newIdea": "💡 Eine neue Idee",
   "own.newIdeaFrom": "💡 Eine neue Idee von {who}",
-  "own.look": "Ansehen"
+  "own.look": "Ansehen",
+  "own.row.stats": "App-Auswertung",
+  "own.row.ideas": "Ideen",
+  "own.row.firms": "Firmen",
+  "backup.row": "Sicherung",
+  "own.heroHint": "Nutzer und Aktivität – nur du siehst das",
+  "cab.settingsHint": "Design, Sprache, Daten",
+  "profile.inviteRow": "Leute einladen"
 }

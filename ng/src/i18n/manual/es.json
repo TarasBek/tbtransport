@@ -339,5 +339,12 @@
   "news.ng.login": "🔑 No se ha perdido nada: todos los registros, fotos y ajustes siguen ahí. Si algo no se ve bien, escríbenos desde «Ideas» en el Gabinete.",
   "own.newIdea": "💡 Una idea nueva",
   "own.newIdeaFrom": "💡 Una idea nueva de {who}",
-  "own.look": "Ver"
+  "own.look": "Ver",
+  "own.row.stats": "Análisis de la app",
+  "own.row.ideas": "Ideas",
+  "own.row.firms": "Empresas",
+  "backup.row": "Copia de seguridad",
+  "own.heroHint": "Usuarios y actividad – solo lo ves tú",
+  "cab.settingsHint": "tema, idioma, datos",
+  "profile.inviteRow": "Invitar a gente"
 }

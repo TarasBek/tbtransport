@@ -28,7 +28,7 @@ const MIN_PASSWORD = 6;
 @Component({
   selector: 'tb-profile-page',
   templateUrl: './profile.page.html',
-  styleUrl: './profile.page.css',
+  styleUrls: ['../home/cabinet.page.css', './profile.page.css'],
   imports: [JoinPipe, RouterLink, Card, Field, Button, TPipe, PeopleCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

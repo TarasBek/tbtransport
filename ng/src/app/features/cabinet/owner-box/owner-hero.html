@@ -1,0 +1,12 @@
+<a class="hero" routerLink="/cabinet/admin" data-x="admin">
+  <span class="ti" aria-hidden="true">🛠</span>
+  <span class="who"
+    ><b>{{ 'own.row.stats' | t }}</b
+    ><small>{{
+      users()
+        ? ('own.preview' | t: { u: users()?.users ?? 0, a: users()?.act1 ?? 0 })
+        : ('own.heroHint' | t)
+    }}</small></span
+  >
+  <span class="go" aria-hidden="true">›</span>
+</a>

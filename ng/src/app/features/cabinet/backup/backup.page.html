@@ -19,7 +19,11 @@
   <tb-card [heading]="'backup.copies' | t">
     @for (x of c; track x.id) {
       <button type="button" class="row" [attr.data-copy]="x.id" (click)="fromDrive(x.id)">
-        📅 {{ x.at.slice(0, 10) | tbDate: 'full' }}<small>{{ 'backup.restore' | t }} ›</small>
+        <span class="i" aria-hidden="true">📅</span>
+        <span class="t"
+          >{{ x.at.slice(0, 10) | tbDate: 'full' }}<small>{{ 'backup.restore' | t }}</small></span
+        >
+        <span class="go" aria-hidden="true">›</span>
       </button>
     } @empty {
       <p class="hint">{{ 'backup.none' | t }}</p>

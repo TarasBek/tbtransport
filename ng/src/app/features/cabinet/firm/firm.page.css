@@ -1,13 +1,6 @@
 :host {
   display: block;
 }
-.back {
-  display: inline-block;
-  margin: 0 0 var(--sp-2);
-  color: var(--info);
-  font-weight: var(--fw-heavy);
-  text-decoration: none;
-}
 .title {
   margin: 0 0 var(--sp-2);
   font-size: var(--fs-xl);

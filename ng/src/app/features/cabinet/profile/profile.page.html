@@ -57,17 +57,23 @@
   }
 </tb-card>
 
-<a class="firm" routerLink="/cabinet/firm">
-  <span
-    >🏢 <b>{{ 'firm.title' | t }}</b><small>{{ 'firm.linkHint' | t }}</small></span
-  ><span aria-hidden="true">›</span>
-</a>
+<div class="card set">
+  <a class="row" routerLink="/cabinet/firm">
+    <span class="i" aria-hidden="true">🏢</span>
+    <span class="t"
+      >{{ 'firm.title' | t }}<small>{{ 'firm.linkHint' | t }}</small></span
+    >
+    <span class="go" aria-hidden="true">›</span>
+  </a>
+</div>
 
 <tb-people-card />
 
-<tb-card>
+<div class="card set">
   <button type="button" class="row" [attr.aria-expanded]="pwOpen()" (click)="pwOpen.set(!pwOpen())">
-    🔑 {{ (sign()?.password ? 'profile.pwChange' : 'profile.pwAdd') | t }}
+    <span class="i" aria-hidden="true">🔑</span>
+    <span class="t">{{ (sign()?.password ? 'profile.pwChange' : 'profile.pwAdd') | t }}</span>
+    <span class="go" aria-hidden="true">{{ pwOpen() ? '⌄' : '›' }}</span>
   </button>
   @if (pwOpen()) {
     <tb-field [label]="'profile.pwNew' | t">
@@ -93,12 +99,20 @@
     @if (pwMsg(); as m) {
       <p class="msg" [class.ok]="m.ok">{{ m.key | t: m.params }}</p>
     }
+    <div class="gap"></div>
   }
-</tb-card>
+</div>
 
-<tb-card>
-  <button type="button" class="row" (click)="signOut()">🚪 {{ 'profile.out' | t }}</button>
-  <button type="button" class="row danger" (click)="deleteAccount()">
-    🗑 {{ 'profile.delTitle' | t }}<small>{{ 'profile.delHint' | t }}</small>
+<div class="card set">
+  <button type="button" class="row" (click)="signOut()">
+    <span class="i" aria-hidden="true">🚪</span><span class="t">{{ 'profile.out' | t }}</span>
+    <span class="go" aria-hidden="true">›</span>
   </button>
-</tb-card>
+  <button type="button" class="row danger" (click)="deleteAccount()">
+    <span class="i" aria-hidden="true">🗑</span>
+    <span class="t"
+      >{{ 'profile.delTitle' | t }}<small>{{ 'profile.delHint' | t }}</small></span
+    >
+    <span class="go" aria-hidden="true">›</span>
+  </button>
+</div>

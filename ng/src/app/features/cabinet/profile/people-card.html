@@ -1,25 +1,39 @@
 @let s = stats();
-<tb-card>
+<div class="card set">
   <button type="button" class="row" data-x="invite" (click)="invite()">
-    📨 {{ 'profile.invite' | t }}
-    @if (s) {
-      <small
-        >{{ 'profile.invited' | t: { n: s.n } }}
-        @if (s.active) {
-          · {{ 'profile.active' | t: { n: s.active } }}
-        }
-      </small>
-    } @else {
-      <small>{{ 'profile.inviteHint' | t }}</small>
-    }
+    <span class="i" aria-hidden="true">📨</span>
+    <span class="t"
+      >{{ 'profile.inviteRow' | t }}
+      @if (s) {
+        <small
+          >{{ 'profile.invited' | t: { n: s.n } }}
+          @if (s.active) {
+            · {{ 'profile.active' | t: { n: s.active } }}
+          }
+        </small>
+      } @else {
+        <small>{{ 'profile.inviteHint' | t }}</small>
+      }
+    </span>
+    <span class="go" aria-hidden="true">›</span>
   </button>
   @if (canSwitch()) {
-    <p class="hint">🔁 {{ 'profile.roleTitle' | t }}</p>
-    <tb-chips
-      [options]="roles()"
-      [value]="me()?.role ?? 'driver'"
-      [columns]="2"
-      (valueChange)="setRole($event)"
-    />
+    <div class="row static">
+      <span class="i" aria-hidden="true">🔁</span
+      ><span class="t">{{ 'profile.roleTitle' | t }}</span>
+      <span class="seg" role="radiogroup" [attr.aria-label]="'profile.roleTitle' | t">
+        @for (r of roles(); track r.value) {
+          <button
+            type="button"
+            role="radio"
+            [class.on]="r.value === (me()?.role ?? 'driver')"
+            [attr.aria-checked]="r.value === (me()?.role ?? 'driver')"
+            (click)="setRole(r.value)"
+          >
+            {{ r.label }}
+          </button>
+        }
+      </span>
+    </div>
   }
-</tb-card>
+</div>

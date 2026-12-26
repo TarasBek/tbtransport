@@ -94,10 +94,28 @@
   text-align: left;
   cursor: pointer;
 }
+.row:last-child {
+  border-bottom: 0;
+}
+a.row,
+.row {
+  color: var(--ink);
+  font-family: inherit;
+  text-decoration: none;
+}
+.row .t small {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+}
+.row small.new {
+  color: var(--bad);
+  font-weight: var(--fw-heavy);
+}
 .row.static {
   cursor: default;
 }
 .row .i {
+  font-size: 17px;
   display: flex;
   flex: none;
   align-items: center;
@@ -149,4 +167,62 @@
   color: var(--mute);
   font-size: var(--fs-s);
   text-align: center;
+}
+.card {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-4) 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+.card.set {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.row.head {
+  border-bottom: 0;
+}
+.row.head[aria-expanded='true'] {
+  border-bottom: 1px solid var(--line);
+}
+.side {
+  margin: 0 4px 0 0;
+}
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-m);
+  background: var(--soft);
+}
+.seg button {
+  min-width: 44px;
+  height: 34px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-s);
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.tile small.new {
+  color: var(--bad);
+  font-weight: var(--fw-heavy);
+}
+:host(.contents) {
+  display: contents;
+}
+.foot button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

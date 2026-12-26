@@ -339,5 +339,12 @@
   "news.ng.login": "🔑 Nothing is lost: all records, photos and settings are still there. If something looks wrong, tell us through “Ideas” in the Cabinet.",
   "own.newIdea": "💡 A new idea",
   "own.newIdeaFrom": "💡 A new idea from {who}",
-  "own.look": "View"
+  "own.look": "View",
+  "own.row.stats": "App analytics",
+  "own.row.ideas": "Ideas",
+  "own.row.firms": "Companies",
+  "backup.row": "Backup",
+  "own.heroHint": "Users and activity – only you see this",
+  "cab.settingsHint": "theme, language, data",
+  "profile.inviteRow": "Invite people"
 }

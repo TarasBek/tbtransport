@@ -20,6 +20,9 @@
     >
     <span class="go" aria-hidden="true">›</span>
   </a>
+  @if (owner.on()) {
+    <tb-owner-hero [users]="owner.users()" />
+  }
   <a class="hero" routerLink="/groups">
     <span class="ti" aria-hidden="true">👥</span>
     <span class="who"
@@ -41,29 +44,48 @@
       ><span class="ti" aria-hidden="true">🔧</span><b>{{ 'cab.parts' | t }}</b
       ><small>{{ 'cab.partsHint' | t }}</small></a
     >
+    @if (owner.on()) {
+      <tb-owner-tiles [ideas]="owner.ideas()" [firms]="owner.firms()" />
+    }
+  </div>
+} @else if (owner.on()) {
+  <div class="tiles">
+    <tb-owner-tiles [ideas]="owner.ideas()" [firms]="owner.firms()" />
   </div>
 }
 
-<tb-card>
+<div class="card set">
   <button
     type="button"
-    class="row"
+    class="row head"
     [attr.aria-expanded]="settingsOpen()"
     (click)="settingsOpen.set(!settingsOpen())"
   >
-    <span class="i" aria-hidden="true">⚙️</span><span class="t">{{ 'cab.settings' | t }}</span
-    ><span class="go" aria-hidden="true">{{ settingsOpen() ? '⌄' : '›' }}</span>
+    <span class="i" aria-hidden="true">⚙️</span><span class="t">{{ 'cab.settings' | t }}</span>
+    @if (!settingsOpen()) {
+      <small class="side">{{ 'cab.settingsHint' | t }}</small>
+    }
+    <span class="go" aria-hidden="true">{{ settingsOpen() ? '⌄' : '›' }}</span>
   </button>
   @if (settingsOpen()) {
     <div class="row static">
       <span class="i" aria-hidden="true">🌙</span><span class="t">{{ 'showcase.theme' | t }}</span>
+      <span class="seg" role="radiogroup" [attr.aria-label]="'showcase.theme' | t">
+        @for (o of themes(); track o.value) {
+          <button
+            type="button"
+            role="radio"
+            [class.on]="o.value === theme.pref()"
+            [attr.aria-checked]="o.value === theme.pref()"
+            [attr.aria-label]="o.label"
+            [title]="o.label"
+            (click)="setTheme(o.value)"
+          >
+            {{ o.icon }}
+          </button>
+        }
+      </span>
     </div>
-    <tb-chips
-      [options]="themes()"
-      [value]="theme.pref()"
-      [columns]="3"
-      (valueChange)="setTheme($event)"
-    />
     <label class="row static">
       <span class="i" aria-hidden="true">🌐</span><span class="t">{{ 'cab.lang' | t }}</span>
       <select #langIn (change)="setLang(langIn.value)">
@@ -73,40 +95,30 @@
       </select>
     </label>
     <button type="button" class="row" (click)="enablePush()">
-      <span class="i" aria-hidden="true">🔔</span><span class="t">{{ 'cab.push.title' | t }}</span>
-      <small>{{ pushState() ? ('cab.push.state.' + pushState() | t) : '' }}</small><span
-        class="go"
-        aria-hidden="true"
-        >›</span
-      >
+      <span class="i" aria-hidden="true">🔔</span
+      ><span class="t"
+        >{{ 'cab.push.title' | t
+        }}<small>{{ pushState() ? ('cab.push.state.' + pushState() | t) : '' }}</small></span
+      ><span class="go" aria-hidden="true">›</span>
     </button>
     @if (me()?.role !== 'logist') {
       <a class="row" routerLink="/cabinet/backup">
-        <span class="i" aria-hidden="true">💾</span><span class="t">{{ 'backup.title' | t }}</span
-        ><small>{{ 'backup.rowHint' | t }}</small
+        <span class="i" aria-hidden="true">💾</span
+        ><span class="t"
+          >{{ 'backup.row' | t }}<small>{{ 'backup.rowHint' | t }}</small></span
         ><span class="go" aria-hidden="true">›</span>
       </a>
     }
-    @if (native) {
-      <button type="button" class="row" data-x="update" (click)="checkUpdate()">
-        <span class="i" aria-hidden="true">🔄</span><span class="t">{{ 'upd.title' | t }}</span
+    @if (driveOn() !== null) {
+      <button type="button" class="row" (click)="toggleDrive()">
+        <span class="i" aria-hidden="true">📁</span
+        ><span class="t"
+          >Google Drive<small>{{ (driveOn() ? 'cab.drive.on' : 'cab.drive.off') | t }}</small></span
         ><span class="go" aria-hidden="true">›</span>
       </button>
     }
-    @if (driveOn() !== null) {
-      <button type="button" class="row" (click)="toggleDrive()">
-        <span class="i" aria-hidden="true">📁</span><span class="t">Google Drive</span>
-        <small>{{ (driveOn() ? 'cab.drive.on' : 'cab.drive.off') | t }}</small><span
-          class="go"
-          aria-hidden="true"
-          >›</span
-        >
-      </button>
-    }
   }
-</tb-card>
-
-<tb-owner-box />
+</div>
 
 <div class="idea">
   <button
@@ -134,4 +146,9 @@
     }
   }
 </div>
-<p class="foot">TB Transport · Angular</p>
+<p class="foot">
+  TB Transport
+  @if (native) {
+    · <button type="button" data-x="update" (click)="checkUpdate()">{{ 'upd.title' | t }}</button>
+  }
+</p>

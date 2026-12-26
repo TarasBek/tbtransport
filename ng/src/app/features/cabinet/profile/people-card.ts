@@ -6,8 +6,6 @@ import { I18n } from '../../../core/i18n';
 import { MeService } from '../../../core/me';
 import { Toasts } from '../../../core/toasts';
 import { Links } from '../../../platform/links';
-import { Card } from '../../../shared/card/card';
-import { Chips, type Chip } from '../../../shared/chips/chips';
 import { Dialogs } from '../../../shared/dialog/dialogs';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 
@@ -17,9 +15,9 @@ type Role = 'driver' | 'logist';
 
 @Component({
   selector: 'tb-people-card',
-  imports: [Card, Chips, TPipe],
+  imports: [TPipe],
   templateUrl: './people-card.html',
-  styleUrl: './profile.page.css',
+  styleUrls: ['../home/cabinet.page.css', './profile.page.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PeopleCard {
@@ -33,7 +31,7 @@ export class PeopleCard {
   protected readonly me = this.meService.me;
   protected readonly canSwitch = this.meService.canSwitchRole;
   protected readonly stats = signal<{ n: number; active?: number } | null>(null);
-  protected readonly roles = computed<Chip[]>(() =>
+  protected readonly roles = computed(() =>
     (['driver', 'logist'] as const).map((v) => ({
       value: v,
       label: this.i18n.t('profile.role.' + v),

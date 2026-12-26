@@ -17,17 +17,24 @@ import { Device } from '../../../platform/device';
 import { Links } from '../../../platform/links';
 import { Push, type PushState } from '../../../platform/push';
 import { Button } from '../../../shared/button/button';
-import { Card } from '../../../shared/card/card';
-import { Chips, type Chip } from '../../../shared/chips/chips';
 import { Dialogs } from '../../../shared/dialog/dialogs';
 import { TPipe } from '../../../shared/pipes/t.pipe';
-import { OwnerBox } from '../owner-box/owner-box';
+import { OwnerHero } from '../owner-box/owner-hero';
+import { OwnerSummary } from '../owner-box/owner-summary';
+import { OwnerTiles } from '../owner-box/owner-tiles';
+
+const THEME_ICONS = [
+  ['light', '☀️'],
+  ['auto', '📱'],
+  ['dark', '🌙'],
+] as const;
 
 @Component({
   selector: 'tb-cabinet-page',
   templateUrl: './cabinet.page.html',
   styleUrl: './cabinet.page.css',
-  imports: [RouterLink, Card, Chips, Button, TPipe, OwnerBox],
+  imports: [RouterLink, Button, TPipe, OwnerHero, OwnerTiles],
+  providers: [OwnerSummary],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CabinetPage {
@@ -50,12 +57,11 @@ export class CabinetPage {
   protected readonly initial = computed(() =>
     (this.me()?.name || this.user()?.email || '?')[0].toUpperCase(),
   );
-  protected readonly themes = computed<Chip[]>(() =>
-    (['light', 'auto', 'dark'] as const).map((v) => ({
-      value: v,
-      label: this.i18n.t('theme.' + v),
-    })),
+  /** ☀️ · 📱 · 🌙 in one small switch, as in the old app; the full name is the button's label */
+  protected readonly themes = computed(() =>
+    THEME_ICONS.map(([v, icon]) => ({ value: v, icon, label: this.i18n.t('theme.' + v) })),
   );
+  protected readonly owner = inject(OwnerSummary);
   protected readonly langs = LANGS;
   protected readonly lang = this.i18n.lang;
   protected readonly profit = computed(() => {
@@ -76,6 +82,7 @@ export class CabinetPage {
   } | null>(null);
 
   constructor() {
+    void this.owner.load();
     inject(MeService)
       .load()
       .catch(() => null);
