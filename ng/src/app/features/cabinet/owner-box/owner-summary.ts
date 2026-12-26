@@ -1,10 +1,13 @@
 /* 👑 What the owner's corner of the Cabinet shows: app users today, open ideas, firms waiting for a check.
-   Loaded once per visit of the Cabinet (provided by the Cabinet page). Others see nothing. */
+   Kept between visits of the Cabinet and asked again after a few minutes. Others see nothing. */
 import { Injectable, inject, signal } from '@angular/core';
 import { Owner } from '../../../core/owner';
 import { waiting } from '../../../lib/owner';
 
-@Injectable()
+/** the numbers are asked again only after this long */
+const FRESH_MS = 120_000;
+
+@Injectable({ providedIn: 'root' })
 export class OwnerSummary {
   private readonly owner = inject(Owner);
   readonly on = signal(false);
@@ -12,7 +15,11 @@ export class OwnerSummary {
   readonly ideas = signal(0);
   readonly firms = signal(0);
 
+  private at = 0;
+
   async load(): Promise<void> {
+    if (Date.now() - this.at < FRESH_MS) return;
+    this.at = Date.now();
     if (!(await this.owner.isOwner().catch(() => false))) return;
     this.on.set(true);
     const [s, n, f] = await Promise.all([

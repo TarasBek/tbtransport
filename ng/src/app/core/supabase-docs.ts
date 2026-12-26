@@ -97,17 +97,27 @@ export class SupabaseDocs extends DocsStore {
     const e = this.lists.get(ns);
     if (!e) return;
     const uid = this.uid();
+    if (!e.rows())
+      await this.fromCopy(
+        uid,
+        ns,
+        e,
+      ); /* the copy on the phone at once, fresh rows when they come */
     try {
       const rows = withQueue(ns, await this.fetchAll(ns), await this.offline.queue(uid));
-      e.rows.set(rows);
+      if (JSON.stringify(rows) !== JSON.stringify(e.rows()))
+        e.rows.set(rows); /* no redraw when nothing changed */
       e.error.set(null);
       await this.offline.saveRows(uid, ns, rows);
     } catch (err) {
-      const cached = await this.offline.rows(uid, ns);
-      if (cached) e.rows.set(withQueue(ns, cached, await this.offline.queue(uid)));
-      else if (!e.rows())
+      if (!e.rows())
         e.error.set(isNetworkError(err) ? 'errors.offlineNoCopy' : 'errors.loadFailed');
     }
+  }
+
+  private async fromCopy(uid: string, ns: string, e: Entry): Promise<void> {
+    const cached = await this.offline.rows(uid, ns).catch(() => null);
+    if (cached && !e.rows()) e.rows.set(withQueue(ns, cached, await this.offline.queue(uid)));
   }
 
   /** a change from another phone or tab: apply just that row */

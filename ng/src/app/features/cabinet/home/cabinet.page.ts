@@ -34,7 +34,6 @@ const THEME_ICONS = [
   templateUrl: './cabinet.page.html',
   styleUrl: './cabinet.page.css',
   imports: [RouterLink, Button, TPipe, OwnerHero, OwnerTiles],
-  providers: [OwnerSummary],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CabinetPage {

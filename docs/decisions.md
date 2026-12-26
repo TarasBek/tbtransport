@@ -164,3 +164,12 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
   names (69 calls checked, all fine), TomTom route types are valid.
 - New in the app at the same time: «What's new» once after the update, the owner's alert about a new idea, and
   live location turned back on after a restart while a load is in the van (as the old app did).
+
+## 44. Speed (26.12.2026)
+- All screens are fetched in the background right after start (router preloading): switching tabs no longer
+  waits for a download from the website.
+- Lists (trips, expenses …) and the status show the copy saved on the phone at once and swap in the server's
+  rows when they arrive (before: the copy was used only without internet). Nothing is redrawn when the
+  server's rows are the same.
+- «Is this the owner» is asked once per start; the owner's numbers in the Cabinet are kept for 2 minutes.
+- The tab bar has a solid background: a blur behind a fixed bar makes Android redraw the page on scroll.

@@ -53,6 +53,8 @@ export class StatusStore {
 
   async load(): Promise<void> {
     const uid = this.uid();
+    if (!this.state())
+      await this.fromCopy(uid); /* show the copy on the phone while asking the server */
     const { data, error } = await this.sb
       .from('status')
       .select('state,share_token')
@@ -60,16 +62,27 @@ export class StatusStore {
       .maybeSingle();
     if (!error) {
       const st = toStatus(data?.state ?? BLANK_STATUS);
-      this.state.set(st);
+      /* the same as the copy already shown: keep it, so what is being typed stays */
+      if (JSON.stringify(st) !== JSON.stringify(this.state())) this.state.set(st);
       await this.offline.saveKey(uid, 'status', st);
       this.link.set(this.linkFor(uid, data?.share_token as string | null));
       return;
     }
-    const waiting = (await this.offline.queue(uid)).filter((o) => o.t === 'status').pop();
+    await this.fromCopy(uid);
+    this.state.update((s) => s ?? toStatus(BLANK_STATUS));
+    if (!this.link()) this.link.set(this.linkFor(uid, null));
+  }
+
+  /** the last state on this phone (a change still waiting to be sent wins) */
+  private async fromCopy(uid: string): Promise<void> {
+    const waiting = (await this.offline.queue(uid).catch(() => []))
+      .filter((o) => o.t === 'status')
+      .pop();
     const cached =
-      waiting && waiting.t === 'status' ? waiting.state : await this.offline.key(uid, 'status');
-    this.state.set(toStatus(cached ?? BLANK_STATUS));
-    this.link.set(this.linkFor(uid, null));
+      waiting && waiting.t === 'status'
+        ? waiting.state
+        : await this.offline.key(uid, 'status').catch(() => null);
+    if (cached) this.state.set(toStatus(cached));
   }
 
   async save(s: StatusState): Promise<void> {

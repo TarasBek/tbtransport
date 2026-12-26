@@ -8,9 +8,9 @@ nav {
   justify-content: space-around;
   height: calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding: 6px 4px env(safe-area-inset-bottom);
-  background: var(--card-glass);
+  /* solid: a blur behind a fixed bar makes Android redraw the whole page on every scroll */
+  background: var(--card);
   border-top: 1px solid var(--line);
-  backdrop-filter: blur(8px);
 }
 a {
   display: flex;

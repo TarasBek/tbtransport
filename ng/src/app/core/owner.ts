@@ -9,9 +9,17 @@ const IDEAS_MAX = 300;
 export class Owner {
   private readonly sb = inject(SUPABASE);
 
-  async isOwner(): Promise<boolean> {
-    const { data, error } = await this.sb.rpc('is_app_admin');
-    return !error && !!data;
+  private ownerAnswer: Promise<boolean> | null = null;
+  /** asked once per start: it does not change while the app runs */
+  isOwner(): Promise<boolean> {
+    this.ownerAnswer ??= Promise.resolve(this.sb.rpc('is_app_admin')).then(
+      ({ data, error }) => !error && !!data,
+      () => {
+        this.ownerAnswer = null;
+        return false;
+      },
+    );
+    return this.ownerAnswer;
   }
   async stats(): Promise<OwnerStats> {
     const { data, error } = await this.sb.rpc('tb_admin_stats');
