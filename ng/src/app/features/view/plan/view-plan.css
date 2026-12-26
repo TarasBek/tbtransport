@@ -1,0 +1,76 @@
+.tl {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tl li {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.tl li:last-child {
+  border-bottom: 0;
+}
+.bar {
+  width: 4px;
+  flex: none;
+  border-radius: 4px;
+}
+.bar[data-k='trip'] {
+  background: var(--bad);
+}
+.bar[data-k='free'] {
+  background: var(--ok);
+}
+.bar[data-k='off'] {
+  background: var(--mute);
+}
+.d {
+  color: var(--mute);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+.r {
+  margin-top: 2px;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-bold);
+}
+.n {
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.tag {
+  margin-left: var(--sp-1);
+  padding: 2px 7px;
+  border-radius: var(--r-s);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-heavy);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tag[data-k='trip'] {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.tag[data-k='free'] {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.tag[data-k='off'] {
+  background: var(--soft);
+  color: var(--mute);
+}
+.tag[data-k='extra'] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.tag[data-k='now'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.empty {
+  margin: 0;
+  color: var(--mute);
+}

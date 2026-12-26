@@ -1,4 +1,4 @@
-import { joinCodeOf, oauthOf, pushGo, refOf, shouldReload } from './app-links';
+import { mailLinkOf, joinCodeOf, oauthOf, pushGo, refOf, shouldReload } from './app-links';
 
 describe('start addresses and notifications', () => {
   it('reads invite codes like the old app', () => {
@@ -30,4 +30,20 @@ describe('start addresses and notifications', () => {
     expect(shouldReload('aaa', 'aaa', null)).toBe(false);
     expect(shouldReload('dev', 'bbb', null)).toBe(false);
   });
+});
+
+test('an e-mail link: a new password (tokens), a confirmation (code) or an error', () => {
+  const r = mailLinkOf('#access_token=a&refresh_token=r&type=recovery');
+  expect(r).toEqual({
+    tokens: { access_token: 'a', refresh_token: 'r' },
+    code: '',
+    recovery: true,
+    error: '',
+  });
+  expect(mailLinkOf('?code=c1')).toMatchObject({ code: 'c1', recovery: false, tokens: null });
+  expect(mailLinkOf('?error_description=expired#type=recovery')).toMatchObject({
+    error: 'expired',
+    recovery: true,
+  });
+  expect(mailLinkOf(null)).toMatchObject({ code: '', tokens: null, error: '' });
 });

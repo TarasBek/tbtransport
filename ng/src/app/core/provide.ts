@@ -23,6 +23,8 @@ import { DemoPlaces } from './demo-places';
 import { DemoPlannerApi } from './demo-planner';
 import { Backup } from './backup';
 import { DemoBackup } from './demo-backup';
+import { DemoPublicStatus } from './demo-public';
+import { PublicStatus } from './public-status';
 import { DemoOwner } from './demo-owner';
 import { Owner } from './owner';
 import { PlannerApi } from './planner-api';
@@ -52,6 +54,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
       ? [
           { provide: Drive, useClass: DemoDrive },
           { provide: StatusStore, useClass: DemoStatusStore },
+          { provide: PublicStatus, useClass: DemoPublicStatus },
           { provide: Account, useClass: DemoAccount },
           { provide: MeService, useClass: DemoMe },
           { provide: PartsStore, useClass: DemoParts },

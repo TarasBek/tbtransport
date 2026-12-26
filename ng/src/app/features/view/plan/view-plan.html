@@ -1,0 +1,43 @@
+<section class="card">
+  <h2>{{ 'pub.plan' | t }}</h2>
+  @if (items().length) {
+    <ul class="tl">
+      @for (p of items(); track $index) {
+        <li>
+          <span class="bar" [attr.data-k]="p.kind"></span>
+          <div>
+            <div class="d">
+              {{ p.start | tbDate: 'wdm' }}{{ p.end && p.end !== p.start ? ' – ' : ''
+              }}{{ p.end && p.end !== p.start ? (p.end | tbDate: 'wdm') : '' }}
+              <span class="tag" [attr.data-k]="p.kind">{{ tag[p.kind] | t }}</span>
+              @if (p.kind === 'trip' && p.addl === 'yes') {
+                <span class="tag" data-k="extra">+ {{ 'pub.zShort' | t }}</span>
+              }
+              @if (isNow(p)) {
+                <span class="tag" data-k="now">{{ 'pub.current' | t }}</span>
+              }
+            </div>
+            <div class="r">
+              @switch (p.kind) {
+                @case ('trip') {
+                  {{ p.from }} → {{ p.to }}
+                }
+                @case ('off') {
+                  {{ p.note || ('pub.off' | t) }}
+                }
+                @default {
+                  {{ p.from }}
+                }
+              }
+            </div>
+            @if (p.note && p.kind !== 'off') {
+              <div class="n">{{ p.note }}</div>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">{{ 'pub.noPlan' | t }}</p>
+  }
+</section>

@@ -1,13 +1,16 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TB Transport – новий пароль</title><link rel="icon" href="favicon.ico" sizes="32x32"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="touch-icon.png">
-<script src="config.js"></script>
-<script src="shim.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>html,body{margin:0;background:#f3f1ec;font-family:Manrope,system-ui,sans-serif}</style>
+<title>TB Transport</title>
+<link rel="icon" href="favicon.ico" sizes="32x32"><link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>
+/* E-mail links (new password, sign-up confirmation) land here: what they brought is kept for the app,
+   which asks for the new password or says the address is confirmed (index.html#/reset). */
+try { sessionStorage.setItem('tb_mail_link', location.search + location.hash); } catch (e) {}
+location.replace('index.html#/reset');
+</script>
 </head>
 <body></body>
 </html>

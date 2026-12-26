@@ -1,0 +1,86 @@
+@let s = scene();
+@let u = s.u;
+<section class="card">
+  <h2>{{ 'pub.map' | t }}</h2>
+  <svg
+    [class]="'eumap t-' + s.tone"
+    [attr.viewBox]="s.viewBox"
+    preserveAspectRatio="xMidYMid slice"
+    aria-hidden="true"
+  >
+    <rect class="sea" x="-100" y="-100" width="800" height="800" />
+    <path class="land" [attr.d]="land" />
+    @if (s.start && s.end) {
+      @if (s.road) {
+        <path class="halo" [attr.d]="s.all" [attr.stroke-width]="S.halo * u" />
+        <path class="way" [attr.d]="s.all" [attr.stroke-width]="S.roadAll * u" />
+        <path class="went" [attr.d]="s.done" [attr.stroke-width]="S.roadDone * u" />
+      } @else {
+        <path
+          class="line"
+          [attr.d]="s.all"
+          [attr.stroke-width]="S.line * u"
+          [attr.stroke-dasharray]="S.dash * u + ' ' + S.dash * u"
+        />
+        <path class="went" [attr.d]="s.done" [attr.stroke-width]="S.lineDone * u" />
+      }
+      <circle
+        class="a"
+        [attr.cx]="s.start[0]"
+        [attr.cy]="s.start[1]"
+        [attr.r]="S.a * u"
+        [attr.stroke-width]="S.edge * u"
+      />
+      <circle
+        class="b"
+        [attr.cx]="s.end[0]"
+        [attr.cy]="s.end[1]"
+        [attr.r]="S.b * u"
+        [attr.stroke-width]="S.edge * u"
+      />
+      <g [attr.transform]="vanAt()">
+        <path d="M0 5q0-5 5-5h22l11 9v12H0z" />
+        <path class="hole" d="M28 2.5l8 6.5h-8z" />
+        <circle cx="9" cy="22" r="3.6" />
+        <circle cx="30" cy="22" r="3.6" />
+      </g>
+    }
+    @if (s.here; as h) {
+      <circle class="pulse" [attr.cx]="h[0]" [attr.cy]="h[1]" [attr.r]="S.dot * u">
+        <animate
+          attributeName="r"
+          [attr.values]="S.dot * u + ';' + S.pulse * u"
+          dur="2.2s"
+          repeatCount="indefinite"
+        />
+        <animate attributeName="opacity" values=".45;0" dur="2.2s" repeatCount="indefinite" />
+      </circle>
+      <circle
+        class="b"
+        [attr.cx]="h[0]"
+        [attr.cy]="h[1]"
+        [attr.r]="S.dot * u"
+        [attr.stroke-width]="S.edge * u"
+      />
+    }
+    @for (l of s.labels; track $index) {
+      <text
+        [attr.x]="x(l.at, l.anchor)"
+        [attr.y]="l.at[1] + S.lift * u"
+        [attr.font-size]="S.font * u"
+        [attr.text-anchor]="l.anchor"
+        [attr.stroke-width]="S.ring * u"
+      >
+        {{ l.text }}
+      </text>
+    }
+  </svg>
+  @if (s.start) {
+    <p class="hint">
+      {{ (s.road ? 'pub.mapNoteR' : 'pub.mapNote') | t }}
+      @if (s.roadKm) {
+        · {{ s.roadKm }} km
+      }
+    </p>
+  }
+</section>

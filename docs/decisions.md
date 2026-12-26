@@ -147,3 +147,10 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 - Kept on purpose: `shim.js` (with Preact inside), because the public status page and `reset.html` still run on it.
   Removing Preact means rebuilding the public status page in the new app first – next step, so the logists' link
   cannot break in the middle.
+
+## 42. Logists' page and e-mail links in the new app (26.12.2026)
+- The public status link (`?s=` / `?u=`) now opens `#/view` in the new app: hero with the trip progress, map,
+  14 days, plan, «offer a load» by WhatsApp, van, photos, firm, contact – as the old status page, in 8 languages
+  (a visitor without a choice gets the browser's language). `status.html` only forwards (old links keep working).
+- E-mail links (new password, sign-up confirmation) land on `reset.html`, which hands what they brought to `#/reset`.
+- tbtransport-links: its build check now looks for the version tag in `index.html` instead of `shim.js`.

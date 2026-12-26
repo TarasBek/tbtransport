@@ -1,6 +1,6 @@
 /* 👤 Who is signed in. Screens read `user()` and call sign-in / sign-out; they never touch Supabase. */
 import { Injectable, inject, signal, type Signal } from '@angular/core';
-import { oauthOf } from '../lib/app-links';
+import { oauthOf, type MailLink } from '../lib/app-links';
 import { GoogleNative } from '../platform/google';
 import { APP_CONFIG } from './config';
 import { SUPABASE } from './supabase';
@@ -21,6 +21,9 @@ export abstract class Auth {
   abstract signInWithGoogle(role?: Role): Promise<void>;
   abstract signUp(email: string, password: string, role: Role): Promise<SignUp>;
   abstract resetPassword(email: string): Promise<void>;
+  /** signs in with what an e-mail link brought; false when the link is used up */
+  abstract openMailLink(link: MailLink): Promise<boolean>;
+  abstract setPassword(password: string): Promise<void>;
   abstract signOut(): Promise<void>;
 }
 export type Role = 'driver' | 'logist';
@@ -100,6 +103,21 @@ export class SupabaseAuth extends Auth {
     if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length)
       return 'exists';
     return data.session ? 'in' : 'confirm';
+  }
+
+  async openMailLink(link: MailLink): Promise<boolean> {
+    if (link.error) return false;
+    const r = link.tokens
+      ? await this.sb.auth.setSession(link.tokens)
+      : link.code
+        ? await this.sb.auth.exchangeCodeForSession(link.code)
+        : null;
+    return !!r && !r.error;
+  }
+
+  async setPassword(password: string): Promise<void> {
+    const { error } = await this.sb.auth.updateUser({ password });
+    if (error) throw error;
   }
 
   async resetPassword(email: string): Promise<void> {

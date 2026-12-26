@@ -1,0 +1,70 @@
+.eumap {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 0.62;
+  border-radius: var(--r-l);
+  background: var(--map-sea);
+  fill: currentColor;
+}
+.t-free {
+  color: var(--ok);
+}
+.t-busy {
+  color: var(--bad);
+}
+.t-off {
+  color: var(--mute);
+}
+.sea {
+  fill: var(--map-sea);
+}
+.land {
+  fill: var(--map-land);
+  stroke: var(--map-border);
+  stroke-linejoin: round;
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.halo,
+.way,
+.went,
+.line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.halo {
+  stroke: var(--card);
+  opacity: 0.9;
+}
+.way,
+.line {
+  stroke: currentColor;
+  opacity: 0.4;
+}
+.went {
+  stroke: currentColor;
+}
+.a {
+  fill: var(--card);
+  stroke: currentColor;
+}
+.b {
+  stroke: var(--card);
+}
+.pulse {
+  opacity: 0.45;
+}
+.hole {
+  fill: var(--card);
+}
+text {
+  fill: var(--ink);
+  font-family: var(--font);
+  font-weight: var(--fw-heavy);
+  paint-order: stroke;
+  stroke: var(--map-land);
+}
+.hint {
+  margin: var(--sp-2) 0 0;
+}

@@ -1,0 +1,25 @@
+.brand {
+  margin: var(--sp-6) 0 var(--sp-4);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+  text-align: center;
+}
+.hint {
+  margin: 0 0 var(--sp-3);
+  color: var(--mute);
+  line-height: 1.45;
+}
+.ok {
+  margin: 0 0 var(--sp-3);
+  color: var(--ok);
+  font-weight: var(--fw-heavy);
+}
+.gap {
+  height: var(--sp-4);
+}
+.msg {
+  margin: var(--sp-3) 0 0;
+  color: var(--warn);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}

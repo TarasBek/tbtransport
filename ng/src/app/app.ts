@@ -21,7 +21,7 @@ const MENU: readonly (Omit<TabItem, 'label'> & { key: string })[] = [
   { id: 'loads', key: 'nav.loads', icon: 'box', route: '/loads' },
   { id: 'cabinet', key: 'nav.cabinet', icon: 'user', route: '/cabinet' },
 ];
-const NO_MENU = ['/login', '/showcase'];
+const NO_MENU = ['/login', '/showcase', '/view', '/reset'];
 /** a dispatcher has only loads and the cabinet, as in the old app */
 const LOGIST_MENU = ['loads', 'cabinet'];
 

@@ -1,0 +1,44 @@
+/* What all cards of the logists' page share (the look of the old status page). */
+.card {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--card-glass);
+  backdrop-filter: blur(3px);
+}
+h2 {
+  margin: 0 0 var(--sp-3);
+  color: var(--mute);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-heavy);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rows {
+  margin-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-m);
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.k {
+  color: var(--mute);
+}
+.v {
+  font-weight: var(--fw-bold);
+  text-align: right;
+}
+.hint {
+  color: var(--mute);
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}

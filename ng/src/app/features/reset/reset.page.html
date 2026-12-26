@@ -1,0 +1,35 @@
+<h1 class="brand">{{ 'login.title' | t }}</h1>
+<tb-card>
+  @switch (step()) {
+    @case ('wait') {
+      <p class="hint">…</p>
+    }
+    @case ('form') {
+      <p class="hint">{{ 'reset.ask' | t }}</p>
+      <tb-field [label]="'reset.new' | t">
+        <input #p1 type="password" autocomplete="new-password" />
+      </tb-field>
+      <tb-field [label]="'reset.again' | t">
+        <input #p2 type="password" autocomplete="new-password" />
+      </tb-field>
+      <div class="gap"></div>
+      <tb-button wide [busy]="busy()" (pressed)="save(p1.value, p2.value)">{{
+        'reset.save' | t
+      }}</tb-button>
+      @if (msg()) {
+        <p class="msg" role="alert">{{ msg() | t }}</p>
+      }
+    }
+    @case ('used') {
+      <p class="hint">{{ 'reset.used' | t }}</p>
+    }
+    @case ('usedSignup') {
+      <p class="hint">{{ 'reset.usedSignup' | t }}</p>
+      <tb-button wide (pressed)="openApp()">{{ 'reset.open' | t }}</tb-button>
+    }
+    @default {
+      <p class="ok">{{ (step() === 'changed' ? 'reset.changed' : 'reset.confirmed') | t }}</p>
+      <tb-button wide (pressed)="openApp()">{{ 'reset.open' | t }}</tb-button>
+    }
+  }
+</tb-card>

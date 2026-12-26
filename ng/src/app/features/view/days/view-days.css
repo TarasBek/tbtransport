@@ -1,0 +1,59 @@
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--sp-1);
+}
+.dc {
+  padding: var(--sp-2) 0;
+  border-radius: var(--r-m);
+  font-size: var(--fs-xs);
+  line-height: 1.25;
+  text-align: center;
+}
+.dc span {
+  display: block;
+  font-weight: var(--fw-bold);
+  opacity: 0.75;
+  text-transform: uppercase;
+}
+.dc b {
+  display: block;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-heavy);
+}
+[data-m='free'] {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+[data-m='busy'] {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+[data-m='busyend'] {
+  background: linear-gradient(135deg, var(--bad-bg) 50%, var(--ok-bg) 50%);
+  color: var(--ink);
+}
+[data-m='off'] {
+  background: repeating-linear-gradient(135deg, var(--soft) 0 6px, var(--soft-2) 6px 12px);
+  color: var(--mute);
+}
+.td {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  color: var(--mute);
+  font-size: var(--fs-xs);
+}
+.leg i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--sp-1);
+  border-radius: 4px;
+  vertical-align: -1px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}

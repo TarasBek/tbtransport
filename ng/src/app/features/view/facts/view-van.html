@@ -1,0 +1,26 @@
+<section class="card">
+  <h2>{{ 'pub.vehicle' | t }}</h2>
+  <div class="model">{{ vehicle().model }}</div>
+  <div class="rows">
+    @for (r of rows(); track r.key) {
+      <div class="row">
+        <span class="k">{{ r.key | t }}</span><span class="v">{{ r.value }}</span>
+      </div>
+    }
+  </div>
+</section>
+@if (photos().length) {
+  <section class="card">
+    <h2>{{ 'pub.photos' | t }}</h2>
+    <div class="gal">
+      @for (src of photos(); track src) {
+        <button type="button" (click)="big.set(src)">
+          <img [src]="src" alt="" loading="lazy" />
+        </button>
+      }
+    </div>
+  </section>
+}
+@if (big(); as src) {
+  <tb-lightbox [src]="src" (closed)="big.set(null)" />
+}

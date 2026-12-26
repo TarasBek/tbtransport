@@ -11,6 +11,8 @@ class FakeAuth extends Auth {
   signInWithGoogle = vi.fn(async () => undefined);
   signUp = vi.fn(async (): Promise<SignUp> => 'confirm');
   resetPassword = vi.fn(async () => undefined);
+  openMailLink = vi.fn(async () => true);
+  setPassword = vi.fn(async () => undefined);
   signOut = vi.fn(async () => undefined);
 }
 

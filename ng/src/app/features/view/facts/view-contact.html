@@ -1,0 +1,32 @@
+@if (firm().length) {
+  <section class="card">
+    <h2>{{ 'pub.company' | t }}</h2>
+    <div class="rows flat">
+      @for (r of firm(); track r.key) {
+        <div class="row">
+          <span class="k">{{ r.key | t }}</span><span class="v">{{ r.value }}</span>
+        </div>
+      }
+    </div>
+  </section>
+}
+@if (phone()) {
+  <section class="card">
+    <h2>{{ 'pub.contact' | t }}</h2>
+    <div class="btns">
+      <a class="btn wa" [href]="wa()" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn call" [href]="'tel:+' + phone()">{{ 'pub.call' | t }}</a>
+      @if (state().liveUrl) {
+        <a class="btn live" [href]="state().liveUrl" target="_blank" rel="noopener"
+          >📍 {{ 'pub.live' | t }}</a
+        >
+      }
+    </div>
+    <div class="phone">{{ state().phone }}</div>
+    @if (state().speaks.length) {
+      <div class="speaks">
+        🗣 {{ 'pub.speaks' | t }}: <b>{{ state().speaks | join: ' · ' }}</b>
+      </div>
+    }
+  </section>
+}

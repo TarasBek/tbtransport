@@ -5,6 +5,16 @@ import { signedIn } from './core/auth.guard';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'status' },
   {
+    /* the logists' page (public status link): no account needed */
+    path: 'view',
+    loadComponent: () => import('./features/view/view.page').then((m) => m.ViewPage),
+  },
+  {
+    /* where the e-mail links land (new password, confirmed address) */
+    path: 'reset',
+    loadComponent: () => import('./features/reset/reset.page').then((m) => m.ResetPage),
+  },
+  {
     path: 'login',
     loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPage),
   },

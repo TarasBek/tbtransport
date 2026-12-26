@@ -1,0 +1,135 @@
+<section class="card hero">
+  @if (stale()) {
+    <div class="stale">⚠ {{ 'pub.stale' | t }} {{ ago() }}</div>
+  }
+  <span class="pill" [attr.data-s]="eff().status"
+    ><span class="dot"></span>{{ 'pub.' + eff().status | t }}</span
+  >
+  @if (extra() === 'yes') {
+    <div class="zl yes">
+      ✓ {{ 'pub.zYes' | t }}
+      @if (eff().cap) {
+        · {{ 'pub.zFree' | t }}: {{ eff().cap }}
+      }
+    </div>
+  } @else if (extra() === 'no') {
+    <div class="zl no">✕ {{ 'pub.zNo' | t }}</div>
+  }
+
+  @switch (eff().status) {
+    @case ('free') {
+      <div class="big">{{ eff().currentLocation || '—' }}</div>
+      <p class="sub">{{ 'pub.freeNow' | t }}</p>
+      <div class="wait">
+        <div class="radar">
+          <span></span><span></span><span></span>
+          <i>
+            <svg viewBox="0 0 40 26" aria-hidden="true">
+              <path d="M0 5q0-5 5-5h22l11 9v12H0z" />
+              <path class="hole" d="M28 2.5l8 6.5h-8z" />
+              <circle cx="9" cy="22" r="3.6" />
+              <circle cx="30" cy="22" r="3.6" />
+            </svg>
+          </i>
+        </div>
+        <div class="wtxt">
+          {{ 'pub.waiting' | t }}<span class="dots"><i>.</i><i>.</i><i>.</i></span>
+        </div>
+      </div>
+    }
+    @case ('off') {
+      <div class="big">{{ 'pub.backFrom' | t }} {{ eff().backFrom ?? '' | tbDate: 'wdm' }}</div>
+      @if (eff().note) {
+        <p class="sub">{{ eff().note }}</p>
+      }
+    }
+    @default {
+      <div class="big">
+        @if (trip(); as t) {
+          {{ t.from }} → {{ t.to }}
+        } @else {
+          {{ eff().currentLocation || '—' }}
+        }
+      </div>
+      <p class="sub">
+        {{ 'pub.readyIn' | t }} {{ eff().freeCity || '—' }}
+        @if (eff().freeFrom) {
+          · {{ 'pub.from' | t }} {{ eff().freeFrom ?? '' | tbDate: 'wdm'
+          }}{{ eff().freeTime ? ', ' + eff().freeTime : '' }}
+        }
+      </p>
+      @if (trip(); as t) {
+        @if (prog(); as p) {
+          <div class="prog">
+            <div class="pends">
+              <span
+                ><b>{{ t.from }}</b
+                ><small>{{ 'pub.dep' | t }} {{ when(t.startDT) }}</small></span
+              >
+              <span class="r"
+                ><b>{{ t.to }}</b
+                ><small>{{ 'pub.eta' | t }} {{ when(t.endDT) }}</small></span
+              >
+            </div>
+            <div class="ptrack" [style.--p]="percent() + '%'">
+              <div class="pfill"></div>
+              <div class="pvan">
+                <svg viewBox="0 0 40 26" aria-hidden="true">
+                  <path d="M0 5q0-5 5-5h22l11 9v12H0z" />
+                  <path class="hole" d="M28 2.5l8 6.5h-8z" />
+                  <circle cx="9" cy="22" r="3.6" />
+                  <circle cx="30" cy="22" r="3.6" />
+                </svg>
+              </div>
+            </div>
+            <div class="pinfo">
+              @switch (p.phase) {
+                @case ('before') {
+                  {{ 'pub.notYet' | t }} {{ when(t.startDT) }}
+                }
+                @case ('done') {
+                  {{ 'pub.arrived' | t }}
+                }
+                @default {
+                  <b>{{ percent() }} %</b> · {{ 'pub.left' | t }} {{ duration(p.leftMs) }}
+                  @if (p.near) {
+                    · {{ 'pub.near' | t }} {{ p.near }}
+                  }
+                  @if (p.kmToGo !== null) {
+                    · ~{{ p.kmToGo }} km {{ 'pub.toGo' | t }}
+                  }
+                }
+              }
+            </div>
+          </div>
+        }
+      }
+      <div class="rows">
+        @if (!trip() && eff().currentLocation) {
+          <div class="row">
+            <span class="k">{{ 'pub.now' | t }}</span><span class="v">{{
+              eff().currentLocation
+            }}</span>
+          </div>
+        }
+        <div class="row">
+          <span class="k">{{ 'pub.freeIn' | t }}</span><span class="v">{{
+            eff().freeCity || '—'
+          }}</span>
+        </div>
+        @if (eff().freeFrom) {
+          <div class="row">
+            <span class="k">{{ 'pub.freeFrom' | t }}</span>
+            <span class="v"
+              >{{ eff().freeFrom ?? '' | tbDate: 'wdm'
+              }}{{ eff().freeTime ? ', ' + eff().freeTime : '' }}</span
+            >
+          </div>
+        }
+      </div>
+    }
+  }
+  @if (state().note) {
+    <div class="note">{{ state().note }}</div>
+  }
+</section>

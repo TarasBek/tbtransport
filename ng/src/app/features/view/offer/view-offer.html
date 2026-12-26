@@ -1,0 +1,65 @@
+<section class="card" [class.z]="extraRoute()">
+  <h2>{{ (extraRoute() ? 'pub.zTitle' : 'pub.offerTitle') | t }}</h2>
+  @if (extraRoute()) {
+    <p class="zhint">
+      {{ 'pub.zHint' | t: { route: extraRoute() } }}
+      @if (cleanCap()) {
+        {{ 'pub.zFree' | t }}: {{ cleanCap() }}.
+      }
+    </p>
+  }
+  <p class="hint">{{ 'pub.offerHint' | t }}</p>
+  <div class="g2">
+    <tb-town-field
+      field="from"
+      [label]="'pub.oFrom' | t"
+      placeholder="Linz, AT"
+      (changed)="set('from', $event.c)"
+    />
+    <tb-town-field
+      field="to"
+      [label]="'pub.oTo' | t"
+      placeholder="Graz, AT"
+      (changed)="set('to', $event.c)"
+    />
+  </div>
+  @for (pair of pairs; track $index) {
+    <div class="g2">
+      @for (b of pair; track b.key) {
+        <tb-field [label]="b.label | t">
+          <input
+            #i
+            [type]="b.type"
+            [attr.data-o]="b.key"
+            [placeholder]="b.ph"
+            (input)="set(b.key, i.value)"
+          />
+        </tb-field>
+      }
+    </div>
+  }
+  @for (b of single; track b.key) {
+    <tb-field [label]="b.label | t">
+      <input
+        #i
+        type="text"
+        [attr.data-o]="b.key"
+        [placeholder]="b.ph"
+        (input)="set(b.key, i.value)"
+      />
+    </tb-field>
+  }
+  <a
+    class="wa"
+    [class.off]="!ready()"
+    [attr.href]="link()"
+    target="_blank"
+    rel="noopener"
+    (click)="send($event)"
+  >
+    {{ 'pub.oSend' | t }}
+  </a>
+  @if (need()) {
+    <p class="need" role="alert">{{ 'pub.oNeed' | t }}</p>
+  }
+</section>

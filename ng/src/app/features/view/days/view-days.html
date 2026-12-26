@@ -1,0 +1,15 @@
+<section class="card">
+  <h2>{{ 'pub.avail14' | t }}</h2>
+  <div class="strip">
+    @for (d of days(); track d.day; let first = $first) {
+      <div class="dc" [attr.data-m]="d.mark" [class.td]="first">
+        <span>{{ d.wd }}</span><b>{{ d.n }}</b>
+      </div>
+    }
+  </div>
+  <div class="leg">
+    <span><i data-m="free"></i>{{ 'pub.legFree' | t }}</span>
+    <span><i data-m="busy"></i>{{ 'pub.legBusy' | t }}</span>
+    <span><i data-m="off"></i>{{ 'pub.legOff' | t }}</span>
+  </div>
+</section>

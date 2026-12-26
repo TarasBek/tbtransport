@@ -1,0 +1,70 @@
+.model {
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-l);
+  font-weight: var(--fw-heavy);
+}
+.rows {
+  margin-top: var(--sp-2);
+}
+.rows.flat {
+  margin-top: 0;
+  border-top: 0;
+}
+.gal {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--sp-2);
+}
+.gal button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.gal img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-l);
+  object-fit: cover;
+}
+.btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+  border-radius: var(--r-l);
+  font-weight: var(--fw-heavy);
+  text-decoration: none;
+}
+.wa {
+  background: var(--ok);
+  color: var(--on-ink);
+}
+.call {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.live {
+  grid-column: 1 / -1;
+  background: var(--info-bg);
+  color: var(--info);
+}
+.phone,
+.speaks {
+  margin-top: var(--sp-2);
+  color: var(--mute);
+  font-size: var(--fs-s);
+  text-align: center;
+}
+.phone {
+  user-select: all;
+}
+.speaks b {
+  color: var(--ink);
+}

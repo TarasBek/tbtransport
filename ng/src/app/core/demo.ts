@@ -2,6 +2,7 @@
    so the app can be tried without an account and without sending anything anywhere. */
 import { Injectable, signal } from '@angular/core';
 import { Auth, type SignUp, type User } from './auth';
+import { type MailLink } from '../lib/app-links';
 import { Drive } from './drive';
 import { StatusStore } from './status-store';
 import { toStatus } from '../lib/status';
@@ -26,6 +27,13 @@ export class DemoAuth extends Auth {
   }
   async resetPassword(): Promise<void> {
     /* nothing is sent in the demo */
+  }
+  /** the demo «opens» any link that has a code or tokens */
+  async openMailLink(link: MailLink): Promise<boolean> {
+    return !link.error && (!!link.code || !!link.tokens);
+  }
+  async setPassword(): Promise<void> {
+    /* no accounts in the demo */
   }
   async signOut(): Promise<void> {
     this.current.set(null);

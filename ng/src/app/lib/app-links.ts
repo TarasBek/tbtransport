@@ -46,3 +46,24 @@ export function pushGo(d: PushData): PushGo {
 /** a new version on the website: reload once, unless this page is that version already or a test build */
 export const shouldReload = (mine: string, site: string, reloadedFor: string | null): boolean =>
   !!mine && mine !== 'dev' && !!site && site !== mine && reloadedFor !== site;
+
+/** what an e-mail link brought (reset.html: «?code=…» or «#access_token=…&type=recovery», or an error) */
+export interface MailLink {
+  tokens: { access_token: string; refresh_token: string } | null;
+  code: string;
+  recovery: boolean;
+  error: string;
+}
+export function mailLinkOf(saved: string | null | undefined): MailLink {
+  const s = String(saved ?? ''),
+    i = s.indexOf('#');
+  const search = new URLSearchParams(i < 0 ? s : s.slice(0, i)),
+    hash = new URLSearchParams(i < 0 ? '' : s.slice(i + 1));
+  const get = (k: string): string => hash.get(k) ?? search.get(k) ?? '';
+  return {
+    tokens: oauthOf(i < 0 ? '' : s.slice(i)),
+    code: search.get('code') ?? '',
+    recovery: get('type') === 'recovery',
+    error: get('error_description'),
+  };
+}
