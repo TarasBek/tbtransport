@@ -5,7 +5,7 @@ export interface BackupDoc {
   id: string;
   data: unknown;
 }
-export interface BackupFile {
+interface BackupFile {
   app: 'TB Transport';
   version: 1;
   exportedAt: string;

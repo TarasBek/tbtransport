@@ -13,7 +13,9 @@
     "format:check": "prettier --check \"src/**/*.{ts,html,css,json}\" \"tools/*.mjs\" \"e2e/*.ts\"",
     "check:arch": "node tools/check-arch.mjs",
     "check:i18n": "node tools/i18n.mjs --check",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit"
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
+    "check:unused": "knip --no-progress",
+    "check:dupes": "jscpd"
   },
   "private": true,
   "dependencies": {
@@ -43,7 +45,9 @@
     "@types/leaflet": "1.9",
     "angular-eslint": "22.9.0",
     "eslint": "^10.17.0",
+    "jscpd": "^5.4.4",
     "jsdom": "^31.0.0",
+    "knip": "^6.58.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "8.73.0",

@@ -1,7 +1,7 @@
 /* 📦 Shapes of loads as the database functions (supabase/market.sql) return them. Only what the code reads. */
-export type Iso = string;
+type Iso = string;
 
-export interface Stars {
+interface Stars {
   avg?: number;
   n: number;
 }
@@ -12,7 +12,7 @@ export interface Trust {
   cancels?: number;
   pay?: { n: number; ontime: number; late?: number } | null;
 }
-export interface Person {
+interface Person {
   id?: string;
   name?: string;
   vehicle?: string;
@@ -32,7 +32,7 @@ export interface Person {
     vies?: string;
   };
 }
-export interface LoadStop {
+interface LoadStop {
   t: 'l' | 'u';
   label: string;
   date?: Iso;
@@ -67,7 +67,7 @@ export interface Bid {
   busy?: boolean;
   counter?: number | null;
 }
-export interface Invoice {
+interface Invoice {
   no: string;
   date?: Iso;
   total: number;

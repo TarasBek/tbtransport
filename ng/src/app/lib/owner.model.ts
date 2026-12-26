@@ -1,5 +1,5 @@
 /* 🛠 What the app owner sees (database functions tb_admin_stats, tb_firms; table feedback). No money of other people. */
-export interface OwnerTotals {
+interface OwnerTotals {
   users: number;
   new7: number;
   new30: number;

@@ -17,18 +17,18 @@ import {
 
 const inBox = (p: LatLng, b: Box) => p[0] >= b[0] && p[0] <= b[1] && p[1] >= b[2] && p[1] <= b[3];
 
-export const y27 = (now: Date) => now >= new Date(2027, 0, 1);
+const y27 = (now: Date) => now >= new Date(2027, 0, 1);
 /** Croatia: summer tariff June–September */
 export const hrSummer = (now: Date) => now.getMonth() + 1 >= 6 && now.getMonth() + 1 <= 9;
 /** 15.06–15.09 (summer prices of some bridges) */
-export function summer(now: Date): boolean {
+function summer(now: Date): boolean {
   const x = (now.getMonth() + 1) * 100 + now.getDate();
   return x >= 615 && x <= 915;
 }
 export const kmRate = (cfg: PlCfg, cc: string) => cfg.km[cc] ?? KM0[cc] ?? 0;
 export const frMul = (cfg: PlCfg, cc: string) => (cc === 'FR' && cfg.frcls === 2 ? 1.5 : 1);
 
-export function vigOpts(cfg: PlCfg, cc: string, now: Date): [number, number][] | null {
+function vigOpts(cfg: PlCfg, cc: string, now: Date): [number, number][] | null {
   const o = (y27(now) && VIG27[cc]) || VIG0[cc];
   return o ? o.map((x, i): [number, number] => [x[0], cfg.vig[cc + '_' + i] ?? x[1]]) : null;
 }
@@ -94,7 +94,7 @@ export function frEst(R: Route, it: Item) {
   const estKm = Object.values(by).reduce((s, v) => s + v, 0);
   return { est, by, ex, estKm };
 }
-export function frPrice(R: Route, it: Item, cfg: PlCfg): number {
+function frPrice(R: Route, it: Item, cfg: PlCfg): number {
   const e = frEst(R, it),
     c = cfg.frcls === 2 ? 1 : 0;
   return e.ex.reduce((s, g) => s + g.c[c], 0) + (e.estKm > 3 ? e.est * frMul(cfg, 'FR') : 0);
@@ -113,7 +113,7 @@ export function itEst(R: Route, it: Item) {
   });
   return { a, b, by };
 }
-export const itPrice = (R: Route, it: Item, cfg: PlCfg) => {
+const itPrice = (R: Route, it: Item, cfg: PlCfg) => {
   const e = itEst(R, it);
   return Math.round((cfg.itcls === 2 ? e.b : e.a) * 10) / 10;
 };
@@ -140,7 +140,7 @@ export function plEst(R: Route, it: Item) {
   });
   return { zl, parts };
 }
-export const plPrice = (R: Route, it: Item) => plEst(R, it).zl * PLN;
+const plPrice = (R: Route, it: Item) => plEst(R, it).zl * PLN;
 
 /** Spain: autopista rate × km */
 export function esEst(R: Route, it: Item, cfg: PlCfg) {

@@ -7,7 +7,7 @@ import { SUPABASE } from './supabase';
 /** the role the old app reads to build its menu (shared key) */
 export const ROLE_KEY = 'tb_role';
 
-export interface MeFirm {
+interface MeFirm {
   vies?: string;
   ins?: string;
   addr?: string;

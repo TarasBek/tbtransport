@@ -3,7 +3,7 @@
 import { vrDef } from './expenses';
 import { isoDate } from './dates';
 
-export interface ATrip {
+interface ATrip {
   date: string;
   price: number;
   km: number;
@@ -12,7 +12,7 @@ export interface ATrip {
   from: string;
   to: string;
 }
-export interface AExp {
+interface AExp {
   date: string;
   cat: string;
   amount: number;

@@ -25,7 +25,7 @@ export const allAvoided = (p: Plan) =>
 
 export const dAuto = (p: Plan) => p.cfg.dmode !== 'fix';
 /** diesel at the pump in a country, €/l */
-export function dPrice(p: Plan, cc: string): number {
+function dPrice(p: Plan, cc: string): number {
   if (!dAuto(p)) return p.cfg.diesel || 0;
   return p.cfg.dp?.[cc] ?? DP[cc] ?? DPX[cc] ?? 2.05;
 }

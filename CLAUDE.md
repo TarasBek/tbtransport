@@ -60,6 +60,8 @@ npm run lint             # ESLint + angular-eslint
 npm run format           # Prettier (format:check in CI)
 npm run check:arch       # structure rules
 npm run check:i18n       # every key in 8 languages
+npm run check:unused     # Knip: unused files, exports, packages
+npm run check:dupes      # jscpd: copied code at most 3 %
 npm run typecheck
 ```
 

@@ -32,7 +32,7 @@ export function plzQ(v: string): { q: string; cc: string } | null {
   return { q: m[2], cc: cc ?? '' };
 }
 
-export function hitLabel(h: TtHit): string {
+function hitLabel(h: TtHit): string {
   const a = h.address ?? {},
     cc = a.countryCode ? ', ' + a.countryCode : '';
   if (h.poi?.name) return h.poi.name + ', ' + (a.freeformAddress ?? '');

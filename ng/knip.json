@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["src/**/*.spec.ts", "e2e/**/*.e2e.ts", "tools/*.mjs"],
+  "project": ["src/**/*.ts", "e2e/**/*.ts", "tools/*.mjs"],
+  "ignoreDependencies": ["playwright-core", "@angular-eslint/builder"]
+}

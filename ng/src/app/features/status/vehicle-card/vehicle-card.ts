@@ -4,20 +4,7 @@ import { type Firm, type StatusState, type Vehicle } from '../../../lib/status';
 import { Field } from '../../../shared/field/field';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 
-export const LANGS_SPOKEN = [
-  'DE',
-  'EN',
-  'UA',
-  'RU',
-  'PL',
-  'IT',
-  'FR',
-  'CZ',
-  'SK',
-  'HU',
-  'RO',
-  'HR',
-];
+const LANGS_SPOKEN = ['DE', 'EN', 'UA', 'RU', 'PL', 'IT', 'FR', 'CZ', 'SK', 'HU', 'RO', 'HR'];
 type VKey = keyof Vehicle;
 const SIZES: VKey[][] = [
   ['payload', 'volume'],

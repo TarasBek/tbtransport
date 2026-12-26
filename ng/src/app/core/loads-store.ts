@@ -8,7 +8,7 @@ import { Auth } from './auth';
 import { OfflineDb } from './offline-db';
 import { SUPABASE } from './supabase';
 
-export interface FreeMe {
+interface FreeMe {
   place?: string;
   until?: string;
 }

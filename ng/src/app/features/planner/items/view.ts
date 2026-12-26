@@ -61,7 +61,7 @@ function kmBuy(f: Fmt, it: Item): BuyLink[] {
   return [pay, tollGuru(f)];
 }
 
-export function buyLinks(f: Fmt, p: Plan, it: Item): BuyLink[] {
+function buyLinks(f: Fmt, p: Plan, it: Item): BuyLink[] {
   if (it.kind === 'km') return [...kmBuy(f, it), ...viaMichelin(f, p, it)];
   const b = it.kind === 'vig' ? BUY[it.cc] : it.sp ? SPBUY[it.sp.id] : undefined;
   const own = b

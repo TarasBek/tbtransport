@@ -4,7 +4,7 @@ import { type LoadPlace } from './load-place';
 import { type Load } from './loads.model';
 import { parseNum } from './money';
 
-export interface FormStop {
+interface FormStop {
   t: 'l' | 'u';
   place: LoadPlace | null;
   date: string;

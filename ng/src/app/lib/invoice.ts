@@ -1,9 +1,10 @@
 /* 🧾 Invoice money for a carrier: which VAT applies, the sums, the next number. Plain functions (no UI), tested in ng/src/app/lib/invoice.spec.ts. */
 
-export const EU =
-  'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
+const EU = 'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(
+  ' ',
+);
 /** standard VAT rate of each EU country, % */
-export const VAT_STD: Record<string, number> = {
+const VAT_STD: Record<string, number> = {
   AT: 20,
   DE: 19,
   PL: 23,
@@ -34,7 +35,7 @@ export const VAT_STD: Record<string, number> = {
 };
 
 /** why this rate: small business, reverse charge, client outside the EU, or the seller's standard rate */
-export type VatKind = 'small' | 'reverse' | 'nonEu' | 'std';
+type VatKind = 'small' | 'reverse' | 'nonEu' | 'std';
 export interface VatRule {
   rate: number;
   kind: VatKind;

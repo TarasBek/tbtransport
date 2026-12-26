@@ -42,7 +42,7 @@ export function netOfTrip(
 /** road distance is about a quarter longer than the straight line */
 export const ROAD_FACTOR = 1.25;
 /** average speed of a van on a long trip, km/h */
-export const VAN_KMH = 70;
+const VAN_KMH = 70;
 /** minutes to a place `straightKm` away (straight line) – a quick estimate without a route request */
 export const etaMinutes = (straightKm: number): number =>
   Math.round(((straightKm * ROAD_FACTOR) / VAN_KMH) * 60);

@@ -17,7 +17,7 @@ import {
 import { nice } from './frtoll';
 import { PLN, SP0 } from './tariffs';
 
-export type Tr = (key: string, params?: Record<string, string | number>) => string;
+type Tr = (key: string, params?: Record<string, string | number>) => string;
 export interface Fmt {
   t: Tr;
   locale: string;

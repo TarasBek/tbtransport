@@ -5,7 +5,7 @@ import { Card } from '../../../shared/card/card';
 import { FilePick } from '../../../shared/file-pick/file-pick';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 
-export const MAX_PHOTOS = 4;
+const MAX_PHOTOS = 4;
 const SIDE = 1200;
 const QUALITY = 0.72;
 

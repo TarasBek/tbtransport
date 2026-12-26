@@ -110,6 +110,12 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
     (toll-road km that are not vignette roads × the country rate; vignettes named, not counted), one TomTom request per
     load, kept in `tb_toll2` (shared with the old app, newest 300). The «how was it counted» window shows km by country.
 
+38. **Knip and jscpd now run in CI for the new app** (`npm run check:unused`, `npm run check:dupes`, limit 3 %; now
+    1.4 %). Exports nobody used were made local; `gmapQ` stays exported because the old trips page uses it.
+    The rest of step 5 (deleting the old app and Preact) waits for the switch (33).
+39. **«What's new» window not moved:** its list describes the old app's updates. The new app can start its own list
+    when it is switched on.
+
 ## Old bugs found (not fixed in the old app – for the owner)
 - **Planner, saved routes:** the old page saves detours without their version (`v`), so every opened route
   looks for all its detours again (TomTom calls) and shows «changed». The new app saves `v: 2`; the old page reads

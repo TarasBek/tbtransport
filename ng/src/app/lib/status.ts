@@ -45,7 +45,7 @@ export interface RouteLine {
   km: number;
   min: number;
 }
-export type Light = 'free' | 'soon' | 'busy';
+type Light = 'free' | 'soon' | 'busy';
 export type DayMark = 'free' | 'busy' | 'off';
 export interface StatusState {
   name: string;
@@ -73,7 +73,7 @@ export interface StatusState {
   routes: Record<string, RouteLine>;
 }
 
-export const BLANK_VEHICLE: Vehicle = {
+const BLANK_VEHICLE: Vehicle = {
   model: '',
   payload: '',
   length: '',
@@ -141,7 +141,7 @@ export function addDays(day: string, n: number): string {
 const dtOf = (date: string, time: string | undefined, def: string): Date | null =>
   date ? new Date(date + 'T' + (time || def) + ':00') : null;
 
-export interface Trip {
+interface Trip {
   from: string;
   to: string;
   startDT: Date | null;

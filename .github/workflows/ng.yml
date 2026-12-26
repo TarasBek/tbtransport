@@ -30,6 +30,10 @@ jobs:
         run: npm run check:i18n
       - name: Types
         run: npm run typecheck
+      - name: Unused files, exports and packages (Knip)
+        run: npm run check:unused
+      - name: Copied code at most 3 % (jscpd)
+        run: npm run check:dupes
       - name: Unit tests
         run: npm test
       - name: Build (real and demo)

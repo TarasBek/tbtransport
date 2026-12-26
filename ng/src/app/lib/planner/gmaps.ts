@@ -51,7 +51,7 @@ function corner(co: LatLng[], ia: number, ib: number, at: (i: number) => number)
 }
 
 /** Google builds its OWN fastest road between points, so the longest gaps (≥ 120 km) get route points; ≤ 3 on a phone */
-export function fillWps(co: LatLng[], i0: number, i1: number, wp: LatLng[], max = 3): LatLng[] {
+function fillWps(co: LatLng[], i0: number, i1: number, wp: LatLng[], max = 3): LatLng[] {
   if (i1 - i0 < 2) return wp.slice(0, max);
   const cum = [0];
   for (let i = i0 + 1; i <= i1; i++) cum.push(cum[cum.length - 1] + hav(co[i - 1], co[i]));
@@ -78,14 +78,14 @@ export interface Ends {
   via: Place | null;
 }
 /** the user's via point and the points that keep Google out of a country, in route order */
-export function wps(p: Plan, e: Ends): LatLng[] {
+function wps(p: Plan, e: Ends): LatLng[] {
   const R = p.route;
   return [...(e.via ? [e.via.g] : []), ...(R.xwp ?? [])].sort(
     (a, b) => nearIdx(R.co, a) - nearIdx(R.co, b),
   );
 }
 
-export type GmKind = 'one' | 'n' | 'a';
+type GmKind = 'one' | 'n' | 'a';
 /** a link: what it is (normal / avoiding tolls), the stretch it avoids, its part number */
 export interface GmLink {
   k: GmKind;

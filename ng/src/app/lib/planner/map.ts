@@ -5,7 +5,7 @@ import { coveredBy, detOf, ownDetour } from './plan';
 import { thin } from './geo';
 
 /** Web-Mercator into the coordinates of the Europe outline */
-export function proj(g: LatLng): [number, number] {
+function proj(g: LatLng): [number, number] {
   const r = Math.PI / 180,
     S0 = 639.5499514278786;
   return [
@@ -13,7 +13,7 @@ export function proj(g: LatLng): [number, number] {
     -S0 * Math.log(Math.tan(Math.PI / 4 + (g[0] * r) / 2)) + 937.5216028501393,
   ];
 }
-export const pathD = (pts: LatLng[]) =>
+const pathD = (pts: LatLng[]) =>
   'M' +
   pts
     .map((p) => {
@@ -22,8 +22,7 @@ export const pathD = (pts: LatLng[]) =>
     })
     .join('L');
 
-export type SegKind = 'vig' | 'sp' | 'km';
-export interface MapSeg {
+interface MapSeg {
   it: Item;
   d: string;
   /** avoided (drawn faint and dashed) */

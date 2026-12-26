@@ -29,7 +29,7 @@ export interface TtRouteArgs {
 /** asks TomTom for routes; every function that needs routes gets this, so tests can fake it */
 export type RouteFn = (args: TtRouteArgs) => Promise<TtFeature[]>;
 
-export type ItemKind = 'vig' | 'sp' | 'km';
+type ItemKind = 'vig' | 'sp' | 'km';
 export interface Item {
   id: string;
   kind: ItemKind;

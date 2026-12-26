@@ -13,13 +13,13 @@ export interface Party {
   vies: string;
   gisa: string;
 }
-export interface DocPlace {
+interface DocPlace {
   label: string;
   addr: string;
   date?: string | null;
   time?: string | null;
 }
-export interface DocStop {
+interface DocStop {
   type: 'l' | 'u';
   label: string;
   addr?: string;
@@ -42,7 +42,7 @@ export interface OrderDoc {
   priv?: string;
   ok: { logist: string; driver: string | null };
 }
-export interface InvoiceLine {
+interface InvoiceLine {
   text: string;
   net: number;
 }
@@ -87,7 +87,6 @@ export interface EcmrDoc {
   note?: string;
   sigs: { sender?: Signature; receiver?: Signature };
 }
-export type DocKind = 'order' | 'invoice' | 'ecmr';
 export type AnyDoc =
   | { kind: 'order'; doc: OrderDoc }
   | { kind: 'invoice'; doc: InvoiceDoc }

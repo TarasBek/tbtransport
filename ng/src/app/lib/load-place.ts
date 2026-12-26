@@ -78,7 +78,7 @@ const ISO3: Record<string, string> = {
   AZE: 'AZ',
 };
 export const cc2 = (c: string): string => (c && c.length === 3 ? (ISO3[c] ?? c.slice(0, 2)) : c);
-export const anorm = (s: string): string =>
+const anorm = (s: string): string =>
   String(s || '')
     .toLowerCase()
     .normalize('NFD')

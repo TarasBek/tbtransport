@@ -3,7 +3,7 @@
 import { buildXlsx, colName, excelDate, S, type Cell, type CellObj, type Sheet } from './xlsx';
 
 type Data = Record<string, unknown> & { date: string };
-export interface Row {
+interface Row {
   id: string;
   data: Data;
 }
@@ -228,7 +228,7 @@ function expenseSheet(o: ReportIn, E: Row[]): { sheet: Sheet } & ExpSums {
   };
 }
 
-export function reportSheets(o: ReportIn): { trips: number; exps: number; sheets: Sheet[] } {
+function reportSheets(o: ReportIn): { trips: number; exps: number; sheets: Sheet[] } {
   const T = inPeriod(o, o.trips),
     E = inPeriod(o, o.exps),
     t = tripSheet(o, T),

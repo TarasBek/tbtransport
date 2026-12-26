@@ -1,0 +1,9 @@
+{
+  "path": ["src/app"],
+  "minLines": 8,
+  "minTokens": 70,
+  "threshold": 3,
+  "reporters": ["consoleFull"],
+  "silent": true,
+  "ignore": ["**/*.spec.ts", "**/*.json"]
+}
