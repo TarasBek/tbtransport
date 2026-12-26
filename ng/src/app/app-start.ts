@@ -13,6 +13,10 @@ import { MeService } from './core/me';
 import { MyPlace } from './core/my-place';
 import { OfflineDb, type QueueOp } from './core/offline-db';
 import { SiteVersion } from './core/site-version';
+import { AppIdeas, AppNews } from './app-news';
+import { Background, loadLiveTexts } from './core/background';
+import { LoadsStore } from './core/loads-store';
+import { type Load } from './lib/loads.model';
 import { joinCodeOf, refOf } from './lib/app-links';
 import { AppLinks } from './platform/app-links';
 
@@ -42,6 +46,10 @@ export class AppStart {
   private readonly place = inject(MyPlace);
   private readonly backup = inject(Backup);
   private readonly version = inject(SiteVersion);
+  private readonly news = inject(AppNews);
+  private readonly ideas = inject(AppIdeas);
+  private readonly bg = inject(Background);
+  private readonly loads = inject(LoadsStore);
   private started = '';
 
   /** before sign-in: an invite code in the address is kept for later; new versions are checked */
@@ -61,15 +69,20 @@ export class AppStart {
     void this.takeQueue(uid);
     void this.joinLinks();
     void this.push.start();
+    void this.ideas.start(uid);
     void this.me.load().then(
       () => this.afterMe(),
       () => null,
     );
     setTimeout(
-      () => void this.push.setup().catch(() => undefined),
+      () =>
+        void this.whatsNew(logist())
+          .then(() => this.push.setup())
+          .catch(() => undefined),
       LATER.push,
-    ); /* why: ask after the screen is there */
+    ); /* why: ask after the screen is there, one question after another */
     setTimeout(() => void this.place.send(false).catch(() => null), LATER.place);
+    setTimeout(() => (logist() ? undefined : void this.keepLoadLive()), LATER.place);
     setInterval(() => void this.place.send(false).catch(() => null), PLACE_EVERY_MS);
     const copy = () => (logist() ? undefined : void this.backup.auto());
     setTimeout(
@@ -81,6 +94,24 @@ export class AppStart {
       setTimeout(() => void this.place.send(false).catch(() => null), LATER.visible);
       setTimeout(copy, LATER.visible);
     });
+  }
+
+  /** a load still in the vehicle after a restart: the dispatcher keeps seeing the driver (as the old app) */
+  private async keepLoadLive(): Promise<void> {
+    if (!this.bg.available || (await this.bg.runs().catch(() => true))) return;
+    const mine = await this.loads.rpc<Load[]>('tb_loads_mine').catch(() => []);
+    if ((mine ?? []).some((l) => !l.own && l.status === 'loaded'))
+      await this.bg
+        .start(
+          loadLiveTexts((k) => this.i18n.t(k)),
+          true,
+        )
+        .catch(() => undefined);
+  }
+
+  /** «what's new», not on the logists' page or the e-mail link page */
+  private whatsNew(logist: boolean): Promise<void> {
+    return /^\/(view|reset)/.test(this.router.url) ? Promise.resolve() : this.news.show(logist);
   }
 
   /** changes not sent yet that came from the old address (handoff) join the queue */

@@ -332,5 +332,12 @@
   "reset.confirmed": "E-Mail bestätigt ✓",
   "reset.open": "App öffnen",
   "reset.used": "Dieser Link ist abgelaufen oder wurde schon benutzt. Öffne die App, tippe erneut auf „Passwort vergessen“ und folge der neuen E-Mail.",
-  "reset.usedSignup": "Dieser Link funktioniert nicht mehr. Melde dich einfach in der App an – wenn die E-Mail schon bestätigt ist, klappt es."
+  "reset.usedSignup": "Dieser Link funktioniert nicht mehr. Melde dich einfach in der App an – wenn die E-Mail schon bestätigt ist, klappt es.",
+  "news.title": "Neu in TB Transport",
+  "news.ng.look": "✨ Die App wurde neu gebaut: schneller, auf allen Seiten im gleichen Stil, mit dunklem Design und 8 Sprachen.",
+  "news.ng.view": "🔗 Auch die Statusseite für Disponenten ist neu: Karte, 14 Tage, Planung und „Ladung anbieten“ per WhatsApp. Der Link bleibt gleich.",
+  "news.ng.login": "🔑 Nichts geht verloren: Alle Einträge, Fotos und Einstellungen sind da. Wenn etwas nicht stimmt, schreib uns über „Ideen“ im Kabinett.",
+  "own.newIdea": "💡 Eine neue Idee",
+  "own.newIdeaFrom": "💡 Eine neue Idee von {who}",
+  "own.look": "Ansehen"
 }

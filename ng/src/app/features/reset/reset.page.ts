@@ -10,7 +10,7 @@ import { Field } from '../../shared/field/field';
 import { TPipe } from '../../shared/pipes/t.pipe';
 
 /** reset.html keeps what the link brought here (its ?… and #…) */
-export const MAIL_LINK_KEY = 'tb_mail_link';
+const MAIL_LINK_KEY = 'tb_mail_link';
 const MIN_PASSWORD = 6;
 type Step = 'wait' | 'form' | 'confirmed' | 'changed' | 'used' | 'usedSignup';
 

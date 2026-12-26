@@ -5,7 +5,7 @@ import { type MapScene } from '../../../lib/eu-map';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 
 /* sizes in map units (× scene.u) */
-export const SIZE = {
+const SIZE = {
   halo: 5,
   roadAll: 2.2,
   roadDone: 3.2,

@@ -143,6 +143,9 @@ export class DemoOwner extends Owner {
       ins_until: '2027-06-30',
     },
   ];
+  override watchIdeas(): void {
+    /* nobody sends ideas in the demo */
+  }
   override async isOwner(): Promise<boolean> {
     return true;
   }

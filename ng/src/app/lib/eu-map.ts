@@ -19,13 +19,13 @@ const PAD_ROUTE = 1.25;
 const PAD_LINE = 1.5;
 const PAD_Y = 1.7;
 
-export type Pt = [number, number];
-export const euPoint = (g: LatLng): Pt => {
+type Pt = [number, number];
+const euPoint = (g: LatLng): Pt => {
   const r = Math.PI / 180;
   return [SCALE * g[1] * r + X0, -SCALE * Math.log(Math.tan(Math.PI / 4 + (g[0] * r) / 2)) + Y0];
 };
 
-export interface MapLabel {
+interface MapLabel {
   at: Pt;
   text: string;
   anchor: 'start' | 'end';

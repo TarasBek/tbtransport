@@ -12,7 +12,7 @@ import { formatEur0, parseNum } from '../../lib/money';
 import { Dialogs } from '../../shared/dialog/dialogs';
 import { Router } from '@angular/router';
 import { MeService } from '../../core/me';
-import { Background } from '../../core/background';
+import { Background, loadLiveTexts } from '../../core/background';
 
 const MAX_STARS = 5;
 const GOOD_STARS = 4;
@@ -165,18 +165,13 @@ export class LoadFlows {
       ok: this.t('grp.bgAsk.ok'),
       cancel: this.t('grp.bgAsk.no'),
     });
-    if (ok) await this.act(() => this.bg.start(this.liveTexts(), true));
-  }
-  private liveTexts(): Record<string, string> {
-    return {
-      title: this.t('loads.live.notify'),
-      body: this.t('loads.live.notifyBody'),
-      stop: this.t('grp.bg.stop'),
-      chBg: this.t('grp.bg.chBg'),
-      chNear: this.t('grp.bg.chNear'),
-      near: this.t('grp.bg.near1') + ': {name}, ~{km} km',
-      nearBody: this.t('grp.bg.nearBody'),
-    };
+    if (ok)
+      await this.act(() =>
+        this.bg.start(
+          loadLiveTexts((k) => this.t(k)),
+          true,
+        ),
+      );
   }
 
   /** who of my fleet drives the load: the driver gets the trip without the price */

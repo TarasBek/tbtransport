@@ -332,5 +332,12 @@
   "reset.confirmed": "Correo confirmado ✓",
   "reset.open": "Abrir la app",
   "reset.used": "Este enlace ha caducado o ya se usó. Abre la app, pulsa otra vez «Olvidé la contraseña» y sigue el nuevo correo.",
-  "reset.usedSignup": "Este enlace ya no funciona. Prueba a entrar en la app: si el correo ya está confirmado, funcionará."
+  "reset.usedSignup": "Este enlace ya no funciona. Prueba a entrar en la app: si el correo ya está confirmado, funcionará.",
+  "news.title": "Novedades de TB Transport",
+  "news.ng.look": "✨ La app se ha renovado: más rápida, con el mismo aspecto en todas las pantallas, tema oscuro y 8 idiomas.",
+  "news.ng.view": "🔗 La página de estado para los cargadores también es nueva: mapa, 14 días, plan y «Ofrecer una carga» por WhatsApp. El enlace es el mismo.",
+  "news.ng.login": "🔑 No se ha perdido nada: todos los registros, fotos y ajustes siguen ahí. Si algo no se ve bien, escríbenos desde «Ideas» en el Gabinete.",
+  "own.newIdea": "💡 Una idea nueva",
+  "own.newIdeaFrom": "💡 Una idea nueva de {who}",
+  "own.look": "Ver"
 }

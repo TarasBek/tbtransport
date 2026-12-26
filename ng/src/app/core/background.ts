@@ -15,6 +15,17 @@ const HEX = 16;
 const hex = (b: Uint8Array): string =>
   Array.from(b, (x) => x.toString(HEX).padStart(2, '0')).join('');
 
+/** the notification texts while a load is in the vehicle (t = translate) */
+export const loadLiveTexts = (t: (key: string) => string): Record<string, string> => ({
+  title: t('loads.live.notify'),
+  body: t('loads.live.notifyBody'),
+  stop: t('grp.bg.stop'),
+  chBg: t('grp.bg.chBg'),
+  chNear: t('grp.bg.chNear'),
+  near: t('grp.bg.near1') + ': {name}, ~{km} km',
+  nearBody: t('grp.bg.nearBody'),
+});
+
 @Injectable({ providedIn: 'root' })
 export class Background {
   private readonly sb = inject(SUPABASE);

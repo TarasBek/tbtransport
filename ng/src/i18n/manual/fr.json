@@ -332,5 +332,12 @@
   "reset.confirmed": "E-mail confirmé ✓",
   "reset.open": "Ouvrir l’appli",
   "reset.used": "Ce lien a expiré ou a déjà été utilisé. Ouvre l’appli, appuie encore sur « Mot de passe oublié » et suis le nouvel e-mail.",
-  "reset.usedSignup": "Ce lien ne fonctionne plus. Essaie simplement de te connecter dans l’appli – si l’e-mail est déjà confirmé, ça marchera."
+  "reset.usedSignup": "Ce lien ne fonctionne plus. Essaie simplement de te connecter dans l’appli – si l’e-mail est déjà confirmé, ça marchera.",
+  "news.title": "Quoi de neuf dans TB Transport",
+  "news.ng.look": "✨ L’appli a été refaite : plus rapide, le même style partout, un thème sombre et 8 langues.",
+  "news.ng.view": "🔗 La page de statut pour les affréteurs est nouvelle aussi : carte, 14 jours, planning et « Proposer un chargement » par WhatsApp. Le lien reste le même.",
+  "news.ng.login": "🔑 Rien n’est perdu : toutes les entrées, photos et réglages sont là. Si quelque chose cloche, écris-nous via « Idées » dans le Cabinet.",
+  "own.newIdea": "💡 Une nouvelle idée",
+  "own.newIdeaFrom": "💡 Une nouvelle idée de {who}",
+  "own.look": "Voir"
 }

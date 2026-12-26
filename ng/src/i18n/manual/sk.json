@@ -332,5 +332,12 @@
   "reset.confirmed": "E-mail potvrdený ✓",
   "reset.open": "Otvoriť aplikáciu",
   "reset.used": "Odkaz vypršal alebo už bol použitý. Otvor aplikáciu, ťukni znova na „Zabudnuté heslo“ a pokračuj podľa nového e-mailu.",
-  "reset.usedSignup": "Odkaz už nefunguje. Skús sa jednoducho prihlásiť v aplikácii – ak je e-mail už potvrdený, pôjde to."
+  "reset.usedSignup": "Odkaz už nefunguje. Skús sa jednoducho prihlásiť v aplikácii – ak je e-mail už potvrdený, pôjde to.",
+  "news.title": "Čo je nové v TB Transport",
+  "news.ng.look": "✨ Aplikácia je prerobená: rýchlejšia, s rovnakým vzhľadom na všetkých obrazovkách, tmavým motívom a 8 jazykmi.",
+  "news.ng.view": "🔗 Stránka stavu pre dispečerov je tiež nová: mapa, 14 dní, plán a „Ponúknuť náklad“ cez WhatsApp. Odkaz zostáva rovnaký.",
+  "news.ng.login": "🔑 Nič sa nestratilo: všetky záznamy, fotky aj nastavenia ostali. Ak niečo nesedí, napíš nám cez „Nápady“ v Kabinete.",
+  "own.newIdea": "💡 Nový nápad",
+  "own.newIdeaFrom": "💡 Nový nápad od {who}",
+  "own.look": "Zobraziť"
 }

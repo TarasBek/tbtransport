@@ -18,6 +18,16 @@ export class Owner {
     if (error) throw error;
     return data as OwnerStats;
   }
+  /** a new idea from another user, as it comes (e-mail of the sender) */
+  watchIdeas(me: string, onNew: (email: string) => void): void {
+    this.sb
+      .channel('feedback-' + crypto.randomUUID())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'feedback' }, (p) => {
+        const row = p.new as { user_id?: string; email?: string };
+        if (row.user_id !== me) onNew(row.email ?? '');
+      })
+      .subscribe();
+  }
   async openIdeas(): Promise<number> {
     const { count } = await this.sb
       .from('feedback')

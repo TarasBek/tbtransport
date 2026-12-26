@@ -8,7 +8,7 @@ import { type Effective, type Firm, type PlanItem, type StatusState, type Vehicl
 
 const DAY_MS = 86_400_000;
 /** a straight line is about this much shorter than the road */
-export const ROAD_FACTOR = 1.25;
+const ROAD_FACTOR = 1.25;
 /** the nearest town counts only this close, km */
 const NEAR_KM = 36;
 /** only the bigger towns (the list starts with them) are looked at for «near» */
@@ -48,7 +48,7 @@ export function roadAt(r: Road, share: number): { pt: LatLng; i: number } {
 }
 
 /** «Linz, AT» of the nearest bigger town, '' when none is close */
-export function nearestTown(list: readonly City[], pt: LatLng): string {
+function nearestTown(list: readonly City[], pt: LatLng): string {
   let best: City | null = null,
     bd = NEAR_KM;
   for (let i = 0; i < NEAR_SCAN && i < list.length; i++) {
