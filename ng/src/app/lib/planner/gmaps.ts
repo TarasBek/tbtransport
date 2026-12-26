@@ -86,24 +86,53 @@ function wps(p: Plan, e: Ends): LatLng[] {
 }
 
 type GmKind = 'one' | 'n' | 'a';
+/** one part of the road, for any navigation app (`nav.ts`) */
+interface Leg {
+  a: LatLng;
+  b: LatLng;
+  /** points that keep the app on the planned road */
+  wp: LatLng[];
+  /** the user's own stop on this part */
+  via: LatLng | null;
+}
 /** a link: what it is (normal / avoiding tolls), the stretch it avoids, its part number */
 export interface GmLink {
   k: GmKind;
   u: string;
+  leg: Leg;
   n: number;
   it?: Item;
   vig?: boolean;
   last?: boolean;
 }
+/** points on a toll-free part, for the apps that cannot avoid tolls themselves */
+const FREE_POINTS = 6;
+/** the detour between its two borders */
+function freeStretch(d: Detour): LatLng[] {
+  const a = d.bIn ? closest(d.pts, d.bIn) : 0,
+    b = d.bOut ? closest(d.pts, d.bOut) : d.pts.length - 1;
+  return d.pts.slice(a, b + 1);
+}
+/** `n` points evenly inside a stretch, without its ends */
+function spread(pts: LatLng[], n: number): LatLng[] {
+  if (pts.length <= n * 2) return [];
+  return Array.from({ length: n }, (_, k) => pts[Math.round(((k + 1) * pts.length) / (n + 1))]);
+}
 /** the route in parts: to the border on normal roads, from the border without tolls, and so on */
+const roadLink = (k: 'one' | 'n', n: number, leg: Leg): GmLink => ({
+  k,
+  n,
+  leg,
+  u: gmUrl(leg.a, leg.b, leg.wp),
+});
 export function gmLinks(p: Plan, e: Ends): GmLink[] {
   const R = p.route,
     co = R.co,
     av = avList(p);
-  if (!av.length)
-    return [
-      { k: 'one', n: 0, u: gmUrl(e.from.g, e.to.g, fillWps(co, 0, co.length - 1, wps(p, e))) },
-    ];
+  if (!av.length) {
+    const wp = fillWps(co, 0, co.length - 1, wps(p, e));
+    return [roadLink('one', 0, { a: e.from.g, b: e.to.g, wp, via: e.via?.g ?? null })];
+  }
   const viaPos = e.via ? nearIdx(co, e.via.g) : -1,
     out: GmLink[] = [];
   let cur = e.from.g,
@@ -122,22 +151,20 @@ export function gmLinks(p: Plan, e: Ends): GmLink[] {
       : d.i1 >= co.length - 1
         ? e.to.g
         : co[d.i1];
-    const wp = viaPos > curIdx && viaPos < d.i0 && e.via ? [e.via.g] : [];
-    out.push({ k: 'n', n: part++, it, vig, u: gmUrl(cur, A, fillWps(co, curIdx, d.i0, wp)) });
+    const via = viaPos > curIdx && viaPos < d.i0 && e.via ? e.via.g : null;
+    const wp = fillWps(co, curIdx, d.i0, via ? [via] : []);
+    out.push({ ...roadLink('n', part++, { a: cur, b: A, wp, via }), it, vig });
     const last = B === e.to.g;
-    out.push({ k: 'a', n: part++, it, vig, last, u: gmAvoidUrl(A, B, [], 't') });
+    const free = { a: A, b: B, wp: spread(freeStretch(d), FREE_POINTS), via: null };
+    out.push({ k: 'a', n: part++, it, vig, last, leg: free, u: gmAvoidUrl(A, B, [], 't') });
     cur = B;
     curIdx = d.i1;
     if (last) end = true;
   }
   if (!end) {
-    const wp2 = viaPos > curIdx && e.via ? [e.via.g] : [];
-    out.push({
-      k: 'n',
-      n: part,
-      last: true,
-      u: gmUrl(cur, e.to.g, fillWps(co, curIdx, co.length - 1, wp2)),
-    });
+    const via = viaPos > curIdx && e.via ? e.via.g : null;
+    const wp = fillWps(co, curIdx, co.length - 1, via ? [via] : []);
+    out.push({ ...roadLink('n', part, { a: cur, b: e.to.g, wp, via }), last: true });
   }
   return out;
 }
@@ -152,28 +179,26 @@ function closest(pts: LatLng[], g: LatLng): number {
   });
   return a;
 }
-/** whole road in one link: the border points + 2 points on each toll-free stretch (≤ 9 points) */
-export function gmWholeUrl(p: Plan, e: Ends): string {
+/** points for the whole road in one link: the borders + `free` points on each toll-free stretch (≤ `max` points) */
+export function wholePoints(p: Plan, e: Ends, free: number, max: number): LatLng[] {
   const R = p.route,
     wp: LatLng[] = [];
   const viaPos = e.via ? nearIdx(R.co, e.via.g) : -1;
   let viaDone = !e.via;
   for (const it of avList(p)) {
-    const d = p.det[it.id] as Detour,
-      pts = d.pts;
+    const d = p.det[it.id] as Detour;
     if (!viaDone && e.via && viaPos < d.i0) {
       wp.push(e.via.g);
       viaDone = true;
     }
-    const a = d.bIn ? closest(pts, d.bIn) : 0,
-      b = d.bOut ? closest(pts, d.bOut) : pts.length - 1;
     if (d.bIn) wp.push(d.bIn);
-    if (b - a > 6)
-      wp.push(pts[a + Math.round((b - a) / 3)], pts[a + Math.round(((b - a) * 2) / 3)]);
+    wp.push(...spread(freeStretch(d), free));
     if (d.bOut && !d.toEnd) wp.push(d.bOut);
   }
   if (!viaDone && e.via) wp.push(e.via.g);
   wp.push(...(R.xwp ?? []));
   wp.sort((x, y) => nearIdx(R.co, x) - nearIdx(R.co, y));
-  return gmUrl(e.from.g, e.to.g, wp.slice(0, 9));
+  return wp.slice(0, max);
 }
+export const gmWholeUrl = (p: Plan, e: Ends): string =>
+  gmUrl(e.from.g, e.to.g, wholePoints(p, e, 2, 9));

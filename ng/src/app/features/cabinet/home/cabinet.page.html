@@ -94,6 +94,16 @@
         }
       </select>
     </label>
+    @if (me()?.role !== 'logist') {
+      <label class="row static">
+        <span class="i" aria-hidden="true">🧭</span><span class="t">{{ 'cab.nav' | t }}</span>
+        <select data-f="nav" #navIn (change)="nav.set(navIn.value)">
+          @for (a of navApps; track a[0]) {
+            <option [value]="a[0]" [selected]="a[0] === nav.app()">{{ a[1] }}</option>
+          }
+        </select>
+      </label>
+    }
     <button type="button" class="row" (click)="enablePush()">
       <span class="i" aria-hidden="true">🔔</span
       ><span class="t"

@@ -3,6 +3,7 @@ import { calcRoute } from './calc';
 import { detour, PlannerError } from './detour';
 import { fakeFeature, fakeRoutes } from './fake-route.spec-util';
 import { gmLinks, gmUrl, gmWholeUrl } from './gmaps';
+import { asNavApp, mapyUrl, mapyWholeUrl, partUrl, wazeUrl } from './nav';
 import { DEFAULT_CFG, isDet, type Place, type Plan, type Route } from './model';
 import { packRoute, unpackRoute } from './pack';
 import { mapView } from './map';
@@ -89,7 +90,30 @@ describe('planner: detours', () => {
     expect(gmUrl([1, 2], [3, 4], [])).toBe(
       'https://www.google.com/maps/dir/?api=1&origin=1.00000,2.00000&destination=3.00000,4.00000&travelmode=driving',
     );
+    const free = decodeURIComponent(partUrl('mapy', L[1]));
+    expect(free).toContain('waypoints='); /* led over the toll-free road by points */
+    expect(partUrl('google', L[1])).toBe(L[1].u);
+    expect(partUrl('waze', L[2])).toBe(wazeUrl(lyon.g));
+    const whole = new URL(mapyWholeUrl(p1, e)).searchParams.get('waypoints')?.split(';') ?? [];
+    expect(whole.length).toBeGreaterThan(4);
+    expect(whole.length).toBeLessThanOrEqual(15);
     expect(mapView(p1).segs.find((s) => s.it.id === 'v_AT')?.det).toBeTruthy();
+  });
+});
+
+describe('planner: links for navigation apps', () => {
+  it('Mapy.com wants «lon,lat» and at most 15 points', () => {
+    const u = new URL(mapyUrl([48.2, 16.37], [45.76, 4.84], Array(20).fill([47, 11])));
+    expect(u.origin + u.pathname).toBe('https://mapy.com/fnc/v1/route');
+    expect(u.searchParams.get('start')).toBe('16.37000,48.20000');
+    expect(u.searchParams.get('end')).toBe('4.84000,45.76000');
+    expect(u.searchParams.get('waypoints')?.split(';')).toHaveLength(15);
+  });
+  it('Waze gets the destination; an unknown choice means Google Maps', () => {
+    expect(wazeUrl([45.76, 4.84])).toBe('https://waze.com/ul?ll=45.76000%2C4.84000&navigate=yes');
+    expect(asNavApp('waze')).toBe('waze');
+    expect(asNavApp('x')).toBe('google');
+    expect(asNavApp(null)).toBe('google');
   });
 });
 

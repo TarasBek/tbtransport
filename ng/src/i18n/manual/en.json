@@ -342,5 +342,12 @@
   "backup.row": "Backup",
   "own.heroHint": "Users and activity – only you see this",
   "cab.settingsHint": "theme, language, data",
-  "profile.inviteRow": "Invite people"
+  "profile.inviteRow": "Invite people",
+  "cab.nav": "Navigation app",
+  "pl.gm.one": "📍 Open in {app}",
+  "pl.mapy.partsHint": "📍 Mapy.com: to the border on normal roads, from the border through points of the toll-free detour. At the border – open the next button.",
+  "pl.mapy.note": "A link cannot turn on «avoid tolls» in Mapy.com; it is led through points on the toll-free road. Check the route before you leave.",
+  "pl.waze.hint": "Waze gets only the destination and picks the road itself from where you are now.",
+  "pl.waze.free": "To go around toll roads, turn on avoiding tolls in the Waze settings.",
+  "pl.waze.stop": "📍 First to {place}"
 }

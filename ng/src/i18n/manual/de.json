@@ -342,5 +342,12 @@
   "backup.row": "Sicherung",
   "own.heroHint": "Nutzer und Aktivität – nur du siehst das",
   "cab.settingsHint": "Design, Sprache, Daten",
-  "profile.inviteRow": "Leute einladen"
+  "profile.inviteRow": "Leute einladen",
+  "cab.nav": "Navi-App",
+  "pl.gm.one": "📍 In {app} öffnen",
+  "pl.mapy.partsHint": "📍 Mapy.com: bis zur Grenze auf normalen Straßen, ab der Grenze über Punkte der mautfreien Umfahrung. An der Grenze – den nächsten Knopf öffnen.",
+  "pl.mapy.note": "Per Link lässt sich in Mapy.com „Maut vermeiden“ nicht einschalten; es wird über Punkte der mautfreien Straße geführt. Prüfe die Route vor der Abfahrt.",
+  "pl.waze.hint": "Waze bekommt nur das Ziel und wählt den Weg von deinem Standort selbst.",
+  "pl.waze.free": "Um Mautstraßen zu umfahren, schalte in den Waze-Einstellungen das Vermeiden von Maut ein.",
+  "pl.waze.stop": "📍 Zuerst nach {place}"
 }

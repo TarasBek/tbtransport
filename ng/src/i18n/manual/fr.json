@@ -342,5 +342,12 @@
   "backup.row": "Sauvegarde",
   "own.heroHint": "Utilisateurs et activité – visible par toi seul",
   "cab.settingsHint": "thème, langue, données",
-  "profile.inviteRow": "Inviter des gens"
+  "profile.inviteRow": "Inviter des gens",
+  "cab.nav": "Appli de navigation",
+  "pl.gm.one": "📍 Ouvrir dans {app}",
+  "pl.mapy.partsHint": "📍 Mapy.com : jusqu’à la frontière par la route normale, puis par les points du détour sans péage. À la frontière – ouvre le bouton suivant.",
+  "pl.mapy.note": "Un lien ne peut pas activer « éviter les péages » dans Mapy.com ; il est guidé par des points sur la route sans péage. Vérifie l’itinéraire avant de partir.",
+  "pl.waze.hint": "Waze reçoit seulement la destination et choisit la route depuis ta position actuelle.",
+  "pl.waze.free": "Pour contourner les péages, active l’évitement des péages dans les réglages de Waze.",
+  "pl.waze.stop": "📍 D’abord à {place}"
 }

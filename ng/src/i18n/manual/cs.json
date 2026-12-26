@@ -342,5 +342,12 @@
   "backup.row": "Záloha",
   "own.heroHint": "Uživatelé a aktivita – vidíš jen ty",
   "cab.settingsHint": "motiv, jazyk, data",
-  "profile.inviteRow": "Pozvat lidi"
+  "profile.inviteRow": "Pozvat lidi",
+  "cab.nav": "Navigace",
+  "pl.gm.one": "📍 Otevřít v {app}",
+  "pl.mapy.partsHint": "📍 Mapy.com: k hranici běžnou cestou, od hranice přes body bezplatné objížďky. Na hranici otevři další tlačítko.",
+  "pl.mapy.note": "Odkaz neumí v Mapy.com zapnout „vyhnout se placeným silnicím“; vede přes body na bezplatné cestě. Před odjezdem trasu zkontroluj.",
+  "pl.waze.hint": "Waze dostane jen cíl a cestu z místa, kde teď jsi, vybere samo.",
+  "pl.waze.free": "Chceš-li objet placené silnice, zapni to v nastavení Waze.",
+  "pl.waze.stop": "📍 Nejdřív do {place}"
 }

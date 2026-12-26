@@ -342,5 +342,12 @@
   "backup.row": "Kopia zapasowa",
   "own.heroHint": "Użytkownicy i aktywność – widzisz tylko ty",
   "cab.settingsHint": "motyw, język, dane",
-  "profile.inviteRow": "Zaproś ludzi"
+  "profile.inviteRow": "Zaproś ludzi",
+  "cab.nav": "Nawigacja",
+  "pl.gm.one": "📍 Otwórz w {app}",
+  "pl.mapy.partsHint": "📍 Mapy.com: do granicy zwykłą drogą, od granicy przez punkty bezpłatnego objazdu. Na granicy – otwórz następny przycisk.",
+  "pl.mapy.note": "Link nie włącza w Mapy.com opcji „unikaj opłat”; prowadzi przez punkty na bezpłatnej drodze. Sprawdź trasę przed wyjazdem.",
+  "pl.waze.hint": "Waze dostaje tylko cel i sam wybiera drogę z miejsca, w którym jesteś.",
+  "pl.waze.free": "Aby ominąć płatne drogi, włącz w ustawieniach Waze unikanie opłat.",
+  "pl.waze.stop": "📍 Najpierw do {place}"
 }

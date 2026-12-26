@@ -17,7 +17,8 @@ test('TomTom calculateRoute only gets route types it knows', () => {
   for (const f of ['www/track.html', ...APP]) {
     const s = read(f);
     for (const m of s.matchAll(/calculateRoute[^\n]{0,400}?routeType[=:]\s*'?([a-z]+)/g)) assert.ok(OK.has(m[1]), `${f}: routeType ${m[1]}`);
-    for (const m of s.matchAll(/routeType=([a-z]+)/g)) assert.ok(OK.has(m[1]), `${f}: routeType=${m[1]}`);
+    /* «car_fast_traffic» is the Mapy.com link of the planner (nav.ts), not TomTom */
+    for (const m of s.matchAll(/routeType=(?!car_fast_traffic\b)([a-z]+)/g)) assert.ok(OK.has(m[1]), `${f}: routeType=${m[1]}`);
   }
 });
 

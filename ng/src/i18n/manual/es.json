@@ -342,5 +342,12 @@
   "backup.row": "Copia de seguridad",
   "own.heroHint": "Usuarios y actividad – solo lo ves tú",
   "cab.settingsHint": "tema, idioma, datos",
-  "profile.inviteRow": "Invitar a gente"
+  "profile.inviteRow": "Invitar a gente",
+  "cab.nav": "App de navegación",
+  "pl.gm.one": "📍 Abrir en {app}",
+  "pl.mapy.partsHint": "📍 Mapy.com: hasta la frontera por la carretera normal, desde la frontera por los puntos del desvío sin peajes. En la frontera, abre el botón siguiente.",
+  "pl.mapy.note": "Un enlace no puede activar «evitar peajes» en Mapy.com; se guía por puntos de la carretera sin peaje. Revisa la ruta antes de salir.",
+  "pl.waze.hint": "Waze recibe solo el destino y elige la ruta desde donde estás ahora.",
+  "pl.waze.free": "Para evitar los peajes, activa esa opción en los ajustes de Waze.",
+  "pl.waze.stop": "📍 Primero a {place}"
 }

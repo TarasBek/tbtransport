@@ -193,3 +193,10 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
   the sum or date is missing, a second try uses more contrast; a photo lying on its side is turned.
 - No new APK. The document scanner itself still gives at most 2200 px (`TbDocScanPlugin.java`): raising it for
   very long receipts would need a new APK.
+
+## 48. Choice of the navigation app (26.12.2026)
+- Planner links open in Google Maps (default), Mapy.com or Waze. The choice (`tb_nav`, on the phone like the
+  theme) is in Cabinet → Settings and beside the links. Addresses are made in `lib/planner/nav.ts`.
+- Mapy.com links have no «avoid tolls», so toll-free parts go through up to 6 points of the detour (15 points at
+  most in one link). Waze takes only a destination: each part and the user's stop is its own button, no whole road.
+- Trips and loads still open Google Maps.

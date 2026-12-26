@@ -22,6 +22,7 @@ export const KEYS = {
   loadsKm: 'tb_mk_km',
   loadsFilters: 'tb_mk_f',
   loadTolls: 'tb_toll2',
+  navApp: 'tb_nav',
   plCfg: 'rp_cfg',
   plFrom: 'rp_from',
   plTo: 'rp_to',

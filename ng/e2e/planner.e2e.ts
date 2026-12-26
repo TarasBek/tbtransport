@@ -87,3 +87,34 @@ test('planner: last places come back, settings change the diesel, English and da
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('planner: the route opens in the chosen navigation app, the Cabinet keeps the choice', async () => {
+  const { page, errors, close } = await open('/planner');
+  await route(page);
+  const one = page.locator('a[data-gm="one"]');
+  assert.match((await one.getAttribute('href')) ?? '', /google\.com\/maps/);
+  const choice = page.locator('tb-pl-gm select[data-f="nav"]');
+  await choice.selectOption('mapy');
+  await page.getByText('Відкрити в Mapy.com').waitFor();
+  assert.match((await one.getAttribute('href')) ?? '', /^https:\/\/mapy\.com\/fnc\/v1\/route/);
+  await page.locator('[data-av="v_AT"]').click();
+  await eventually(async () => assert.ok((await page.locator('a[data-gm="a"]').count()) >= 1));
+  await page
+    .locator('tb-pl-route')
+    .screenshot({ path: path.join(SHOTS, 'planner-nav-uk-light.png') });
+  await choice.selectOption('waze');
+  await eventually(async () => assert.equal(await page.locator('a[data-gm="whole"]').count(), 0));
+  assert.match(
+    (await page.locator('a[data-gm="a"]').first().getAttribute('href')) ?? '',
+    /^https:\/\/waze\.com\/ul/,
+  );
+  await page.goto(page.url().replace('/planner', '/cabinet'));
+  await page.getByText('Налаштування').click();
+  assert.equal(await page.locator('select[data-f="nav"]').inputValue(), 'waze');
+  await page.locator('select[data-f="nav"]').selectOption('google');
+  await page.reload();
+  await page.getByText('Налаштування').click();
+  assert.equal(await page.locator('select[data-f="nav"]').inputValue(), 'google');
+  assert.deepEqual(errors, []);
+  await close();
+});

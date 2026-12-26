@@ -8,10 +8,12 @@ import { Drive } from '../../../core/drive';
 import { errorCode, isNetworkError } from '../../../core/errors';
 import { I18n, LANGS, type Lang } from '../../../core/i18n';
 import { MeService } from '../../../core/me';
+import { NavChoice } from '../../../core/nav-app';
 import { StatusStore } from '../../../core/status-store';
 import { Theme, type ThemePref } from '../../../core/theme';
 import { analyticsData, range, sum } from '../../../lib/analytics';
 import { formatEur0 } from '../../../lib/money';
+import { NAV_APPS } from '../../../lib/planner/nav';
 import { AppUpdate } from '../../../app-update';
 import { Device } from '../../../platform/device';
 import { Links } from '../../../platform/links';
@@ -61,6 +63,8 @@ export class CabinetPage {
     THEME_ICONS.map(([v, icon]) => ({ value: v, icon, label: this.i18n.t('theme.' + v) })),
   );
   protected readonly owner = inject(OwnerSummary);
+  protected readonly nav = inject(NavChoice);
+  protected readonly navApps = NAV_APPS;
   protected readonly langs = LANGS;
   protected readonly lang = this.i18n.lang;
   protected readonly profit = computed(() => {
