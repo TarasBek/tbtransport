@@ -89,7 +89,7 @@ export class StatusStore {
   private linkFor(uid: string, token: string | null): string {
     const base = this.cfg.linkBaseUrl.replace(/\/$/, '');
     const q = token ? 's=' + encodeURIComponent(token) : 'u=' + uid;
-    return base ? base + '/?' + q : '../status.html?' + q;
+    return base ? base + '/?' + q : 'status.html?' + q;
   }
 
   private uid(): string {
