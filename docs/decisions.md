@@ -183,3 +183,13 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 
 ## 46. «What's new» removed (26.12.2026)
 - The owner asked on 25.12 to remove the «What's new» window once the migration is done; it is done, so it is gone.
+
+## 47. Better receipt reading (26.12.2026)
+- The owner reported wrong values. `lib/receipt.ts` is now split into `lib/receipt/` and picks the total by points
+  (a word like «Summe», the card payment repeating it, litres × price, net + VAT) instead of the first matching row.
+- Fixed on the way: «20,00%» was read as 0 %, «Summe inkl. MwSt» was skipped, «zł» / «Kč» / «úhradě» were never
+  matched, the price of a litre could become litres, the first date won even when it was not the purchase.
+- Text is recognised from a picture of up to 3200 px (was 2000 px); Google Drive still gets the 2000 px one. When
+  the sum or date is missing, a second try uses more contrast; a photo lying on its side is turned.
+- No new APK. The document scanner itself still gives at most 2200 px (`TbDocScanPlugin.java`): raising it for
+  very long receipts would need a new APK.
