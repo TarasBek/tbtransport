@@ -41,3 +41,11 @@ jobs:
         run: sleep 20
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: Update tbtransport.online at once (the phone app opens it; its own timer is often late)
+        env:
+          LINKS_TOKEN: ${{ secrets.LINKS_TOKEN }}
+        run: |
+          if [ -z "$LINKS_TOKEN" ]; then echo "no LINKS_TOKEN secret: tbtransport.online waits for its timer"; exit 0; fi
+          curl -fsS -X POST -H "Authorization: Bearer $LINKS_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/TarasBek/tbtransport-links/actions/workflows/pages.yml/dispatches \
+            -d '{"ref":"main"}'

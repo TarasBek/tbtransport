@@ -173,3 +173,10 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
   server's rows are the same.
 - «Is this the owner» is asked once per start; the owner's numbers in the Cabinet are kept for 2 minutes.
 - The tab bar has a solid background: a blur behind a fixed bar makes Android redraw the page on scroll.
+
+## 45. tbtransport.online right after publishing (26.12.2026)
+- The phone app opens tbtransport.online (github.io forwards there). Its timer (every 15 min) is in practice
+  run by GitHub only every few hours, so changes reached phones very late.
+- `build.yml` now starts the tbtransport-links build at the end of every publish, when the secret
+  `LINKS_TOKEN` exists (the owner adds it: a fine-grained token for TarasBek/tbtransport-links with
+  «Actions: read and write»). Without it, Claude starts that build by hand after each publish.
