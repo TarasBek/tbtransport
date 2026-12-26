@@ -89,6 +89,16 @@ html[data-theme='dark'] {
 
 * {
   box-sizing: border-box;
+  /* no blue flash on Android when something is tapped */
+  -webkit-tap-highlight-color: transparent;
+}
+/* a ring only when moving with the keyboard, not after a tap */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 html,
