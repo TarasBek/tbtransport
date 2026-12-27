@@ -46,12 +46,12 @@
       ><small>{{ 'cab.partsHint' | t }}</small></a
     >
     @if (owner.on()) {
-      <tb-owner-tiles [ideas]="owner.ideas()" [firms]="owner.firms()" />
+      <tb-owner-tiles [ideas]="owner.ideas()" [firms]="owner.firms()" [errors]="owner.errors()" />
     }
   </div>
 } @else if (owner.on()) {
   <div class="tiles">
-    <tb-owner-tiles [ideas]="owner.ideas()" [firms]="owner.firms()" />
+    <tb-owner-tiles [ideas]="owner.ideas()" [firms]="owner.firms()" [errors]="owner.errors()" />
   </div>
 }
 

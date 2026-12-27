@@ -435,5 +435,13 @@
   "pl.q.copied": "Copié ✓",
   "pl.q.copyFail": "Copie impossible – sélectionne le texte.",
   "pl.q.plan": "Itinéraire exact dans le planificateur",
-  "pl.q.hm": "{h} h {m} min"
+  "pl.q.hm": "{h} h {m} min",
+  "own.row.errors": "Erreurs",
+  "own.er.hint": "Ce qui a échoué chez les utilisateurs en 60 jours. Sans les coupures d’internet.",
+  "own.er.copy": "Copier pour Claude",
+  "own.er.head": "Erreurs des utilisateurs de TB Transport :",
+  "own.er.count": "{n} fois · personnes : {u}",
+  "own.er.more": "Détails",
+  "own.er.fixed": "Corrigé",
+  "own.er.none": "Aucune erreur"
 }

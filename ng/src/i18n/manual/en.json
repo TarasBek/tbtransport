@@ -435,5 +435,13 @@
   "pl.q.copied": "Copied ✓",
   "pl.q.copyFail": "Could not copy – select the text by hand.",
   "pl.q.plan": "Exact route in the planner",
-  "pl.q.hm": "{h} h {m} min"
+  "pl.q.hm": "{h} h {m} min",
+  "own.row.errors": "Errors",
+  "own.er.hint": "What broke for users in the last 60 days. Without connection problems.",
+  "own.er.copy": "Copy for Claude",
+  "own.er.head": "Errors of TB Transport users:",
+  "own.er.count": "{n} times · people: {u}",
+  "own.er.more": "Details",
+  "own.er.fixed": "Fixed",
+  "own.er.none": "No errors"
 }

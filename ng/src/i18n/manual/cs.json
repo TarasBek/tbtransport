@@ -435,5 +435,13 @@
   "pl.q.copied": "Zkopírováno ✓",
   "pl.q.copyFail": "Nešlo zkopírovat – označ text ručně.",
   "pl.q.plan": "Přesná trasa v plánovači",
-  "pl.q.hm": "{h} h {m} min"
+  "pl.q.hm": "{h} h {m} min",
+  "own.row.errors": "Chyby",
+  "own.er.hint": "Co se uživatelům pokazilo za 60 dní. Bez výpadků internetu.",
+  "own.er.copy": "Kopírovat pro Claude",
+  "own.er.head": "Chyby uživatelů TB Transport:",
+  "own.er.count": "{n}× · lidí: {u}",
+  "own.er.more": "Podrobnosti",
+  "own.er.fixed": "Opraveno",
+  "own.er.none": "Žádné chyby"
 }

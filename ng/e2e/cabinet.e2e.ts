@@ -139,6 +139,12 @@ test('cabinet: the owner sees statistics, ideas and firm checks', async () => {
   await page.locator('[data-firm="f1"]').getByRole('button', { name: 'Підтвердити' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Підтвердити' }).click();
   await page.getByText('Нових заявок немає.').waitFor();
+  await page.goBack();
+  await page.locator('[data-x="errors"]', { hasText: '1 нових' }).click();
+  await page.locator('[data-error="e1"]', { hasText: 'людей: 2' }).waitFor();
+  await page.screenshot({ path: '../docs/new/owner-errors-uk-light.png', fullPage: true });
+  await page.getByRole('button', { name: /Виправлено/ }).click();
+  await page.locator('p.hint', { hasText: 'Помилок немає' }).waitFor();
   assert.deepEqual(errors, []);
   await close();
 });

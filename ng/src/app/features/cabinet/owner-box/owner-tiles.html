@@ -10,3 +10,9 @@
     ideas() ? ('own.new' | t: { n: ideas() }) : ('own.fromUsers' | t)
   }}</small>
 </a>
+<a class="tile" routerLink="/cabinet/errors" data-x="errors">
+  <span class="ti" aria-hidden="true">🐞</span><b>{{ 'own.row.errors' | t }}</b
+  ><small [class.new]="errors()">{{
+    errors() ? ('own.new' | t: { n: errors() }) : ('own.er.none' | t)
+  }}</small>
+</a>

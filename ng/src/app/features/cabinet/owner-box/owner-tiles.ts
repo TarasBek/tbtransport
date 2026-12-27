@@ -1,4 +1,4 @@
-/* 👑 Two more tiles for the owner: firms to check and ideas from users (with counts, red when waiting). */
+/* 👑 Three more tiles for the owner: firms to check, ideas and errors of users (with counts, red when waiting). */
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TPipe } from '../../../shared/pipes/t.pipe';
@@ -14,4 +14,5 @@ import { TPipe } from '../../../shared/pipes/t.pipe';
 export class OwnerTiles {
   readonly ideas = input(0);
   readonly firms = input(0);
+  readonly errors = input(0);
 }

@@ -435,5 +435,13 @@
   "pl.q.copied": "Skopírované ✓",
   "pl.q.copyFail": "Nedalo sa skopírovať – označ text ručne.",
   "pl.q.plan": "Presná trasa v plánovači",
-  "pl.q.hm": "{h} h {m} min"
+  "pl.q.hm": "{h} h {m} min",
+  "own.row.errors": "Chyby",
+  "own.er.hint": "Čo sa používateľom pokazilo za 60 dní. Bez výpadkov internetu.",
+  "own.er.copy": "Kopírovať pre Claude",
+  "own.er.head": "Chyby používateľov TB Transport:",
+  "own.er.count": "{n}× · ľudí: {u}",
+  "own.er.more": "Podrobnosti",
+  "own.er.fixed": "Opravené",
+  "own.er.none": "Žiadne chyby"
 }

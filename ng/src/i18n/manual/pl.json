@@ -435,5 +435,13 @@
   "pl.q.copied": "Skopiowano ✓",
   "pl.q.copyFail": "Nie udało się skopiować – zaznacz tekst.",
   "pl.q.plan": "Dokładna trasa w planerze",
-  "pl.q.hm": "{h} h {m} min"
+  "pl.q.hm": "{h} h {m} min",
+  "own.row.errors": "Błędy",
+  "own.er.hint": "Co psuło się u użytkowników przez 60 dni. Bez problemów z internetem.",
+  "own.er.copy": "Kopiuj dla Claude",
+  "own.er.head": "Błędy użytkowników TB Transport:",
+  "own.er.count": "{n} razy · osób: {u}",
+  "own.er.more": "Szczegóły",
+  "own.er.fixed": "Naprawione",
+  "own.er.none": "Brak błędów"
 }

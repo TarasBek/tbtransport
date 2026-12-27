@@ -1,0 +1,45 @@
+<a class="back" routerLink="/cabinet">‹ {{ 'nav.cabinet' | t }}</a>
+<h1 class="title">🐞 {{ 'own.row.errors' | t }}</h1>
+<p class="sub">{{ 'own.er.hint' | t }}</p>
+@if (err()) {
+  <tb-card
+    ><p class="bad">{{ err() | t }}</p></tb-card
+  >
+} @else if (list(); as L) {
+  @if (L.length) {
+    <tb-button wide (pressed)="copy()">📋 {{ 'own.er.copy' | t }}</tb-button>
+    <div class="gap"></div>
+  }
+  @if (msg()) {
+    <p class="msg" role="status">{{ msg() | t }}</p>
+  }
+  <tb-card>
+    @for (x of L; track x.sig) {
+      <div class="idea" [attr.data-error]="x.sig">
+        <span class="hint">{{ x.page }} · {{ when(x.last_at) }}</span>
+        <p>{{ x.msg }}</p>
+        <div class="chips">
+          <span class="warn">{{ 'own.er.count' | t: { n: x.n, u: x.who.length } }}</span>
+          @if (x.device) {
+            <span>{{ x.device }}</span>
+          }
+          <span>{{ x.ver }}</span>
+        </div>
+        <details>
+          <summary>{{ 'own.er.more' | t }}</summary>
+          <span class="hint">{{ x.who.join(', ') }}</span>
+          <pre class="stack">{{ x.stack }}</pre>
+        </details>
+        <div class="acts">
+          <tb-button kind="secondary" (pressed)="fixed(x)">✓ {{ 'own.er.fixed' | t }}</tb-button>
+        </div>
+      </div>
+    } @empty {
+      <p class="hint">{{ 'own.er.none' | t }}</p>
+    }
+  </tb-card>
+} @else {
+  <tb-card
+    ><p class="hint">{{ 'common.loading' | t }}</p></tb-card
+  >
+}

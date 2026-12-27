@@ -249,3 +249,12 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
   position to the unloading, never the way back. The price is € per loaded km (kept on the phone) or typed.
 - Times count a 45-minute break every 4.5 h and 7 h of sleep after 10 h of driving.
 - A new kind of message is read wrong? Add it to `offer.spec.ts` first, then the rule.
+
+## 55. Errors of users for the owner (27.12.2026)
+- The owner wants to see what breaks for his users: Cabinet → «Errors». Own table instead of an outside service
+  (`supabase/errors.sql`): free, no new company in the privacy policy, only three functions, the list only for `app_admins`.
+- Reported: unexpected errors (`AppErrorHandler`) and errors shown with a code (`errorCode`). Not: no internet, refusals the
+  database raises on purpose, anything before sign-in. Same error once per start of the app; 60 days.
+- `lib/error-report.ts` cuts e-mails, long numbers, ids and refused values. Wrong results without an error are not seen
+  this way: those come as «Ideas».
+- A pasted message in the planner now takes the position anew every time.

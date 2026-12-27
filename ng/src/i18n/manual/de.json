@@ -435,5 +435,13 @@
   "pl.q.copied": "Kopiert ✓",
   "pl.q.copyFail": "Kopieren ging nicht – markiere den Text.",
   "pl.q.plan": "Genaue Route im Planer",
-  "pl.q.hm": "{h} Std. {m} Min."
+  "pl.q.hm": "{h} Std. {m} Min.",
+  "own.row.errors": "Fehler",
+  "own.er.hint": "Was bei Nutzern in den letzten 60 Tagen nicht ging. Ohne Verbindungsprobleme.",
+  "own.er.copy": "Für Claude kopieren",
+  "own.er.head": "Fehler der Nutzer von TB Transport:",
+  "own.er.count": "{n}-mal · Personen: {u}",
+  "own.er.more": "Details",
+  "own.er.fixed": "Behoben",
+  "own.er.none": "Keine Fehler"
 }

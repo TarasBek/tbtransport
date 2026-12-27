@@ -27,7 +27,9 @@ import { Backup } from './backup';
 import { DemoBackup } from './demo-backup';
 import { DemoPublicStatus } from './demo-public';
 import { PublicStatus } from './public-status';
+import { DemoErrors } from './demo-errors';
 import { DemoOwner } from './demo-owner';
+import { ErrorReports } from './error-reports';
 import { Owner } from './owner';
 import { PlannerApi } from './planner-api';
 import { LoadPlaces } from './load-places';
@@ -71,6 +73,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
           { provide: PlannerApi, useClass: DemoPlannerApi },
           { provide: Backup, useClass: DemoBackup },
           { provide: Owner, useClass: DemoOwner },
+          { provide: ErrorReports, useClass: DemoErrors },
         ]
       : []),
     provideAppInitializer(() => {

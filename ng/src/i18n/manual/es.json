@@ -435,5 +435,13 @@
   "pl.q.copied": "Copiado ✓",
   "pl.q.copyFail": "No se pudo copiar: selecciona el texto.",
   "pl.q.plan": "Ruta exacta en el planificador",
-  "pl.q.hm": "{h} h {m} min"
+  "pl.q.hm": "{h} h {m} min",
+  "own.row.errors": "Errores",
+  "own.er.hint": "Lo que falló a los usuarios en los últimos 60 días. Sin fallos de conexión.",
+  "own.er.copy": "Copiar para Claude",
+  "own.er.head": "Errores de los usuarios de TB Transport:",
+  "own.er.count": "{n} veces · personas: {u}",
+  "own.er.more": "Detalles",
+  "own.er.fixed": "Arreglado",
+  "own.er.none": "Sin errores"
 }

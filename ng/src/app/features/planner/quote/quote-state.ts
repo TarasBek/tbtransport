@@ -118,6 +118,7 @@ export class QuoteState {
     this.busy.set(true);
     this.err.set('');
     this.own.set(null);
+    this.me.set(null); /* he may have driven on since the last message */
     this.clearRoute();
     if (!this.status.state()) void this.status.load().catch(() => undefined);
     await this.cities.load();
