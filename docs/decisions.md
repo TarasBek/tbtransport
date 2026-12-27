@@ -232,3 +232,12 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 - `lib/changes.ts` + `core/seen.ts`: what differs since the last «seen», kept on the dispatcher's device. Things that
   move by themselves (the van, the time) and the dispatcher's own actions are not marked.
 - No new push notifications: the owner wants as few as possible.
+
+## 53. Receipts read by AI (27.12.2026)
+- The owner wants better reading and the cheapest AI, for every receipt at once. The photo goes to our Edge Function
+  `read-receipt`, which asks Claude Haiku 5.5 for the fields (`supabase/functions/read-receipt`). The key is only in the
+  Supabase secrets (`ANTHROPIC_API_KEY`).
+- Limits: 50 receipts a day per user, 300 for everybody (`supabase/receipt-ai.sql`); prepaid credit without auto-reload.
+- `lib/receipt/ai.ts` checks litres × price and net + VAT against the total and warns when neither fits.
+- No internet, limit reached or no key: the phone reads the text itself as before (`lib/receipt/`).
+- Scanning now also works in a browser. The hint on the screen and the privacy policy name Anthropic.

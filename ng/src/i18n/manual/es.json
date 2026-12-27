@@ -390,5 +390,7 @@
   "chg.p.at": "Llegada",
   "chg.p.pod": "CMR",
   "chg.p.inv": "Factura",
-  "chg.p.paid": "Pago"
+  "chg.p.paid": "Pago",
+  "expenses.scan.hint": "Haz una foto del tique: el importe, la fecha, los litros y el IVA se rellenan solos. Lo lee una IA (Claude de Anthropic); la foto va a tu Google Drive.",
+  "expenses.scan.doubt": "⚠️ Los números no cuadran: compara el importe y los litros con el tique."
 }

@@ -157,9 +157,11 @@ export class ExpensesPage {
       this.message.set({
         key: s.foreign
           ? 'expenses.scan.foreign'
-          : r.found
-            ? 'expenses.scan.check'
-            : 'expenses.scan.unread',
+          : r.doubt
+            ? 'expenses.scan.doubt'
+            : r.found
+              ? 'expenses.scan.check'
+              : 'expenses.scan.unread',
         params: { cur: s.foreign ?? '' },
       });
     } catch (e) {

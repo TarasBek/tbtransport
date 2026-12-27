@@ -390,5 +390,7 @@
   "chg.p.at": "Příjezd",
   "chg.p.pod": "CMR",
   "chg.p.inv": "Faktura",
-  "chg.p.paid": "Platba"
+  "chg.p.paid": "Platba",
+  "expenses.scan.hint": "Vyfoť účtenku – částka, datum, litry a DPH se vyplní samy. Účtenku čte AI (Claude od Anthropic), fotka půjde na tvůj Google Disk.",
+  "expenses.scan.doubt": "⚠️ Čísla nesedí – porovnej částku a litry s účtenkou."
 }

@@ -390,5 +390,7 @@
   "chg.p.at": "Arrival",
   "chg.p.pod": "CMR",
   "chg.p.inv": "Invoice",
-  "chg.p.paid": "Payment"
+  "chg.p.paid": "Payment",
+  "expenses.scan.hint": "Take a photo of the receipt – sum, date, litres and VAT fill in by themselves. An AI (Claude by Anthropic) reads it; the photo goes to your Google Drive.",
+  "expenses.scan.doubt": "⚠️ The numbers do not add up – compare the sum and the litres with the paper."
 }

@@ -390,5 +390,7 @@
   "chg.p.at": "Arrivée",
   "chg.p.pod": "CMR",
   "chg.p.inv": "Facture",
-  "chg.p.paid": "Paiement"
+  "chg.p.paid": "Paiement",
+  "expenses.scan.hint": "Photographie le ticket – montant, date, litres et TVA se remplissent tout seuls. Une IA (Claude d’Anthropic) le lit ; la photo va sur ton Google Drive.",
+  "expenses.scan.doubt": "⚠️ Les chiffres ne concordent pas – compare le montant et les litres avec le ticket."
 }

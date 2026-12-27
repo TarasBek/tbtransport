@@ -390,5 +390,7 @@
   "chg.p.at": "Przyjazd",
   "chg.p.pod": "CMR",
   "chg.p.inv": "Faktura",
-  "chg.p.paid": "Płatność"
+  "chg.p.paid": "Płatność",
+  "expenses.scan.hint": "Zrób zdjęcie paragonu – kwota, data, litry i VAT wpiszą się same. Paragon czyta AI (Claude firmy Anthropic), zdjęcie trafi na twój Dysk Google.",
+  "expenses.scan.doubt": "⚠️ Liczby się nie zgadzają – porównaj kwotę i litry z paragonem."
 }

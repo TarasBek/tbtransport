@@ -390,5 +390,7 @@
   "chg.p.at": "Ankunft",
   "chg.p.pod": "CMR",
   "chg.p.inv": "Rechnung",
-  "chg.p.paid": "Zahlung"
+  "chg.p.paid": "Zahlung",
+  "expenses.scan.hint": "Fotografiere den Beleg – Betrag, Datum, Liter und USt werden automatisch ausgefüllt. Eine KI (Claude von Anthropic) liest ihn; das Foto kommt in dein Google Drive.",
+  "expenses.scan.doubt": "⚠️ Die Zahlen passen nicht zusammen – vergleiche Betrag und Liter mit dem Beleg."
 }
