@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+svg {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  border-radius: var(--r-l);
+  background: var(--dial);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.arc {
+  fill: none;
+  stroke: var(--dial-ink);
+  stroke-width: 1.6;
+}
+.tick {
+  stroke: var(--dial-ink);
+  stroke-width: 3.2;
+}
+.arc.red {
+  stroke: var(--dial-red);
+  stroke-width: 5;
+}
+.tick.red {
+  stroke: var(--dial-red);
+}
+text {
+  fill: var(--dial-ink);
+  font-size: 19px;
+  font-style: italic;
+  font-weight: var(--fw-heavy);
+}
+.pump {
+  fill: var(--dial-ink);
+}
+.hose {
+  fill: none;
+  stroke: var(--dial-ink);
+  stroke-width: 1.8;
+}
+.needle {
+  fill: var(--dial-red);
+}
+.rim {
+  fill: var(--dial-rim);
+}
+.knob {
+  fill: var(--dial-knob);
+}

@@ -258,3 +258,11 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 - `lib/error-report.ts` cuts e-mails, long numbers, ids and refused values. Wrong results without an error are not seen
   this way: those come as «Ideas».
 - A pasted message in the planner now takes the position anew every time.
+
+## 56. Diesel on the way (27.12.2026)
+- Card under the calculated route: a fuel gauge like in the owner's Doblò (F left, E right, red end; drag the needle),
+  then the cheapest stations the tank still reaches. Saving = (average on the way − price) × litres that fit − diesel of the
+  detour. 5 l stay in reserve, stations within 5 km of the road, one per 15 km.
+- Official open data, free: Spain (ministry, all stations) and France (every 10 minutes). The Edge Function `fuel-prices` keeps each list for
+  an hour in `tb_fuel` (`supabase/fuel-prices.sql`), so phones do not load whole countries. The road is not stored.
+- Next: Germany (Tankerkönig, needs a free key, no mass requests) and Austria (E-Control gives only 5 prices per place).

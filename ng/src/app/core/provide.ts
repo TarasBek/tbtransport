@@ -27,6 +27,8 @@ import { Backup } from './backup';
 import { DemoBackup } from './demo-backup';
 import { DemoPublicStatus } from './demo-public';
 import { PublicStatus } from './public-status';
+import { DemoFuel } from './demo-fuel';
+import { FuelPrices } from './fuel-prices';
 import { DemoErrors } from './demo-errors';
 import { DemoOwner } from './demo-owner';
 import { ErrorReports } from './error-reports';
@@ -74,6 +76,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
           { provide: Backup, useClass: DemoBackup },
           { provide: Owner, useClass: DemoOwner },
           { provide: ErrorReports, useClass: DemoErrors },
+          { provide: FuelPrices, useClass: DemoFuel },
         ]
       : []),
     provideAppInitializer(() => {

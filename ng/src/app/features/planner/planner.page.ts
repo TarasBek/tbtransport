@@ -8,6 +8,7 @@ import { SaveBar } from './cards/save-bar';
 import { SavedCard } from './cards/saved-card';
 import { SettingsCard } from './cards/settings-card';
 import { SitesCard } from './cards/sites-card';
+import { FuelCard } from './fuel/fuel-card';
 import { RouteForm } from './form/route-form';
 import { ItemsCard } from './items/items-card';
 import { PlannerCfg } from './planner-cfg';
@@ -28,6 +29,7 @@ import { RouteCard } from './result/route-card';
     RouteCard,
     ItemsCard,
     BuyCard,
+    FuelCard,
     DieselCard,
     SitesCard,
     SettingsCard,

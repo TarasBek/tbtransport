@@ -1,0 +1,29 @@
+<svg
+  [attr.viewBox]="box"
+  role="slider"
+  tabindex="0"
+  data-f="gauge"
+  aria-valuemin="0"
+  [attr.aria-valuemax]="size()"
+  [attr.aria-valuenow]="value()"
+  [attr.aria-label]="label()"
+  (pointerdown)="down($event)"
+  (pointermove)="move($event)"
+  (keydown)="key($event)"
+>
+  <path class="arc" [attr.d]="white" />
+  <path class="arc red" [attr.d]="red" />
+  @for (k of ticks; track k.d) {
+    <path class="tick" [class.red]="k.red" [attr.d]="k.d" />
+  }
+  <text x="56" y="72">F</text>
+  <text x="160" y="134">E</text>
+  <g class="pump" transform="translate(98 48)">
+    <path d="M-9 8 l-7 4.5 l7 4.5 z" />
+    <path d="M0 22 V3 q0 -3 3 -3 h9 q3 0 3 3 v19 z M3 4 v6 h9 v-6 z" fill-rule="evenodd" />
+    <path class="hose" d="M15 12 h2 q2 0 2 2 v3 q0 2 2 2 t2 -2 V8 l-4 -4" />
+  </g>
+  <path class="needle" d="M96 109.4 L178 111.2 V112.8 L96 114.6 Z" [attr.transform]="turn()" />
+  <circle class="rim" [attr.cx]="cx" [attr.cy]="cy" r="19" />
+  <circle class="knob" [attr.cx]="cx" [attr.cy]="cy" r="14" />
+</svg>

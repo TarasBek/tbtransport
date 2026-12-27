@@ -443,5 +443,19 @@
   "own.er.count": "{n} veces · personas: {u}",
   "own.er.more": "Detalles",
   "own.er.fixed": "Arreglado",
-  "own.er.none": "Sin errores"
+  "own.er.none": "Sin errores",
+  "pl.fuel.title": "⛽ Dónde repostar",
+  "pl.fuel.inTank": "Combustible en el depósito",
+  "pl.fuel.litres": "{l} l",
+  "pl.fuel.range": "alcanza para {km} km",
+  "pl.fuel.size": "Capacidad del depósito, l",
+  "pl.fuel.go": "Buscar diésel barato",
+  "pl.fuel.none": "No se han encontrado gasolineras cerca de esta ruta.",
+  "pl.fuel.fail": "No se pudieron cargar los precios. Inténtalo de nuevo.",
+  "pl.fuel.short": "Autonomía insuficiente: no llegas a una gasolinera con precio conocido. Reposta cerca.",
+  "pl.fuel.way": "en {km} km · desvío {d} km",
+  "pl.fuel.gain": "{eur} menos por {l} l",
+  "pl.fuel.drive": "Ir ›",
+  "pl.fuel.avg": "Media en ruta {p}/l · gasolineras: {n}",
+  "pl.fuel.foot": "Precios oficiales {f}, sin descuentos de tarjetas. Quedan 5 l de reserva. En autopista la gasolinera puede estar en el otro sentido."
 }

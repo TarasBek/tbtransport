@@ -1,0 +1,55 @@
+@if (cc().length) {
+  <tb-card [heading]="'pl.fuel.title' | t">
+    <tb-fuel-gauge
+      [value]="tank().l"
+      [size]="tank().size"
+      [label]="'pl.fuel.inTank' | t"
+      (valueChange)="setLitres($event)"
+    />
+    <div class="now">
+      <b data-t="litres">{{ 'pl.fuel.litres' | t: { l: tank().l } }}</b>
+      <span>{{ 'pl.fuel.range' | t: { km: range() } }}</span>
+    </div>
+    <label class="tank">
+      <span>{{ 'pl.fuel.size' | t }}</span>
+      <input
+        #size
+        data-f="tank"
+        type="text"
+        inputmode="numeric"
+        [value]="tank().size"
+        (change)="setSize(size.value)"
+      />
+    </label>
+    @if (!answer()) {
+      <tb-button wide [busy]="busy()" (pressed)="look()">⛽ {{ 'pl.fuel.go' | t }}</tb-button>
+    }
+    @if (err()) {
+      <p class="msg bad">{{ err() | t }}</p>
+    }
+    @if (answer(); as a) {
+      @if (!a.n) {
+        <p class="det">{{ 'pl.fuel.short' | t }}</p>
+      }
+      @for (r of rows(); track r.id; let first = $first) {
+        <div class="stop" [class.best]="first" data-stop>
+          <div class="what">
+            <b>{{ r.flag }} {{ r.name }}</b>
+            <small>{{ r.way }}</small>
+            @if (r.gain) {
+              <small class="gain">{{ r.gain }}</small>
+            }
+          </div>
+          <div class="side">
+            <b>{{ r.price }}</b>
+            <a [href]="r.url" target="_blank" rel="noopener">{{ 'pl.fuel.drive' | t }}</a>
+          </div>
+        </div>
+      }
+      @if (a.n) {
+        <p class="hint">{{ 'pl.fuel.avg' | t: { p: avg(), n: a.n } }}</p>
+      }
+    }
+    <p class="hint">{{ 'pl.fuel.foot' | t: { f: flags() } }}</p>
+  </tb-card>
+}

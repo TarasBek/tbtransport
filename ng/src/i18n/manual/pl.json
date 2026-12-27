@@ -443,5 +443,19 @@
   "own.er.count": "{n} razy · osób: {u}",
   "own.er.more": "Szczegóły",
   "own.er.fixed": "Naprawione",
-  "own.er.none": "Brak błędów"
+  "own.er.none": "Brak błędów",
+  "pl.fuel.title": "⛽ Gdzie zatankować",
+  "pl.fuel.inTank": "Paliwo w baku",
+  "pl.fuel.litres": "{l} l",
+  "pl.fuel.range": "wystarczy na {km} km",
+  "pl.fuel.size": "Pojemność baku, l",
+  "pl.fuel.go": "Znajdź tani diesel",
+  "pl.fuel.none": "Nie znaleziono stacji przy tej trasie.",
+  "pl.fuel.fail": "Nie udało się wczytać cen. Spróbuj ponownie.",
+  "pl.fuel.short": "Za mały zasięg: nie dojedziesz do stacji ze znaną ceną. Zatankuj w pobliżu.",
+  "pl.fuel.way": "za {km} km · objazd {d} km",
+  "pl.fuel.gain": "taniej o {eur} przy {l} l",
+  "pl.fuel.drive": "Jedź ›",
+  "pl.fuel.avg": "Średnia po drodze {p}/l · stacji: {n}",
+  "pl.fuel.foot": "Oficjalne ceny {f}, bez rabatów kart paliwowych. Zostawiam 5 l rezerwy. Na autostradzie stacja może być po drugiej stronie."
 }

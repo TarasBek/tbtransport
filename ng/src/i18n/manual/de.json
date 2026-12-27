@@ -443,5 +443,19 @@
   "own.er.count": "{n}-mal · Personen: {u}",
   "own.er.more": "Details",
   "own.er.fixed": "Behoben",
-  "own.er.none": "Keine Fehler"
+  "own.er.none": "Keine Fehler",
+  "pl.fuel.title": "⛽ Wo tanken",
+  "pl.fuel.inTank": "Kraftstoff im Tank",
+  "pl.fuel.litres": "{l} l",
+  "pl.fuel.range": "reicht für {km} km",
+  "pl.fuel.size": "Tankgröße, l",
+  "pl.fuel.go": "Günstigen Diesel finden",
+  "pl.fuel.none": "Keine Tankstellen an dieser Strecke gefunden.",
+  "pl.fuel.fail": "Preise konnten nicht geladen werden. Versuch es noch einmal.",
+  "pl.fuel.short": "Zu wenig Reichweite: keine Tankstelle mit bekanntem Preis erreichbar. Tanke in der Nähe.",
+  "pl.fuel.way": "in {km} km · Umweg {d} km",
+  "pl.fuel.gain": "{eur} günstiger bei {l} l",
+  "pl.fuel.drive": "Hinfahren ›",
+  "pl.fuel.avg": "Durchschnitt unterwegs {p}/l · Tankstellen: {n}",
+  "pl.fuel.foot": "Offizielle Preise {f}, ohne Tankkarten-Rabatt. 5 l bleiben als Reserve. Auf der Autobahn kann die Tankstelle auf der anderen Seite sein."
 }

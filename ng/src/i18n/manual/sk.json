@@ -443,5 +443,19 @@
   "own.er.count": "{n}× · ľudí: {u}",
   "own.er.more": "Podrobnosti",
   "own.er.fixed": "Opravené",
-  "own.er.none": "Žiadne chyby"
+  "own.er.none": "Žiadne chyby",
+  "pl.fuel.title": "⛽ Kde natankovať",
+  "pl.fuel.inTank": "Palivo v nádrži",
+  "pl.fuel.litres": "{l} l",
+  "pl.fuel.range": "vystačí na {km} km",
+  "pl.fuel.size": "Objem nádrže, l",
+  "pl.fuel.go": "Nájsť lacnú naftu",
+  "pl.fuel.none": "Pri tejto trase sa nenašli čerpacie stanice.",
+  "pl.fuel.fail": "Ceny sa nepodarilo načítať. Skús to znova.",
+  "pl.fuel.short": "Príliš malý dojazd: k stanici so známou cenou nedôjdeš. Natankuj v blízkosti.",
+  "pl.fuel.way": "o {km} km · obchádzka {d} km",
+  "pl.fuel.gain": "o {eur} lacnejšie za {l} l",
+  "pl.fuel.drive": "Ísť ›",
+  "pl.fuel.avg": "Priemer na trase {p}/l · staníc: {n}",
+  "pl.fuel.foot": "Oficiálne ceny {f}, bez zliav palivových kariet. 5 l ostáva v rezerve. Na diaľnici môže byť stanica na druhej strane."
 }

@@ -443,5 +443,19 @@
   "own.er.count": "{n} times · people: {u}",
   "own.er.more": "Details",
   "own.er.fixed": "Fixed",
-  "own.er.none": "No errors"
+  "own.er.none": "No errors",
+  "pl.fuel.title": "⛽ Where to fill up",
+  "pl.fuel.inTank": "Fuel in the tank",
+  "pl.fuel.litres": "{l} l",
+  "pl.fuel.range": "enough for {km} km",
+  "pl.fuel.size": "Tank size, l",
+  "pl.fuel.go": "Find cheap diesel",
+  "pl.fuel.none": "No filling stations found near this road.",
+  "pl.fuel.fail": "Could not load the prices. Try again.",
+  "pl.fuel.short": "Too little range: you cannot reach a station with a known price. Fill up nearby.",
+  "pl.fuel.way": "in {km} km · detour {d} km",
+  "pl.fuel.gain": "{eur} cheaper for {l} l",
+  "pl.fuel.drive": "Drive ›",
+  "pl.fuel.avg": "Average on the way {p}/l · stations: {n}",
+  "pl.fuel.foot": "Official prices {f}, without fuel card discounts. 5 l stay in reserve. On a motorway the station may be on the other side."
 }

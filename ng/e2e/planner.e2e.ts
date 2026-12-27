@@ -147,3 +147,38 @@ test('planner: a message from a dispatcher – too big, then one that fits, with
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('planner: the fuel gauge follows the finger and the cheapest station in reach comes first', async () => {
+  const { page, errors, close } = await open('/planner');
+  await place(page, 'from', 'Milano');
+  await place(page, 'to', 'Lyon');
+  await page.locator('select[data-f="mode"]').selectOption('fast');
+  await page.getByRole('button', { name: 'Порахувати', exact: true }).click();
+  const card = page.locator('tb-pl-fuel');
+  const gauge = card.locator('[data-f="gauge"]');
+  await gauge.scrollIntoViewIfNeeded();
+  const b = await gauge.boundingBox();
+  assert.ok(b);
+  /* from the middle to the left end: F = a full tank of 60 l; then to the red end */
+  await page.mouse.move(b.x + b.width * 0.55, b.y + b.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.3);
+  await page.mouse.up();
+  await card.locator('[data-t="litres"]', { hasText: '60 л' }).waitFor();
+  await card.getByRole('button', { name: /Знайти дешевий дизель/ }).click();
+  await card.locator('[data-stop].best', { hasText: '1,580 €' }).waitFor();
+  await page.mouse.move(b.x + b.width * 0.55, b.y + b.height * 0.2);
+  await page.mouse.up();
+  await gauge.focus();
+  for (let i = 0; i < 22; i++) await page.keyboard.press('ArrowRight');
+  await card.locator('[data-t="litres"]', { hasText: '38 л' }).waitFor();
+  assert.match(
+    (await card.locator('[data-stop] a').first().getAttribute('href')) ?? '',
+    /destination=/,
+  );
+  await card.screenshot({ path: path.join(SHOTS, 'planner-fuel-uk-light.png') });
+  for (let i = 0; i < 38; i++) await page.keyboard.press('ArrowRight');
+  await card.getByText('Запас ходу надто малий').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

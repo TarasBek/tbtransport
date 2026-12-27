@@ -33,6 +33,14 @@ export const mapyUrl = (a: LatLng, b: LatLng, wp: LatLng[]): string =>
 export const wazeUrl = (to: LatLng): string =>
   'https://waze.com/ul?ll=' + encodeURIComponent(c5(to)) + '&navigate=yes';
 
+/** to one place from where the phone is; Mapy.com shows it on the map with a pin */
+export function pointUrl(app: NavApp, g: LatLng): string {
+  if (app === 'waze') return wazeUrl(g);
+  if (app === 'mapy')
+    return `https://mapy.com/fnc/v1/showmap?mapset=traffic&center=${lonLat(g)}&zoom=16&marker=true`;
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + c5(g);
+}
+
 /** one part of the route in the chosen app */
 export function partUrl(app: NavApp, l: GmLink): string {
   if (app === 'mapy') return mapyUrl(l.leg.a, l.leg.b, l.leg.wp);

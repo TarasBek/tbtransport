@@ -1,0 +1,61 @@
+.now {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0 var(--sp-2);
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.now b {
+  color: var(--ink);
+  font-size: var(--fs-xl);
+}
+.tank {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+.tank input:not([type='checkbox']) {
+  width: 84px;
+  text-align: center;
+}
+.stop {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-s);
+}
+.stop.best {
+  padding: var(--sp-3);
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--ok-bg);
+}
+.what small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.what .gain {
+  color: var(--ok);
+  font-weight: var(--fw-bold);
+}
+.side {
+  flex: none;
+  text-align: right;
+}
+.side b {
+  display: block;
+  font-size: var(--fs-l);
+}
+.side a {
+  display: inline-block;
+  padding: var(--sp-2) 0 var(--sp-2) var(--sp-3);
+  color: var(--info);
+  font-weight: var(--fw-bold);
+}

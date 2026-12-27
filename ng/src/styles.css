@@ -31,6 +31,12 @@
   --map-land: #f6f4ef;
   --map-border: #cfc9be;
   --map-route: #1c1d1f;
+  /* the fuel gauge looks like the van's in both themes */
+  --dial: #1b1e20;
+  --dial-ink: #f2f3f3;
+  --dial-red: #e2333c;
+  --dial-knob: #b9bcbd;
+  --dial-rim: #4a4e50;
   --shadow: 0 6px 18px rgb(0 0 0 / 8%);
 
   --font: Manrope, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

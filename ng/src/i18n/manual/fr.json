@@ -443,5 +443,19 @@
   "own.er.count": "{n} fois · personnes : {u}",
   "own.er.more": "Détails",
   "own.er.fixed": "Corrigé",
-  "own.er.none": "Aucune erreur"
+  "own.er.none": "Aucune erreur",
+  "pl.fuel.title": "⛽ Où faire le plein",
+  "pl.fuel.inTank": "Carburant dans le réservoir",
+  "pl.fuel.litres": "{l} l",
+  "pl.fuel.range": "suffit pour {km} km",
+  "pl.fuel.size": "Réservoir, l",
+  "pl.fuel.go": "Trouver du gazole pas cher",
+  "pl.fuel.none": "Aucune station trouvée près de cette route.",
+  "pl.fuel.fail": "Impossible de charger les prix. Réessaie.",
+  "pl.fuel.short": "Autonomie trop faible : aucune station au prix connu n’est accessible. Fais le plein à proximité.",
+  "pl.fuel.way": "dans {km} km · détour {d} km",
+  "pl.fuel.gain": "{eur} de moins pour {l} l",
+  "pl.fuel.drive": "Y aller ›",
+  "pl.fuel.avg": "Moyenne en route {p}/l · stations : {n}",
+  "pl.fuel.foot": "Prix officiels {f}, sans remises de cartes carburant. 5 l restent en réserve. Sur autoroute, la station peut être de l’autre côté."
 }
