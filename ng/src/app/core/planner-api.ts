@@ -20,6 +20,8 @@ const HTTP_BUSY = 429;
 const HTTP_BAD = 400;
 const POSTAL_LIMIT = 30;
 const SEARCH_LIMIT = 6;
+/** shorter codes are only a region («93») */
+const WHOLE_CODE = 4;
 const COORD_DIGITS = 5;
 
 interface TtRoute {
@@ -120,6 +122,25 @@ export class PlannerApi {
       return hits.map((h) => ({ place: placeOfHit(h) })).filter((h): h is PlaceHit => !!h.place);
     const r = postalHits(hits, pz.q);
     return r.length ? r : 'none';
+  }
+
+  /** the place a dispatcher wrote («FR», «93», «Tremblay en France»): the town whose postal code starts like that */
+  async find(s: { cc: string; plz: string; town: string }): Promise<Place | null> {
+    const whole = s.plz.length >= WHOLE_CODE,
+      text = [whole ? s.plz : '', s.town].filter(Boolean).join(' ');
+    if (!text) return null;
+    const j = (await this.get('/search/2/search/' + encodeURIComponent(text) + '.json', {
+      language: 'de-DE',
+      idxSet: 'Geo',
+      limit: String(POSTAL_LIMIT),
+      countrySet: s.cc || undefined,
+    })) as { results?: TtHit[] };
+    const hits = (j.results ?? []).map((h) => ({ h, place: placeOfHit(h) })),
+      code = s.plz.replace(/\D/g, '');
+    const near = hits.find(
+      ({ h }) => code && (h.address?.postalCode ?? '').replace(/\D/g, '').startsWith(code),
+    );
+    return (near ?? hits[0])?.place ?? null;
   }
 
   /** «📍 my position»: GPS + the TomTom address of that point */

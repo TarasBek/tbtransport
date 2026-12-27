@@ -1,4 +1,5 @@
 <tb-page-header [heading]="'pl.title' | t" [sub]="'pl.sub' | t" />
+<tb-pl-quote (planned)="toResult()" />
 <tb-pl-saved (opened)="toResult()" />
 <tb-pl-form (calculated)="toResult()" />
 <div #res class="res">

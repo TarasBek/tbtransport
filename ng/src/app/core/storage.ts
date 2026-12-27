@@ -28,6 +28,7 @@ export const KEYS = {
   plTo: 'rp_to',
   plVia: 'rp_via',
   plMode: 'rp_mode',
+  quoteRate: 'tb_q_rate',
 } as const;
 /** the name chosen in «Friends on the road», per account */
 export const nickKey = (uid: string): `tb_nick_${string}` => `tb_nick_${uid}`;

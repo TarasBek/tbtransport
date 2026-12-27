@@ -241,3 +241,11 @@ Each line: what was unclear, what was chosen, why. The safer option was taken ev
 - `lib/receipt/ai.ts` checks litres × price and net + VAT against the total and warns when neither fits.
 - No internet, limit reached or no key: the phone reads the text itself as before (`lib/receipt/`).
 - Scanning now also works in a browser. The hint on the screen and the privacy policy name Anthropic.
+
+## 54. A dispatcher's message into the planner (27.12.2026)
+- The owner pastes what dispatchers send in chats («BE44 Grace Hollogne at 10h00 … 180x180x80 // 1100 kg»). By rules, without
+  AI (his choice): `lib/quote/` finds places, times, weight, sizes, the wished van. What is not found stays empty and yellow.
+- Checked against the van of the Status page; costs = diesel (the driver's own average) + tolls + 0.08 €/km wear, from his
+  position to the unloading, never the way back. The price is € per loaded km (kept on the phone) or typed.
+- Times count a 45-minute break every 4.5 h and 7 h of sleep after 10 h of driving.
+- A new kind of message is read wrong? Add it to `offer.spec.ts` first, then the rule.

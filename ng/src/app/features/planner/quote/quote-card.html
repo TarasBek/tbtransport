@@ -1,0 +1,198 @@
+<tb-fold [heading]="'💬 ' + ('pl.q.title' | t)" [(open)]="open">
+  <textarea
+    #t
+    rows="5"
+    data-f="qtext"
+    [attr.aria-label]="'pl.q.title' | t"
+    [placeholder]="'pl.q.ph' | t"
+    [value]="text()"
+    (input)="text.set(t.value)"
+  ></textarea>
+  <tb-button
+    wide
+    [busy]="q.busy()"
+    [disabled]="q.busy() || !text().trim()"
+    (pressed)="q.read(text())"
+    >{{ 'pl.q.go' | t }}</tb-button
+  >
+
+  @if (q.offer(); as o) {
+    @if (q.noVan()) {
+      <p class="verd bad">🚐 {{ 'pl.q.noVan' | t }}</p>
+    } @else if (!q.fits()) {
+      <div class="verd no" data-q="no">
+        ❌ {{ 'pl.q.no' | t }}
+        @for (r of q.reasons(); track r.key) {
+          <div>• {{ r.key | t: r.params }}</div>
+        }
+      </div>
+    } @else {
+      <div class="verd ok" data-q="fits">
+        ✓ {{ (o.kg || o.pieces.length || o.pallets ? 'pl.q.fits' : 'pl.q.fitsUnknown') | t }}
+      </div>
+      @for (r of q.reasons(); track r.key) {
+        <p class="det">⚠️ {{ r.key | t: r.params }}</p>
+      }
+    }
+    @if (q.err()) {
+      <p class="msg bad" role="alert">{{ q.err() | t }}</p>
+    }
+
+    @if (q.loaded(); as l) {
+      @if (q.time(); as tm) {
+        <div class="rows">
+          @if (q.empty(); as e) {
+            <div class="row">
+              <span>LT · {{ 'pl.q.empty' | t }}</span
+              ><b>{{ e.km }} km · {{ hm(e.min) }}</b>
+            </div>
+            <div class="row" [class.bad]="tm.late">
+              <span>{{ 'pl.q.arrive' | t }}</span><b
+                >{{ tm.late ? '⚠️ ' : '' }}{{ when(tm.arrive) }}</b
+              >
+            </div>
+          } @else {
+            <p class="hint">📍 {{ 'pl.q.noGps' | t }}</p>
+          }
+          <div class="row">
+            <span>TT · {{ 'pl.q.loaded' | t }}</span
+            ><b>{{ l.km }} km · {{ hm(l.min) }}</b>
+          </div>
+          <div class="row" [class.bad]="tm.unloadLate">
+            <span>{{ 'pl.q.unload' | t }}</span><b
+              >{{ tm.unloadLate ? '⚠️ ' : '' }}{{ when(tm.unload) }}</b
+            >
+          </div>
+          @if (tm.sunday) {
+            <p class="det">⚠️ {{ 'pl.q.sunday' | t }}</p>
+          }
+        </div>
+      }
+      @if (q.money(); as m) {
+        <div class="rows">
+          <div class="row">
+            <span>{{ 'pl.q.diesel' | t }}</span><b>{{ m.diesel | eur0 }}</b>
+          </div>
+          <div class="row">
+            <span>{{ 'pl.q.toll' | t }}</span><b>{{ m.toll | eur0 }}</b>
+          </div>
+          <div class="row">
+            <span>{{ 'pl.q.wear' | t }}</span><b>{{ m.wear | eur0 }}</b>
+          </div>
+        </div>
+        <div class="g2">
+          <div>
+            <label for="q-rate">{{ 'pl.q.rate' | t }}</label>
+            <input
+              #r
+              id="q-rate"
+              data-f="qrate"
+              inputmode="decimal"
+              [value]="q.rate()"
+              (change)="q.setRate(num(r.value))"
+            />
+          </div>
+          <div>
+            <label for="q-price">{{ 'pl.q.price' | t }}</label>
+            <input
+              #p
+              id="q-price"
+              data-f="qprice"
+              inputmode="numeric"
+              [value]="q.price()"
+              (change)="q.own.set(num(p.value) || null)"
+            />
+          </div>
+        </div>
+        <div class="row left" [class.bad]="q.left() < 0">
+          <span>{{ 'pl.q.left' | t }}</span><b data-q="left">{{ q.left() | eur0 }}</b>
+        </div>
+        @if (o.offered) {
+          <p class="hint">{{ 'pl.q.offered' | t }}: {{ o.offered | eur0 }}</p>
+        }
+      }
+    }
+
+    <details class="sub" [open]="!q.from() || !q.to()">
+      <summary>✏️ {{ 'pl.q.edit' | t }}</summary>
+      <tb-pl-place
+        [label]="'pl.from' | t"
+        field="qfrom"
+        [placeholder]="'pl.placePh' | t"
+        [place]="q.from()"
+        (picked)="q.setPlace('from', $event)"
+      />
+      <tb-pl-place
+        [label]="'pl.to' | t"
+        field="qto"
+        [placeholder]="'pl.placePh' | t"
+        [place]="q.to()"
+        (picked)="q.setPlace('to', $event)"
+      />
+      @for (w of whens; track w) {
+        <div class="g2">
+          <div>
+            <label [for]="'q-d-' + w">{{ 'pl.q.day.' + w | t }}</label>
+            <input
+              #d
+              type="date"
+              [id]="'q-d-' + w"
+              [class.miss]="!o[w].day"
+              [value]="o[w].day"
+              (change)="setWhen(w, 'day', d.value)"
+            />
+          </div>
+          <div>
+            <label [for]="'q-t-' + w">{{ 'pl.q.time' | t }}</label>
+            <input
+              #h
+              type="time"
+              [id]="'q-t-' + w"
+              [value]="o[w].time"
+              (change)="setWhen(w, 'time', h.value)"
+            />
+          </div>
+        </div>
+      }
+      <div class="g4">
+        <div>
+          <label for="q-kg">kg</label>
+          <input
+            #kg
+            id="q-kg"
+            data-f="qkg"
+            inputmode="numeric"
+            [class.miss]="!o.kg"
+            [value]="o.kg || ''"
+            (change)="q.patch({ kg: num(kg.value) })"
+          />
+        </div>
+        @for (k of sides; track k) {
+          <div>
+            <label [for]="'q-' + k">{{ 'pl.q.' + k | t }}</label>
+            <input
+              #s
+              [id]="'q-' + k"
+              inputmode="numeric"
+              [class.miss]="!o.pieces.length && !o.pallets"
+              [value]="piece()[k] || ''"
+              (change)="setPiece(k, s.value)"
+            />
+          </div>
+        }
+      </div>
+    </details>
+
+    @if (q.reply(); as text) {
+      @if (ask()) {
+        <p class="hint">❓ {{ 'pl.q.ask' | t }}: {{ ask() }}</p>
+      }
+      <tb-chips [options]="langs" [value]="q.lang()" (valueChange)="setLang($event)" />
+      <pre data-q="reply">{{ text }}</pre>
+      <tb-button wide (pressed)="copy()">📋 {{ 'pl.q.copy' | t }}</tb-button>
+    }
+    @if (q.loaded()) {
+      <tb-button wide kind="secondary" (pressed)="plan()">🛣 {{ 'pl.q.plan' | t }}</tb-button>
+    }
+  }
+</tb-fold>

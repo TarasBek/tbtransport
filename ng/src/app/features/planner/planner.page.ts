@@ -15,6 +15,7 @@ import { PlannerSaved } from './planner-saved';
 import { PlannerState } from './planner-state';
 import { PlannerText } from './planner-text';
 import { PlannerWhole } from './planner-whole';
+import { QuoteCard } from './quote/quote-card';
 import { RouteCard } from './result/route-card';
 
 @Component({
@@ -22,6 +23,7 @@ import { RouteCard } from './result/route-card';
   imports: [
     PageHeader,
     TPipe,
+    QuoteCard,
     RouteForm,
     RouteCard,
     ItemsCard,

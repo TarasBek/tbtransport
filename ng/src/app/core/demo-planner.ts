@@ -93,6 +93,10 @@ export class DemoPlannerApi extends PlannerApi {
     const s = text.toLowerCase();
     return KNOWN.filter((k) => k.label.toLowerCase().includes(s)).map((place) => ({ place }));
   }
+  override async find(s: { town: string }): Promise<Place | null> {
+    const t = s.town.toLowerCase();
+    return KNOWN.find((k) => t && k.label.toLowerCase().startsWith(t)) ?? null;
+  }
   override async here(): Promise<Place> {
     return KNOWN[0];
   }

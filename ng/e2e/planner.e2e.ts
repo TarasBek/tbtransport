@@ -118,3 +118,32 @@ test('planner: the route opens in the chosen navigation app, the Cabinet keeps t
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('planner: a message from a dispatcher – too big, then one that fits, with the answer', async () => {
+  const { page, errors, close } = await open('/planner');
+  await page.locator('tb-pl-quote summary').first().click();
+  const box = page.locator('textarea[data-f=qtext]'),
+    go = page.getByRole('button', { name: 'Порахувати вантаж' });
+  await box.fill(
+    'AT 1100 Wien at 10h00 (2 C/S van required)\nto\nFR69 Lyon\n180x180x80 // 1100 kg',
+  );
+  await go.click();
+  await page.locator('[data-q=no]', { hasText: '1100 кг, а можна 960 кг' }).waitFor();
+  await page.locator('[data-q=no]', { hasText: '180 × 180 × 80' }).waitFor();
+  await page.locator('[data-q=reply]', { hasText: 'does not fit' }).waitFor();
+
+  await box.fill('IT 20100 Milano tomorrow 08:00\nto\nFR69 Lyon\n2x 120x80x100, 300 kg');
+  await go.click();
+  await page.locator('[data-q=fits]').waitFor();
+  await page.locator('[data-q=left]').waitFor();
+  const reply = page.locator('[data-q=reply]');
+  assert.match(await reply.innerText(), /LT: \d+ h\nTT: \d+ h\nPrice: \d+ € net/);
+  await page.locator('input[data-f=qprice]').fill('777');
+  await page.locator('input[data-f=qprice]').blur();
+  await eventually(async () => assert.match(await reply.innerText(), /777 €/));
+  await page.screenshot({ path: path.join(SHOTS, 'planner-quote-uk-light.png'), fullPage: true });
+  await page.getByRole('button', { name: /Точний маршрут/ }).click();
+  await page.locator('tb-pl-route .eumap').waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

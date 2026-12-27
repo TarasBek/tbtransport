@@ -1,0 +1,61 @@
+textarea {
+  display: block;
+  width: 100%;
+  margin: var(--sp-2) 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-m);
+  resize: vertical;
+}
+.verd.no {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.rows {
+  margin-top: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+}
+.row.left {
+  align-items: baseline;
+  border-top: 0;
+  font-size: var(--fs-m);
+  font-weight: var(--fw-bold);
+}
+.row.left b {
+  color: var(--ok);
+  font-size: var(--fs-l);
+}
+.row.left.bad b {
+  color: var(--bad);
+}
+.g4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2);
+}
+input.miss {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+tb-chips {
+  display: block;
+  margin: var(--sp-3) 0 var(--sp-2);
+}
+pre {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--soft);
+  font: inherit;
+  font-size: var(--fs-s);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+tb-button {
+  display: block;
+  margin-top: var(--sp-2);
+}
