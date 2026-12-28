@@ -347,7 +347,7 @@
   "pl.gm.one": "📍 Open in {app}",
   "pl.mapy.partsHint": "📍 Mapy.com: to the border on normal roads, from the border through points of the toll-free detour. At the border – open the next button.",
   "pl.mapy.note": "A link cannot turn on «avoid tolls» in Mapy.com; it is led through points on the toll-free road. Check the route before you leave.",
-  "pl.waze.hint": "Waze gets only the destination and may take another road. To drive exactly this one, choose Google Maps or Mapy.com.",
+  "pl.waze.hint": "Waze gets only the destination and may take another road. Google Maps keeps closer to this one.",
   "pl.waze.free": "To go around toll roads, turn on avoiding tolls in the Waze settings.",
   "pl.waze.stop": "📍 First to {place}",
   "ana.mode.k": "Rotation",
@@ -466,5 +466,6 @@
   "pl.opt.short": "📏 shortest",
   "pl.opt.partial": "⚠️ Not all options loaded. Calculate again to compare them all.",
   "pl.note.autoNoToll": "⚖️ Auto: compared several roads, none of them has tolls.",
-  "pl.note.autoFreeBest": "⚖️ Auto: the toll-free road is the best value. Toll-free: {b}, {bm}. With tolls: {a}, {am}."
+  "pl.note.autoFreeBest": "⚖️ Auto: the toll-free road is the best value. Toll-free: {b}, {bm}. With tolls: {a}, {am}.",
+  "pl.mapy.free": "Mapy.com plans the road itself. To drive without tolls, turn on «avoid toll roads» in it."
 }

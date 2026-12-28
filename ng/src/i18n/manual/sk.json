@@ -347,7 +347,7 @@
   "pl.gm.one": "📍 Otvoriť v {app}",
   "pl.mapy.partsHint": "📍 Mapy.com: k hranici bežnou cestou, od hranice cez body bezplatnej obchádzky. Na hranici otvor ďalšie tlačidlo.",
   "pl.mapy.note": "Odkaz nevie v Mapy.com zapnúť „vyhnúť sa spoplatneným cestám“; vedie cez body na bezplatnej ceste. Pred odchodom trasu skontroluj.",
-  "pl.waze.hint": "Waze dostane len cieľ a môže ísť inou trasou. Ak chceš ísť presne touto, vyber Google Maps alebo Mapy.com.",
+  "pl.waze.hint": "Waze dostane len cieľ a môže ísť inou trasou. Google Maps sa tejto drží presnejšie.",
   "pl.waze.free": "Ak chceš obísť spoplatnené cesty, zapni to v nastaveniach Waze.",
   "pl.waze.stop": "📍 Najprv do {place}",
   "ana.mode.k": "Turnus",
@@ -466,5 +466,6 @@
   "pl.opt.short": "📏 najkratšia",
   "pl.opt.partial": "⚠️ Nenačítali sa všetky varianty. Vypočítaj znova, aby sa porovnali všetky.",
   "pl.note.autoNoToll": "⚖️ Auto: porovnaných niekoľko trás, žiadna nie je spoplatnená.",
-  "pl.note.autoFreeBest": "⚖️ Auto: trasa bez mýta je najvýhodnejšia. Bez mýta: {b}, {bm}. S mýtom: {a}, {am}."
+  "pl.note.autoFreeBest": "⚖️ Auto: trasa bez mýta je najvýhodnejšia. Bez mýta: {b}, {bm}. S mýtom: {a}, {am}.",
+  "pl.mapy.free": "Mapy.com plánuje trasu samo. Ak chceš ísť bez mýta, zapni v ňom „vyhnúť sa plateným cestám“."
 }

@@ -195,7 +195,7 @@ describe('planner: route choice and saved routes', () => {
     expect(r.best.toll).toBe(0);
   });
 
-  it('Google may not turn onto a toll road on a toll-free route; Mapy.com gets more points', async () => {
+  it('Google may not turn onto a toll road on a toll-free route; Mapy.com plans itself', async () => {
     const R = analyse(
       fakeFeature([
         [1, 44],
@@ -211,7 +211,7 @@ describe('planner: route choice and saved routes', () => {
     });
     expect(l.u).toContain('dirflg=t');
     expect(l.u.split('+to:')).toHaveLength(4);
-    expect(l.leg.wp.length).toBeGreaterThan(3);
+    expect(partUrl('mapy', l)).not.toContain('waypoints');
   });
 
   it('a country to avoid that cannot be avoided is reported', async () => {

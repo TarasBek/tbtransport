@@ -347,7 +347,7 @@
   "pl.gm.one": "📍 Abrir en {app}",
   "pl.mapy.partsHint": "📍 Mapy.com: hasta la frontera por la carretera normal, desde la frontera por los puntos del desvío sin peajes. En la frontera, abre el botón siguiente.",
   "pl.mapy.note": "Un enlace no puede activar «evitar peajes» en Mapy.com; se guía por puntos de la carretera sin peaje. Revisa la ruta antes de salir.",
-  "pl.waze.hint": "Waze recibe solo el destino y puede ir por otra ruta. Para seguir exactamente esta, elige Google Maps o Mapy.com.",
+  "pl.waze.hint": "Waze recibe solo el destino y puede ir por otra ruta. Google Maps sigue esta con más precisión.",
   "pl.waze.free": "Para evitar los peajes, activa esa opción en los ajustes de Waze.",
   "pl.waze.stop": "📍 Primero a {place}",
   "ana.mode.k": "Rotación",
@@ -466,5 +466,6 @@
   "pl.opt.short": "📏 la más corta",
   "pl.opt.partial": "⚠️ No se cargaron todas las opciones. Calcula otra vez para compararlas todas.",
   "pl.note.autoNoToll": "⚖️ Auto: se compararon varias rutas y ninguna tiene peajes.",
-  "pl.note.autoFreeBest": "⚖️ Auto: la ruta sin peajes es la más rentable. Sin peajes: {b}, {bm}. Con peajes: {a}, {am}."
+  "pl.note.autoFreeBest": "⚖️ Auto: la ruta sin peajes es la más rentable. Sin peajes: {b}, {bm}. Con peajes: {a}, {am}.",
+  "pl.mapy.free": "Mapy.com planifica la ruta por sí mismo. Para ir sin peajes, activa allí «evitar peajes»."
 }

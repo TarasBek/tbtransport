@@ -90,7 +90,7 @@ type GmKind = 'one' | 'n' | 'a';
 interface Leg {
   a: LatLng;
   b: LatLng;
-  /** points that keep the app on the planned road (Google gets fewer of them) */
+  /** points the app must pass: the user's stop, a toll-free detour (Google's own points are in the link) */
   wp: LatLng[];
   /** the user's own stop on this part */
   via: LatLng | null;
@@ -107,9 +107,8 @@ export interface GmLink {
 }
 /** points on a toll-free part, for the apps that cannot avoid tolls themselves */
 const FREE_POINTS = 6;
-/** points on the planned road: Google on a phone takes 3, Mapy.com up to 15 */
+/** points on the planned road for Google (it takes 3 on a phone) */
 const GM_POINTS = 3;
-const ROAD_POINTS = 8;
 /** the detour between its two borders */
 function freeStretch(d: Detour): LatLng[] {
   const a = d.bIn ? closest(d.pts, d.bIn) : 0,
@@ -134,7 +133,8 @@ function roadLink(
     wp = fillWps(co, i0, i1, keep, GM_POINTS);
   /* a road without paid stretches: Google must not turn onto a toll road between the points */
   const u = p.route.items.length ? gmUrl(l.a, l.b, wp) : gmAvoidUrl(l.a, l.b, wp, 't');
-  return { k, n, u, leg: { ...l, wp: fillWps(co, i0, i1, keep, ROAD_POINTS) } };
+  /* Mapy.com plans this part itself: forced points on another map's road cost it tens of km of turning round */
+  return { k, n, u, leg: { ...l, wp: keep } };
 }
 export function gmLinks(p: Plan, e: Ends): GmLink[] {
   const R = p.route,

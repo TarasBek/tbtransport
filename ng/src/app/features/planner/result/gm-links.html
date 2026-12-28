@@ -16,6 +16,9 @@
     }
   </p>
 }
+@if (app === 'mapy' && tollFree()) {
+  <p class="hint" data-t="mapy-free">{{ 'pl.mapy.free' | t }}</p>
+}
 @if (stop(); as s) {
   <a class="gm" data-gm="stop" [href]="s.u" target="_blank" rel="noopener">{{
     'pl.waze.stop' | t: { place: s.name }
