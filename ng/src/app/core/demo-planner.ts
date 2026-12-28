@@ -2,6 +2,9 @@
 import { Injectable } from '@angular/core';
 import { type Place, type TtFeature, type TtRouteArgs, type TtSection } from '../lib/planner/model';
 import { type PlaceHit } from '../lib/planner/places';
+import { type LatLng } from '../lib/km';
+import { type MapyRoad } from '../lib/planner/mapy';
+import { MapyApi } from './mapy-api';
 import { PlannerApi } from './planner-api';
 
 const KNOWN: Place[] = [
@@ -15,6 +18,8 @@ const M_PER_DEG = 90_000;
 const M_PER_S = 25;
 const SLOWER = 1.3;
 const DETOUR_DEG = 0.3;
+const MAPY_KM_PER_DEG = 95;
+const MAPY_KMH = 75;
 
 /** a rough country by position (only for the demo) */
 function ccOf(lat: number, lon: number): string {
@@ -99,5 +104,19 @@ export class DemoPlannerApi extends PlannerApi {
   }
   override async here(): Promise<Place> {
     return KNOWN[0];
+  }
+}
+
+/** a toll-free road of its own, a little north of the straight line */
+@Injectable()
+export class DemoMapyApi extends MapyApi {
+  override async road(pts: LatLng[]): Promise<MapyRoad> {
+    const [a, b] = [pts[0], pts[pts.length - 1]],
+      km = Math.hypot(a[0] - b[0], a[1] - b[1]) * MAPY_KM_PER_DEG;
+    const co = Array.from({ length: STEPS + 1 }, (_, i): LatLng => {
+      const t = i / STEPS;
+      return [a[0] + (b[0] - a[0]) * t + Math.sin(Math.PI * t), a[1] + (b[1] - a[1]) * t];
+    });
+    return { co, km, min: (km / MAPY_KMH) * 60 };
   }
 }

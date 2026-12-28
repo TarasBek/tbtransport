@@ -22,7 +22,7 @@ import { DemoLoads } from './demo-loads';
 import { DemoChat } from './demo-chat';
 import { DemoLogist } from './demo-logist';
 import { DemoPlaces } from './demo-places';
-import { DemoPlannerApi } from './demo-planner';
+import { DemoMapyApi, DemoPlannerApi } from './demo-planner';
 import { Backup } from './backup';
 import { DemoBackup } from './demo-backup';
 import { DemoPublicStatus } from './demo-public';
@@ -33,6 +33,7 @@ import { DemoErrors } from './demo-errors';
 import { DemoOwner } from './demo-owner';
 import { ErrorReports } from './error-reports';
 import { Owner } from './owner';
+import { MapyApi } from './mapy-api';
 import { PlannerApi } from './planner-api';
 import { LoadPlaces } from './load-places';
 import { LogistStore } from './logist-store';
@@ -73,6 +74,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
           { provide: LogistStore, useClass: DemoLogist },
           { provide: LoadPlaces, useClass: DemoPlaces },
           { provide: PlannerApi, useClass: DemoPlannerApi },
+          { provide: MapyApi, useClass: DemoMapyApi },
           { provide: Backup, useClass: DemoBackup },
           { provide: Owner, useClass: DemoOwner },
           { provide: ErrorReports, useClass: DemoErrors },

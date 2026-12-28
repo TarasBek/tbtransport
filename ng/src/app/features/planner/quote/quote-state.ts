@@ -2,9 +2,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Cities } from '../../../core/cities';
 import { DocsStore } from '../../../core/docs-store';
+import { MapyApi } from '../../../core/mapy-api';
 import { PlannerApi } from '../../../core/planner-api';
 import { StatusStore } from '../../../core/status-store';
 import { KEYS, LocalSettings } from '../../../core/storage';
+import { type LatLng } from '../../../lib/km';
 import { norm } from '../../../lib/trips';
 import { isoDate } from '../../../lib/dates';
 import { driverCosts } from '../../../lib/loads';
@@ -36,6 +38,7 @@ export class QuoteState {
   private readonly ls = inject(LocalSettings);
   private readonly status = inject(StatusStore);
   private readonly cfg = inject(PlannerCfg);
+  private readonly mapy = inject(MapyApi);
   private seq = 0;
 
   readonly offer = signal<Offer | null>(null);
@@ -201,6 +204,7 @@ export class QuoteState {
       cfg: this.cfg.cfg(),
       now: new Date(),
       fr: await this.api.frTolls(),
+      mapy: (pts: LatLng[]) => this.mapy.road(pts),
     };
     const { best } = await calcRoute(x, (a) => this.api.route(a), true);
     return { km: Math.round(best.km), toll: best.toll, min: Math.round(best.min) };

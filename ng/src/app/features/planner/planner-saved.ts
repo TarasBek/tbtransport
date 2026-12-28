@@ -2,7 +2,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DocsStore } from '../../core/docs-store';
 import { type Route } from '../../lib/planner/model';
-import { type Packed, packRoute, type Saved, unpackRoute } from '../../lib/planner/pack';
+import {
+  type Packed,
+  type PackedPlaces,
+  packRoute,
+  type Saved,
+  unpackRoute,
+} from '../../lib/planner/pack';
 import { itemName, sumLine } from '../../lib/planner/notes';
 import { totals } from '../../lib/planner/plan';
 import { PlannerState } from './planner-state';
@@ -59,18 +65,16 @@ export class PlannerSaved {
       e = this.st.ends();
     if (!p || !e) return;
     const w = this.whole.ready();
-    const o = packRoute(
-      p,
-      e,
-      (it) => itemName(this.tx.f, it),
-      w ? { url: w.url, leaks: w.leaks } : null,
-    );
+    const mapy = !!p.route.mapy;
+    const o = mapy
+      ? { ...e, days: p.days, again: true }
+      : packRoute(p, e, (it) => itemName(this.tx.f, it), w ? { url: w.url, leaks: w.leaks } : null);
     const id = (!asNew && this.cur()?.id) || 'r' + Date.now().toString(ID_BASE);
     this.msg.set('pl.sv.saving');
     try {
       await this.docs.put(NS, id, {
         name,
-        sum: sumLine(this.tx.f, p, totals(p)),
+        sum: mapy ? 'Mapy.com' : sumLine(this.tx.f, p, totals(p)),
         saved: new Date().toISOString(),
         json: JSON.stringify(o),
       });
@@ -81,14 +85,27 @@ export class PlannerSaved {
     }
   }
 
+  /** places without a road: the road is calculated now */
+  private async again(x: Saved, o: PackedPlaces): Promise<boolean> {
+    for (const w of ['from', 'to', 'via'] as const) this.st.setPlace(w, o[w]);
+    this.st.days.set(o.days);
+    this.msg.set('');
+    await this.st.calc();
+    const route = this.st.route();
+    if (this.st.err() || !route) return false;
+    this.mine.set({ id: x.id, name: x.name, at: this.st.changes(), route });
+    return true;
+  }
+
   /** opens a saved route; false when it cannot be read */
-  open(x: Saved): boolean {
-    let o: Packed;
+  async open(x: Saved): Promise<boolean> {
+    let o: Packed | PackedPlaces;
     try {
-      o = JSON.parse(x.json) as Packed;
+      o = JSON.parse(x.json) as Packed | PackedPlaces;
     } catch {
       return false;
     }
+    if ('again' in o) return this.again(x, o);
     const u = unpackRoute(o);
     this.st.setPlace('from', u.from);
     this.st.setPlace('to', u.to);

@@ -3,6 +3,7 @@
 import { avoided, type CalcIn, crosses, endCC, get, type Note, plan, route1, worth } from './calc';
 import { detour } from './detour';
 import { nearIdx } from './geo';
+import { mapyRoute } from './mapy';
 import { type Detour, type Item, type Plan, type Route, type RouteFn } from './model';
 import { netOf, totals } from './plan';
 import { price } from './prices';
@@ -38,6 +39,8 @@ const MIN_TOLL = 5;
 const MIN_GAIN = 5;
 const MAX_DETOURS = 4;
 const FREE_EUR = 0.05;
+/** the drivers' navigation drives the Mapy.com road, so it wins unless another one is better by more than this, € */
+const MAPY_EDGE = 10;
 
 /** Spanish stretches that are free now (price 0) are dropped */
 const dropFree = (x: CalcIn, R: Route): Route => {
@@ -72,6 +75,10 @@ async function pool(x: CalcIn, fn: RouteFn, light: boolean) {
     p.g[0],
   ]);
   let failed = 0;
+  const own = x.mapy?.(locs.map((p) => [p[1], p[0]])).catch(() => {
+    failed++;
+    return null;
+  });
   const more = (rt: 'fast' | 'short' | 'eco', noToll: boolean, alts = 0) =>
     route1(x, fn, locs, rt, noToll, alts).catch((): Route[] => {
       failed++;
@@ -99,7 +106,11 @@ async function pool(x: CalcIn, fn: RouteFn, light: boolean) {
     ...(clean.length ? clean : base),
     ...rest.flat().filter((R) => !crosses(R, NC, ends)),
   ];
-  return { routes: all.map((R) => dropFree(x, R)), partial: failed > 0 };
+  const routes = all.map((R) => dropFree(x, R)),
+    road = await own;
+  /* its countries are only estimated, so it cannot promise to keep out of one */
+  if (road && !NC.size) routes.push(mapyRoute(road, routes));
+  return { routes, partial: failed > 0 };
 }
 
 /** the paid stretches of a road whose detour pays off after diesel, time and wear */
@@ -145,7 +156,7 @@ export const BY = {
 
 /** the best first, then the winners of the other modes, then the next best */
 function shortlist(all: Option[], best: Option): Option[] {
-  const out = [best];
+  const out = [best, ...all.filter((o) => o.route.mapy && o !== best)];
   const add = (o: Option) => {
     if (out.length < MAX_OPTIONS && !out.some((y) => same(o, y))) out.push(o);
   };
@@ -181,12 +192,17 @@ export async function calcRoute(x: CalcIn, fn: RouteFn, light = false): Promise<
   let all = routes.map((R) => option(plan(x, R)));
   if (x.mode === 'auto' && !light && !avoided(x).size) {
     /* the best paid road may win with a detour around one dear stretch; asked only when that is possible at all */
-    const paid = all.filter((o) => o.toll >= MIN_TOLL),
-      top = paid.length ? least(paid, BY.auto) : null;
-    if (top && top.worth - top.toll < least(all, BY.auto).worth - MIN_GAIN)
-      all = [...all, await polish(x, top.route, fn)];
+    const paid = all.filter((o) => o.toll >= MIN_TOLL && !o.route.mapy),
+      dear = paid.length ? least(paid, BY.auto) : null;
+    if (dear && dear.worth - dear.toll < least(all, BY.auto).worth - MIN_GAIN)
+      all = [...all, await polish(x, dear.route, fn)];
   }
-  const best = least(all, BY[x.mode]);
+  const top = least(all, BY[x.mode]),
+    mapy = all.find((o) => o.route.mapy);
+  const best =
+    x.mode === 'auto' && mapy && top.toll < FREE_EUR && mapy.worth - top.worth <= MAPY_EDGE
+      ? mapy
+      : top;
   return {
     best,
     note: x.mode === 'auto' ? autoNote(all, best) : { k: 'pl.note.' + x.mode },

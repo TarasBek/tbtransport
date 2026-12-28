@@ -64,6 +64,31 @@ test('planner: the list of roads – one tap switches the result to another road
   await close();
 });
 
+test('planner: the Mapy.com road – chosen, saved as places only, calculated again when opened', async () => {
+  const { page, errors, close } = await open('/planner');
+  await route(page);
+  const row = page.locator('[data-opt]', { hasText: 'Mapy.com' });
+  await row.click();
+  await eventually(async () => assert.equal(await row.getAttribute('aria-pressed'), 'true'));
+  await page
+    .locator('tb-pl-route')
+    .screenshot({ path: path.join(SHOTS, 'planner-options-uk-light.png') });
+  await page.locator('[data-sv="start"]').click();
+  await page.locator('input[data-f="svname"]').fill('Mapy route');
+  await page.locator('[data-sv="ok"]').click();
+  await page.getByText('Збережено ✓').waitFor();
+  const saved = page.locator('[data-svo]', { hasText: 'Mapy route' });
+  assert.match(await saved.innerText(), /Mapy\.com ·/);
+  await saved.click();
+  await page.locator('tb-pl-savebar', { hasText: 'Збережено як «Mapy route»' }).waitFor();
+  await page.locator('tb-pl-route .eumap').waitFor();
+  await close();
+  assert.deepEqual(
+    errors.filter((e) => !/api\.mapy\.com|ERR_|Failed to load/.test(e)),
+    [],
+  );
+});
+
 test('planner: save a route, open it again without calculating, delete it', async () => {
   const { page, errors, close } = await open('/planner');
   await route(page);

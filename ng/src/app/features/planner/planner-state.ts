@@ -1,5 +1,6 @@
 /* 🛣 The planner screen's state: places, the calculated route, avoided stretches and their detours. */
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { MapyApi } from '../../core/mapy-api';
 import { PlannerApi } from '../../core/planner-api';
 import { type Mode, type Note } from '../../lib/planner/calc';
 import { calcRoute, type Option } from '../../lib/planner/choose';
@@ -21,6 +22,7 @@ export type Which = 'from' | 'to' | 'via';
 @Injectable()
 export class PlannerState {
   private readonly api = inject(PlannerApi);
+  private readonly mapy = inject(MapyApi);
   private readonly store = inject(PlannerCfg);
   readonly from = signal<Place | null>(this.store.place('from'));
   readonly to = signal<Place | null>(this.store.place('to'));
@@ -88,6 +90,7 @@ export class PlannerState {
           cfg: this.store.cfg(),
           now: this.now,
           fr,
+          mapy: (pts) => this.mapy.road(pts),
         },
         (a) => this.api.route(a),
       );

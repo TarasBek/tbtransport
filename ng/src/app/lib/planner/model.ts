@@ -73,6 +73,8 @@ export interface Route {
   xwp: LatLng[] | null;
   /** countries the route still crosses although the user wanted to avoid them */
   avoidFail?: string[];
+  /** the road came from Mapy.com (may not be saved) */
+  mapy?: true;
 }
 /** a detour around one paid stretch */
 export interface Detour {

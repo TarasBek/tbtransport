@@ -24,6 +24,14 @@ interface PackedItem {
   sp: string;
   ff: number | '';
 }
+/** a Mapy.com road may not be kept: only its places are saved, opening calculates it again */
+export interface PackedPlaces {
+  from: Place;
+  to: Place;
+  via: Place | null;
+  days: string;
+  again: true;
+}
 type PackedDet = Omit<Detour, 'v'> & { v?: number };
 export interface Packed {
   from: Place;

@@ -15,8 +15,11 @@
         ><span>{{ r.time }}</span
         ><b>{{ r.eur }}</b></span
       >
-      @if (r.tags.length) {
+      @if (r.tags.length || r.mapy) {
         <span class="tags">
+          @if (r.mapy) {
+            <b data-t="mapy">Mapy.com</b>
+          }
           @for (m of r.tags; track m) {
             <span>{{ 'pl.opt.' + m | t }}</span>
           }
@@ -24,6 +27,12 @@
       }
     </button>
   }
+}
+@if (mapy()) {
+  <a class="by" href="https://mapy.com/" target="_blank" rel="noopener">
+    <span>Routing by</span>
+    <img src="https://api.mapy.com/img/api/logo.svg" alt="Mapy.com" height="20" />
+  </a>
 }
 @if (st.partial()) {
   <p class="hint" data-t="partial">{{ 'pl.opt.partial' | t }}</p>

@@ -34,8 +34,8 @@ export class SavedCard {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
-  protected open(x: Saved): void {
-    if (this.sv.open(x)) {
+  protected async open(x: Saved): Promise<void> {
+    if (await this.sv.open(x)) {
       this.err.set('');
       this.opened.emit();
     } else this.err.set('pl.sv.openFail');

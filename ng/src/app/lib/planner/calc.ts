@@ -4,6 +4,7 @@ import { analyse } from './analyse';
 import { PlannerError } from './detour';
 import { frExact, type FrTolls } from './frtoll';
 import { nearIdx } from './geo';
+import { type MapyRoad } from './mapy';
 import {
   type Place,
   type Plan,
@@ -35,6 +36,8 @@ export interface CalcIn {
   cfg: PlCfg;
   now: Date;
   fr: FrTolls | null;
+  /** the toll-free road of Mapy.com, when the app has it */
+  mapy?: (pts: LatLng[]) => Promise<MapyRoad | null>;
 }
 /** a note under the summary: translation key + values */
 export interface Note {

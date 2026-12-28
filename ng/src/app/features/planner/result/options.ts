@@ -18,6 +18,7 @@ import { PlannerText } from '../planner-text';
 export class RouteOptions {
   protected readonly st = inject(PlannerState);
   private readonly f = inject(PlannerText).f;
+  protected readonly mapy = computed(() => this.st.options().some((o) => o.route.mapy));
   protected readonly rows = computed(() => {
     const all = this.st.options();
     return all.map((o) => ({
@@ -26,6 +27,7 @@ export class RouteOptions {
       km: this.f.t('pl.kmV', { km: Math.round(o.km) }),
       time: fdur(this.f, o.min),
       eur: formatEur(o.eur, this.f.locale),
+      mapy: !!o.route.mapy,
       tags: MODES.filter((m) => all.every((x) => BY[m](o) <= BY[m](x))),
     }));
   });
