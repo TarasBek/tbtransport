@@ -13,6 +13,8 @@ export type Mode = 'auto' | 'fast' | 'cheap' | 'short';
 export const MODES: Mode[] = ['auto', 'fast', 'cheap', 'short'];
 /** € per hour of driver time, for the balanced choice */
 const VOT = 40;
+/** how many other toll-free routes to compare with the fastest one */
+const FREE_ALTS = 3;
 
 export interface CalcIn {
   from: Place;
@@ -113,6 +115,15 @@ function variants(
   return tries;
 }
 
+/** the countries to keep out of */
+function avoided(x: CalcIn): Set<string> {
+  const NC = new Set(Object.keys(x.noCC).filter((k) => x.noCC[k]));
+  if (NC.has('CH')) NC.add('LI');
+  return NC;
+}
+const crosses = (R: Route, NC: Set<string>, ends: Set<string>) =>
+  R.countries.some((c) => NC.has(c.cc) && !ends.has(c.cc));
+
 /** a route; if it crosses a country to avoid, alternatives and forced detour points are tried */
 async function get(
   x: CalcIn,
@@ -122,10 +133,9 @@ async function get(
   noToll: boolean,
 ): Promise<Route> {
   const R0 = (await route1(x, fn, locs, rt, noToll, 0))[0];
-  const NC = new Set(Object.keys(x.noCC).filter((k) => x.noCC[k]));
-  if (NC.has('CH')) NC.add('LI');
-  const ends = endCC(R0, x.via),
-    bad = (R: Route) => R.countries.some((c) => NC.has(c.cc) && !ends.has(c.cc));
+  const NC = avoided(x),
+    ends = endCC(R0, x.via),
+    bad = (R: Route) => crosses(R, NC, ends);
   if (!NC.size || !bad(R0)) return R0;
   const pts = [
     ...new Set(
@@ -156,6 +166,20 @@ async function get(
   return { ...R, xwp: [bd < 40 && bi >= 0 ? R.co[bi] : R.co[Math.floor(R.co.length / 2)]] };
 }
 
+/** the best toll-free route by money + driver time: the fastest one alone can be 100+ km longer to save a few minutes */
+async function bestFree(x: CalcIn, fn: RouteFn, locs: [number, number][]): Promise<Route> {
+  const none = (): Route[] => [];
+  const [R0, ...more] = await Promise.all([
+    get(x, fn, locs, 'fast', true),
+    route1(x, fn, locs, 'fast', true, FREE_ALTS).catch(none),
+    route1(x, fn, locs, 'short', true, 0).catch(none),
+  ]);
+  const NC = avoided(x),
+    ends = endCC(R0, x.via);
+  const ok = more.flat().filter((R) => !crosses(R, NC, ends));
+  return ok.reduce((a, b) => (score(x, b) < score(x, a) ? b : a), R0);
+}
+
 /** «auto»: the toll route against the toll-free one, by money + driver time */
 async function compare(
   x: CalcIn,
@@ -164,7 +188,7 @@ async function compare(
 ): Promise<{ R: Route; note: Note }> {
   const [A, B] = await Promise.all([
     get(x, fn, locs, 'fast', false),
-    get(x, fn, locs, 'fast', true).catch(() => null),
+    bestFree(x, fn, locs).catch(() => null),
   ]);
   if (!B) return { R: A, note: { k: 'pl.note.noFree' } };
   const cA = cost(plan(x, A)).all,

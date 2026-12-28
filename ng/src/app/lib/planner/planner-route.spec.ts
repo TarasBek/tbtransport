@@ -4,7 +4,7 @@ import { detour, PlannerError } from './detour';
 import { fakeFeature, fakeRoutes } from './fake-route.spec-util';
 import { gmLinks, gmUrl, gmWholeUrl } from './gmaps';
 import { asNavApp, mapyUrl, mapyWholeUrl, partUrl, wazeUrl } from './nav';
-import { DEFAULT_CFG, isDet, type Place, type Plan, type Route } from './model';
+import { DEFAULT_CFG, isDet, type Place, type Plan, type Route, type TtRouteArgs } from './model';
 import { packRoute, unpackRoute } from './pack';
 import { mapView } from './map';
 
@@ -124,6 +124,29 @@ describe('planner: route choice and saved routes', () => {
     expect(r.note.p?.['a']).toBeTypeOf('number');
     const fast = await calcRoute({ ...base, mode: 'fast' }, fakeRoutes());
     expect(fast.note.k).toBe('pl.note.fast');
+  });
+
+  /* Zaragoza → Clermont-Ferrand: 911 km / 9:02 along the coast, 786 km / 9:10 over the Pyrenees */
+  const twoRoads = (short: { km: number; min: number }) => async (a: TtRouteArgs) => {
+    const make = (km: number, min: number, toll: [number, number][] = []) => {
+      const f = fakeFeature(a.locations, { toll });
+      f.properties.summary = { lengthInMeters: km * 1000, travelTimeInSeconds: min * 60 };
+      return f;
+    };
+    if (!a.avoid?.includes('tollRoads')) return [make(900, 535, [[0, 60]])];
+    return [a.routeType === 'short' ? make(short.km, short.min) : make(911, 542)];
+  };
+  const fr = { from: { ...lyon, g: [44, 1] as [number, number] }, to: lyon };
+
+  it('«auto» takes a much shorter toll-free road that is only a few minutes slower', async () => {
+    const r = await calcRoute({ ...base, ...fr, mode: 'auto' }, twoRoads({ km: 786, min: 550 }));
+    expect(Math.round(r.route.km)).toBe(786);
+    expect(r.note.k).toBe('pl.note.autoFree');
+  });
+
+  it('«auto» keeps the faster toll-free road when the short one costs too much time', async () => {
+    const r = await calcRoute({ ...base, ...fr, mode: 'auto' }, twoRoads({ km: 786, min: 700 }));
+    expect(Math.round(r.route.km)).toBe(911);
   });
 
   it('a country to avoid that cannot be avoided is reported', async () => {
