@@ -3,6 +3,7 @@ window.TB_CONFIG = {
   SUPABASE_URL: 'https://uftcnjfqkazlertwsrfx.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_7qHStmnO37sMocLVY14J-g_RB2kyGyR',
   TOMTOM_KEY: '5nDDLUgfQ6FMOlLYHwna6QAKEszr0Knm',
+  MAPY_KEY: 'd9_02ijpTNhc9hqipeTTsNl3u0jWuUiVFKm9HTgefGg',
   PUBLIC_BASE_URL: 'https://tarasbek.github.io/tbtransport',
   LINK_BASE_URL: 'https://tbtransport.online' /* nice address for links that are sent to people (repository tbtransport-links); the app itself stays on PUBLIC_BASE_URL */
 };
