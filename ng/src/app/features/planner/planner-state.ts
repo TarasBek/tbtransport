@@ -1,15 +1,18 @@
 /* 🛣 The planner screen's state: places, the calculated route, avoided stretches and their detours. */
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { PlannerApi } from '../../core/planner-api';
-import { calcRoute, type Mode, type Note } from '../../lib/planner/calc';
+import { type Mode, type Note } from '../../lib/planner/calc';
+import { calcRoute, type Option } from '../../lib/planner/choose';
 import { detFresh, detour } from '../../lib/planner/detour';
 import {
   type DetState,
+  isDet,
   type Item,
   type Place,
   type Plan,
   type Route,
 } from '../../lib/planner/model';
+import { netOf } from '../../lib/planner/plan';
 import { PlannerCfg } from './planner-cfg';
 import { errKey } from './planner-errors';
 
@@ -29,6 +32,10 @@ export class PlannerState {
   readonly note = signal<Note | null>(null);
   readonly avoid = signal<Record<string, boolean>>({});
   readonly det = signal<Record<string, DetState>>({});
+  /** the roads to choose from after a calculation */
+  readonly options = signal<Option[]>([]);
+  /** some roads did not load */
+  readonly partial = signal(false);
   readonly busy = signal(false);
   /** a translation key */
   readonly err = signal('');
@@ -84,12 +91,33 @@ export class PlannerState {
         },
         (a) => this.api.route(a),
       );
-      this.show(r.route, r.note, {}, {});
+      this.show(r.best.route, r.note, r.best.avoid, r.best.det);
+      this.options.set(r.options);
+      this.partial.set(r.partial);
     } catch (er) {
       this.err.set(errKey(er, 'pl.err.noRoute'));
     }
     this.busy.set(false);
-    if (this.mode() === 'cheap' && this.route()?.items.length) await this.setPay(null, false);
+    if (this.mode() === 'cheap' && this.route()?.items.length) await this.cheapest();
+  }
+
+  /** «cheapest»: every detour that costs less than its toll */
+  private async cheapest(): Promise<void> {
+    await this.setPay(null, false);
+    const p = this.plan();
+    for (const it of p?.route.items ?? []) {
+      const d = this.det()[it.id];
+      if (p && isDet(d) && netOf(p, it, d) < 0) this.setAvoid(it.id, false);
+    }
+  }
+
+  /** another road from the list */
+  choose(o: Option): void {
+    this.changes.update((n) => n + 1);
+    this.route.set(o.route);
+    this.note.set(null);
+    this.avoid.set(o.avoid);
+    this.det.set(o.det);
   }
 
   /** a new or opened route */
@@ -99,6 +127,8 @@ export class PlannerState {
     avoid: Record<string, boolean>,
     det: Record<string, DetState>,
   ): void {
+    this.options.set([]);
+    this.partial.set(false);
     this.route.set(route);
     this.note.set(note);
     this.avoid.set(avoid);

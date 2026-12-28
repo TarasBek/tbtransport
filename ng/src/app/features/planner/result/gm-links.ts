@@ -34,6 +34,7 @@ export class GmLinks {
     const b = this.both();
     return !!b && allAvoided(b.p);
   });
+  protected readonly tollFree = computed(() => !this.st.route()?.items.length);
   protected readonly nav = inject(NavChoice);
   protected readonly apps = NAV_APPS;
   protected readonly appName = computed(() => navName(this.nav.app()));

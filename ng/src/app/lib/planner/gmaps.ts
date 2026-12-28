@@ -51,7 +51,7 @@ function corner(co: LatLng[], ia: number, ib: number, at: (i: number) => number)
 }
 
 /** Google builds its OWN fastest road between points, so the longest gaps (≥ 120 km) get route points; ≤ 3 on a phone */
-function fillWps(co: LatLng[], i0: number, i1: number, wp: LatLng[], max = 3): LatLng[] {
+function fillWps(co: LatLng[], i0: number, i1: number, wp: LatLng[], max: number): LatLng[] {
   if (i1 - i0 < 2) return wp.slice(0, max);
   const cum = [0];
   for (let i = i0 + 1; i <= i1; i++) cum.push(cum[cum.length - 1] + hav(co[i - 1], co[i]));
@@ -90,7 +90,7 @@ type GmKind = 'one' | 'n' | 'a';
 interface Leg {
   a: LatLng;
   b: LatLng;
-  /** points that keep the app on the planned road */
+  /** points that keep the app on the planned road (Google gets fewer of them) */
   wp: LatLng[];
   /** the user's own stop on this part */
   via: LatLng | null;
@@ -107,6 +107,9 @@ export interface GmLink {
 }
 /** points on a toll-free part, for the apps that cannot avoid tolls themselves */
 const FREE_POINTS = 6;
+/** points on the planned road: Google on a phone takes 3, Mapy.com up to 15 */
+const GM_POINTS = 3;
+const ROAD_POINTS = 8;
 /** the detour between its two borders */
 function freeStretch(d: Detour): LatLng[] {
   const a = d.bIn ? closest(d.pts, d.bIn) : 0,
@@ -119,19 +122,27 @@ function spread(pts: LatLng[], n: number): LatLng[] {
   return Array.from({ length: n }, (_, k) => pts[Math.round(((k + 1) * pts.length) / (n + 1))]);
 }
 /** the route in parts: to the border on normal roads, from the border without tolls, and so on */
-const roadLink = (k: 'one' | 'n', n: number, leg: Leg): GmLink => ({
-  k,
-  n,
-  leg,
-  u: gmUrl(leg.a, leg.b, leg.wp),
-});
+function roadLink(
+  p: Plan,
+  k: 'one' | 'n',
+  n: number,
+  [i0, i1]: [number, number],
+  leg: Omit<Leg, 'wp'> & { keep: LatLng[] },
+): GmLink {
+  const { keep, ...l } = leg,
+    co = p.route.co,
+    wp = fillWps(co, i0, i1, keep, GM_POINTS);
+  /* a road without paid stretches: Google must not turn onto a toll road between the points */
+  const u = p.route.items.length ? gmUrl(l.a, l.b, wp) : gmAvoidUrl(l.a, l.b, wp, 't');
+  return { k, n, u, leg: { ...l, wp: fillWps(co, i0, i1, keep, ROAD_POINTS) } };
+}
 export function gmLinks(p: Plan, e: Ends): GmLink[] {
   const R = p.route,
     co = R.co,
     av = avList(p);
   if (!av.length) {
-    const wp = fillWps(co, 0, co.length - 1, wps(p, e));
-    return [roadLink('one', 0, { a: e.from.g, b: e.to.g, wp, via: e.via?.g ?? null })];
+    const leg = { a: e.from.g, b: e.to.g, keep: wps(p, e), via: e.via?.g ?? null };
+    return [roadLink(p, 'one', 0, [0, co.length - 1], leg)];
   }
   const viaPos = e.via ? nearIdx(co, e.via.g) : -1,
     out: GmLink[] = [];
@@ -152,8 +163,8 @@ export function gmLinks(p: Plan, e: Ends): GmLink[] {
         ? e.to.g
         : co[d.i1];
     const via = viaPos > curIdx && viaPos < d.i0 && e.via ? e.via.g : null;
-    const wp = fillWps(co, curIdx, d.i0, via ? [via] : []);
-    out.push({ ...roadLink('n', part++, { a: cur, b: A, wp, via }), it, vig });
+    const leg = { a: cur, b: A, keep: via ? [via] : [], via };
+    out.push({ ...roadLink(p, 'n', part++, [curIdx, d.i0], leg), it, vig });
     const last = B === e.to.g;
     const free = { a: A, b: B, wp: spread(freeStretch(d), FREE_POINTS), via: null };
     out.push({ k: 'a', n: part++, it, vig, last, leg: free, u: gmAvoidUrl(A, B, [], 't') });
@@ -163,8 +174,8 @@ export function gmLinks(p: Plan, e: Ends): GmLink[] {
   }
   if (!end) {
     const via = viaPos > curIdx && e.via ? e.via.g : null;
-    const wp = fillWps(co, curIdx, co.length - 1, via ? [via] : []);
-    out.push({ ...roadLink('n', part, { a: cur, b: e.to.g, wp, via }), last: true });
+    const leg = { a: cur, b: e.to.g, keep: via ? [via] : [], via };
+    out.push({ ...roadLink(p, 'n', part, [curIdx, co.length - 1], leg), last: true });
   }
   return out;
 }

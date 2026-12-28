@@ -13,12 +13,13 @@ import { StatTiles } from '../../../shared/stat-tiles/stat-tiles';
 import { PlannerState } from '../planner-state';
 import { PlannerText } from '../planner-text';
 import { GmLinks } from './gm-links';
+import { RouteOptions } from './options';
 import { RouteMap } from './route-map';
 import { mapTips, tiles } from './view';
 
 @Component({
   selector: 'tb-pl-route',
-  imports: [Card, TPipe, StatTiles, RouteMap, GmLinks],
+  imports: [Card, TPipe, StatTiles, RouteMap, RouteOptions, GmLinks],
   templateUrl: './route-card.html',
   styleUrl: '../planner.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

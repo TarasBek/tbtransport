@@ -4,6 +4,7 @@
   @if (note()) {
     <p class="hint" data-t="note">{{ note() }}</p>
   }
+  <tb-pl-options />
   @if (transit().length) {
     <div class="chips">
       @for (c of transit(); track c) {

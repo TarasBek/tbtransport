@@ -1,20 +1,28 @@
-/* 🧭 Picking the route: fastest / shortest / balanced / cheapest, and keeping out of chosen countries (as the old planner). */
+/* 🧭 Asking for routes, their score, and keeping out of chosen countries (as the old planner). The choice: choose.ts */
 import { distanceKm as hav, type LatLng } from '../km';
 import { analyse } from './analyse';
 import { PlannerError } from './detour';
 import { frExact, type FrTolls } from './frtoll';
 import { nearIdx } from './geo';
-import { type Place, type Plan, type PlCfg, type Route, type RouteFn } from './model';
+import {
+  type Place,
+  type Plan,
+  type PlCfg,
+  type Route,
+  type RouteFn,
+  type RouteKind,
+} from './model';
 import { cost } from './plan';
-import { price } from './prices';
 import { NOAV } from './tariffs';
 
 export type Mode = 'auto' | 'fast' | 'cheap' | 'short';
 export const MODES: Mode[] = ['auto', 'fast', 'cheap', 'short'];
-/** € per hour of driver time, for the balanced choice */
+/** € per hour of driver time */
 const VOT = 40;
-/** how many other toll-free routes to compare with the fastest one */
-const FREE_ALTS = 3;
+/** € per km for tyres, service and wear: only for the choice, not shown as a cost */
+const WEAR = 0.06;
+/** money + driver time + wear: what a route really costs the driver */
+export const worth = (eur: number, min: number, km: number) => eur + (min / 60) * VOT + km * WEAR;
 
 export interface CalcIn {
   from: Place;
@@ -45,7 +53,7 @@ export function endCC(R: Route, via: Place | null): Set<string> {
   }
   return e;
 }
-const plan = (x: CalcIn, route: Route): Plan => ({
+export const plan = (x: CalcIn, route: Route): Plan => ({
   route,
   avoid: {},
   det: {},
@@ -54,11 +62,11 @@ const plan = (x: CalcIn, route: Route): Plan => ({
   now: x.now,
 });
 
-async function route1(
+export async function route1(
   x: CalcIn,
   fn: RouteFn,
   locs: [number, number][],
-  rt: 'fast' | 'short',
+  rt: RouteKind,
   noToll: boolean,
   alts: number,
 ): Promise<Route[]> {
@@ -83,7 +91,7 @@ async function route1(
 function score(x: CalcIn, r: Route): number {
   if (x.mode === 'fast') return r.min;
   if (x.mode === 'short') return r.km;
-  return cost(plan(x, r)).all + (r.min / 60) * VOT;
+  return worth(cost(plan(x, r)).all, r.min, r.km);
 }
 
 /** alternatives, and the route forced through each detour point at each place in the list */
@@ -91,7 +99,7 @@ function variants(
   x: CalcIn,
   fn: RouteFn,
   locs: [number, number][],
-  rt: 'fast' | 'short',
+  rt: RouteKind,
   noToll: boolean,
   pts: LatLng[],
 ) {
@@ -116,20 +124,20 @@ function variants(
 }
 
 /** the countries to keep out of */
-function avoided(x: CalcIn): Set<string> {
+export function avoided(x: CalcIn): Set<string> {
   const NC = new Set(Object.keys(x.noCC).filter((k) => x.noCC[k]));
   if (NC.has('CH')) NC.add('LI');
   return NC;
 }
-const crosses = (R: Route, NC: Set<string>, ends: Set<string>) =>
+export const crosses = (R: Route, NC: Set<string>, ends: Set<string>) =>
   R.countries.some((c) => NC.has(c.cc) && !ends.has(c.cc));
 
 /** a route; if it crosses a country to avoid, alternatives and forced detour points are tried */
-async function get(
+export async function get(
   x: CalcIn,
   fn: RouteFn,
   locs: [number, number][],
-  rt: 'fast' | 'short',
+  rt: RouteKind,
   noToll: boolean,
 ): Promise<Route> {
   const R0 = (await route1(x, fn, locs, rt, noToll, 0))[0];
@@ -164,59 +172,4 @@ async function get(
     }),
   );
   return { ...R, xwp: [bd < 40 && bi >= 0 ? R.co[bi] : R.co[Math.floor(R.co.length / 2)]] };
-}
-
-/** the best toll-free route by money + driver time: the fastest one alone can be 100+ km longer to save a few minutes */
-async function bestFree(x: CalcIn, fn: RouteFn, locs: [number, number][]): Promise<Route> {
-  const none = (): Route[] => [];
-  const [R0, ...more] = await Promise.all([
-    get(x, fn, locs, 'fast', true),
-    route1(x, fn, locs, 'fast', true, FREE_ALTS).catch(none),
-    route1(x, fn, locs, 'short', true, 0).catch(none),
-  ]);
-  const NC = avoided(x),
-    ends = endCC(R0, x.via);
-  const ok = more.flat().filter((R) => !crosses(R, NC, ends));
-  return ok.reduce((a, b) => (score(x, b) < score(x, a) ? b : a), R0);
-}
-
-/** «auto»: the toll route against the toll-free one, by money + driver time */
-async function compare(
-  x: CalcIn,
-  fn: RouteFn,
-  locs: [number, number][],
-): Promise<{ R: Route; note: Note }> {
-  const [A, B] = await Promise.all([
-    get(x, fn, locs, 'fast', false),
-    bestFree(x, fn, locs).catch(() => null),
-  ]);
-  if (!B) return { R: A, note: { k: 'pl.note.noFree' } };
-  const cA = cost(plan(x, A)).all,
-    cB = cost(plan(x, B)).all;
-  const pickB = cB + (B.min / 60) * VOT < cA + (A.min / 60) * VOT;
-  const p = { save: cA - cB, more: Math.max(0, B.min - A.min), a: cA, am: A.min, b: cB, bm: B.min };
-  const k = pickB ? 'pl.note.autoFree' : cA - cB > 0 ? 'pl.note.autoToll' : 'pl.note.autoTollSame';
-  return { R: pickB ? B : A, note: { k, p } };
-}
-
-export async function calcRoute(x: CalcIn, fn: RouteFn): Promise<{ route: Route; note: Note }> {
-  const locs: [number, number][] = [
-    [x.from.g[1], x.from.g[0]],
-    ...(x.via ? [[x.via.g[1], x.via.g[0]] as [number, number]] : []),
-    [x.to.g[1], x.to.g[0]],
-  ];
-  let r: { R: Route; note: Note };
-  if (x.mode === 'fast')
-    r = { R: await get(x, fn, locs, 'fast', false), note: { k: 'pl.note.fast' } };
-  else if (x.mode === 'short')
-    r = { R: await get(x, fn, locs, 'short', false), note: { k: 'pl.note.short' } };
-  else if (x.mode === 'cheap')
-    r = { R: await get(x, fn, locs, 'fast', false), note: { k: 'pl.note.cheap' } };
-  else r = await compare(x, fn, locs);
-  /* Spanish stretches that are free now (price 0) are dropped */
-  const p = plan(x, r.R);
-  const items = r.R.items.filter(
-    (it) => !(it.kind === 'km' && it.cc === 'ES' && price(p, it) < 0.05),
-  );
-  return { route: { ...r.R, items }, note: r.note };
 }

@@ -12,12 +12,18 @@ import { APP_CONFIG } from './config';
 import { KEYS, LocalSettings } from './storage';
 
 const API = 'https://api.tomtom.com';
-const RT: Record<string, string> = { fast: 'fastest', short: 'shortest' };
+const RT: Record<string, string> = { fast: 'fastest', short: 'short', eco: 'eco' };
 const MAX_AREAS = 10;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_BUSY = 429;
 const HTTP_BAD = 400;
+/** TomTom answers a few route requests per second and stops a long one itself after ~30 s */
+const GAP_MS = 220;
+const BUSY_TRIES = 4;
+const BUSY_MS = 700;
+const TIMEOUT_MS = 35_000;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const POSTAL_LIMIT = 30;
 const SEARCH_LIMIT = 6;
 /** shorter codes are only a region («93») */
@@ -74,9 +80,11 @@ export class PlannerApi {
   private readonly geo = inject(Geo);
   private readonly settings = inject(LocalSettings);
   private fr: Promise<FrTolls | null> | null = null;
+  private next = 0;
 
   /** a route (and alternatives); avoidAreas = boxes not to drive through */
   async route(a: TtRouteArgs): Promise<TtFeature[]> {
+    await this.turn();
     const locs = a.locations.map((p) => p[1] + ',' + p[0]).join(':');
     const q: Record<string, string | string[] | undefined> = {
       routeType: RT[a.routeType],
@@ -100,6 +108,14 @@ export class PlannerApi {
       routes?: TtRoute[];
     };
     return (j.routes ?? []).map((r) => featureOf(r, cc2));
+  }
+
+  /** requests start one after another, not all at once (TomTom refuses more than a few per second) */
+  private async turn(): Promise<void> {
+    const now = Date.now(),
+      at = Math.max(now, this.next);
+    this.next = at + GAP_MS;
+    if (at > now) await pause(at - now);
   }
 
   /** places as you type; a postal code alone lists the towns with that code */
@@ -182,13 +198,7 @@ export class PlannerApi {
     const url = API + path + '?' + qs.toString();
     let r: Response;
     try {
-      r = body
-        ? await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          })
-        : await fetch(url);
+      r = await this.ask(url, body);
     } catch {
       throw new PlannerError('network');
     }
@@ -197,5 +207,23 @@ export class PlannerApi {
     if (r.status === HTTP_BUSY) throw new PlannerError('busy');
     if (r.status >= HTTP_BAD) throw new PlannerError('http_' + r.status);
     return r.json();
+  }
+
+  /** one request; «too many at once» is asked again after a short pause */
+  private async ask(url: string, body: unknown): Promise<Response> {
+    for (let n = 1; ; n++) {
+      const r = await fetch(url, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        ...(body
+          ? {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            }
+          : {}),
+      });
+      if (r.status !== HTTP_BUSY || n >= BUSY_TRIES) return r;
+      await pause(BUSY_MS * n);
+    }
   }
 }

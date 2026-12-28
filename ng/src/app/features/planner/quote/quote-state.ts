@@ -7,8 +7,8 @@ import { StatusStore } from '../../../core/status-store';
 import { KEYS, LocalSettings } from '../../../core/storage';
 import { norm } from '../../../lib/trips';
 import { isoDate } from '../../../lib/dates';
-import { routeTolls } from '../../../lib/load-tolls';
 import { driverCosts } from '../../../lib/loads';
+import { calcRoute } from '../../../lib/planner/choose';
 import { type Place } from '../../../lib/planner/model';
 import { parseOffer, type Offer, type Spot } from '../../../lib/quote/offer';
 import {
@@ -23,9 +23,9 @@ import {
   type Leg,
 } from '../../../lib/quote/quote';
 import { no, yes, type ReplyLang } from '../../../lib/quote/reply';
+import { PlannerCfg } from '../planner-cfg';
 import { errKey } from '../planner-errors';
 
-const SECONDS = 60;
 const DEFAULT_RATE = 0.65;
 
 @Injectable()
@@ -35,6 +35,7 @@ export class QuoteState {
   private readonly docs = inject(DocsStore);
   private readonly ls = inject(LocalSettings);
   private readonly status = inject(StatusStore);
+  private readonly cfg = inject(PlannerCfg);
   private seq = 0;
 
   readonly offer = signal<Offer | null>(null);
@@ -188,23 +189,20 @@ export class QuoteState {
     if (mine === this.seq) this.busy.set(false);
   }
 
-  private async leg(a: Place, b: Place): Promise<Leg> {
-    const f = (
-      await this.api.route({
-        locations: [
-          [a.g[1], a.g[0]],
-          [b.g[1], b.g[0]],
-        ],
-        routeType: 'fast',
-        response_detail: 'full',
-        sectionType: ['country', 'tollRoad', 'tollVignette'],
-      })
-    )[0];
-    const t = routeTolls(f);
-    return {
-      km: t.km,
-      toll: t.toll,
-      min: Math.round(f.properties.summary.travelTimeInSeconds / SECONDS),
+  /** the same choice as in the planner («auto»), so the price is counted for the road he will drive */
+  private async leg(from: Place, to: Place): Promise<Leg> {
+    const x = {
+      from,
+      to,
+      via: null,
+      mode: 'auto' as const,
+      days: '',
+      noCC: {},
+      cfg: this.cfg.cfg(),
+      now: new Date(),
+      fr: await this.api.frTolls(),
     };
+    const { best } = await calcRoute(x, (a) => this.api.route(a), true);
+    return { km: Math.round(best.km), toll: best.toll, min: Math.round(best.min) };
   }
 }

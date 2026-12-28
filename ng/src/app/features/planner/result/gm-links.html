@@ -11,7 +11,7 @@
 @if (app === 'waze') {
   <p class="hint">
     {{ 'pl.waze.hint' | t }}
-    @if (L.length > 1) {
+    @if (L.length > 1 || tollFree()) {
       {{ 'pl.waze.free' | t }}
     }
   </p>

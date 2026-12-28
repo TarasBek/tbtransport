@@ -17,9 +17,11 @@ export interface TtFeature {
     progress?: { pointIndex: number; travelTimeInSeconds: number }[];
   };
 }
+/** eco = TomTom's balance of time and fuel */
+export type RouteKind = 'fast' | 'short' | 'eco';
 export interface TtRouteArgs {
   locations: [number, number][];
-  routeType: 'fast' | 'short';
+  routeType: RouteKind;
   response_detail: 'full';
   sectionType: string[];
   avoid?: string[];

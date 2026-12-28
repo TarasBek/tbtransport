@@ -347,7 +347,7 @@
   "pl.gm.one": "📍 Open in {app}",
   "pl.mapy.partsHint": "📍 Mapy.com: to the border on normal roads, from the border through points of the toll-free detour. At the border – open the next button.",
   "pl.mapy.note": "A link cannot turn on «avoid tolls» in Mapy.com; it is led through points on the toll-free road. Check the route before you leave.",
-  "pl.waze.hint": "Waze gets only the destination and picks the road itself from where you are now.",
+  "pl.waze.hint": "Waze gets only the destination and may take another road. To drive exactly this one, choose Google Maps or Mapy.com.",
   "pl.waze.free": "To go around toll roads, turn on avoiding tolls in the Waze settings.",
   "pl.waze.stop": "📍 First to {place}",
   "ana.mode.k": "Rotation",
@@ -457,5 +457,14 @@
   "pl.fuel.gain": "{eur} cheaper for {l} l",
   "pl.fuel.drive": "Drive ›",
   "pl.fuel.avg": "Average on the way {p}/l · stations: {n}",
-  "pl.fuel.foot": "Official prices {f}, without fuel card discounts. 5 l stay in reserve. On a motorway the station may be on the other side."
+  "pl.fuel.foot": "Official prices {f}, without fuel card discounts. 5 l stay in reserve. On a motorway the station may be on the other side.",
+  "pl.opt.title": "Road options",
+  "pl.opt.hint": "Time, and diesel plus tolls together. Tap to pick another one.",
+  "pl.opt.auto": "⚖️ best value",
+  "pl.opt.fast": "⚡ fastest",
+  "pl.opt.cheap": "💶 cheapest",
+  "pl.opt.short": "📏 shortest",
+  "pl.opt.partial": "⚠️ Not all options loaded. Calculate again to compare them all.",
+  "pl.note.autoNoToll": "⚖️ Auto: compared several roads, none of them has tolls.",
+  "pl.note.autoFreeBest": "⚖️ Auto: the toll-free road is the best value. Toll-free: {b}, {bm}. With tolls: {a}, {am}."
 }

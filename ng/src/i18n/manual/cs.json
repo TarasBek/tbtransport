@@ -347,7 +347,7 @@
   "pl.gm.one": "📍 Otevřít v {app}",
   "pl.mapy.partsHint": "📍 Mapy.com: k hranici běžnou cestou, od hranice přes body bezplatné objížďky. Na hranici otevři další tlačítko.",
   "pl.mapy.note": "Odkaz neumí v Mapy.com zapnout „vyhnout se placeným silnicím“; vede přes body na bezplatné cestě. Před odjezdem trasu zkontroluj.",
-  "pl.waze.hint": "Waze dostane jen cíl a cestu z místa, kde teď jsi, vybere samo.",
+  "pl.waze.hint": "Waze dostane jen cíl a může jet jinou trasou. Pokud chceš jet přesně touto, vyber Google Maps nebo Mapy.com.",
   "pl.waze.free": "Chceš-li objet placené silnice, zapni to v nastavení Waze.",
   "pl.waze.stop": "📍 Nejdřív do {place}",
   "ana.mode.k": "Turnus",
@@ -457,5 +457,14 @@
   "pl.fuel.gain": "o {eur} levněji za {l} l",
   "pl.fuel.drive": "Jet ›",
   "pl.fuel.avg": "Průměr na trase {p}/l · stanic: {n}",
-  "pl.fuel.foot": "Oficiální ceny {f}, bez slev palivových karet. 5 l zůstává v rezervě. Na dálnici může být stanice na druhé straně."
+  "pl.fuel.foot": "Oficiální ceny {f}, bez slev palivových karet. 5 l zůstává v rezervě. Na dálnici může být stanice na druhé straně.",
+  "pl.opt.title": "Varianty trasy",
+  "pl.opt.hint": "Čas a nafta s mýtem dohromady. Klepnutím vybereš jinou.",
+  "pl.opt.auto": "⚖️ nejvýhodnější",
+  "pl.opt.fast": "⚡ nejrychlejší",
+  "pl.opt.cheap": "💶 nejlevnější",
+  "pl.opt.short": "📏 nejkratší",
+  "pl.opt.partial": "⚠️ Nenačetly se všechny varianty. Spočítej znovu, ať se porovnají všechny.",
+  "pl.note.autoNoToll": "⚖️ Auto: porovnáno několik tras, žádná není placená.",
+  "pl.note.autoFreeBest": "⚖️ Auto: trasa bez mýta je nejvýhodnější. Bez mýta: {b}, {bm}. S mýtem: {a}, {am}."
 }

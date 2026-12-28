@@ -1,0 +1,30 @@
+@if (rows().length > 1) {
+  <h3>{{ 'pl.opt.title' | t }}</h3>
+  <p class="hint">{{ 'pl.opt.hint' | t }}</p>
+  @for (r of rows(); track r.o) {
+    <button
+      type="button"
+      class="opt"
+      data-opt
+      [class.on]="r.on"
+      [attr.aria-pressed]="r.on"
+      (click)="st.choose(r.o)"
+    >
+      <span class="main"
+        ><b>{{ r.km }}</b
+        ><span>{{ r.time }}</span
+        ><b>{{ r.eur }}</b></span
+      >
+      @if (r.tags.length) {
+        <span class="tags">
+          @for (m of r.tags; track m) {
+            <span>{{ 'pl.opt.' + m | t }}</span>
+          }
+        </span>
+      }
+    </button>
+  }
+}
+@if (st.partial()) {
+  <p class="hint" data-t="partial">{{ 'pl.opt.partial' | t }}</p>
+}

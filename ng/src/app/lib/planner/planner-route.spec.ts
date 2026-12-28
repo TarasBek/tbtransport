@@ -1,10 +1,18 @@
 import { analyse } from './analyse';
-import { calcRoute } from './calc';
+import { calcRoute } from './choose';
 import { detour, PlannerError } from './detour';
 import { fakeFeature, fakeRoutes } from './fake-route.spec-util';
 import { gmLinks, gmUrl, gmWholeUrl } from './gmaps';
 import { asNavApp, mapyUrl, mapyWholeUrl, partUrl, wazeUrl } from './nav';
-import { DEFAULT_CFG, isDet, type Place, type Plan, type Route, type TtRouteArgs } from './model';
+import {
+  DEFAULT_CFG,
+  isDet,
+  type Place,
+  type Plan,
+  type Route,
+  type TtFeature,
+  type TtRouteArgs,
+} from './model';
 import { packRoute, unpackRoute } from './pack';
 import { mapView } from './map';
 
@@ -140,18 +148,75 @@ describe('planner: route choice and saved routes', () => {
 
   it('«auto» takes a much shorter toll-free road that is only a few minutes slower', async () => {
     const r = await calcRoute({ ...base, ...fr, mode: 'auto' }, twoRoads({ km: 786, min: 550 }));
-    expect(Math.round(r.route.km)).toBe(786);
+    expect(Math.round(r.best.route.km)).toBe(786);
     expect(r.note.k).toBe('pl.note.autoFree');
   });
 
   it('«auto» keeps the faster toll-free road when the short one costs too much time', async () => {
     const r = await calcRoute({ ...base, ...fr, mode: 'auto' }, twoRoads({ km: 786, min: 700 }));
-    expect(Math.round(r.route.km)).toBe(911);
+    expect(Math.round(r.best.route.km)).toBe(911);
+  });
+
+  /* every kind of request gets its own road: [km, min] */
+  const roads =
+    (o: Partial<Record<string, [number, number]>>) =>
+    async (a: TtRouteArgs): Promise<TtFeature[]> => {
+      const r = o[a.routeType + (a.avoid ? '0' : '') + (a.maxAlternatives ? '+' : '')];
+      if (!r) throw new Error('busy');
+      const f = fakeFeature(a.locations, { toll: a.avoid ? [] : [[0, 60]] });
+      f.properties.summary = { lengthInMeters: r[0] * 1000, travelTimeInSeconds: r[1] * 60 };
+      return [f];
+    };
+
+  it('a road only the balanced request finds wins; the others stay in the list', async () => {
+    const fn = roads({ fast: [900, 535], fast0: [911, 542], eco0: [780, 545], short0: [760, 700] });
+    const r = await calcRoute({ ...base, ...fr, mode: 'auto' }, fn);
+    expect(Math.round(r.best.km)).toBe(780);
+    expect(r.options[0]).toBe(r.best);
+    expect(r.options.map((o) => Math.round(o.km))).toEqual(expect.arrayContaining([760, 900]));
+    expect(r.partial).toBe(true);
+    const short = await calcRoute({ ...base, ...fr, mode: 'short' }, fn);
+    expect(Math.round(short.best.km)).toBe(760);
+    const fast = await calcRoute({ ...base, ...fr, mode: 'fast' }, fn);
+    expect(Math.round(fast.best.km)).toBe(900);
+  });
+
+  it('a dear stretch gets a detour when only that pays off', async () => {
+    const fn = async (a: TtRouteArgs): Promise<TtFeature[]> => {
+      const [p, q] = [a.locations[0], a.locations[a.locations.length - 1]],
+        whole = Math.abs(p[1] - 44) < 0.01 && Math.abs(q[1] - lyon.g[0]) < 0.01;
+      const f = fakeFeature(a.locations, { toll: a.avoid ? [] : [[20, 40]] });
+      const s = f.properties.summary;
+      if (a.avoid && whole) s.travelTimeInSeconds *= 2;
+      return [f];
+    };
+    const r = await calcRoute({ ...base, ...fr, mode: 'auto' }, fn);
+    expect(Object.keys(r.best.det)).toHaveLength(1);
+    expect(r.best.toll).toBe(0);
+  });
+
+  it('Google may not turn onto a toll road on a toll-free route; Mapy.com gets more points', async () => {
+    const R = analyse(
+      fakeFeature([
+        [1, 44],
+        [2, 48],
+        [8, 49],
+      ]),
+      cfg(),
+    );
+    const [l] = gmLinks(plan(R), {
+      from: { ...lyon, g: [44, 1] },
+      to: { ...lyon, g: [49, 8] },
+      via: null,
+    });
+    expect(l.u).toContain('dirflg=t');
+    expect(l.u.split('+to:')).toHaveLength(4);
+    expect(l.leg.wp.length).toBeGreaterThan(3);
   });
 
   it('a country to avoid that cannot be avoided is reported', async () => {
     const r = await calcRoute({ ...base, mode: 'fast', noCC: { IT: true } }, fakeRoutes());
-    expect(r.route.avoidFail).toEqual(['IT']);
+    expect(r.best.route.avoidFail).toEqual(['IT']);
   });
 
   it('a saved route opens with the same stretches, detours and places', async () => {

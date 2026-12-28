@@ -347,7 +347,7 @@
   "pl.gm.one": "📍 Ouvrir dans {app}",
   "pl.mapy.partsHint": "📍 Mapy.com : jusqu’à la frontière par la route normale, puis par les points du détour sans péage. À la frontière – ouvre le bouton suivant.",
   "pl.mapy.note": "Un lien ne peut pas activer « éviter les péages » dans Mapy.com ; il est guidé par des points sur la route sans péage. Vérifie l’itinéraire avant de partir.",
-  "pl.waze.hint": "Waze reçoit seulement la destination et choisit la route depuis ta position actuelle.",
+  "pl.waze.hint": "Waze reçoit seulement la destination et peut prendre une autre route. Pour suivre exactement celle-ci, choisis Google Maps ou Mapy.com.",
   "pl.waze.free": "Pour contourner les péages, active l’évitement des péages dans les réglages de Waze.",
   "pl.waze.stop": "📍 D’abord à {place}",
   "ana.mode.k": "Rotation",
@@ -457,5 +457,14 @@
   "pl.fuel.gain": "{eur} de moins pour {l} l",
   "pl.fuel.drive": "Y aller ›",
   "pl.fuel.avg": "Moyenne en route {p}/l · stations : {n}",
-  "pl.fuel.foot": "Prix officiels {f}, sans remises de cartes carburant. 5 l restent en réserve. Sur autoroute, la station peut être de l’autre côté."
+  "pl.fuel.foot": "Prix officiels {f}, sans remises de cartes carburant. 5 l restent en réserve. Sur autoroute, la station peut être de l’autre côté.",
+  "pl.opt.title": "Choix de routes",
+  "pl.opt.hint": "Temps, et gazole plus péages ensemble. Touche pour en choisir une autre.",
+  "pl.opt.auto": "⚖️ la plus avantageuse",
+  "pl.opt.fast": "⚡ la plus rapide",
+  "pl.opt.cheap": "💶 la moins chère",
+  "pl.opt.short": "📏 la plus courte",
+  "pl.opt.partial": "⚠️ Certaines routes n'ont pas été chargées. Recalcule pour toutes les comparer.",
+  "pl.note.autoNoToll": "⚖️ Auto : plusieurs routes comparées, aucune n'a de péage.",
+  "pl.note.autoFreeBest": "⚖️ Auto : la route sans péage est la plus avantageuse. Sans péage : {b}, {bm}. Avec péage : {a}, {am}."
 }

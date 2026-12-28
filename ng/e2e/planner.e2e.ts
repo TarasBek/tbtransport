@@ -46,6 +46,24 @@ test('planner: route Wien → Lyon with vignettes and tolls, avoid Austria, Goog
   await close();
 });
 
+test('planner: the list of roads – one tap switches the result to another road', async () => {
+  const { page, errors, close } = await open('/planner');
+  await route(page);
+  const rows = page.locator('[data-opt]');
+  await rows.nth(1).waitFor();
+  assert.equal(await rows.first().getAttribute('aria-pressed'), 'true');
+  const tiles = page.locator('tb-pl-route tb-stat-tiles');
+  const before = await tiles.innerText();
+  await rows.nth(1).click();
+  await eventually(async () => assert.notEqual(await tiles.innerText(), before));
+  assert.equal(await rows.nth(1).getAttribute('aria-pressed'), 'true');
+  await page
+    .locator('tb-pl-route')
+    .screenshot({ path: path.join(SHOTS, 'planner-options-uk-light.png') });
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 test('planner: save a route, open it again without calculating, delete it', async () => {
   const { page, errors, close } = await open('/planner');
   await route(page);

@@ -347,7 +347,7 @@
   "pl.gm.one": "📍 Abrir en {app}",
   "pl.mapy.partsHint": "📍 Mapy.com: hasta la frontera por la carretera normal, desde la frontera por los puntos del desvío sin peajes. En la frontera, abre el botón siguiente.",
   "pl.mapy.note": "Un enlace no puede activar «evitar peajes» en Mapy.com; se guía por puntos de la carretera sin peaje. Revisa la ruta antes de salir.",
-  "pl.waze.hint": "Waze recibe solo el destino y elige la ruta desde donde estás ahora.",
+  "pl.waze.hint": "Waze recibe solo el destino y puede ir por otra ruta. Para seguir exactamente esta, elige Google Maps o Mapy.com.",
   "pl.waze.free": "Para evitar los peajes, activa esa opción en los ajustes de Waze.",
   "pl.waze.stop": "📍 Primero a {place}",
   "ana.mode.k": "Rotación",
@@ -457,5 +457,14 @@
   "pl.fuel.gain": "{eur} menos por {l} l",
   "pl.fuel.drive": "Ir ›",
   "pl.fuel.avg": "Media en ruta {p}/l · gasolineras: {n}",
-  "pl.fuel.foot": "Precios oficiales {f}, sin descuentos de tarjetas. Quedan 5 l de reserva. En autopista la gasolinera puede estar en el otro sentido."
+  "pl.fuel.foot": "Precios oficiales {f}, sin descuentos de tarjetas. Quedan 5 l de reserva. En autopista la gasolinera puede estar en el otro sentido.",
+  "pl.opt.title": "Opciones de ruta",
+  "pl.opt.hint": "Tiempo, y diésel más peajes juntos. Toca para elegir otra.",
+  "pl.opt.auto": "⚖️ la más rentable",
+  "pl.opt.fast": "⚡ la más rápida",
+  "pl.opt.cheap": "💶 la más barata",
+  "pl.opt.short": "📏 la más corta",
+  "pl.opt.partial": "⚠️ No se cargaron todas las opciones. Calcula otra vez para compararlas todas.",
+  "pl.note.autoNoToll": "⚖️ Auto: se compararon varias rutas y ninguna tiene peajes.",
+  "pl.note.autoFreeBest": "⚖️ Auto: la ruta sin peajes es la más rentable. Sin peajes: {b}, {bm}. Con peajes: {a}, {am}."
 }
