@@ -16,6 +16,7 @@ export class MemberCard {
   readonly row = input.required<Row>();
   readonly closed = output<void>();
   readonly chat = output<string>();
+  readonly report = output<void>();
   protected readonly icon = motionIcon;
   protected readonly text = computed(() => {
     const mo = this.row().motion;

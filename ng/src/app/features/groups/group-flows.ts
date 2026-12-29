@@ -1,6 +1,7 @@
 /* The questions of «Friends on the road»: create, join, leave, remove, rename, WhatsApp, hide. Each flow asks,
    does the work through core services and says whether the page should reload. Texts as in the old app. */
 import { Injectable, inject } from '@angular/core';
+import { AppReport } from '../../app-report';
 import { Groups, type Group } from '../../core/groups';
 import { isNetworkError, errorCode } from '../../core/errors';
 import { I18n } from '../../core/i18n';
@@ -23,6 +24,7 @@ export class GroupFlows {
   private readonly i18n = inject(I18n);
   private readonly toasts = inject(Toasts);
   private readonly links = inject(Links);
+  private readonly reports = inject(AppReport);
   private readonly t = (k: string, p?: Record<string, string | number>): string =>
     this.i18n.t(k, p);
 
@@ -37,6 +39,13 @@ export class GroupFlows {
     const n = await this.ask('grp.new.title', 'grp.new.text', this.t('grp.new.ph'));
     if (n === null) return null;
     return this.groups.create(n || this.t('grp.new.ph'), this.place.myName());
+  }
+
+  report(m: Member, g: Group | null): Promise<void> {
+    return this.reports.ask(
+      `member ${m.name ?? ''} (${m.user_id}), group ${g?.id ?? ''}`,
+      'groups',
+    );
   }
 
   /** «＋»: new group or a friend's code */

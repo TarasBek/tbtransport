@@ -467,5 +467,17 @@
   "pl.opt.partial": "⚠️ No se cargaron todas las opciones. Calcula otra vez para compararlas todas.",
   "pl.note.autoNoToll": "⚖️ Auto: se compararon varias rutas y ninguna tiene peajes.",
   "pl.note.autoFreeBest": "⚖️ Auto: la ruta sin peajes es la más rentable. Sin peajes: {b}, {bm}. Con peajes: {a}, {am}.",
-  "pl.mapy.free": "Mapy.com planifica la ruta por sí mismo. Para ir sin peajes, activa allí «evitar peajes»."
+  "pl.mapy.free": "Mapy.com planifica la ruta por sí mismo. Para ir sin peajes, activa allí «evitar peajes».",
+  "rep.btn": "Denunciar",
+  "rep.title": "¿Qué pasa?",
+  "rep.text": "Solo el propietario de la app ve tu denuncia.",
+  "rep.spam": "Spam o falso",
+  "rep.abuse": "Insultos o amenazas",
+  "rep.danger": "Peligroso o ilegal",
+  "rep.other": "Otra cosa",
+  "rep.sent": "✓ Denuncia enviada",
+  "rep.failed": "No se pudo enviar. Inténtalo de nuevo.",
+  "upd.playTitle": "Actualizaciones",
+  "upd.playText": "La app se actualiza a través de Google Play.",
+  "upd.playOpen": "Abrir Google Play"
 }

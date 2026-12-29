@@ -2,6 +2,9 @@
   <header>
     <button type="button" [attr.aria-label]="'docs.close' | t" (click)="closed.emit()">←</button>
     <b>💬 {{ title() }}</b>
+    <button type="button" class="rep" [attr.aria-label]="'rep.btn' | t" (click)="report()">
+      🚩
+    </button>
   </header>
   <div #list class="list">
     @for (m of all(); track m.id) {

@@ -10,7 +10,8 @@ import { LoadHead } from '../load-head/load-head';
 import { LoadSummary } from '../load-summary/load-summary';
 import { TrustLine } from '../load-bits/trust-line';
 
-export type BoardAction = 'take' | 'bid' | 'no' | 'cok' | 'unbid' | 'reviews' | 'net' | 'chat';
+export type BoardAction =
+  'take' | 'bid' | 'no' | 'cok' | 'unbid' | 'reviews' | 'net' | 'chat' | 'report';
 
 @Component({
   selector: 'tb-board-card',

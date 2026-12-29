@@ -46,6 +46,10 @@ p {
   text-decoration: none;
   cursor: pointer;
 }
+.lnk.quiet {
+  margin-left: auto;
+  color: var(--mute);
+}
 .g {
   color: var(--mute);
 }

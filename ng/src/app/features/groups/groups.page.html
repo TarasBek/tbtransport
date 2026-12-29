@@ -42,7 +42,12 @@
       <p class="msg">{{ msg() | t }}</p>
     }
     @if (picked(); as p) {
-      <tb-member-card [row]="p" (closed)="selected.set(null)" (chat)="chat($event)" />
+      <tb-member-card
+        [row]="p"
+        (closed)="selected.set(null)"
+        (chat)="chat($event)"
+        (report)="flows.report(p.m, v.cur)"
+      />
     }
     <tb-member-list
       [rows]="rows()"

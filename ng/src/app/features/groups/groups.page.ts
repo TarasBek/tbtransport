@@ -17,6 +17,7 @@ import { MyPlace } from '../../core/my-place';
 import { StatusStore } from '../../core/status-store';
 import { Toasts } from '../../core/toasts';
 import { type LatLng } from '../../lib/km';
+import { Updates } from '../../core/updates';
 import { Device } from '../../platform/device';
 import { Links } from '../../platform/links';
 import { Button } from '../../shared/button/button';
@@ -31,7 +32,6 @@ import { rowsOf } from './group-rows';
 import { MemberCard } from './member-card/member-card';
 import { MemberList } from './member-list/member-list';
 
-const APK_URL = 'https://github.com/TarasBek/tbtransport/releases/latest/download/TB-Transport.apk';
 const TICK_MS = 60_000;
 const PLUS = '+';
 
@@ -53,6 +53,7 @@ export class GroupsPage {
   private readonly i18n = inject(I18n);
   private readonly toasts = inject(Toasts);
   private readonly links = inject(Links);
+  private readonly updates = inject(Updates);
   protected readonly native = inject(Device).native;
   protected readonly view = signal<GroupView | null>(null);
   protected readonly me = signal<LatLng | null>(null);
@@ -299,7 +300,7 @@ export class GroupsPage {
     this.links.open('https://wa.me/' + phone);
   }
   protected install(): void {
-    this.links.open(APK_URL);
+    this.links.open(this.updates.url);
   }
 
   private async done(): Promise<void> {

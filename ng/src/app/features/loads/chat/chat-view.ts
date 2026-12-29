@@ -13,6 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AppReport } from '../../../app-report';
 import { ChatStore, type ChatMsg, type QueuedMsg } from '../../../core/chat';
 import { errorCode } from '../../../core/errors';
 import { I18n } from '../../../core/i18n';
@@ -43,6 +44,7 @@ export class ChatView {
   private readonly chat = inject(ChatStore);
   private readonly i18n = inject(I18n);
   private readonly toasts = inject(Toasts);
+  private readonly reports = inject(AppReport);
   private readonly list = viewChild<ElementRef<HTMLDivElement>>('list');
   private readonly msgs = signal<ChatMsg[]>([]);
   private readonly waiting = signal<QueuedMsg[]>([]);
@@ -103,6 +105,12 @@ export class ChatView {
       this.toasts.show('chat.refused', { code: errorCode(e) });
     }
     await this.pull();
+  }
+  protected report(): Promise<void> {
+    return this.reports.ask(
+      `chat of load ${this.load()}, driver ${this.driver()}, with ${this.title()}`,
+      'chat',
+    );
   }
   protected quickSend(key: string): Promise<void> {
     return this.send(this.i18n.t(key));

@@ -467,5 +467,17 @@
   "pl.opt.partial": "⚠️ Nenačetly se všechny varianty. Spočítej znovu, ať se porovnají všechny.",
   "pl.note.autoNoToll": "⚖️ Auto: porovnáno několik tras, žádná není placená.",
   "pl.note.autoFreeBest": "⚖️ Auto: trasa bez mýta je nejvýhodnější. Bez mýta: {b}, {bm}. S mýtem: {a}, {am}.",
-  "pl.mapy.free": "Mapy.com plánuje trasu samo. Chceš-li jet bez mýta, zapni v něm „vyhnout se placeným silnicím“."
+  "pl.mapy.free": "Mapy.com plánuje trasu samo. Chceš-li jet bez mýta, zapni v něm „vyhnout se placeným silnicím“.",
+  "rep.btn": "Nahlásit",
+  "rep.title": "Co je špatně?",
+  "rep.text": "Nahlášení uvidí jen majitel aplikace.",
+  "rep.spam": "Spam nebo podvod",
+  "rep.abuse": "Urážky nebo výhrůžky",
+  "rep.danger": "Nebezpečné nebo nezákonné",
+  "rep.other": "Něco jiného",
+  "rep.sent": "✓ Nahlášení odesláno",
+  "rep.failed": "Odeslání se nezdařilo. Zkus to znovu.",
+  "upd.playTitle": "Aktualizace",
+  "upd.playText": "Aplikace se aktualizuje přes Google Play.",
+  "upd.playOpen": "Otevřít Google Play"
 }

@@ -1,7 +1,7 @@
 /* 🔄 «Is there a newer Android app?» – asked from the Cabinet or by tapping an update notification. */
 import { Injectable, inject } from '@angular/core';
 import { I18n } from './core/i18n';
-import { APK_URL, Updates } from './core/updates';
+import { Updates } from './core/updates';
 import { Links } from './platform/links';
 import { Dialogs } from './shared/dialog/dialogs';
 
@@ -15,6 +15,7 @@ export class AppUpdate {
   /** known = the version a notification announced (then GitHub is not asked) */
   async check(known = 0): Promise<void> {
     const t = this.i18n.t.bind(this.i18n);
+    if (this.updates.fromPlay) return this.play();
     let v: { mine: number; latest: number };
     try {
       v = known ? { mine: await this.updates.mine(), latest: known } : await this.updates.check();
@@ -28,7 +29,7 @@ export class AppUpdate {
           cancel: t('upd.close'),
         })
       )
-        this.links.open(APK_URL);
+        this.links.open(this.updates.url);
       return;
     }
     if (v.latest && v.mine && v.latest <= v.mine) {
@@ -48,6 +49,17 @@ export class AppUpdate {
       ok: t('upd.install'),
       cancel: t('upd.later'),
     });
-    if (go) this.links.open(APK_URL);
+    if (go) this.links.open(this.updates.url);
+  }
+
+  private async play(): Promise<void> {
+    const go = await this.dialogs.confirm({
+      icon: '🔄',
+      title: this.i18n.t('upd.playTitle'),
+      text: this.i18n.t('upd.playText'),
+      ok: this.i18n.t('upd.playOpen'),
+      cancel: this.i18n.t('upd.close'),
+    });
+    if (go) this.links.open(this.updates.url);
   }
 }

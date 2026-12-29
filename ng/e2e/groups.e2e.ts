@@ -17,6 +17,12 @@ test('groups: friends on the map and in the list, me first', async () => {
     .locator('tb-member-card')
     .getByText(/В дорозі, ~79 км\/год/)
     .waitFor();
+  await page
+    .locator('tb-member-card')
+    .getByRole('button', { name: /Поскаржитися/ })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Спам або фейк' }).click();
+  await page.getByText('Скаргу надіслано').waitFor();
   await page.screenshot({ path: path.join(SHOTS, 'groups-uk-light.png'), fullPage: true });
   assert.deepEqual(errors, []);
   await close();

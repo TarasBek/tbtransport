@@ -467,5 +467,17 @@
   "pl.opt.partial": "⚠️ Nicht alle Varianten wurden geladen. Berechne noch einmal, um alle zu vergleichen.",
   "pl.note.autoNoToll": "⚖️ Auto: mehrere Strecken verglichen, keine davon hat Maut.",
   "pl.note.autoFreeBest": "⚖️ Auto: Die mautfreie Strecke lohnt sich am meisten. Ohne Maut: {b}, {bm}. Mit Maut: {a}, {am}.",
-  "pl.mapy.free": "Mapy.com plant die Strecke selbst. Für die Fahrt ohne Maut schalte dort «Mautstraßen vermeiden» ein."
+  "pl.mapy.free": "Mapy.com plant die Strecke selbst. Für die Fahrt ohne Maut schalte dort «Mautstraßen vermeiden» ein.",
+  "rep.btn": "Melden",
+  "rep.title": "Was stimmt nicht?",
+  "rep.text": "Nur der Betreiber der App sieht deine Meldung.",
+  "rep.spam": "Spam oder Fake",
+  "rep.abuse": "Beleidigung oder Drohung",
+  "rep.danger": "Gefährlich oder illegal",
+  "rep.other": "Etwas anderes",
+  "rep.sent": "✓ Meldung gesendet",
+  "rep.failed": "Senden hat nicht geklappt. Versuch es noch einmal.",
+  "upd.playTitle": "Updates",
+  "upd.playText": "Die App wird über Google Play aktualisiert.",
+  "upd.playOpen": "Google Play öffnen"
 }

@@ -52,7 +52,16 @@ jobs:
         working-directory: android
         env:
           TB_KEYSTORE_PASSWORD: ${{ secrets.TB_KEYSTORE_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon
+        # the AAB gets one word more in its browser name (Device.fromPlay): the app from Google Play must not offer
+        # the APK from GitHub, Google forbids updates past the store
+        run: |
+          chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+          node -e "const f='../capacitor.config.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f));c.android.appendUserAgent='TBTransportPlay';fs.writeFileSync(f,JSON.stringify(c,null,2))"
+          (cd .. && npx cap sync android)
+          grep -q TBTransportPlay app/src/main/assets/capacitor.config.json
+          ./gradlew bundleRelease --no-daemon
+          unzip -p app/build/outputs/bundle/release/app-release.aab base/assets/capacitor.config.json | grep -q TBTransportPlay
+          ! unzip -p app/build/outputs/apk/release/app-release.apk assets/capacitor.config.json | grep -q TBTransportPlay
       - name: Remove the signing key from the build machine
         if: always()
         run: rm -f android/app/release.jks android/app/google-services.json

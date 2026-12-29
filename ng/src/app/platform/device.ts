@@ -6,6 +6,8 @@ import { Capacitor } from '@capacitor/core';
 export class Device {
   /** true inside the Android app, false in a browser */
   readonly native = Capacitor.isNativePlatform();
+  /** the build from Google Play (apk.yml adds this word to it): updates come only from the store there */
+  readonly fromPlay = this.native && navigator.userAgent.includes('TBTransportPlay');
 
   /** the Android app's build number (versionCode), 0 in a browser */
   async build(): Promise<number> {

@@ -20,6 +20,11 @@ test('loads: the board lists open loads, personal offer first; search narrows', 
     .getByRole('button', { name: /Детальніше/ })
     .click();
   await page.getByText(/фірму перевірено/).waitFor();
+  await page
+    .getByRole('button', { name: /Поскаржитися/ })
+    .first()
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Скасувати' }).click();
   await page.screenshot({ path: path.join(SHOTS, 'loads-board-uk-light.png'), fullPage: true });
   assert.deepEqual(errors, []);
   await close();

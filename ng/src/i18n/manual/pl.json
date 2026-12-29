@@ -467,5 +467,17 @@
   "pl.opt.partial": "⚠️ Nie wszystkie warianty się wczytały. Oblicz ponownie, aby porównać wszystkie.",
   "pl.note.autoNoToll": "⚖️ Auto: porównano kilka tras, żadna nie jest płatna.",
   "pl.note.autoFreeBest": "⚖️ Auto: trasa bez opłat jest najkorzystniejsza. Bez opłat: {b}, {bm}. Z opłatami: {a}, {am}.",
-  "pl.mapy.free": "Mapy.com samo planuje trasę. Aby jechać bez opłat, włącz tam „unikaj dróg płatnych”."
+  "pl.mapy.free": "Mapy.com samo planuje trasę. Aby jechać bez opłat, włącz tam „unikaj dróg płatnych”.",
+  "rep.btn": "Zgłoś",
+  "rep.title": "Co jest nie tak?",
+  "rep.text": "Zgłoszenie widzi tylko właściciel aplikacji.",
+  "rep.spam": "Spam lub fałszywe",
+  "rep.abuse": "Obelgi lub groźby",
+  "rep.danger": "Niebezpieczne lub nielegalne",
+  "rep.other": "Coś innego",
+  "rep.sent": "✓ Zgłoszenie wysłane",
+  "rep.failed": "Nie udało się wysłać. Spróbuj ponownie.",
+  "upd.playTitle": "Aktualizacje",
+  "upd.playText": "Aplikacja aktualizuje się przez Google Play.",
+  "upd.playOpen": "Otwórz Google Play"
 }

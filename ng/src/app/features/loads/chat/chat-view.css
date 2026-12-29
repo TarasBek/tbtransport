@@ -23,6 +23,12 @@ header button {
   font-size: var(--fs-l);
   cursor: pointer;
 }
+header b {
+  flex: 1;
+}
+header .rep {
+  font-size: var(--fs-m);
+}
 .list {
   flex: 1;
   overflow: auto;

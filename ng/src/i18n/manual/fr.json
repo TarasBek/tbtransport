@@ -467,5 +467,17 @@
   "pl.opt.partial": "⚠️ Certaines routes n'ont pas été chargées. Recalcule pour toutes les comparer.",
   "pl.note.autoNoToll": "⚖️ Auto : plusieurs routes comparées, aucune n'a de péage.",
   "pl.note.autoFreeBest": "⚖️ Auto : la route sans péage est la plus avantageuse. Sans péage : {b}, {bm}. Avec péage : {a}, {am}.",
-  "pl.mapy.free": "Mapy.com planifie la route lui-même. Pour rouler sans péage, active-y « éviter les péages »."
+  "pl.mapy.free": "Mapy.com planifie la route lui-même. Pour rouler sans péage, active-y « éviter les péages ».",
+  "rep.btn": "Signaler",
+  "rep.title": "Quel est le problème ?",
+  "rep.text": "Seul le propriétaire de l’app voit ton signalement.",
+  "rep.spam": "Spam ou faux",
+  "rep.abuse": "Insultes ou menaces",
+  "rep.danger": "Dangereux ou illégal",
+  "rep.other": "Autre chose",
+  "rep.sent": "✓ Signalement envoyé",
+  "rep.failed": "Envoi impossible. Réessaie.",
+  "upd.playTitle": "Mises à jour",
+  "upd.playText": "L’app se met à jour via Google Play.",
+  "upd.playOpen": "Ouvrir Google Play"
 }

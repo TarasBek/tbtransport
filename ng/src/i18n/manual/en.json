@@ -467,5 +467,17 @@
   "pl.opt.partial": "⚠️ Not all options loaded. Calculate again to compare them all.",
   "pl.note.autoNoToll": "⚖️ Auto: compared several roads, none of them has tolls.",
   "pl.note.autoFreeBest": "⚖️ Auto: the toll-free road is the best value. Toll-free: {b}, {bm}. With tolls: {a}, {am}.",
-  "pl.mapy.free": "Mapy.com plans the road itself. To drive without tolls, turn on «avoid toll roads» in it."
+  "pl.mapy.free": "Mapy.com plans the road itself. To drive without tolls, turn on «avoid toll roads» in it.",
+  "rep.btn": "Report",
+  "rep.title": "What is wrong?",
+  "rep.text": "Only the owner of the app sees your report.",
+  "rep.spam": "Spam or fake",
+  "rep.abuse": "Insults or threats",
+  "rep.danger": "Dangerous or illegal",
+  "rep.other": "Something else",
+  "rep.sent": "✓ Report sent",
+  "rep.failed": "Could not send it. Try again.",
+  "upd.playTitle": "Updates",
+  "upd.playText": "The app is updated through Google Play.",
+  "upd.playOpen": "Open Google Play"
 }

@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AppReport } from '../../app-report';
 import { DocsStore } from '../../core/docs-store';
 import { I18n } from '../../core/i18n';
 import { LoadsStore, type Alert } from '../../core/loads-store';
@@ -65,6 +66,7 @@ export class LoadsPage {
   private readonly i18n = inject(I18n);
   private readonly geo = inject(Geo);
   protected readonly flows = inject(LoadFlows);
+  private readonly reports = inject(AppReport);
   private readonly netInfo = inject(NetInfo);
   private readonly tolls = inject(LoadTolls);
   private readonly overlays = viewChild.required(LoadOverlays);
@@ -212,6 +214,7 @@ export class LoadsPage {
   protected async onBoard(l: Load, a: BoardAction, d: number | null): Promise<void> {
     if (a === 'net') return this.netInfo.show(l, d, this.costs(), this.tolls.of(l));
     if (a === 'reviews') return this.flows.reviews(l);
+    if (a === 'report') return this.reports.ask(`load ${l.id}, ${l.company ?? ''}`, 'loads');
     if (a === 'chat') return this.overlays().open(l, 'chat');
     let ok: boolean | null = false;
     if (a === 'take') {

@@ -467,5 +467,17 @@
   "pl.opt.partial": "⚠️ Nenačítali sa všetky varianty. Vypočítaj znova, aby sa porovnali všetky.",
   "pl.note.autoNoToll": "⚖️ Auto: porovnaných niekoľko trás, žiadna nie je spoplatnená.",
   "pl.note.autoFreeBest": "⚖️ Auto: trasa bez mýta je najvýhodnejšia. Bez mýta: {b}, {bm}. S mýtom: {a}, {am}.",
-  "pl.mapy.free": "Mapy.com plánuje trasu samo. Ak chceš ísť bez mýta, zapni v ňom „vyhnúť sa plateným cestám“."
+  "pl.mapy.free": "Mapy.com plánuje trasu samo. Ak chceš ísť bez mýta, zapni v ňom „vyhnúť sa plateným cestám“.",
+  "rep.btn": "Nahlásiť",
+  "rep.title": "Čo je zle?",
+  "rep.text": "Nahlásenie uvidí len majiteľ aplikácie.",
+  "rep.spam": "Spam alebo podvod",
+  "rep.abuse": "Urážky alebo vyhrážky",
+  "rep.danger": "Nebezpečné alebo nezákonné",
+  "rep.other": "Niečo iné",
+  "rep.sent": "✓ Nahlásenie odoslané",
+  "rep.failed": "Odoslanie sa nepodarilo. Skús to znova.",
+  "upd.playTitle": "Aktualizácie",
+  "upd.playText": "Aplikácia sa aktualizuje cez Google Play.",
+  "upd.playOpen": "Otvoriť Google Play"
 }

@@ -18,6 +18,11 @@
     @if (row().wa; as wa) {
       <button type="button" class="lnk" (click)="chat.emit(wa)">💬 WhatsApp</button>
     }
+    @if (!row().mine) {
+      <button type="button" class="lnk quiet" (click)="report.emit()">
+        🚩 {{ 'rep.btn' | t }}
+      </button>
+    }
   </div>
   @if (ago(); as a) {
     <p class="g">{{ 'grp.updated' | t }} {{ 'grp.ago.' + a[1] | t: { n: a[0] } }}</p>

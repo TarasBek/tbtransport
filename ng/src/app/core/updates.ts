@@ -2,8 +2,8 @@
 import { Injectable, inject } from '@angular/core';
 import { Device } from '../platform/device';
 
-export const APK_URL =
-  'https://github.com/TarasBek/tbtransport/releases/latest/download/TB-Transport.apk';
+const APK_URL = 'https://github.com/TarasBek/tbtransport/releases/latest/download/TB-Transport.apk';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=at.tbtransport.app';
 const RELEASES = 'https://api.github.com/repos/TarasBek/tbtransport/releases/latest';
 
 /** «v1.57» → 57 (the build number, as the old app reads it) */
@@ -13,6 +13,10 @@ export const buildOfTag = (tag: string): number =>
 @Injectable({ providedIn: 'root' })
 export class Updates {
   private readonly device = inject(Device);
+
+  /** where this phone gets a new version: Google Play forbids any other way for its own build */
+  readonly fromPlay = this.device.fromPlay;
+  readonly url = this.fromPlay ? PLAY_URL : APK_URL;
 
   /** the build on this phone (0 in a browser) */
   mine(): Promise<number> {
