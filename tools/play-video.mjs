@@ -55,13 +55,16 @@ const scrollTo = (sel) => js(`document.querySelector(${JSON.stringify(sel)})?.sc
 
 try { adb('root'); } catch {}
 await zz(4000); adb('wait-for-device');
+adb('shell settings put global hide_error_dialogs 1'); await zz(45000);
 adb('install -r app-debug.apk'); adb('shell settings put secure location_mode 3'); adb('shell settings put system show_touches 1');
 adb('emu geo fix 16.38 48.18');
 adb(`shell am start -W -n ${P}/.MainActivity`); await zz(15000); await connect();
 await js(`localStorage.setItem('tb_lang','en');localStorage.setItem('tb_theme','light');location.hash='#/cabinet';location.reload()`).catch(() => 0);
 await zz(9000); ws.close(); await connect();
-const x = dump(), w = x.match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/);
-if (w) off = [Number(w[1]), Number(w[2])]; console.log('web page at', off, await js('location.href+" "+innerWidth+"x"+innerHeight+" "+devicePixelRatio'));
+let w = null;
+for (let i = 0; i < 12 && !w; i++) { w = dump().match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/); if (!w) { await tapNative(/^Wait$/, 1); await zz(4000); } }
+if (!w) { shot('fail'); throw new Error('no web page on the screen'); }
+off = [Number(w[1]), Number(w[2])]; console.log('web page at', off, await js('location.href+" "+innerWidth+"x"+innerHeight+" "+devicePixelRatio'));
 await js('scrollTo(0,0)'); shot('0-start');
 
 const rec = spawn('adb', ['shell', 'screenrecord', '--time-limit', '170', '--bit-rate', '8000000', '/sdcard/v.mp4'], { stdio: 'inherit' });
