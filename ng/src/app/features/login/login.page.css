@@ -1,8 +1,10 @@
 .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
   margin: var(--sp-6) 0 var(--sp-4);
   font-size: var(--fs-xl);
   font-weight: var(--fw-heavy);
-  text-align: center;
 }
 .gap {
   height: var(--sp-4);

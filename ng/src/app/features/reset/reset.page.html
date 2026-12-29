@@ -1,4 +1,7 @@
-<h1 class="brand">{{ 'login.title' | t }}</h1>
+<h1 class="brand">
+  <img src="favicon.svg" alt="" width="44" height="44" />
+  {{ 'login.title' | t }}
+</h1>
 <tb-card>
   @switch (step()) {
     @case ('wait') {

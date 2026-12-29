@@ -1,5 +1,8 @@
 <div class="top">
-  <h1 class="brand">{{ 'login.title' | t }}</h1>
+  <h1 class="brand">
+    <img src="favicon.svg" alt="" width="44" height="44" />
+    {{ 'login.title' | t }}
+  </h1>
   <select #lg class="lang" [attr.aria-label]="'cab.lang' | t" (change)="setLang(lg.value)">
     @for (l of langs; track l[0]) {
       <option [value]="l[0]" [selected]="l[0] === lang">{{ l[1] }}</option>
