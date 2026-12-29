@@ -76,10 +76,11 @@ if (!/mCurrentFocus.*MainActivity/.test(adb('shell dumpsys window')) ) { mark('b
 mark('on'); await zz(3500); shot('7-on');
 adb('shell input keyevent HOME'); mark('home'); await zz(3000);
 adb('shell cmd statusbar expand-notifications'); mark('shade'); await zz(5500); shot('8-shade');
-if (!(await tapNative(/^(Turn off|Off|Stop)$/i, 3))) {
-  await tapNative(/Friends on the road|Your place|location/i, 2); await zz(1500); shot('8b'); }
-mark('stopped'); await zz(4500); shot('9-stopped');
+{ const n = [...dump().matchAll(/<node[^>]*>/g)].map((m) => m[0]); fs.writeFileSync('out/shade.xml', n.join('\n'));
+  const e = n.find((q) => /content-desc="Expand/.test(q)); if (e) { tap(...mid(e.match(/bounds="([^"]+)"/)[1])); await zz(3000); shot('8b'); } }
+adb('shell cmd statusbar collapse'); await zz(1200); adb(`shell am start -n ${P}/.MainActivity`); mark('back in app'); await zz(3500);
+await tapWeb('tb-bg-card button, tb-bg-card label, tb-bg-card [role=radio]', '^Off$'); mark('off'); await zz(3500); shot('9-off');
 console.log(adb(`shell dumpsys activity services ${P}`).includes('NearbyService') ? 'SERVICE STILL RUNNING' : 'service is off');
-adb('shell cmd statusbar collapse'); await zz(1500); adb(`shell am start -n ${P}/.MainActivity`); mark('back in app'); await zz(5000); shot('10-end');
+adb('shell cmd statusbar expand-notifications'); mark('shade empty'); await zz(3500); shot('10-shade'); adb('shell cmd statusbar collapse'); await zz(1500);
 adb('shell pkill -2 screenrecord'); await zz(4000); rec.kill();
 adb('pull /sdcard/v.mp4 out/v.mp4'); fs.writeFileSync('out/marks.json', JSON.stringify(marks)); process.exit(0);
