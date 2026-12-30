@@ -523,5 +523,8 @@
   "parcel.err.not_configured": "El seguimiento aún no está activado. Pon la fecha a mano abajo.",
   "parcel.err.net": "No funcionó. Revisa internet e inténtalo de nuevo.",
   "logist.fill": "＋ Completar datos de factura",
-  "logist.del": "También se borrarán sus datos de factura. Las facturas hechas se conservan."
+  "logist.del": "También se borrarán sus datos de factura. Las facturas hechas se conservan.",
+  "bill.del": "🗑 Eliminar factura",
+  "bill.delText": "¿Eliminar esta factura? Los viajes se quedan y podrás usarlos en otra.",
+  "bill.delNote": "¿Ya la enviaste al cliente? No la borres, pregunta a tu contable."
 }

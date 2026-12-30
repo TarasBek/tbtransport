@@ -258,6 +258,15 @@ test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
   await page.locator('[data-f=billSaved]').click();
   await page.locator('tb-select-host [role=option]').first().click();
   await page.locator('[data-f=billQuick]:checked').waitFor(); /* kept for the client */
+  await page.locator('tb-trip-bill .veil').click({ position: { x: 5, y: 5 } });
+  await page.locator('[data-id=t1]').getByRole('button', { name: 'RE-2026-007' }).click();
+  await page.getByRole('button', { name: 'Видалити рахунок' }).click();
+  if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'del.png' });
+  await page.getByRole('button', { name: 'Видалити', exact: true }).last().click();
+  await bill.click();
+  await eventually(async () =>
+    assert.equal(await page.locator('[data-f=billNo]').inputValue(), 'RE-2026-007'),
+  );
   assert.deepEqual(errors, []);
   await close();
 });

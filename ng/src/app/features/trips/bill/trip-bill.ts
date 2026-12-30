@@ -12,6 +12,7 @@ import {
 import { Router } from '@angular/router';
 import { errorCode } from '../../../core/errors';
 import { I18n } from '../../../core/i18n';
+import { Toasts } from '../../../core/toasts';
 import { blankBuyer, findBuyer, type BillDraft, type BillSeller } from '../../../lib/bill';
 import { todayIso } from '../../../lib/dates';
 import { type AnyDoc } from '../../../lib/docs.model';
@@ -37,6 +38,7 @@ export class TripBill {
   private readonly service = inject(BillsService);
   private readonly trips = inject(TripsService);
   private readonly dialogs = inject(Dialogs);
+  private readonly toasts = inject(Toasts);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18n);
 
@@ -102,6 +104,28 @@ export class TripBill {
       this.problem.set(errorCode(e));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  protected async remove(): Promise<void> {
+    const b = this.made(),
+      t = this.i18n.t.bind(this.i18n);
+    if (!b) return;
+    const ok = await this.dialogs.confirm({
+      icon: '🗑',
+      title: b.bill.no,
+      text: t('bill.delText'),
+      note: t('bill.delNote'),
+      ok: t('common.delete'),
+      cancel: t('common.cancel'),
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await this.service.remove(b.id);
+      this.closed.emit();
+    } catch {
+      this.toasts.show('bill.gotFail');
     }
   }
 

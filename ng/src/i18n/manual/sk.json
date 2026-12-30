@@ -523,5 +523,8 @@
   "parcel.err.not_configured": "Sledovanie ešte nie je zapnuté. Zadaj dátum ručne nižšie.",
   "parcel.err.net": "Nepodarilo sa. Skontroluj internet a skús to znova.",
   "logist.fill": "＋ Doplniť údaje na faktúru",
-  "logist.del": "Zmiznú aj údaje na faktúry. Hotové faktúry zostanú."
+  "logist.del": "Zmiznú aj údaje na faktúry. Hotové faktúry zostanú.",
+  "bill.del": "🗑 Vymazať faktúru",
+  "bill.delText": "Vymazať túto faktúru? Jazdy zostanú a dajú sa dať na novú.",
+  "bill.delNote": "Už si ju poslal klientovi? Nemaž ju, opýtaj sa účtovníka."
 }

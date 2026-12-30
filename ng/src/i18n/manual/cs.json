@@ -523,5 +523,8 @@
   "parcel.err.not_configured": "Sledování ještě není zapnuté. Zadej datum ručně níže.",
   "parcel.err.net": "Nepovedlo se. Zkontroluj internet a zkus to znovu.",
   "logist.fill": "＋ Doplnit údaje pro fakturu",
-  "logist.del": "Zmizí i údaje pro faktury. Hotové faktury zůstanou."
+  "logist.del": "Zmizí i údaje pro faktury. Hotové faktury zůstanou.",
+  "bill.del": "🗑 Smazat fakturu",
+  "bill.delText": "Smazat tuto fakturu? Jízdy zůstanou a lze je dát na novou.",
+  "bill.delNote": "Už jsi ji poslal klientovi? Nemaž ji, zeptej se účetní."
 }

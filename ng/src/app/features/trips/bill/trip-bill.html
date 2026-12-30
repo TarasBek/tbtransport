@@ -3,7 +3,9 @@
     [doc]="d"
     [name]="'Rechnung ' + made()?.bill?.no"
     [editable]="true"
+    [deleteLabel]="'bill.del' | t"
     (edit)="editing.set(true)"
+    (remove)="remove()"
     (closed)="closed.emit()"
   />
 } @else {

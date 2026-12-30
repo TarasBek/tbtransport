@@ -21,5 +21,8 @@
     } @else if (ecmr(); as e) {
       <tb-ecmr-view [doc]="e" />
     }
+    @if (deleteLabel(); as label) {
+      <tb-button class="del" kind="danger" wide (pressed)="remove.emit()">{{ label }}</tb-button>
+    }
   </div>
 </div>

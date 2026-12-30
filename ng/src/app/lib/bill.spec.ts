@@ -4,6 +4,7 @@ import {
   blankBuyer,
   buyerLines,
   clientNames,
+  counterBefore,
   counterOf,
   dueText,
   eurDe,
@@ -136,4 +137,12 @@ test('my logists and the kept clients are one list, nobody twice', () => {
   expect(clientNames([buyer.company], [buyer])).toEqual([buyer.company]);
   expect(clientNames([], [buyer])).toEqual(['Gamma']);
   expect(withBuyer([buyer], { ...buyer, company: 'New name' }).length).toBe(1);
+});
+
+test('deleting the last invoice gives its number back; an older one leaves the counter', () => {
+  const now = { y: '2026', n: 5 };
+  expect(suggestNo(counterBefore('RE-2026-005', now), '2026-12-30')).toBe('RE-2026-005');
+  expect(counterBefore('RE-2026-004', now)).toBeNull();
+  expect(counterBefore('special', now)).toBeNull();
+  expect(counterBefore('RE-2026-005', undefined)).toBeNull();
 });

@@ -5,6 +5,7 @@ import { Firm } from '../../../core/firm';
 import { MeService } from '../../../core/me';
 import { Tracking } from '../../../core/tracking';
 import {
+  counterBefore,
   counterOf,
   findBuyer,
   makeBill,
@@ -89,6 +90,18 @@ export class BillsService {
     for (const x of dropped) await this.trips.update(x.id, { inv: '' });
     for (const t of d.trips) await this.trips.update(t, { inv: bill.no });
     return bill;
+  }
+
+  /** the trips are free again; the number too, when it was the last one given */
+  async remove(id: string): Promise<void> {
+    const no = this.bill(id)?.no;
+    if (!no) return;
+    await this.store.remove(NS, id);
+    for (const x of (this.trips.trips() ?? []).filter((t) => t.inv === no))
+      await this.trips.update(x.id, { inv: '' });
+    const last = counterBefore(no, this.row(COUNTER) as BillCounter | undefined);
+    if (last) await this.store.put(PROFILE, COUNTER, last);
+    if (this.tracking.parcels()[id]) await this.tracking.stop(id);
   }
 
   /** the client has the documents since this day; '' – not yet after all */

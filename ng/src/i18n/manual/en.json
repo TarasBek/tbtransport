@@ -523,5 +523,8 @@
   "parcel.err.not_configured": "Tracking is not switched on yet. Set the day by hand below.",
   "parcel.err.net": "It did not work. Check the internet and try again.",
   "logist.fill": "＋ Add invoice details",
-  "logist.del": "The logist’s invoice details go too. Finished invoices stay."
+  "logist.del": "The logist’s invoice details go too. Finished invoices stay.",
+  "bill.del": "🗑 Delete invoice",
+  "bill.delText": "Delete this invoice? The trips stay and can go on a new one.",
+  "bill.delNote": "Already sent to the client? Do not delete it, ask your accountant."
 }

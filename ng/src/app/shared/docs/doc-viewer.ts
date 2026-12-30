@@ -12,6 +12,7 @@ import {
 import { Toasts } from '../../core/toasts';
 import { type AnyDoc } from '../../lib/docs.model';
 import { BackButton } from '../../platform/back-button';
+import { Button } from '../button/button';
 import { TPipe } from '../pipes/t.pipe';
 import { DocPdf } from './doc-pdf';
 import { BillView } from './bill-view';
@@ -21,7 +22,7 @@ import { OrderView } from './order-view';
 
 @Component({
   selector: 'tb-doc-viewer',
-  imports: [TPipe, BillView, OrderView, InvoiceView, EcmrView],
+  imports: [TPipe, Button, BillView, OrderView, InvoiceView, EcmrView],
   templateUrl: './doc-viewer.html',
   styleUrl: './doc-viewer.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +33,9 @@ export class DocViewer {
   /** shows «✏️»: only a document that may still be changed */
   readonly editable = input(false);
   readonly edit = output<void>();
+  /** the words of the delete button under an editable document */
+  readonly deleteLabel = input('');
+  readonly remove = output<void>();
   readonly closed = output<void>();
   private readonly pdf = inject(DocPdf);
   private readonly toasts = inject(Toasts);

@@ -523,5 +523,8 @@
   "parcel.err.not_configured": "Śledzenie nie jest jeszcze włączone. Ustaw datę ręcznie poniżej.",
   "parcel.err.net": "Nie udało się. Sprawdź internet i spróbuj ponownie.",
   "logist.fill": "＋ Uzupełnij dane do faktury",
-  "logist.del": "Znikną też dane do faktur. Gotowe faktury zostaną."
+  "logist.del": "Znikną też dane do faktur. Gotowe faktury zostaną.",
+  "bill.del": "🗑 Usuń fakturę",
+  "bill.delText": "Usunąć tę fakturę? Trasy zostaną i można je dodać do nowej.",
+  "bill.delNote": "Już wysłana do klienta? Nie usuwaj, zapytaj księgowego."
 }

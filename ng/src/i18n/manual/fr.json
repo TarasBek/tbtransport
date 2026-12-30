@@ -523,5 +523,8 @@
   "parcel.err.not_configured": "Le suivi n’est pas encore activé. Indiquez la date ci-dessous.",
   "parcel.err.net": "Échec. Vérifiez Internet et réessayez.",
   "logist.fill": "＋ Compléter les données de facture",
-  "logist.del": "Ses données de facture seront aussi supprimées. Les factures existantes restent."
+  "logist.del": "Ses données de facture seront aussi supprimées. Les factures existantes restent.",
+  "bill.del": "🗑 Supprimer la facture",
+  "bill.delText": "Supprimer cette facture ? Les trajets restent et pourront être refacturés.",
+  "bill.delNote": "Déjà envoyée au client ? Ne la supprimez pas, demandez à votre comptable."
 }

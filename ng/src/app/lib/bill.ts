@@ -123,6 +123,12 @@ export function counterOf(no: string): BillCounter | null {
   return m ? { p: m[1], y: m[2], n: Number(m[3]) } : null;
 }
 
+/** a deleted invoice was the last one: the counter goes one back, so its number is given again; otherwise null */
+export function counterBefore(no: string, now: BillCounter | undefined): BillCounter | null {
+  const c = counterOf(no);
+  return c?.n && c.y === now?.y && c.n === now?.n ? { ...c, n: c.n - 1 } : null;
+}
+
 /** what is wrong (a translation key), or null */
 export function billProblem(d: BillDraft): string | null {
   const b = d.buyer;
