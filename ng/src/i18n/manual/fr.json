@@ -499,5 +499,6 @@
   "bill.err.no": "Indiquez le numéro et la date de la facture.",
   "bill.err.buyer": "Indiquez le nom, l’adresse et la ville du client.",
   "bill.err.taken": "Une facture avec ce numéro existe déjà.",
-  "bill.quick": "Paiement rapide"
+  "bill.quick": "Paiement rapide",
+  "bill.fromDocs": "Paiement : {n} jours après réception des documents"
 }

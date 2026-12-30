@@ -1,7 +1,7 @@
 /* 📄 The invoice made from journal trips, as PDF: a plain German business letter (address window, grey table,
    seller and bank at the foot). Measures are millimetres on A4. */
 import { type jsPDF } from 'jspdf';
-import { buyerLines, cutText, eurDe, footRows, senderLine, serviceText } from './bill';
+import { buyerLines, cutText, dueText, eurDe, footRows, senderLine, serviceText } from './bill';
 import { type InvoiceDoc } from './docs.model';
 import { bytes, dmy, doc, fix, INK, type PdfFonts, type Rgb } from './pdf';
 
@@ -73,7 +73,7 @@ function facts(p: Sheet, o: InvoiceDoc): void {
     ['Rechnungsnummer', o.no],
     ['Rechnungsdatum', dmy(o.date)],
     serviceText(o),
-    ['Fälligkeitsdatum', dmy(o.due), true],
+    [...dueText(o), true],
   ];
   for (const [a, b, bold] of rows) {
     p.font(9.5, bold).text(a, x).text(b, r, true);

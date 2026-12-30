@@ -4,6 +4,7 @@ import {
   blankBuyer,
   buyerLines,
   counterOf,
+  dueText,
   eurDe,
   findBuyer,
   makeBill,
@@ -99,4 +100,13 @@ test('quick payment: 5 % off the whole invoice, shown on it; no discount leaves 
   expect([d.lines[0].net, d.net, d.total]).toEqual([5050, 4797.5, 4797.5]);
   expect(makeBill(draft, [trip('a', '2026-12-20', 1)], seller).cut).toBeUndefined();
   expect(billNet([0.33], 5)).toEqual({ gross: 0.33, cut: 0.02, net: 0.31 });
+});
+
+test('the days to pay: a date, or counted from the documents', () => {
+  const due = (b: object) =>
+    dueText(
+      makeBill({ ...draft, buyer: { ...buyer, ...b } }, [trip('a', '2026-12-20', 1)], seller),
+    );
+  expect(due({})).toEqual(['Fälligkeitsdatum', '04.01.2027']);
+  expect(due({ fromDocs: true })).toEqual(['Zahlungsziel', '7 Tage nach Erhalt der Dokumente']);
 });

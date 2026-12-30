@@ -499,5 +499,6 @@
   "bill.err.no": "Enter the invoice number and date.",
   "bill.err.buyer": "Enter the client’s name, address and city.",
   "bill.err.taken": "An invoice with this number already exists.",
-  "bill.quick": "Quick payment"
+  "bill.quick": "Quick payment",
+  "bill.fromDocs": "Payment: {n} days after the documents arrive"
 }

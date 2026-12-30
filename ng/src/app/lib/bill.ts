@@ -18,6 +18,8 @@ export interface Buyer {
   days: number;
   /** quick payment: the client pays at once and keeps this many % */
   off?: number;
+  /** the days to pay run from the day the client gets the documents, not from the invoice date */
+  fromDocs?: boolean;
 }
 export interface BillTrip {
   id: string;
@@ -136,6 +138,7 @@ export function makeBill(d: BillDraft, all: readonly BillTrip[], s: BillSeller):
     no: d.no.trim(),
     date: d.date,
     due: addDays(d.date, b.days),
+    ...(b.fromDocs ? { dueDays: b.days } : {}),
     service: trips[0]?.date ?? d.date,
     serviceTo: trips[trips.length - 1]?.date ?? d.date,
     seller: s.party,
@@ -202,6 +205,13 @@ export const serviceText = (o: InvoiceDoc): [string, string] =>
   o.serviceTo && o.serviceTo !== o.service
     ? ['Leistungszeitraum', dmy(o.service) + ' – ' + dmy(o.serviceTo)]
     : ['Leistungsdatum', dmy(o.service)];
+export const dueText = (o: InvoiceDoc): [string, string] =>
+  o.dueDays === undefined
+    ? ['Fälligkeitsdatum', dmy(o.due)]
+    : [
+        'Zahlungsziel',
+        o.dueDays + (o.dueDays === 1 ? ' Tag' : ' Tage') + ' nach Erhalt der Dokumente',
+      ];
 /** 4797.5 → «4.797,50 €» */
 export const eurDe = (n: number): string =>
   n.toLocaleString('de-DE', {

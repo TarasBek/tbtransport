@@ -53,6 +53,8 @@ export interface InvoiceDoc {
   service: string;
   /** the last day, when the invoice covers several trips */
   serviceTo?: string;
+  /** payable this many days after the client got the documents: then no exact day is printed */
+  dueDays?: number;
   /** a discount on the whole invoice (quick payment): its %, the sum before it and what it takes off */
   cut?: { pct: number; gross: number; sum: number };
   ref?: string;

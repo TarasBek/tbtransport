@@ -107,8 +107,12 @@ export class BillForm {
   protected setDays(value: string): void {
     this.set({ buyer: { ...this.d().buyer, days: Math.max(0, parseInt(value, 10) || 0) } });
   }
+  /** a quick payment is counted from the documents; the switch below can still change that */
   protected setQuick(on: boolean): void {
-    this.set({ buyer: { ...this.d().buyer, off: on ? QUICK_PCT : 0 } });
+    this.set({ buyer: { ...this.d().buyer, off: on ? QUICK_PCT : 0, fromDocs: on } });
+  }
+  protected setFromDocs(fromDocs: boolean): void {
+    this.set({ buyer: { ...this.d().buyer, fromDocs } });
   }
   protected setOff(value: string): void {
     const pct = Math.min(MAX_PCT, Math.max(0, parseNum(value) ?? 0));

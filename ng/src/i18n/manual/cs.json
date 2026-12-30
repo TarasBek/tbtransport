@@ -499,5 +499,6 @@
   "bill.err.no": "Zadej číslo a datum faktury.",
   "bill.err.buyer": "Zadej název, adresu a město klienta.",
   "bill.err.taken": "Faktura s tímto číslem už existuje.",
-  "bill.quick": "Rychlá platba"
+  "bill.quick": "Rychlá platba",
+  "bill.fromDocs": "Platba: {n} dní od obdržení dokumentů"
 }

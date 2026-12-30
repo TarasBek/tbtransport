@@ -89,6 +89,17 @@
   }
 </div>
 
+<label class="chk">
+  <input
+    #docs
+    type="checkbox"
+    data-f="billDocs"
+    [checked]="!!d().buyer.fromDocs"
+    (change)="setFromDocs(docs.checked)"
+  />
+  {{ 'bill.fromDocs' | t: { n: d().buyer.days } }}
+</label>
+
 @if (total(); as t) {
   <p class="total">
     <b>{{ t.sum }}</b>

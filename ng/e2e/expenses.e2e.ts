@@ -202,6 +202,7 @@ test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
   if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'form.png' });
   await page.getByRole('button', { name: 'Створити рахунок' }).click();
   await page.getByText('Leistungszeitraum').waitFor();
+  await page.getByText('7 Tage nach Erhalt der Dokumente').waitFor();
   assert.match(
     await page.locator('tb-bill-view').innerText(),
     /Nachlass 5 %\s+-30,00 €[^]*570,00 €/,
