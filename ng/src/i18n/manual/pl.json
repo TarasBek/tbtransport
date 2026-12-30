@@ -526,5 +526,6 @@
   "logist.del": "Znikną też dane do faktur. Gotowe faktury zostaną.",
   "bill.del": "🗑 Usuń fakturę",
   "bill.delText": "Usunąć tę fakturę? Trasy zostaną i można je dodać do nowej.",
-  "bill.delNote": "Już wysłana do klienta? Nie usuwaj, zapytaj księgowego."
+  "bill.delNote": "Już wysłana do klienta? Nie usuwaj, zapytaj księgowego.",
+  "bill.pick": "Wybierz z listy"
 }

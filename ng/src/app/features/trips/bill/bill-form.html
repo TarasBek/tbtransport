@@ -15,10 +15,12 @@
 
 @if (buyers().length) {
   <tb-field [label]="'bill.saved' | t">
-    <select #saved data-f="billSaved" (change)="pick(saved.value); saved.value = ''">
-      <option value="" selected hidden>▾</option>
+    <select #saved data-f="billSaved" (change)="pick(saved.value)">
+      <option value="" hidden selected>{{ 'bill.pick' | t }}</option>
       @for (b of buyers(); track b.company) {
-        <option [value]="b.company">{{ b.company }}</option>
+        <option [value]="b.company" [selected]="b.company === d().buyer.company">
+          {{ b.company }}
+        </option>
       }
     </select>
   </tb-field>

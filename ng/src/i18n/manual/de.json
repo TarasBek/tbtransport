@@ -526,5 +526,6 @@
   "logist.del": "Auch die Rechnungsdaten werden gelöscht. Fertige Rechnungen bleiben.",
   "bill.del": "🗑 Rechnung löschen",
   "bill.delText": "Diese Rechnung löschen? Die Fahrten bleiben und können auf eine neue.",
-  "bill.delNote": "Schon an den Kunden geschickt? Nicht löschen, sondern die Buchhaltung fragen."
+  "bill.delNote": "Schon an den Kunden geschickt? Nicht löschen, sondern die Buchhaltung fragen.",
+  "bill.pick": "Aus der Liste wählen"
 }

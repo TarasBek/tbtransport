@@ -124,7 +124,7 @@
           [attr.aria-label]="'trips.logists.title' | t"
           (change)="logistPicked(logIn.value); logIn.value = ''"
         >
-          <option value="" selected hidden>▾</option>
+          <option value="" selected hidden></option>
           @for (l of logists(); track l) {
             <option [value]="l">{{ l }}</option>
           }

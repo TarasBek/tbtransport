@@ -526,5 +526,6 @@
   "logist.del": "The logist’s invoice details go too. Finished invoices stay.",
   "bill.del": "🗑 Delete invoice",
   "bill.delText": "Delete this invoice? The trips stay and can go on a new one.",
-  "bill.delNote": "Already sent to the client? Do not delete it, ask your accountant."
+  "bill.delNote": "Already sent to the client? Do not delete it, ask your accountant.",
+  "bill.pick": "Choose from the list"
 }

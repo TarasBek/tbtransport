@@ -526,5 +526,6 @@
   "logist.del": "Zmiznú aj údaje na faktúry. Hotové faktúry zostanú.",
   "bill.del": "🗑 Vymazať faktúru",
   "bill.delText": "Vymazať túto faktúru? Jazdy zostanú a dajú sa dať na novú.",
-  "bill.delNote": "Už si ju poslal klientovi? Nemaž ju, opýtaj sa účtovníka."
+  "bill.delNote": "Už si ju poslal klientovi? Nemaž ju, opýtaj sa účtovníka.",
+  "bill.pick": "Vyber zo zoznamu"
 }

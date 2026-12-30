@@ -62,6 +62,8 @@
   min-width: 0;
 }
 .client select {
+  --arrow-x: 16px;
+
   width: 48px;
   flex: none;
   padding: 0 6px;

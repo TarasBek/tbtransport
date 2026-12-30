@@ -526,5 +526,6 @@
   "logist.del": "También se borrarán sus datos de factura. Las facturas hechas se conservan.",
   "bill.del": "🗑 Eliminar factura",
   "bill.delText": "¿Eliminar esta factura? Los viajes se quedan y podrás usarlos en otra.",
-  "bill.delNote": "¿Ya la enviaste al cliente? No la borres, pregunta a tu contable."
+  "bill.delNote": "¿Ya la enviaste al cliente? No la borres, pregunta a tu contable.",
+  "bill.pick": "Elige de la lista"
 }

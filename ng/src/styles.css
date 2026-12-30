@@ -124,6 +124,18 @@ button {
   color: inherit;
 }
 
+/* One arrow for every dropdown: every browser draws its own, some right at the edge. !important because the screens set
+   «background» and «padding» of their selects, which would wipe the arrow out; --arrow-x moves it. */
+select {
+  appearance: none !important;
+  padding-right: calc(var(--arrow-x, 12px) + 20px) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%238a877f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 5 7 9.5 11.5 5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right var(--arrow-x, 12px) center !important;
+  background-size: 14px 14px !important;
+  text-overflow: ellipsis;
+}
+
 a {
   color: var(--info);
 }
