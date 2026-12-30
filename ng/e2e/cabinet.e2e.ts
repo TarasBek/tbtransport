@@ -20,6 +20,16 @@ test('cabinet: the home screen leads to every part', async () => {
   await close();
 });
 
+test('cabinet: a blocked person can be unblocked in the profile', async () => {
+  const { page, errors, close } = await open('/cabinet/profile');
+  const card = page.locator('tb-blocked-card');
+  await card.getByText('Fake Cargo').waitFor();
+  await card.getByRole('button', { name: 'Розблокувати' }).click();
+  await eventually(async () => assert.equal(await card.getByText('Fake Cargo').count(), 0));
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 test('cabinet: the profile checks the phone and saves', async () => {
   const { page, errors, close } = await open('/cabinet/profile');
   await page.getByText('👤 Особисте').waitFor();

@@ -25,6 +25,13 @@ test('loads: the board lists open loads, personal offer first; search narrows', 
     .first()
     .click();
   await page.getByRole('dialog').getByRole('button', { name: 'Скасувати' }).click();
+  await page
+    .getByRole('button', { name: /Заблокувати/ })
+    .first()
+    .click();
+  await page.getByText('Заблокувати Spedition XY?').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Заблокувати' }).click();
+  await page.getByText('🚫 Заблоковано').waitFor();
   await page.screenshot({ path: path.join(SHOTS, 'loads-board-uk-light.png'), fullPage: true });
   assert.deepEqual(errors, []);
   await close();

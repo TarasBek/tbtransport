@@ -38,6 +38,8 @@ import { PlannerApi } from './planner-api';
 import { LoadPlaces } from './load-places';
 import { LogistStore } from './logist-store';
 import { ChatStore } from './chat';
+import { Blocks } from './blocks';
+import { DemoBlocks } from './demo-blocks';
 import { LoadsStore } from './loads-store';
 import { Groups } from './groups';
 import { MyPlace } from './my-place';
@@ -71,6 +73,7 @@ export function provideCore(): (Provider | EnvironmentProviders)[] {
           { provide: LoadsStore, useClass: DemoLoads },
           { provide: Firm, useClass: DemoFirm },
           { provide: ChatStore, useClass: DemoChat },
+          { provide: Blocks, useClass: DemoBlocks },
           { provide: LogistStore, useClass: DemoLogist },
           { provide: LoadPlaces, useClass: DemoPlaces },
           { provide: PlannerApi, useClass: DemoPlannerApi },

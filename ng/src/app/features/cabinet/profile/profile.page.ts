@@ -20,6 +20,7 @@ import { Card } from '../../../shared/card/card';
 import { Dialogs } from '../../../shared/dialog/dialogs';
 import { Field } from '../../../shared/field/field';
 import { TPipe } from '../../../shared/pipes/t.pipe';
+import { BlockedCard } from './blocked-card';
 import { PeopleCard } from './people-card';
 
 type Msg = { key: string; params?: Record<string, string>; ok?: boolean } | null;
@@ -29,7 +30,7 @@ const MIN_PASSWORD = 6;
   selector: 'tb-profile-page',
   templateUrl: './profile.page.html',
   styleUrls: ['../home/cabinet.page.css', './profile.page.css'],
-  imports: [JoinPipe, RouterLink, Card, Field, Button, TPipe, PeopleCard],
+  imports: [JoinPipe, RouterLink, Card, Field, Button, TPipe, PeopleCard, BlockedCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePage {

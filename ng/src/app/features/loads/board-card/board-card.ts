@@ -11,7 +11,7 @@ import { LoadSummary } from '../load-summary/load-summary';
 import { TrustLine } from '../load-bits/trust-line';
 
 export type BoardAction =
-  'take' | 'bid' | 'no' | 'cok' | 'unbid' | 'reviews' | 'net' | 'chat' | 'report';
+  'take' | 'bid' | 'no' | 'cok' | 'unbid' | 'reviews' | 'net' | 'chat' | 'report' | 'block';
 
 @Component({
   selector: 'tb-board-card',

@@ -13,6 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AppBlock } from '../../../app-block';
 import { AppReport } from '../../../app-report';
 import { ChatStore, type ChatMsg, type QueuedMsg } from '../../../core/chat';
 import { errorCode } from '../../../core/errors';
@@ -45,6 +46,7 @@ export class ChatView {
   private readonly i18n = inject(I18n);
   private readonly toasts = inject(Toasts);
   private readonly reports = inject(AppReport);
+  private readonly blocks = inject(AppBlock);
   private readonly list = viewChild<ElementRef<HTMLDivElement>>('list');
   private readonly msgs = signal<ChatMsg[]>([]);
   private readonly waiting = signal<QueuedMsg[]>([]);
@@ -111,6 +113,10 @@ export class ChatView {
       `chat of load ${this.load()}, driver ${this.driver()}, with ${this.title()}`,
       'chat',
     );
+  }
+  /** the database knows from the load who the other side is; the driver only matters for a dispatcher */
+  protected async block(): Promise<void> {
+    if (await this.blocks.ask(this.title(), this.load(), this.driver())) this.closed.emit();
   }
   protected quickSend(key: string): Promise<void> {
     return this.send(this.i18n.t(key));

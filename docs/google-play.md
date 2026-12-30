@@ -30,7 +30,7 @@ TB Transport is a simple everyday app for self-employed van and truck drivers wh
 • Status link for dispatchers – one link that always shows where you are, when you are free and what you can carry. No more "where are you now?" messages.
 • Analytics – earnings, costs and profit per month, quarter or year, per kilometre, per client; unpaid trips at a glance; Excel export.
 • Friends on the road – create a group with a code and see your colleagues on the map (only while you choose to share).
-• Loads – dispatchers offer loads, drivers accept or name their own price. Loads, chats and people can be reported in the app.
+• Loads – dispatchers offer loads, drivers accept or name their own price. Loads, chats and people can be reported and blocked in the app.
 • Works offline and syncs when you are back online.
 • 8 languages: English, German, French, Polish, Spanish, Czech, Slovak, Ukrainian.
 
@@ -96,7 +96,8 @@ Video (required, 30 s is enough, phone screen recording): open Account → Frien
 ## User-generated content
 
 Users can post loads, chat, rate and join groups. Reporting: 🚩 «Report» on a load, in a chat and on a group member; it
-arrives in the owner's inbox (Account → ideas). Blocking: a group's owner can remove and block members; the app owner
+arrives in the owner's inbox (Account → ideas). Blocking: 🚫 «Block» on a load and in a chat, undone in Account →
+Profile (`supabase/blocks.sql`); a group's owner can remove and block members; the app owner
 approves and blocks dispatchers. Terms: https://tbtransport.online/app/terms.html
 
 ## After the first upload: Google sign-in

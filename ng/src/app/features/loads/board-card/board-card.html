@@ -100,6 +100,7 @@
       </button>
     }
     <button type="button" class="lnk" (click)="act.emit('report')">🚩 {{ 'rep.btn' | t }}</button>
+    <button type="button" class="lnk" (click)="act.emit('block')">🚫 {{ 'blk.btn' | t }}</button>
   } @else {
     <tb-load-summary [load]="load()" [unread]="unread()">
       <span tag><ng-container *ngTemplateOutlet="tag" /></span>

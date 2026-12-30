@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AppBlock } from '../../app-block';
 import { AppReport } from '../../app-report';
 import { DocsStore } from '../../core/docs-store';
 import { I18n } from '../../core/i18n';
@@ -67,6 +68,7 @@ export class LoadsPage {
   private readonly geo = inject(Geo);
   protected readonly flows = inject(LoadFlows);
   private readonly reports = inject(AppReport);
+  private readonly blocks = inject(AppBlock);
   private readonly netInfo = inject(NetInfo);
   private readonly tolls = inject(LoadTolls);
   private readonly overlays = viewChild.required(LoadOverlays);
@@ -224,6 +226,7 @@ export class LoadsPage {
     else if (a === 'cok') ok = (await this.flows.counter(l)) && (this.setView('mine'), true);
     else if (a === 'no') ok = await this.flows.decline(l);
     else if (a === 'unbid') ok = await this.flows.unbid(l);
+    else if (a === 'block') ok = await this.blocks.ask(l.company ?? '', l.id, null);
     if (ok !== null) await this.store.load();
   }
 
