@@ -1,4 +1,5 @@
 import {
+  billNet,
   billProblem,
   blankBuyer,
   buyerLines,
@@ -86,4 +87,16 @@ test('what is missing', () => {
   expect(billProblem({ ...draft, buyer: blankBuyer('X') })).toBe('bill.err.buyer');
   expect(billProblem({ ...draft, buyer: { ...buyer, country: 'Polen' } })).toBe('firm.err.country');
   expect(eurDe(4797.5)).toBe('4.797,50 €');
+});
+
+test('quick payment: 5 % off the whole invoice, shown on it; no discount leaves no trace', () => {
+  const d = makeBill(
+    { ...draft, trips: ['a'], buyer: { ...buyer, off: 5 } },
+    [trip('a', '2026-12-20', 5050)],
+    seller,
+  );
+  expect(d.cut).toEqual({ pct: 5, gross: 5050, sum: 252.5 });
+  expect([d.lines[0].net, d.net, d.total]).toEqual([5050, 4797.5, 4797.5]);
+  expect(makeBill(draft, [trip('a', '2026-12-20', 1)], seller).cut).toBeUndefined();
+  expect(billNet([0.33], 5)).toEqual({ gross: 0.33, cut: 0.02, net: 0.31 });
 });

@@ -498,5 +498,6 @@
   "bill.err.trips": "Choose at least one trip.",
   "bill.err.no": "Enter the invoice number and date.",
   "bill.err.buyer": "Enter the client’s name, address and city.",
-  "bill.err.taken": "An invoice with this number already exists."
+  "bill.err.taken": "An invoice with this number already exists.",
+  "bill.quick": "Quick payment"
 }

@@ -498,5 +498,6 @@
   "bill.err.trips": "Vyber aspoň jednu jazdu.",
   "bill.err.no": "Zadaj číslo a dátum faktúry.",
   "bill.err.buyer": "Zadaj názov, adresu a mesto klienta.",
-  "bill.err.taken": "Faktúra s týmto číslom už existuje."
+  "bill.err.taken": "Faktúra s týmto číslom už existuje.",
+  "bill.quick": "Rýchla platba"
 }

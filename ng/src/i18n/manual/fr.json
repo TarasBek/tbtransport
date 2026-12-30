@@ -498,5 +498,6 @@
   "bill.err.trips": "Choisissez au moins un trajet.",
   "bill.err.no": "Indiquez le numéro et la date de la facture.",
   "bill.err.buyer": "Indiquez le nom, l’adresse et la ville du client.",
-  "bill.err.taken": "Une facture avec ce numéro existe déjà."
+  "bill.err.taken": "Une facture avec ce numéro existe déjà.",
+  "bill.quick": "Paiement rapide"
 }

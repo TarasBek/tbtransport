@@ -1,6 +1,6 @@
 /* The invoice made from journal trips, on screen – the same content as its PDF. */
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { buyerLines, eurDe, footRows, senderLine, serviceText } from '../../lib/bill';
+import { buyerLines, cutText, eurDe, footRows, senderLine, serviceText } from '../../lib/bill';
 import { type InvoiceDoc } from '../../lib/docs.model';
 import { dmy } from '../../lib/pdf';
 
@@ -14,6 +14,7 @@ export class BillView {
   readonly doc = input.required<InvoiceDoc>();
   protected readonly dmy = dmy;
   protected readonly eur = eurDe;
+  protected readonly cutText = cutText;
   protected readonly buyer = computed(() => buyerLines(this.doc().buyer));
   protected readonly sender = computed(() => {
     const s = this.doc().seller;

@@ -498,5 +498,6 @@
   "bill.err.trips": "Elige al menos un viaje.",
   "bill.err.no": "Escribe el número y la fecha de la factura.",
   "bill.err.buyer": "Escribe el nombre, la dirección y la ciudad del cliente.",
-  "bill.err.taken": "Ya existe una factura con este número."
+  "bill.err.taken": "Ya existe una factura con este número.",
+  "bill.quick": "Pago rápido"
 }

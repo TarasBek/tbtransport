@@ -1,7 +1,7 @@
 /* 📄 The invoice made from journal trips, as PDF: a plain German business letter (address window, grey table,
    seller and bank at the foot). Measures are millimetres on A4. */
 import { type jsPDF } from 'jspdf';
-import { buyerLines, eurDe, footRows, senderLine, serviceText } from './bill';
+import { buyerLines, cutText, eurDe, footRows, senderLine, serviceText } from './bill';
 import { type InvoiceDoc } from './docs.model';
 import { bytes, dmy, doc, fix, INK, type PdfFonts, type Rgb } from './pdf';
 
@@ -122,9 +122,16 @@ function table(p: Sheet, o: InvoiceDoc): void {
 function sums(p: Sheet, o: InvoiceDoc): void {
   const x = 117,
     r = 190.3;
-  p.need(45);
+  p.need(58);
   p.y += 15;
-  p.font(9.5).text('Zwischensumme ohne USt.', x).text(eurDe(o.net), r, true);
+  p.font(9.5);
+  if (o.cut) {
+    p.text('Summe', x).text(eurDe(o.cut.gross), r, true);
+    p.y += 6.5;
+    p.text(cutText(o.cut), x).text(eurDe(-o.cut.sum), r, true);
+    p.y += 6.5;
+  }
+  p.text('Zwischensumme ohne USt.', x).text(eurDe(o.net), r, true);
   if (o.vat) {
     p.y += 6.5;
     p.text('USt. ' + o.rate + ' %', x).text(eurDe(o.vat), r, true);

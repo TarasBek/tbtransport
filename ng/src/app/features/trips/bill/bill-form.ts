@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import { I18n } from '../../../core/i18n';
 import {
+  QUICK_PCT,
+  billNet,
   billProblem,
   billVat,
   type BillDraft,
@@ -19,13 +21,14 @@ import {
 } from '../../../lib/bill';
 import { cleanVat } from '../../../lib/firm';
 import { totals } from '../../../lib/invoice';
-import { formatEur } from '../../../lib/money';
+import { formatEur, parseNum } from '../../../lib/money';
 import { Button } from '../../../shared/button/button';
 import { Field } from '../../../shared/field/field';
 import { TbDatePipe } from '../../../shared/pipes/date.pipe';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { routeText, type Trip } from '../trip.model';
 
+const MAX_PCT = 50;
 type TextKey = 'company' | 'addr' | 'zip' | 'city' | 'country' | 'vat';
 const FIELDS: readonly { k: TextKey; ph: string }[] = [
   { k: 'company', ph: 'Gamma Sp. z o.o.' },
@@ -70,7 +73,12 @@ export class BillForm {
   );
   protected readonly total = computed(() => {
     const s = this.seller(),
-      net = this.rows().reduce((n, r) => n + (r.on ? r.x.price : 0), 0);
+      { net } = billNet(
+        this.rows()
+          .filter((r) => r.on)
+          .map((r) => r.x.price),
+        this.d().buyer.off,
+      );
     if (!s) return null;
     /* the VAT depends on the client's country: before that only the net sum is known */
     if (!this.d().buyer.country) return { sum: this.eur(net), vat: this.i18n.t('docs.net') };
@@ -98,6 +106,13 @@ export class BillForm {
   }
   protected setDays(value: string): void {
     this.set({ buyer: { ...this.d().buyer, days: Math.max(0, parseInt(value, 10) || 0) } });
+  }
+  protected setQuick(on: boolean): void {
+    this.set({ buyer: { ...this.d().buyer, off: on ? QUICK_PCT : 0 } });
+  }
+  protected setOff(value: string): void {
+    const pct = Math.min(MAX_PCT, Math.max(0, parseNum(value) ?? 0));
+    this.set({ buyer: { ...this.d().buyer, off: pct } });
   }
   protected pick(company: string): void {
     const b = this.buyers().find((x) => x.company === company);

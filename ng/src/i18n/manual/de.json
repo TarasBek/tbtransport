@@ -498,5 +498,6 @@
   "bill.err.trips": "Wähle mindestens eine Fahrt.",
   "bill.err.no": "Rechnungsnummer und Datum eingeben.",
   "bill.err.buyer": "Name, Adresse und Ort des Kunden eingeben.",
-  "bill.err.taken": "Eine Rechnung mit dieser Nummer gibt es schon."
+  "bill.err.taken": "Eine Rechnung mit dieser Nummer gibt es schon.",
+  "bill.quick": "Schnelle Zahlung"
 }

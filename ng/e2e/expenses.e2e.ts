@@ -197,10 +197,15 @@ test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
   await page.fill('[data-f=bill-city]', 'Głogów');
   await page.locator('.trips input').nth(1).check();
   assert.equal(await page.locator('[data-f=bill-country]').inputValue(), 'PL');
+  await page.locator('[data-f=billQuick]').check();
+  assert.equal(await page.locator('[data-f=billOff]').inputValue(), '5');
   if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'form.png' });
   await page.getByRole('button', { name: 'Створити рахунок' }).click();
   await page.getByText('Leistungszeitraum').waitFor();
-  assert.match(await page.locator('tb-bill-view').innerText(), /600,00 €/);
+  assert.match(
+    await page.locator('tb-bill-view').innerText(),
+    /Nachlass 5 %\s+-30,00 €[^]*570,00 €/,
+  );
   if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'view.png' });
   const [file] = await Promise.all([
     page.waitForEvent('download'),
@@ -219,6 +224,9 @@ test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
   await eventually(async () =>
     assert.equal(await page.locator('[data-f=billNo]').inputValue(), 'RE-2026-008'),
   );
+  await page.locator('[data-f=billSaved]').click();
+  await page.locator('tb-select-host [role=option]').first().click();
+  await page.locator('[data-f=billQuick]:checked').waitFor(); /* kept for the client */
   assert.deepEqual(errors, []);
   await close();
 });

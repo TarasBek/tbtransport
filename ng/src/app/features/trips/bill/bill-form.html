@@ -62,6 +62,33 @@
   }
 </div>
 
+<div class="chk quick">
+  <label class="grow">
+    <input
+      #quick
+      type="checkbox"
+      data-f="billQuick"
+      [checked]="!!d().buyer.off"
+      (change)="setQuick(quick.checked)"
+    />
+    ⚡ {{ 'bill.quick' | t }}
+  </label>
+  @if (d().buyer.off; as off) {
+    <span>−</span>
+    <input
+      #pct
+      class="pct"
+      type="text"
+      inputmode="decimal"
+      data-f="billOff"
+      [attr.aria-label]="'bill.quick' | t"
+      [value]="off"
+      (change)="setOff(pct.value)"
+    />
+    <span>%</span>
+  }
+</div>
+
 @if (total(); as t) {
   <p class="total">
     <b>{{ t.sum }}</b>

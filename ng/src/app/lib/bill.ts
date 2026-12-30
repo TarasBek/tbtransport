@@ -16,6 +16,8 @@ export interface Buyer {
   country: string;
   vat: string;
   days: number;
+  /** quick payment: the client pays at once and keeps this many % */
+  off?: number;
 }
 export interface BillTrip {
   id: string;
@@ -48,6 +50,8 @@ export interface BillCounter {
 
 const PREFIX = 'RE-';
 const DAYS = 7;
+/** what clients usually keep for a quick payment, % */
+export const QUICK_PCT = 5;
 /** «PL», «AT» …; Greek tax numbers start with EL, not GR */
 const CC = /^[A-Z]{2}$/;
 
@@ -107,14 +111,27 @@ function serviceName(x: BillTrip): string {
 const routeOf = (x: BillTrip): string =>
   [x.from, ...x.via.map((v) => v.c || v.a), x.to].map(short).join(' – ');
 
+const cents = (n: number): number => Math.round(n * 100);
+/** the trips summed in cents (0.1 + 0.2 is not 0.3), less the discount for a quick payment */
+export function billNet(
+  prices: readonly number[],
+  pct = 0,
+): { gross: number; cut: number; net: number } {
+  const gross = prices.reduce((n, x) => n + cents(x), 0),
+    cut = Math.round((gross * pct) / 100);
+  return { gross: gross / 100, cut: cut / 100, net: (gross - cut) / 100 };
+}
+
 export function makeBill(d: BillDraft, all: readonly BillTrip[], s: BillSeller): InvoiceDoc {
   const trips = all
       .filter((x) => d.trips.includes(x.id))
       .sort((a, b) => a.date.localeCompare(b.date)),
     rule = billVat(s, d.buyer),
     b = d.buyer,
-    /* summed in cents: 0.1 + 0.2 is not 0.3 */
-    net = trips.reduce((n, x) => n + Math.round(x.price * 100), 0) / 100;
+    { gross, cut, net } = billNet(
+      trips.map((x) => x.price),
+      b.off,
+    );
   return {
     no: d.no.trim(),
     date: d.date,
@@ -127,6 +144,7 @@ export function makeBill(d: BillDraft, all: readonly BillTrip[], s: BillSeller):
       text: serviceName(x) + '\n' + dmy(x.date) + ' · ' + routeOf(x),
       net: x.price,
     })),
+    ...(b.off && cut ? { cut: { pct: b.off, gross, sum: cut } } : {}),
     rate: rule.rate,
     note: rule.note,
     ...totals(net, rule.rate),
@@ -191,6 +209,9 @@ export const eurDe = (n: number): string =>
     maximumFractionDigits: 2,
     useGrouping: true,
   }) + ' €';
+/** «Nachlass 2,5 %» */
+export const cutText = (c: { pct: number }): string =>
+  'Nachlass ' + c.pct.toLocaleString('de-DE') + ' %';
 /** the small print below: rows of [label, value] */
 export function footRows(o: InvoiceDoc): [string, string][][] {
   const s = o.seller,

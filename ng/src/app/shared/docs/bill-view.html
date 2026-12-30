@@ -37,6 +37,16 @@
     }
   </table>
   <table>
+    @if (doc().cut; as c) {
+      <tr>
+        <td>Summe</td>
+        <td class="n">{{ eur(c.gross) }}</td>
+      </tr>
+      <tr>
+        <td>{{ cutText(c) }}</td>
+        <td class="n">{{ eur(-c.sum) }}</td>
+      </tr>
+    }
     <tr>
       <td>Zwischensumme ohne USt.</td>
       <td class="n">{{ eur(doc().net) }}</td>
