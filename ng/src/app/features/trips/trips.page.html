@@ -51,6 +51,7 @@
         (remove)="remove($event)"
         (paid)="togglePaid($event)"
         (cmr)="openCmr($event)"
+        (bill)="billOf.set($event)"
       />
     } @else {
       <tb-empty [text]="'trips.list.empty' | t" />
@@ -69,6 +70,9 @@
 
 @if (cmrSheet(); as of) {
   <tb-files-sheet [of]="of" heading="📎 CMR" (closed)="closeCmr()" />
+}
+@if (billOf(); as x) {
+  <tb-trip-bill [trip]="x" (closed)="billOf.set(null)" />
 }
 @if (logistsFor()) {
   <tb-sheet [heading]="'trips.logists.title' | t" (closed)="logistsFor.set(null)">

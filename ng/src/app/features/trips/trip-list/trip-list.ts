@@ -22,6 +22,7 @@ export class TripList {
   readonly remove = output<Trip>();
   readonly paid = output<Trip>();
   readonly cmr = output<Trip>();
+  readonly bill = output<Trip>();
 
   protected readonly rows = computed(() =>
     this.trips().map((x) => {

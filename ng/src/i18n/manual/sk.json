@@ -487,5 +487,16 @@
   "blk.undone": "✓ Odblokované",
   "upd.playTitle": "Aktualizácie",
   "upd.playText": "Aplikácia sa aktualizuje cez Google Play.",
-  "upd.playOpen": "Otvoriť Google Play"
+  "upd.playOpen": "Otvoriť Google Play",
+  "firm.f.bank": "Banka",
+  "bill.date": "Dátum faktúry",
+  "bill.days": "Dní na zaplatenie",
+  "bill.saved": "Uložení klienti",
+  "bill.trips": "Jazdy na faktúre",
+  "bill.make": "Vytvoriť faktúru",
+  "bill.elsewhere": "Faktúra {no} vznikla pri náklade na burze – otvor ju tam.",
+  "bill.err.trips": "Vyber aspoň jednu jazdu.",
+  "bill.err.no": "Zadaj číslo a dátum faktúry.",
+  "bill.err.buyer": "Zadaj názov, adresu a mesto klienta.",
+  "bill.err.taken": "Faktúra s týmto číslom už existuje."
 }

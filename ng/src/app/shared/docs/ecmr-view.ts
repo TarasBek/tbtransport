@@ -1,8 +1,8 @@
 /* The e-CMR on screen: parties, goods and both signatures (drawn strokes, who, when, where). */
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { type EcmrDoc, type Signature } from '../../../lib/docs.model';
-import { dmy, party, placeLines } from '../../../lib/pdf';
+import { type EcmrDoc, type Signature } from '../../lib/docs.model';
+import { dmy, party, placeLines } from '../../lib/pdf';
 import { DocBlock } from './doc-block';
 
 const GPS_DIGITS = 4;

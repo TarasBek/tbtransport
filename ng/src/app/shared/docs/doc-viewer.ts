@@ -9,18 +9,19 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { Toasts } from '../../../core/toasts';
-import { type AnyDoc } from '../../../lib/docs.model';
-import { BackButton } from '../../../platform/back-button';
-import { TPipe } from '../../../shared/pipes/t.pipe';
+import { Toasts } from '../../core/toasts';
+import { type AnyDoc } from '../../lib/docs.model';
+import { BackButton } from '../../platform/back-button';
+import { TPipe } from '../pipes/t.pipe';
 import { DocPdf } from './doc-pdf';
+import { BillView } from './bill-view';
 import { EcmrView } from './ecmr-view';
 import { InvoiceView } from './invoice-view';
 import { OrderView } from './order-view';
 
 @Component({
   selector: 'tb-doc-viewer',
-  imports: [TPipe, OrderView, InvoiceView, EcmrView],
+  imports: [TPipe, BillView, OrderView, InvoiceView, EcmrView],
   templateUrl: './doc-viewer.html',
   styleUrl: './doc-viewer.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +29,9 @@ import { OrderView } from './order-view';
 export class DocViewer {
   readonly doc = input.required<AnyDoc>();
   readonly name = input.required<string>();
+  /** shows «✏️»: only a document that may still be changed */
+  readonly editable = input(false);
+  readonly edit = output<void>();
   readonly closed = output<void>();
   private readonly pdf = inject(DocPdf);
   private readonly toasts = inject(Toasts);
@@ -39,6 +43,10 @@ export class DocViewer {
   protected readonly invoice = computed(() => {
     const d = this.doc();
     return d.kind === 'invoice' ? d.doc : null;
+  });
+  protected readonly bill = computed(() => {
+    const d = this.doc();
+    return d.kind === 'bill' ? d.doc : null;
   });
   protected readonly ecmr = computed(() => {
     const d = this.doc();

@@ -1,0 +1,74 @@
+<div class="g3">
+  <tb-field [label]="'docs.invoiceNo' | t">
+    <input #no type="text" data-f="billNo" [value]="d().no" (input)="set({ no: no.value })" />
+  </tb-field>
+  <tb-field [label]="'bill.days' | t">
+    <input
+      #days
+      type="text"
+      inputmode="numeric"
+      data-f="billDays"
+      [value]="d().buyer.days"
+      (change)="setDays(days.value)"
+    />
+  </tb-field>
+</div>
+<tb-field [label]="'bill.date' | t">
+  <input
+    #date
+    type="date"
+    data-f="billDate"
+    [value]="d().date"
+    (input)="set({ date: date.value })"
+  />
+</tb-field>
+
+@if (buyers().length) {
+  <tb-field [label]="'bill.saved' | t">
+    <select #saved data-f="billSaved" (change)="pick(saved.value); saved.value = ''">
+      <option value="" selected hidden>▾</option>
+      @for (b of buyers(); track b.company) {
+        <option [value]="b.company">{{ b.company }}</option>
+      }
+    </select>
+  </tb-field>
+}
+<div class="g2">
+  @for (f of fields; track f.k) {
+    <tb-field [label]="'firm.f.' + f.k | t" [class.wide]="f.k === 'company' || f.k === 'addr'">
+      <input
+        #box
+        type="text"
+        autocomplete="off"
+        [attr.data-f]="'bill-' + f.k"
+        [placeholder]="f.ph"
+        [value]="d().buyer[f.k]"
+        (change)="setBuyer(f.k, box.value)"
+      />
+    </tb-field>
+  }
+</div>
+
+<h4>{{ 'bill.trips' | t }}</h4>
+<div class="trips">
+  @for (r of rows(); track r.x.id) {
+    <label class="chk">
+      <input type="checkbox" [checked]="r.on" (change)="toggle(r.x.id)" />
+      <span class="grow"
+        >{{ r.route }}<small>{{ r.x.date | tbDate }} {{ r.x.client }}</small></span
+      >
+      <b>{{ r.sum }}</b>
+    </label>
+  }
+</div>
+
+@if (total(); as t) {
+  <p class="total">
+    <b>{{ t.sum }}</b>
+    <small>{{ t.vat }}</small>
+  </p>
+}
+@if (wrong() || problem(); as p) {
+  <p class="bad" role="alert">{{ p | t }}</p>
+}
+<tb-button wide [busy]="busy()" (pressed)="send()">{{ 'bill.make' | t }}</tb-button>

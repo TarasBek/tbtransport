@@ -69,6 +69,7 @@
       *ngTemplateOutlet="field; context: { k: 'iban', ph: 'AT12 3456 7890 1234 5678' }"
     />
     <ng-container *ngTemplateOutlet="field; context: { k: 'bic', ph: 'BKAUATWW' }" />
+    <ng-container *ngTemplateOutlet="field; context: { k: 'bank', ph: 'Erste Bank' }" />
     <label class="chk">
       <input #sm type="checkbox" [checked]="small()" (change)="small.set(sm.checked)" />
       {{ 'firm.small' | t }}

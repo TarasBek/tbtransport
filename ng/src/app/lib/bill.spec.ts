@@ -1,0 +1,89 @@
+import {
+  billProblem,
+  blankBuyer,
+  buyerLines,
+  counterOf,
+  eurDe,
+  findBuyer,
+  makeBill,
+  serviceText,
+  suggestNo,
+  withBuyer,
+  type BillDraft,
+  type BillSeller,
+} from './bill';
+import { partyOf } from './firm';
+
+const seller: BillSeller = {
+  party: partyOf({
+    name: 'Taras Bek',
+    vat: 'ATU1',
+    firm: { addr: 'Gasse 1', zip: '1100', city: 'Wien', country: 'AT' },
+  }),
+  bank: { iban: 'AT1' },
+};
+const buyer = {
+  ...blankBuyer('Gamma'),
+  company: 'GAMMA SP. Z O.O.',
+  addr: 'Witosa 24',
+  zip: '67-200',
+  city: 'Głogów',
+  country: 'PL',
+  vat: 'PL1',
+};
+const trip = (id: string, date: string, price: number, to = 'München, DE') => ({
+  id,
+  date,
+  from: 'Linz, AT',
+  to,
+  via: [],
+  price,
+});
+const draft: BillDraft = { no: 'RE-2026-003', date: '2026-12-28', buyer, trips: ['b', 'a'] };
+
+test('several trips on one invoice: by date, reverse charge for a client in another EU country', () => {
+  const all = [
+      trip('a', '2026-12-20', 0.1),
+      trip('b', '2026-12-15', 0.2),
+      trip('c', '2026-12-01', 9),
+    ],
+    d = makeBill(draft, all, seller);
+  expect([d.net, d.vat, d.total, d.due]).toEqual([0.3, 0, 0.3, '2027-01-04']);
+  expect(d.lines[0].text).toBe('Internationale Güterbeförderung\n15.12.2026 · Linz – München');
+  expect(serviceText(d)).toEqual(['Leistungszeitraum', '15.12.2026 – 20.12.2026']);
+  expect(d.note).toMatch(/Reverse Charge/);
+  expect(buyerLines(d.buyer)[3]).toBe('POLEN');
+});
+
+test('an Austrian client: 20 % VAT, a trip inside the country is not called international', () => {
+  const d = makeBill(
+    { ...draft, trips: ['a'], buyer: { ...buyer, country: 'AT', vat: 'ATU2' } },
+    [trip('a', '2026-12-20', 100, 'Wien, AT')],
+    seller,
+  );
+  expect([d.vat, d.total]).toEqual([20, 120]);
+  expect(d.lines[0].text).toMatch(/^Güterbeförderung/);
+  expect(serviceText(d)).toEqual(['Leistungsdatum', '20.12.2026']);
+});
+
+test('the number goes on from the typed one and keeps its prefix', () => {
+  expect(suggestNo(null, '2026-12-30')).toBe('RE-2026-001');
+  expect(suggestNo(counterOf('AB-2026-014'), '2026-12-30')).toBe('AB-2026-015');
+  expect(suggestNo(counterOf('AB-2026-014'), '2027-01-02')).toBe('AB-2027-001');
+  expect(counterOf('special')).toBeNull();
+});
+
+test('clients are found by their journal name and kept once', () => {
+  expect(findBuyer([buyer], 'gamma ')?.vat).toBe('PL1');
+  expect(findBuyer([buyer], '')).toBeUndefined();
+  expect(withBuyer([buyer], { ...buyer, city: 'X' }).map((b) => b.city)).toEqual(['X']);
+});
+
+test('what is missing', () => {
+  expect(billProblem(draft)).toBeNull();
+  expect(billProblem({ ...draft, trips: [] })).toBe('bill.err.trips');
+  expect(billProblem({ ...draft, no: ' ' })).toBe('bill.err.no');
+  expect(billProblem({ ...draft, buyer: blankBuyer('X') })).toBe('bill.err.buyer');
+  expect(billProblem({ ...draft, buyer: { ...buyer, country: 'Polen' } })).toBe('firm.err.country');
+  expect(eurDe(4797.5)).toBe('4.797,50 €');
+});

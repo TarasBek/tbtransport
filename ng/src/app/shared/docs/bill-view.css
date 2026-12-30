@@ -1,0 +1,9 @@
+.to {
+  margin: var(--sp-1) 0 var(--sp-4);
+}
+.b {
+  font-weight: var(--fw-heavy);
+}
+.ft span {
+  margin: 0 var(--sp-1);
+}

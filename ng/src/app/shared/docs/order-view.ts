@@ -1,7 +1,7 @@
 /* The transport order on screen – the same content as its PDF. */
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { type OrderDoc } from '../../../lib/docs.model';
-import { dmy, money, party, placeLines } from '../../../lib/pdf';
+import { type OrderDoc } from '../../lib/docs.model';
+import { dmy, money, party, placeLines } from '../../lib/pdf';
 import { DocBlock } from './doc-block';
 
 @Component({

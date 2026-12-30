@@ -35,6 +35,7 @@ import {
   type TripDraft,
 } from './trip.model';
 import { LogistAdd } from './logist-add/logist-add';
+import { TripBill } from './bill/trip-bill';
 import { TripForm } from './trip-form/trip-form';
 import { TripList } from './trip-list/trip-list';
 import { TripsService } from './trips.service';
@@ -55,6 +56,7 @@ type Message = { key: string; params?: Record<string, string> } | null;
     FilesSheet,
     TripForm,
     TripList,
+    TripBill,
     LogistAdd,
     TPipe,
     PeriodSelect,
@@ -97,6 +99,8 @@ export class TripsPage {
   /** the panel with my logists: opened by its button, or from the trip form to put a new one into the trip */
   protected readonly logistsFor = signal<'list' | 'trip' | null>(null);
   private readonly form = viewChild.required(TripForm);
+  /** the trip whose invoice is open */
+  protected readonly billOf = signal<Trip | null>(null);
   private readonly cmrId = signal<string | null>(null);
   protected readonly cmrSheet = computed(() => {
     const x = (this.all() ?? []).find((t) => t.id === this.cmrId());

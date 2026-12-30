@@ -1,0 +1,29 @@
+@if (shown(); as d) {
+  <tb-doc-viewer
+    [doc]="d"
+    [name]="'Rechnung ' + made()?.bill?.no"
+    [editable]="true"
+    (edit)="editing.set(true)"
+    (closed)="closed.emit()"
+  />
+} @else {
+  <tb-sheet [heading]="'🧾 ' + ('loads.invoice' | t)" (closed)="closed.emit()">
+    @if (error(); as err) {
+      <tb-empty kind="error" [text]="err | t" />
+    } @else if (elsewhere()) {
+      <p>{{ 'bill.elsewhere' | t: { no: trip().inv } }}</p>
+    } @else if (ready() && seller()) {
+      <tb-bill-form
+        [start]="start()"
+        [trips]="free()"
+        [buyers]="buyers()"
+        [seller]="seller()"
+        [busy]="busy()"
+        [problem]="problem()"
+        (save)="save($event)"
+      />
+    } @else {
+      <tb-empty kind="loading" [text]="'common.loading' | t" />
+    }
+  </tb-sheet>
+}

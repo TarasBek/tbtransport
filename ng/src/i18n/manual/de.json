@@ -487,5 +487,16 @@
   "blk.undone": "✓ Freigegeben",
   "upd.playTitle": "Updates",
   "upd.playText": "Die App wird über Google Play aktualisiert.",
-  "upd.playOpen": "Google Play öffnen"
+  "upd.playOpen": "Google Play öffnen",
+  "firm.f.bank": "Bank",
+  "bill.date": "Rechnungsdatum",
+  "bill.days": "Tage Zahlungsziel",
+  "bill.saved": "Gespeicherte Kunden",
+  "bill.trips": "Fahrten auf der Rechnung",
+  "bill.make": "Rechnung erstellen",
+  "bill.elsewhere": "Rechnung {no} wurde in der Ladung auf der Börse erstellt – dort öffnen.",
+  "bill.err.trips": "Wähle mindestens eine Fahrt.",
+  "bill.err.no": "Rechnungsnummer und Datum eingeben.",
+  "bill.err.buyer": "Name, Adresse und Ort des Kunden eingeben.",
+  "bill.err.taken": "Eine Rechnung mit dieser Nummer gibt es schon."
 }

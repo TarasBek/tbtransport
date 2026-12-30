@@ -487,5 +487,16 @@
   "blk.undone": "✓ Desbloqueado",
   "upd.playTitle": "Actualizaciones",
   "upd.playText": "La app se actualiza a través de Google Play.",
-  "upd.playOpen": "Abrir Google Play"
+  "upd.playOpen": "Abrir Google Play",
+  "firm.f.bank": "Banco",
+  "bill.date": "Fecha de factura",
+  "bill.days": "Días para pagar",
+  "bill.saved": "Clientes guardados",
+  "bill.trips": "Viajes en la factura",
+  "bill.make": "Crear factura",
+  "bill.elsewhere": "La factura {no} se creó en la carga de la bolsa: ábrela allí.",
+  "bill.err.trips": "Elige al menos un viaje.",
+  "bill.err.no": "Escribe el número y la fecha de la factura.",
+  "bill.err.buyer": "Escribe el nombre, la dirección y la ciudad del cliente.",
+  "bill.err.taken": "Ya existe una factura con este número."
 }

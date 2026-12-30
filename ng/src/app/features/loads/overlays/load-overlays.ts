@@ -6,7 +6,7 @@ import { type HistoryEvent } from '../../../lib/load-history';
 import { type Load } from '../../../lib/loads.model';
 import { ChatView } from '../chat/chat-view';
 import { DocFlows, type Shown } from '../doc-flows';
-import { DocViewer } from '../docs/doc-viewer';
+import { DocViewer } from '../../../shared/docs/doc-viewer';
 import { EcmrSheet, type Role } from '../docs/ecmr-sheet';
 import { HistorySheet } from '../docs/history-sheet';
 import { LoadFlows } from '../load-flows';

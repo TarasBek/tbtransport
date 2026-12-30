@@ -51,6 +51,8 @@ export interface InvoiceDoc {
   date: string;
   due: string;
   service: string;
+  /** the last day, when the invoice covers several trips */
+  serviceTo?: string;
   ref?: string;
   seller: Party;
   buyer: Party;
@@ -60,7 +62,8 @@ export interface InvoiceDoc {
   net: number;
   vat: number;
   total: number;
-  bank?: { iban?: string; bic?: string; name?: string };
+  /** name – the account holder, bank – the name of the bank */
+  bank?: { iban?: string; bic?: string; name?: string; bank?: string };
 }
 /** a signature on the e-CMR: strokes are lines of points in a 1000 × 400 box */
 export interface Signature {
@@ -90,4 +93,5 @@ export interface EcmrDoc {
 export type AnyDoc =
   | { kind: 'order'; doc: OrderDoc }
   | { kind: 'invoice'; doc: InvoiceDoc }
+  | { kind: 'bill'; doc: InvoiceDoc }
   | { kind: 'ecmr'; doc: EcmrDoc };

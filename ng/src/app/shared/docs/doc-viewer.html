@@ -1,6 +1,9 @@
 <div class="dv" role="dialog" aria-modal="true" [attr.aria-label]="name()">
   <header>
     <b>{{ name() }}</b>
+    @if (editable()) {
+      <button type="button" [attr.aria-label]="'common.edit' | t" (click)="edit.emit()">✏️</button>
+    }
     <button type="button" [disabled]="busy()" (click)="save()">
       {{ busy() ? '⏳' : '📥' }} PDF
     </button>
@@ -13,6 +16,8 @@
       <tb-order-view [doc]="o" />
     } @else if (invoice(); as i) {
       <tb-invoice-view [doc]="i" />
+    } @else if (bill(); as b) {
+      <tb-bill-view [doc]="b" />
     } @else if (ecmr(); as e) {
       <tb-ecmr-view [doc]="e" />
     }

@@ -34,6 +34,7 @@ const TEXT = [
   'dl_until',
   'iban',
   'bic',
+  'bank',
 ];
 
 @Component({
@@ -92,6 +93,7 @@ export class FirmPage {
       dl_until: me?.dl_until ?? '',
       iban: b.iban ?? '',
       bic: b.bic ?? '',
+      bank: b.bank ?? '',
     });
     this.small.set(!!b.small);
   }
@@ -162,7 +164,12 @@ export class FirmPage {
       ins_until: v['ins_until'],
     });
     if (!this.driver()) return;
-    await this.firm.saveBank({ iban: v['iban'], bic: v['bic'], small: this.small() });
+    await this.firm.saveBank({
+      iban: v['iban'],
+      bic: v['bic'],
+      bank: v['bank'],
+      small: this.small(),
+    });
     if (v['lic_until'] !== (me.lic_until ?? '') || v['dl_until'] !== (me.dl_until ?? ''))
       await this.firm.dates(v['lic_until'] || null, v['dl_until'] || null);
   }

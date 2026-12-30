@@ -18,6 +18,9 @@
     <tb-button kind="soft" small (pressed)="cmr.emit(r.x)"
       >📎 CMR{{ r.x.cmr.length ? ' (' + r.x.cmr.length + ')' : '' }}</tb-button
     >
+    <tb-button kind="soft" small (pressed)="bill.emit(r.x)"
+      >🧾 {{ r.x.inv || ('loads.invoice' | t) }}</tb-button
+    >
     <span class="grow"></span>
     <tb-button kind="ghost" small [label]="'common.edit' | t" (pressed)="edit.emit(r.x)"
       >✏️</tb-button

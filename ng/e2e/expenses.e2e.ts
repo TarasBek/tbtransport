@@ -159,13 +159,59 @@ test('trips: a new logist from the dropdown goes into the trip and the list', as
   await page.locator('.client select').click();
   await last.click();
   await page.locator('[data-f=newLogist]').fill('Alfa Sped');
-  if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] });
+  if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'logist.png' });
   await page.locator('tb-logist-add button').click();
   await eventually(async () =>
     assert.equal(await page.locator('[data-f=client]').inputValue(), 'Alfa Sped'),
   );
   await page.locator('.client select').click();
   await page.locator('tb-select-host [role=option]', { hasText: 'Alfa Sped' }).waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
+  const { page, errors, close } = await open('/cabinet/firm');
+  const go = (r: string): Promise<void> => page.evaluate((h) => void (location.hash = h), r);
+  await page.getByLabel('IBAN').fill('AT611904300234573201');
+  await page.getByLabel('Банк', { exact: true }).fill('Erste Bank');
+  await page.getByRole('button', { name: 'Зберегти' }).click();
+  await page
+    .locator('tb-toast-host')
+    .getByText(/Збережено/)
+    .waitFor();
+  await go('/trips');
+  await page.locator('[data-id=t1]').getByRole('button', { name: 'Рахунок' }).click();
+  await page.fill('[data-f=billNo]', 'RE-2026-007');
+  await page.fill('[data-f=bill-company]', 'GAMMA TRANS & SPEDITION SP. Z O.O.');
+  await page.fill('[data-f=bill-vat]', 'PL 798 148 75 24');
+  await page.fill('[data-f=bill-addr]', 'Wincentego Witosa 24');
+  await page.fill('[data-f=bill-zip]', '67-200');
+  await page.fill('[data-f=bill-city]', 'Głogów');
+  await page.locator('.trips input').nth(1).check();
+  assert.equal(await page.locator('[data-f=bill-country]').inputValue(), 'PL');
+  if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'form.png' });
+  await page.getByRole('button', { name: 'Створити рахунок' }).click();
+  await page.getByText('Leistungszeitraum').waitFor();
+  assert.match(await page.locator('tb-bill-view').innerText(), /600,00 €/);
+  if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'view.png' });
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'PDF' }).click(),
+  ]);
+  assert.equal(file.suggestedFilename(), 'Rechnung RE-2026-007.pdf');
+  if (process.env['SHOT']) await file.saveAs(process.env['SHOT'] + 'bill.pdf');
+
+  await page.getByRole('button', { name: 'Редагувати' }).last().click();
+  await page.locator('.trips input').nth(1).uncheck();
+  await page.getByRole('button', { name: 'Створити рахунок' }).click();
+  await page.getByText('Leistungsdatum').waitFor();
+  await page.locator('tb-doc-viewer .x').click();
+  await page.locator('[data-id=t1]').getByText('RE-2026-007').waitFor();
+  await page.locator('[data-id=t2]').getByRole('button', { name: 'Рахунок' }).click();
+  await eventually(async () =>
+    assert.equal(await page.locator('[data-f=billNo]').inputValue(), 'RE-2026-008'),
+  );
   assert.deepEqual(errors, []);
   await close();
 });

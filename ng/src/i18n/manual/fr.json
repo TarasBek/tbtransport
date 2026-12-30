@@ -487,5 +487,16 @@
   "blk.undone": "✓ Débloqué",
   "upd.playTitle": "Mises à jour",
   "upd.playText": "L’app se met à jour via Google Play.",
-  "upd.playOpen": "Ouvrir Google Play"
+  "upd.playOpen": "Ouvrir Google Play",
+  "firm.f.bank": "Banque",
+  "bill.date": "Date de facture",
+  "bill.days": "Jours pour payer",
+  "bill.saved": "Clients enregistrés",
+  "bill.trips": "Trajets sur la facture",
+  "bill.make": "Créer la facture",
+  "bill.elsewhere": "La facture {no} a été créée dans le chargement de la bourse – ouvrez-la là-bas.",
+  "bill.err.trips": "Choisissez au moins un trajet.",
+  "bill.err.no": "Indiquez le numéro et la date de la facture.",
+  "bill.err.buyer": "Indiquez le nom, l’adresse et la ville du client.",
+  "bill.err.taken": "Une facture avec ce numéro existe déjà."
 }

@@ -1,7 +1,7 @@
 /* The driver's invoice on screen – the same content as its PDF. */
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { type InvoiceDoc } from '../../../lib/docs.model';
-import { dmy, money, party } from '../../../lib/pdf';
+import { type InvoiceDoc } from '../../lib/docs.model';
+import { dmy, money, party } from '../../lib/pdf';
 import { DocBlock } from './doc-block';
 
 @Component({

@@ -487,5 +487,16 @@
   "blk.undone": "✓ Odblokowano",
   "upd.playTitle": "Aktualizacje",
   "upd.playText": "Aplikacja aktualizuje się przez Google Play.",
-  "upd.playOpen": "Otwórz Google Play"
+  "upd.playOpen": "Otwórz Google Play",
+  "firm.f.bank": "Bank",
+  "bill.date": "Data faktury",
+  "bill.days": "Dni na zapłatę",
+  "bill.saved": "Zapisani klienci",
+  "bill.trips": "Trasy na fakturze",
+  "bill.make": "Utwórz fakturę",
+  "bill.elsewhere": "Faktura {no} powstała przy ładunku na giełdzie – otwórz ją tam.",
+  "bill.err.trips": "Wybierz co najmniej jedną trasę.",
+  "bill.err.no": "Wpisz numer i datę faktury.",
+  "bill.err.buyer": "Wpisz nazwę, adres i miasto klienta.",
+  "bill.err.taken": "Faktura o tym numerze już istnieje."
 }

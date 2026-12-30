@@ -8,6 +8,8 @@ import { SUPABASE } from './supabase';
 export interface Bank {
   iban?: string;
   bic?: string;
+  /** the name of the bank */
+  bank?: string;
   /** small business: invoices without VAT */
   small?: boolean;
 }

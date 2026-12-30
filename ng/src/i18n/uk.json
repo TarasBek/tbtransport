@@ -1821,5 +1821,16 @@
   "blk.undone": "✓ Розблоковано",
   "upd.playTitle": "Оновлення",
   "upd.playText": "Додаток оновлюється через Google Play.",
-  "upd.playOpen": "Відкрити Google Play"
+  "upd.playOpen": "Відкрити Google Play",
+  "firm.f.bank": "Банк",
+  "bill.date": "Дата рахунку",
+  "bill.days": "Днів на оплату",
+  "bill.saved": "Збережені клієнти",
+  "bill.trips": "Поїздки в рахунку",
+  "bill.make": "Створити рахунок",
+  "bill.elsewhere": "Рахунок {no} створено у вантажі на біржі – відкрий його там.",
+  "bill.err.trips": "Вибери хоча б одну поїздку.",
+  "bill.err.no": "Впиши номер і дату рахунку.",
+  "bill.err.buyer": "Впиши назву, адресу й місто клієнта.",
+  "bill.err.taken": "Рахунок із таким номером уже є."
 }

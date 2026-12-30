@@ -1,0 +1,69 @@
+<div class="pg">
+  <div class="sub">{{ sender() }}</div>
+  <div class="to">
+    @for (x of buyer(); track $index; let first = $first) {
+      <div [class.b]="first">{{ x }}</div>
+    }
+  </div>
+  <h1>Rechnung</h1>
+  <table>
+    <tr>
+      <td>Rechnungsnummer</td>
+      <td class="n">{{ doc().no }}</td>
+    </tr>
+    <tr>
+      <td>Rechnungsdatum</td>
+      <td class="n">{{ dmy(doc().date) }}</td>
+    </tr>
+    <tr>
+      <td>{{ service()[0] }}</td>
+      <td class="n">{{ service()[1] }}</td>
+    </tr>
+    <tr>
+      <td class="b">Fälligkeitsdatum</td>
+      <td class="n b">{{ dmy(doc().due) }}</td>
+    </tr>
+  </table>
+  <table>
+    <tr>
+      <td class="lb">Beschreibung</td>
+      <td class="lb n">Betrag</td>
+    </tr>
+    @for (x of doc().lines; track $index) {
+      <tr>
+        <td class="pre">{{ x.text }}</td>
+        <td class="n">{{ eur(x.net) }}</td>
+      </tr>
+    }
+  </table>
+  <table>
+    <tr>
+      <td>Zwischensumme ohne USt.</td>
+      <td class="n">{{ eur(doc().net) }}</td>
+    </tr>
+    @if (doc().vat) {
+      <tr>
+        <td>USt. {{ doc().rate }} %</td>
+        <td class="n">{{ eur(doc().vat) }}</td>
+      </tr>
+    }
+    <tr class="tot">
+      <td>Gesamt EUR</td>
+      <td class="n">{{ eur(doc().total) }}</td>
+    </tr>
+  </table>
+  @if (doc().note) {
+    <p>{{ doc().note }}</p>
+  }
+  <div class="ft">
+    @for (row of foot(); track $index) {
+      <div>
+        @for (x of row; track $index) {
+          <span
+            ><b>{{ x[0] }}</b> {{ x[1] }}</span
+          >
+        }
+      </div>
+    }
+  </div>
+</div>

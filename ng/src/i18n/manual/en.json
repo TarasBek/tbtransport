@@ -487,5 +487,16 @@
   "blk.undone": "✓ Unblocked",
   "upd.playTitle": "Updates",
   "upd.playText": "The app is updated through Google Play.",
-  "upd.playOpen": "Open Google Play"
+  "upd.playOpen": "Open Google Play",
+  "firm.f.bank": "Bank",
+  "bill.date": "Invoice date",
+  "bill.days": "Days to pay",
+  "bill.saved": "Saved clients",
+  "bill.trips": "Trips on the invoice",
+  "bill.make": "Create invoice",
+  "bill.elsewhere": "Invoice {no} was made in the load on the exchange – open it there.",
+  "bill.err.trips": "Choose at least one trip.",
+  "bill.err.no": "Enter the invoice number and date.",
+  "bill.err.buyer": "Enter the client’s name, address and city.",
+  "bill.err.taken": "An invoice with this number already exists."
 }

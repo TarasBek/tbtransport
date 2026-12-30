@@ -26,6 +26,8 @@ export interface Trip {
   via: { c: string; a: string }[];
   cmr: DriveFile[];
   created: string;
+  /** the number of the invoice this trip is on */
+  inv: string;
 }
 type Raw = Partial<Record<keyof Trip, unknown>>;
 
@@ -46,6 +48,7 @@ export function toTrip(id: string, data: unknown): Trip {
     via: viaClean(Array.isArray(x.via) ? (x.via as Via[]) : []),
     cmr: Array.isArray(x.cmr) ? (x.cmr as DriveFile[]) : [],
     created: String(x.created ?? ''),
+    inv: String(x.inv ?? ''),
   };
 }
 
