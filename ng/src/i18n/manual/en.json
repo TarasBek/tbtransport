@@ -506,5 +506,20 @@
   "bill.gotNot": "Not received yet",
   "bill.gotFail": "Could not save, try again",
   "bill.payBy": "💶 by {day}",
-  "bill.late": "⏰ overdue since {day}"
+  "bill.late": "⏰ overdue since {day}",
+  "parcel.num": "Tracking number of the documents",
+  "parcel.hint": "DHL Express, post and other carriers. You get a notification when it is delivered.",
+  "parcel.follow": "Track",
+  "parcel.open": "Open tracking",
+  "parcel.onWay": "🚚 documents on the way",
+  "parcel.st.wait": "Waiting for data from the carrier",
+  "parcel.st.way": "On the way",
+  "parcel.st.pickup": "Waiting to be picked up",
+  "parcel.st.trouble": "⚠️ Delivery problem",
+  "parcel.st.done": "✓ Delivered {day}",
+  "parcel.err.limit": "The tracking limit is used up. Set the day by hand below.",
+  "parcel.err.carrier": "The carrier was not recognised. Check the number.",
+  "parcel.err.number": "This does not look like a tracking number.",
+  "parcel.err.not_configured": "Tracking is not switched on yet. Set the day by hand below.",
+  "parcel.err.net": "It did not work. Check the internet and try again."
 }

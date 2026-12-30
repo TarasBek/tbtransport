@@ -3,6 +3,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { DocsStore } from '../../../core/docs-store';
 import { Firm } from '../../../core/firm';
 import { MeService } from '../../../core/me';
+import { Tracking } from '../../../core/tracking';
 import {
   counterOf,
   makeBill,
@@ -31,6 +32,7 @@ export class BillsService {
   private readonly firm = inject(Firm);
   private readonly me = inject(MeService);
   private readonly trips = inject(TripsService);
+  private readonly tracking = inject(Tracking);
   private readonly bills = this.store.list(NS);
   private readonly profile = this.store.list(PROFILE);
 
@@ -49,7 +51,7 @@ export class BillsService {
     Object.fromEntries(
       (this.bills.rows() ?? []).map((r) => {
         const b = r.data as Bill;
-        return [b.no, payTag(b, todayIso())];
+        return [b.no, payTag(b, todayIso(), this.tracking.parcels()[r.id])];
       }),
     ),
   );

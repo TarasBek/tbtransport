@@ -3,6 +3,7 @@ import { isoDate, fromIso } from './dates';
 import { type InvoiceDoc, type Party } from './docs.model';
 import { ccOf } from './firm';
 import { nextNo, totals, vatRule } from './invoice';
+import { type Parcel } from './parcel';
 import { dmy } from './pdf';
 import { short, ttSplit } from './trips';
 
@@ -47,6 +48,8 @@ export interface PayTag {
   day: string | null;
   late: boolean;
   fromDocs: boolean;
+  /** the documents are followed and have not arrived yet */
+  onWay: boolean;
 }
 export interface BillSeller {
   party: Party;
@@ -93,10 +96,12 @@ export const withBuyer = (list: readonly Buyer[], b: Buyer): Buyer[] => [
   ...list.filter((x) => !same(x.company, b.company)),
 ];
 
-export function payTag(b: Bill, today: string): PayTag {
+/** the day typed by hand counts more than the one the carrier told */
+export function payTag(b: Bill, today: string, parcel?: Parcel): PayTag {
   const fromDocs = !!b.buyer.fromDocs,
-    day = !fromDocs ? b.doc.due : b.got ? addDays(b.got, b.buyer.days) : null;
-  return { no: b.no, day, late: !!day && day < today, fromDocs };
+    got = b.got || parcel?.delivered,
+    day = !fromDocs ? b.doc.due : got ? addDays(got, b.buyer.days) : null;
+  return { no: b.no, day, late: !!day && day < today, fromDocs, onWay: !!parcel && !got };
 }
 
 export function suggestNo(counter: BillCounter | null, today: string): string {

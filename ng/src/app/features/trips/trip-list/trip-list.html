@@ -32,7 +32,7 @@
         @if (p.day) {
           {{ (p.late ? 'bill.late' : 'bill.payBy') | t: { day: (p.day | tbDate) } }}
         } @else {
-          {{ 'bill.gotAsk' | t }}
+          {{ (p.onWay ? 'parcel.onWay' : 'bill.gotAsk') | t }}
         }
       </button>
     }

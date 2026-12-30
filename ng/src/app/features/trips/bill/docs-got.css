@@ -1,0 +1,38 @@
+.hand {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.parcel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--soft);
+}
+.grow {
+  flex: 1;
+}
+small {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-xs);
+}
+a {
+  display: inline-block;
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-s);
+  font-weight: var(--fw-bold);
+}
+.bad {
+  margin: var(--sp-2) 0;
+  color: var(--bad);
+  font-weight: var(--fw-bold);
+}
+tb-field + tb-button {
+  display: block;
+  margin-top: var(--sp-2);
+}

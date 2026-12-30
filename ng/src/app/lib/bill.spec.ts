@@ -119,6 +119,11 @@ test('the money is due N days after the client got the documents', () => {
   const got = { ...bill, got: '2026-12-29' };
   expect(payTag(got, '2027-01-05')).toMatchObject({ day: '2027-01-05', late: false });
   expect(payTag(got, '2027-01-06').late).toBe(true);
+  const parcel = { no: 'R', num: '1', st: 'InTransit', delivered: '' };
+  expect(payTag(bill, '2027-01-01', parcel)).toMatchObject({ day: null, onWay: true });
+  const there = { ...parcel, st: 'Delivered', delivered: '2026-12-31' };
+  expect(payTag(bill, '2027-01-01', there)).toMatchObject({ day: '2027-01-07', onWay: false });
+  expect(payTag(got, '2027-01-01', there).day).toBe('2027-01-05');
   expect(payTag({ ...draft, doc }, '2026-12-30')).toMatchObject({
     day: '2027-01-04',
     fromDocs: false,

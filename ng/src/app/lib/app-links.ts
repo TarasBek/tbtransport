@@ -34,6 +34,7 @@ export type PushGo = { route: string; view?: 'board' | 'mine' } | { update: numb
 export function pushGo(d: PushData): PushGo {
   if (d.kind === 'feedback') return { route: '/cabinet/inbox' };
   if (d.kind === 'update') return { update: parseInt(String(d.version ?? ''), 10) || 0 };
+  if (d.kind === 'docs') return { route: '/trips' };
   if (d.kind !== 'load') return null;
   if (d.what === 'firm') return { route: '/cabinet/firms' };
   if (d.what === 'doc_exp' || d.what === 'firm_no') return { route: '/cabinet/firm' };

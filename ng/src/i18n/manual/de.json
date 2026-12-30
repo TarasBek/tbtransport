@@ -506,5 +506,20 @@
   "bill.gotNot": "Noch nicht erhalten",
   "bill.gotFail": "Speichern fehlgeschlagen, bitte erneut versuchen",
   "bill.payBy": "💶 bis {day}",
-  "bill.late": "⏰ überfällig seit {day}"
+  "bill.late": "⏰ überfällig seit {day}",
+  "parcel.num": "Sendungsnummer der Dokumente",
+  "parcel.hint": "DHL Express, Post und andere Dienste. Bei Zustellung kommt eine Mitteilung.",
+  "parcel.follow": "Verfolgen",
+  "parcel.open": "Sendung ansehen",
+  "parcel.onWay": "🚚 Dokumente unterwegs",
+  "parcel.st.wait": "Warte auf Daten vom Zustelldienst",
+  "parcel.st.way": "Unterwegs",
+  "parcel.st.pickup": "Liegt zur Abholung bereit",
+  "parcel.st.trouble": "⚠️ Problem bei der Zustellung",
+  "parcel.st.done": "✓ Zugestellt am {day}",
+  "parcel.err.limit": "Das Limit für Sendungen ist erreicht. Trag das Datum unten selbst ein.",
+  "parcel.err.carrier": "Zustelldienst nicht erkannt. Prüfe die Nummer.",
+  "parcel.err.number": "Das sieht nicht nach einer Sendungsnummer aus.",
+  "parcel.err.not_configured": "Die Verfolgung ist noch nicht aktiv. Trag das Datum unten selbst ein.",
+  "parcel.err.net": "Hat nicht geklappt. Prüfe das Internet und versuche es erneut."
 }

@@ -506,5 +506,20 @@
   "bill.gotNot": "Zatiaľ nedostal",
   "bill.gotFail": "Nepodarilo sa uložiť, skús to znova",
   "bill.payBy": "💶 do {day}",
-  "bill.late": "⏰ po splatnosti od {day}"
+  "bill.late": "⏰ po splatnosti od {day}",
+  "parcel.num": "Číslo zásielky s dokumentmi",
+  "parcel.hint": "DHL Express, pošta a iní dopravcovia. Po doručení príde oznámenie.",
+  "parcel.follow": "Sledovať",
+  "parcel.open": "Otvoriť sledovanie",
+  "parcel.onWay": "🚚 dokumenty na ceste",
+  "parcel.st.wait": "Čakám na údaje od dopravcu",
+  "parcel.st.way": "Na ceste",
+  "parcel.st.pickup": "Čaká na vyzdvihnutie",
+  "parcel.st.trouble": "⚠️ Problém s doručením",
+  "parcel.st.done": "✓ Doručené {day}",
+  "parcel.err.limit": "Limit sledovania je vyčerpaný. Zadaj dátum ručne nižšie.",
+  "parcel.err.carrier": "Dopravca nebol rozpoznaný. Skontroluj číslo.",
+  "parcel.err.number": "Toto nevyzerá ako číslo zásielky.",
+  "parcel.err.not_configured": "Sledovanie ešte nie je zapnuté. Zadaj dátum ručne nižšie.",
+  "parcel.err.net": "Nepodarilo sa. Skontroluj internet a skús to znova."
 }

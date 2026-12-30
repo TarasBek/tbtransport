@@ -1,0 +1,51 @@
+<tb-sheet [heading]="'📬 ' + no()" (closed)="closed.emit()">
+  @if (parcel(); as p) {
+    <div class="parcel">
+      <div class="grow">
+        <b>{{ stateKey(p) | t: { day: (p.delivered | tbDate) } }}</b>
+        <small>{{ p.carrier }} {{ p.num }}</small>
+        @if (p.text) {
+          <small>{{ p.text }}</small>
+        }
+        <a [href]="url(p)" target="_blank" rel="noopener">{{ 'parcel.open' | t }}</a>
+      </div>
+      <tb-button kind="danger" small [label]="'common.delete' | t" (pressed)="stop()">✕</tb-button>
+    </div>
+  } @else {
+    <tb-field [label]="'parcel.num' | t" [hint]="'parcel.hint' | t">
+      <input
+        #box
+        type="text"
+        autocomplete="off"
+        data-f="trackNum"
+        placeholder="1234567890"
+        [value]="num()"
+        (input)="num.set(box.value)"
+      />
+    </tb-field>
+    @if (problem(); as p) {
+      <p class="bad" role="alert">{{ p | t }}</p>
+    }
+    <tb-button wide [busy]="busy()" [disabled]="!num().trim()" (pressed)="follow()">{{
+      'parcel.follow' | t
+    }}</tb-button>
+  }
+  <div class="hand">
+    <tb-field [label]="'bill.gotDay' | t">
+      <input
+        #day
+        type="date"
+        data-f="gotDay"
+        [value]="value()"
+        [max]="today"
+        (input)="value.set(day.value)"
+      />
+    </tb-field>
+    <tb-button kind="secondary" wide [disabled]="!value()" (pressed)="save(value())">{{
+      'common.save' | t
+    }}</tb-button>
+    @if (known()) {
+      <tb-button kind="ghost" wide (pressed)="save('')">{{ 'bill.gotNot' | t }}</tb-button>
+    }
+  </div>
+</tb-sheet>

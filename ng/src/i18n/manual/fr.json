@@ -506,5 +506,20 @@
   "bill.gotNot": "Pas encore reçus",
   "bill.gotFail": "Échec de l’enregistrement, réessayez",
   "bill.payBy": "💶 avant le {day}",
-  "bill.late": "⏰ en retard depuis le {day}"
+  "bill.late": "⏰ en retard depuis le {day}",
+  "parcel.num": "Numéro de suivi des documents",
+  "parcel.hint": "DHL Express, poste et autres transporteurs. Une notification arrive à la livraison.",
+  "parcel.follow": "Suivre",
+  "parcel.open": "Ouvrir le suivi",
+  "parcel.onWay": "🚚 documents en route",
+  "parcel.st.wait": "En attente des données du transporteur",
+  "parcel.st.way": "En route",
+  "parcel.st.pickup": "À retirer au point relais",
+  "parcel.st.trouble": "⚠️ Problème de livraison",
+  "parcel.st.done": "✓ Livré le {day}",
+  "parcel.err.limit": "La limite de suivis est atteinte. Indiquez la date ci-dessous.",
+  "parcel.err.carrier": "Transporteur non reconnu. Vérifiez le numéro.",
+  "parcel.err.number": "Ce n’est pas un numéro de suivi valable.",
+  "parcel.err.not_configured": "Le suivi n’est pas encore activé. Indiquez la date ci-dessous.",
+  "parcel.err.net": "Échec. Vérifiez Internet et réessayez."
 }

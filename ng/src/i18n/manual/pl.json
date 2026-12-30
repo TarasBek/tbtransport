@@ -506,5 +506,20 @@
   "bill.gotNot": "Jeszcze nie otrzymał",
   "bill.gotFail": "Nie udało się zapisać, spróbuj ponownie",
   "bill.payBy": "💶 do {day}",
-  "bill.late": "⏰ po terminie od {day}"
+  "bill.late": "⏰ po terminie od {day}",
+  "parcel.num": "Numer przesyłki z dokumentami",
+  "parcel.hint": "DHL Express, poczta i inne firmy. Po doręczeniu dostaniesz powiadomienie.",
+  "parcel.follow": "Śledź",
+  "parcel.open": "Otwórz śledzenie",
+  "parcel.onWay": "🚚 dokumenty w drodze",
+  "parcel.st.wait": "Czekam na dane od przewoźnika",
+  "parcel.st.way": "W drodze",
+  "parcel.st.pickup": "Czeka na odbiór",
+  "parcel.st.trouble": "⚠️ Problem z doręczeniem",
+  "parcel.st.done": "✓ Doręczono {day}",
+  "parcel.err.limit": "Limit śledzenia wyczerpany. Ustaw datę ręcznie poniżej.",
+  "parcel.err.carrier": "Nie rozpoznano przewoźnika. Sprawdź numer.",
+  "parcel.err.number": "To nie wygląda na numer przesyłki.",
+  "parcel.err.not_configured": "Śledzenie nie jest jeszcze włączone. Ustaw datę ręcznie poniżej.",
+  "parcel.err.net": "Nie udało się. Sprawdź internet i spróbuj ponownie."
 }

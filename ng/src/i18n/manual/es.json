@@ -506,5 +506,20 @@
   "bill.gotNot": "Aún no recibidos",
   "bill.gotFail": "No se pudo guardar, inténtalo de nuevo",
   "bill.payBy": "💶 hasta {day}",
-  "bill.late": "⏰ vencida desde {day}"
+  "bill.late": "⏰ vencida desde {day}",
+  "parcel.num": "Número de seguimiento de los documentos",
+  "parcel.hint": "DHL Express, correos y otras empresas. Recibirás un aviso al entregarse.",
+  "parcel.follow": "Seguir",
+  "parcel.open": "Abrir seguimiento",
+  "parcel.onWay": "🚚 documentos en camino",
+  "parcel.st.wait": "Esperando datos del transportista",
+  "parcel.st.way": "En camino",
+  "parcel.st.pickup": "Listo para recoger",
+  "parcel.st.trouble": "⚠️ Problema con la entrega",
+  "parcel.st.done": "✓ Entregado el {day}",
+  "parcel.err.limit": "Se ha agotado el límite de seguimientos. Pon la fecha a mano abajo.",
+  "parcel.err.carrier": "No se reconoce el transportista. Revisa el número.",
+  "parcel.err.number": "No parece un número de seguimiento.",
+  "parcel.err.not_configured": "El seguimiento aún no está activado. Pon la fecha a mano abajo.",
+  "parcel.err.net": "No funcionó. Revisa internet e inténtalo de nuevo."
 }

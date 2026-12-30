@@ -223,9 +223,18 @@ test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
   await page.locator('[data-id=t1]').getByText('RE-2026-007').waitFor();
   const due = page.locator('[data-id=t1] .due');
   await due.click();
+  await page.fill('[data-f=trackNum]', '1234567890');
+  await page.getByRole('button', { name: 'Стежити' }).click();
+  await page.getByText('В дорозі', { exact: true }).waitFor();
+  if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'track.png' });
+  await page.locator('tb-docs-got .veil').click({ position: { x: 5, y: 5 } });
+  await eventually(async () => assert.match(await due.innerText(), /доки в дорозі/));
+  await due.click();
   await page.fill('[data-f=gotDay]', '2026-12-01');
   await page.locator('tb-docs-got').getByRole('button', { name: 'Зберегти' }).click();
   await eventually(async () => assert.match(await due.innerText(), /прострочено з 08\.12/));
+  const box = await page.locator('[data-id=t1] .paid').boundingBox();
+  assert.ok(box && box.x > 16, 'all buttons of a trip stay on its card');
   if (process.env['SHOT']) {
     await due.scrollIntoViewIfNeeded();
     await page.screenshot({ path: process.env['SHOT'] + 'due.png' });
