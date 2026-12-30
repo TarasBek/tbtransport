@@ -181,7 +181,14 @@ test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
     .getByText(/Збережено/)
     .waitFor();
   await go('/trips');
-  await page.locator('[data-id=t1]').getByRole('button', { name: 'Рахунок' }).click();
+  const bill = page.locator('[data-id=t1]').getByRole('button', { name: 'Рахунок' });
+  await bill.click();
+  await page.locator('.total').waitFor();
+  assert.match(await page.locator('.total').innerText(), /420,00\s€\s*нетто/);
+  assert.equal(await page.locator('.trips input').count(), 1, 'a paid trip is not offered');
+  await page.locator('.veil').click({ position: { x: 5, y: 5 } });
+  await page.locator('[data-id=t2] .paid').click();
+  await bill.click();
   await page.fill('[data-f=billNo]', 'RE-2026-007');
   await page.fill('[data-f=bill-company]', 'GAMMA TRANS & SPEDITION SP. Z O.O.');
   await page.fill('[data-f=bill-vat]', 'PL 798 148 75 24');

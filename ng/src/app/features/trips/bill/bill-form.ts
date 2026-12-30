@@ -72,6 +72,8 @@ export class BillForm {
     const s = this.seller(),
       net = this.rows().reduce((n, r) => n + (r.on ? r.x.price : 0), 0);
     if (!s) return null;
+    /* the VAT depends on the client's country: before that only the net sum is known */
+    if (!this.d().buyer.country) return { sum: this.eur(net), vat: this.i18n.t('docs.net') };
     const rule = billVat(s, this.d().buyer);
     return {
       sum: this.eur(totals(net, rule.rate).total),

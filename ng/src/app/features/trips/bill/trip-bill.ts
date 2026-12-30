@@ -70,11 +70,11 @@ export class TripBill {
       trips: [x.id],
     };
   });
-  /** trips without an invoice, and those already on this one */
+  /** unpaid trips without an invoice, and those already on this one */
   protected readonly free = computed(() => {
     const own = this.made()?.bill.no;
     return (this.trips.trips() ?? []).filter(
-      (x) => x.id === this.trip().id || !x.inv || x.inv === own,
+      (x) => x.id === this.trip().id || (x.inv ? x.inv === own : !x.paid),
     );
   });
 
