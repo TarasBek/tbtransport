@@ -55,3 +55,28 @@ test('«paid» switches with one tap; the unpaid sum follows', async () => {
   await stable();
   expect(el.querySelector('.unpaid')).toBeNull();
 });
+
+test('a logist is added by hand: from the panel, and from the form straight into the trip', async () => {
+  const { el, stable } = await open();
+  const add = async (name: string): Promise<void> => {
+    await stable();
+    type(el, 'newLogist', name);
+    press(el.querySelector('tb-logist-add') as HTMLElement, 'trips.logists.add');
+    await settle();
+    await stable();
+  };
+  press(el, 'trips.logists.title');
+  await add('Neu GmbH');
+  expect(el.querySelector('tb-sheet')?.textContent).toContain('Neu GmbH');
+  await add('neu gmbh');
+  expect(el.querySelectorAll('.lrow').length).toBe(2);
+  el.querySelector<HTMLElement>('.veil')?.click();
+  await stable();
+
+  const list = el.querySelector('.client select') as HTMLSelectElement;
+  list.selectedIndex = list.options.length - 1;
+  list.dispatchEvent(new Event('change'));
+  await add('Alfa Sped');
+  expect(el.querySelector('tb-sheet')).toBeNull();
+  expect(el.querySelector<HTMLInputElement>('[data-f=client]')?.value).toBe('Alfa Sped');
+});

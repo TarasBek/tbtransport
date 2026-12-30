@@ -1,5 +1,12 @@
 /* 📒 Trip journal: the form, the period filter, the sums and the trips. Data from TripsService; the parts only draw. */
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { DocFiles } from '../../core/doc-files';
 import { periodFilter } from '../../core/cadences';
 import { errorCode } from '../../core/errors';
@@ -27,6 +34,7 @@ import {
   type Trip,
   type TripDraft,
 } from './trip.model';
+import { LogistAdd } from './logist-add/logist-add';
 import { TripForm } from './trip-form/trip-form';
 import { TripList } from './trip-list/trip-list';
 import { TripsService } from './trips.service';
@@ -47,6 +55,7 @@ type Message = { key: string; params?: Record<string, string> } | null;
     FilesSheet,
     TripForm,
     TripList,
+    LogistAdd,
     TPipe,
     PeriodSelect,
   ],
@@ -85,7 +94,9 @@ export class TripsPage {
   protected readonly message = signal<Message>(null);
   /** after saving with a new client: «add to my logists?» */
   protected readonly offer = signal('');
-  protected readonly logistsOpen = signal(false);
+  /** the panel with my logists: opened by its button, or from the trip form to put a new one into the trip */
+  protected readonly logistsFor = signal<'list' | 'trip' | null>(null);
+  private readonly form = viewChild.required(TripForm);
   private readonly cmrId = signal<string | null>(null);
   protected readonly cmrSheet = computed(() => {
     const x = (this.all() ?? []).find((t) => t.id === this.cmrId());
@@ -115,7 +126,7 @@ export class TripsPage {
       else await this.service.add(record);
       this.message.set({ key: editing ? 'expenses.msg.saved' : 'trips.msg.added' });
       const client = e.draft.client.trim();
-      this.offer.set(!editing && client && !this.service.hasLogist(client) ? client : '');
+      this.offer.set(client && !this.service.hasLogist(client) ? client : '');
       this.editing.set(null);
       this.start.set(blankTrip());
     } catch (err) {
@@ -125,11 +136,24 @@ export class TripsPage {
     }
   }
 
-  protected async addLogist(): Promise<void> {
+  protected async addOffered(): Promise<void> {
     const n = this.offer();
     this.offer.set('');
-    await this.service.saveLogists([...this.logists(), n]);
-    this.message.set({ key: 'trips.logists.added', params: { name: n } });
+    await this.addLogist(n);
+  }
+
+  protected async addLogist(name: string): Promise<void> {
+    if (this.logistsFor() === 'trip') {
+      this.form().setClient(name);
+      this.logistsFor.set(null);
+    }
+    if (this.service.hasLogist(name)) return;
+    try {
+      await this.service.saveLogists([...this.logists(), name]);
+      this.message.set({ key: 'trips.logists.added', params: { name } });
+    } catch (err) {
+      this.message.set({ key: 'expenses.msg.failed', params: { code: errorCode(err) } });
+    }
   }
 
   protected dropLogist(n: string): Promise<void> {

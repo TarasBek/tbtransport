@@ -1,0 +1,12 @@
+<tb-field [label]="'trips.form.client' | t">
+  <input
+    #nameIn
+    type="text"
+    data-f="newLogist"
+    placeholder="Spedition XY"
+    [value]="name()"
+    (input)="name.set(nameIn.value)"
+    (keydown.enter)="send()"
+  />
+</tb-field>
+<tb-button wide (pressed)="send()">{{ 'trips.logists.add' | t }}</tb-button>

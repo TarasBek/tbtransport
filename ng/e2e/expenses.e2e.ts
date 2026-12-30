@@ -152,3 +152,20 @@ test('status: switch to busy, answer extra load, mark a day, save', async () => 
   assert.deepEqual(errors, []);
   await close();
 });
+
+test('trips: a new logist from the dropdown goes into the trip and the list', async () => {
+  const { page, errors, close } = await open('/trips');
+  const last = page.locator('tb-select-host [role=option]').last();
+  await page.locator('.client select').click();
+  await last.click();
+  await page.locator('[data-f=newLogist]').fill('Alfa Sped');
+  if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] });
+  await page.locator('tb-logist-add button').click();
+  await eventually(async () =>
+    assert.equal(await page.locator('[data-f=client]').inputValue(), 'Alfa Sped'),
+  );
+  await page.locator('.client select').click();
+  await page.locator('tb-select-host [role=option]', { hasText: 'Alfa Sped' }).waitFor();
+  assert.deepEqual(errors, []);
+  await close();
+});

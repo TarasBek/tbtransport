@@ -25,6 +25,8 @@ import { TownField, type TownPick } from '../../../shared/town-field/town-field'
 type End = 'from' | 'to';
 const PAUSE_MS = 800;
 const MIN_PER_H = 60;
+/** the last line of the logists dropdown: not a name, but «add a new one» */
+const NEW_LOGIST = '+';
 
 @Component({
   selector: 'tb-trip-form',
@@ -43,6 +45,7 @@ export class TripForm {
   readonly message = input<{ key: string; params?: Record<string, string> } | null>(null);
   readonly save = output<{ draft: TripDraft; kmGuess: number }>();
   readonly cancelled = output<void>();
+  readonly addLogist = output<void>();
 
   protected readonly d = linkedSignal(() => this.start());
   protected readonly kmGuess = signal(0);
@@ -52,6 +55,7 @@ export class TripForm {
     bad?: boolean;
   } | null>(null);
   protected readonly maxVia = MAX_VIA;
+  protected readonly newLogist = NEW_LOGIST;
   protected readonly links = computed(() => {
     const d = this.d(),
       x = { from: d.from.c, fromA: d.from.a, to: d.to.c, toA: d.to.a, via: d.via };
@@ -70,6 +74,16 @@ export class TripForm {
 
   protected set(patch: Partial<TripDraft>): void {
     this.d.update((d) => ({ ...d, ...patch }));
+  }
+
+  /** a logist chosen in the dropdown or just added by the page */
+  setClient(client: string): void {
+    this.set({ client });
+  }
+
+  protected logistPicked(value: string): void {
+    if (value === NEW_LOGIST) this.addLogist.emit();
+    else this.setClient(value);
   }
 
   protected town(end: End, p: TownPick): void {

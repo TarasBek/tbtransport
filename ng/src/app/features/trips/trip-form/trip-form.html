@@ -122,14 +122,13 @@
         <select
           #logIn
           [attr.aria-label]="'trips.logists.title' | t"
-          (change)="set({ client: logIn.value }); logIn.value = ''"
+          (change)="logistPicked(logIn.value); logIn.value = ''"
         >
           <option value="" selected hidden>▾</option>
           @for (l of logists(); track l) {
             <option [value]="l">{{ l }}</option>
-          } @empty {
-            <option value="" disabled>{{ 'trips.logists.empty' | t }}</option>
           }
+          <option [value]="newLogist">{{ 'trips.logists.add' | t }}</option>
         </select>
       </div>
     </tb-field>
