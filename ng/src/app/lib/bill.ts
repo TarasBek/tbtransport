@@ -38,6 +38,15 @@ export interface BillDraft {
 /** what is stored for an invoice: the finished document and the draft it came from */
 export interface Bill extends BillDraft {
   doc: InvoiceDoc;
+  /** the day the client got the documents */
+  got?: string;
+}
+/** when the money is due; day null – nobody said yet that the client has the documents */
+export interface PayTag {
+  no: string;
+  day: string | null;
+  late: boolean;
+  fromDocs: boolean;
 }
 export interface BillSeller {
   party: Party;
@@ -83,6 +92,12 @@ export const withBuyer = (list: readonly Buyer[], b: Buyer): Buyer[] => [
   b,
   ...list.filter((x) => !same(x.company, b.company)),
 ];
+
+export function payTag(b: Bill, today: string): PayTag {
+  const fromDocs = !!b.buyer.fromDocs,
+    day = !fromDocs ? b.doc.due : b.got ? addDays(b.got, b.buyer.days) : null;
+  return { no: b.no, day, late: !!day && day < today, fromDocs };
+}
 
 export function suggestNo(counter: BillCounter | null, today: string): string {
   return (counter?.p ?? PREFIX) + nextNo(counter, today).no;

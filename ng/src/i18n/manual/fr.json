@@ -500,5 +500,11 @@
   "bill.err.buyer": "Indiquez le nom, l’adresse et la ville du client.",
   "bill.err.taken": "Une facture avec ce numéro existe déjà.",
   "bill.quick": "Paiement rapide",
-  "bill.fromDocs": "Paiement : {n} jours après réception des documents"
+  "bill.fromDocs": "Paiement : {n} jours après réception des documents",
+  "bill.gotAsk": "📬 Documents reçus ?",
+  "bill.gotDay": "Quand le client a reçu les documents",
+  "bill.gotNot": "Pas encore reçus",
+  "bill.gotFail": "Échec de l’enregistrement, réessayez",
+  "bill.payBy": "💶 avant le {day}",
+  "bill.late": "⏰ en retard depuis le {day}"
 }

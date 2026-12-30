@@ -35,6 +35,8 @@ import {
   type TripDraft,
 } from './trip.model';
 import { LogistAdd } from './logist-add/logist-add';
+import { BillsService } from './bill/bills.service';
+import { DocsGot } from './bill/docs-got';
 import { TripBill } from './bill/trip-bill';
 import { TripForm } from './trip-form/trip-form';
 import { TripList } from './trip-list/trip-list';
@@ -57,6 +59,7 @@ type Message = { key: string; params?: Record<string, string> } | null;
     TripForm,
     TripList,
     TripBill,
+    DocsGot,
     LogistAdd,
     TPipe,
     PeriodSelect,
@@ -101,6 +104,9 @@ export class TripsPage {
   private readonly form = viewChild.required(TripForm);
   /** the trip whose invoice is open */
   protected readonly billOf = signal<Trip | null>(null);
+  protected readonly pays = inject(BillsService).pays;
+  /** the invoice whose documents have reached the client */
+  protected readonly docsOf = signal<string | null>(null);
   private readonly cmrId = signal<string | null>(null);
   protected readonly cmrSheet = computed(() => {
     const x = (this.all() ?? []).find((t) => t.id === this.cmrId());

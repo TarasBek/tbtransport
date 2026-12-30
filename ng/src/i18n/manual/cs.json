@@ -500,5 +500,11 @@
   "bill.err.buyer": "Zadej název, adresu a město klienta.",
   "bill.err.taken": "Faktura s tímto číslem už existuje.",
   "bill.quick": "Rychlá platba",
-  "bill.fromDocs": "Platba: {n} dní od obdržení dokumentů"
+  "bill.fromDocs": "Platba: {n} dní od obdržení dokumentů",
+  "bill.gotAsk": "📬 Dokumenty dorazily?",
+  "bill.gotDay": "Kdy klient dostal dokumenty",
+  "bill.gotNot": "Zatím nedostal",
+  "bill.gotFail": "Nepodařilo se uložit, zkus to znovu",
+  "bill.payBy": "💶 do {day}",
+  "bill.late": "⏰ po splatnosti od {day}"
 }

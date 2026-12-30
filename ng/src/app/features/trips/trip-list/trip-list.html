@@ -21,6 +21,21 @@
     <tb-button kind="soft" small (pressed)="bill.emit(r.x)"
       >🧾 {{ r.x.inv || ('loads.invoice' | t) }}</tb-button
     >
+    @if (r.pay; as p) {
+      <button
+        type="button"
+        class="due"
+        [class.late]="p.late"
+        [disabled]="!p.fromDocs"
+        (click)="docs.emit(p.no)"
+      >
+        @if (p.day) {
+          {{ (p.late ? 'bill.late' : 'bill.payBy') | t: { day: (p.day | tbDate) } }}
+        } @else {
+          {{ 'bill.gotAsk' | t }}
+        }
+      </button>
+    }
     <span class="grow"></span>
     <tb-button kind="ghost" small [label]="'common.edit' | t" (pressed)="edit.emit(r.x)"
       >✏️</tb-button

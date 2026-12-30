@@ -221,6 +221,15 @@ test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
   await page.getByText('Leistungsdatum').waitFor();
   await page.locator('tb-doc-viewer .x').click();
   await page.locator('[data-id=t1]').getByText('RE-2026-007').waitFor();
+  const due = page.locator('[data-id=t1] .due');
+  await due.click();
+  await page.fill('[data-f=gotDay]', '2026-12-01');
+  await page.locator('tb-docs-got').getByRole('button', { name: 'Зберегти' }).click();
+  await eventually(async () => assert.match(await due.innerText(), /прострочено з 08\.12/));
+  if (process.env['SHOT']) {
+    await due.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: process.env['SHOT'] + 'due.png' });
+  }
   await page.locator('[data-id=t2]').getByRole('button', { name: 'Рахунок' }).click();
   await eventually(async () =>
     assert.equal(await page.locator('[data-f=billNo]').inputValue(), 'RE-2026-008'),

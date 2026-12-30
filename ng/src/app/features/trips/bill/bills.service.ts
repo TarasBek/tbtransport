@@ -6,6 +6,7 @@ import { MeService } from '../../../core/me';
 import {
   counterOf,
   makeBill,
+  payTag,
   suggestNo,
   withBuyer,
   type Bill,
@@ -13,6 +14,7 @@ import {
   type BillDraft,
   type BillSeller,
   type Buyer,
+  type PayTag,
 } from '../../../lib/bill';
 import { todayIso } from '../../../lib/dates';
 import { firmReady, partyOf } from '../../../lib/firm';
@@ -42,6 +44,16 @@ export class BillsService {
     suggestNo((this.row(COUNTER) as BillCounter | undefined) ?? null, todayIso()),
   );
 
+  /** invoice number → when its money is due */
+  readonly pays = computed<Record<string, PayTag>>(() =>
+    Object.fromEntries(
+      (this.bills.rows() ?? []).map((r) => {
+        const b = r.data as Bill;
+        return [b.no, payTag(b, todayIso())];
+      }),
+    ),
+  );
+
   find(no: string): { id: string; bill: Bill } | null {
     const r = no && this.bills.rows()?.find((x) => (x.data as Bill).no === no);
     return r ? { id: r.id, bill: r.data as Bill } : null;
@@ -56,12 +68,14 @@ export class BillsService {
 
   /** id – the invoice that is being changed; null – a new one */
   async save(id: string | null, d: BillDraft, seller: BillSeller): Promise<Bill> {
+    const got = this.bill(id)?.got;
     const bill: Bill = {
+      ...(got ? { got } : {}),
       ...d,
       no: d.no.trim(),
       doc: makeBill(d, this.trips.trips() ?? [], seller),
     };
-    const old = id ? this.oldNo(id) : '',
+    const old = this.bill(id)?.no ?? '',
       dropped = (this.trips.trips() ?? []).filter(
         (x) => old && x.inv === old && !d.trips.includes(x.id),
       );
@@ -74,8 +88,14 @@ export class BillsService {
     return bill;
   }
 
-  private oldNo(id: string): string {
-    return (this.bills.rows()?.find((r) => r.id === id)?.data as Bill | undefined)?.no ?? '';
+  /** the client has the documents since this day; '' – not yet after all */
+  async setGot(no: string, got: string): Promise<void> {
+    const b = this.find(no);
+    if (b) await this.store.put(NS, b.id, { ...b.bill, got });
+  }
+
+  private bill(id: string | null): Bill | undefined {
+    return this.bills.rows()?.find((r) => r.id === id)?.data as Bill | undefined;
   }
   private row(id: string): unknown {
     return this.profile.rows()?.find((r) => r.id === id)?.data;

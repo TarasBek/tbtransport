@@ -19,3 +19,17 @@
   background: var(--ok-bg);
   color: var(--ok);
 }
+.due {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-heavy);
+  cursor: pointer;
+}
+.due.late {
+  background: var(--bad-bg);
+  color: var(--bad);
+}

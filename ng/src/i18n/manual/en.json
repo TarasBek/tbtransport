@@ -500,5 +500,11 @@
   "bill.err.buyer": "Enter the client’s name, address and city.",
   "bill.err.taken": "An invoice with this number already exists.",
   "bill.quick": "Quick payment",
-  "bill.fromDocs": "Payment: {n} days after the documents arrive"
+  "bill.fromDocs": "Payment: {n} days after the documents arrive",
+  "bill.gotAsk": "📬 Documents received?",
+  "bill.gotDay": "When the client got the documents",
+  "bill.gotNot": "Not received yet",
+  "bill.gotFail": "Could not save, try again",
+  "bill.payBy": "💶 by {day}",
+  "bill.late": "⏰ overdue since {day}"
 }

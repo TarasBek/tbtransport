@@ -500,5 +500,11 @@
   "bill.err.buyer": "Escribe el nombre, la dirección y la ciudad del cliente.",
   "bill.err.taken": "Ya existe una factura con este número.",
   "bill.quick": "Pago rápido",
-  "bill.fromDocs": "Pago: {n} días tras recibir los documentos"
+  "bill.fromDocs": "Pago: {n} días tras recibir los documentos",
+  "bill.gotAsk": "📬 ¿Documentos recibidos?",
+  "bill.gotDay": "Cuándo recibió el cliente los documentos",
+  "bill.gotNot": "Aún no recibidos",
+  "bill.gotFail": "No se pudo guardar, inténtalo de nuevo",
+  "bill.payBy": "💶 hasta {day}",
+  "bill.late": "⏰ vencida desde {day}"
 }

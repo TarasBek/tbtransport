@@ -8,6 +8,7 @@ import {
   eurDe,
   findBuyer,
   makeBill,
+  payTag,
   serviceText,
   suggestNo,
   withBuyer,
@@ -109,4 +110,17 @@ test('the days to pay: a date, or counted from the documents', () => {
     );
   expect(due({})).toEqual(['Fälligkeitsdatum', '04.01.2027']);
   expect(due({ fromDocs: true })).toEqual(['Zahlungsziel', '7 Tage nach Erhalt der Dokumente']);
+});
+
+test('the money is due N days after the client got the documents', () => {
+  const doc = makeBill(draft, [trip('a', '2026-12-20', 1)], seller),
+    bill = { ...draft, doc, buyer: { ...buyer, fromDocs: true } };
+  expect(payTag(bill, '2027-02-01')).toMatchObject({ day: null, late: false, fromDocs: true });
+  const got = { ...bill, got: '2026-12-29' };
+  expect(payTag(got, '2027-01-05')).toMatchObject({ day: '2027-01-05', late: false });
+  expect(payTag(got, '2027-01-06').late).toBe(true);
+  expect(payTag({ ...draft, doc }, '2026-12-30')).toMatchObject({
+    day: '2027-01-04',
+    fromDocs: false,
+  });
 });
