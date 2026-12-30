@@ -61,7 +61,7 @@ export class BillForm {
   );
   protected readonly total = computed(() => {
     const s = this.seller(),
-      { net } = billNet(
+      net = billNet(
         this.rows()
           .filter((r) => r.on)
           .map((r) => r.x.price),

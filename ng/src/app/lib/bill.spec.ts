@@ -54,7 +54,7 @@ test('several trips on one invoice: by date, reverse charge for a client in anot
     ],
     d = makeBill(draft, all, seller);
   expect([d.net, d.vat, d.total, d.due]).toEqual([0.3, 0, 0.3, '2027-01-04']);
-  expect(d.lines[0].text).toBe('Internationale Güterbeförderung\n15.12.2026 · Linz – München');
+  expect(d.lines).toEqual([{ text: 'Internationale Güterbeförderung', net: 0.3 }]);
   expect(serviceText(d)).toEqual(['Leistungszeitraum', '15.12.2026 – 20.12.2026']);
   expect(d.note).toMatch(/Reverse Charge/);
   expect(buyerLines(d.buyer)[3]).toBe('POLEN');
@@ -93,16 +93,15 @@ test('what is missing', () => {
   expect(eurDe(4797.5)).toBe('4.797,50 €');
 });
 
-test('quick payment: 5 % off the whole invoice, shown on it; no discount leaves no trace', () => {
+test('quick payment: the sum is already 5 % lower, nothing on the invoice says so', () => {
   const d = makeBill(
     { ...draft, trips: ['a'], buyer: { ...buyer, off: 5 } },
     [trip('a', '2026-12-20', 5050)],
     seller,
   );
-  expect(d.cut).toEqual({ pct: 5, gross: 5050, sum: 252.5 });
-  expect([d.lines[0].net, d.net, d.total]).toEqual([5050, 4797.5, 4797.5]);
-  expect(makeBill(draft, [trip('a', '2026-12-20', 1)], seller).cut).toBeUndefined();
-  expect(billNet([0.33], 5)).toEqual({ gross: 0.33, cut: 0.02, net: 0.31 });
+  expect([d.lines[0].net, d.net, d.total]).toEqual([4797.5, 4797.5, 4797.5]);
+  expect(billNet([0.33, 0.33, 0.33], 5)).toBe(0.94);
+  expect(billNet([], 5)).toBe(0);
 });
 
 test('the days to pay: a date, or counted from the documents', () => {

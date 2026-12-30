@@ -5,7 +5,7 @@ import { ccOf } from './firm';
 import { nextNo, totals, vatRule } from './invoice';
 import { type Parcel } from './parcel';
 import { dmy } from './pdf';
-import { short, ttSplit } from './trips';
+import { ttSplit } from './trips';
 
 /** a client as it is kept for the next invoice; `client` – how he is called in the journal */
 export interface Buyer {
@@ -141,23 +141,20 @@ export function billProblem(d: BillDraft): string | null {
 export const billVat = (s: BillSeller, b: Buyer): ReturnType<typeof vatRule> =>
   vatRule(ccOf({ vat: s.party.vat, firm: s.party }) || 'AT', b.country, !!b.vat, !!s.bank.small);
 
-/** Linz, AT → München, DE is international; Linz → Wien is not */
-function serviceName(x: BillTrip): string {
-  const cc = [x.from, x.to].map((c) => ttSplit(c).cc);
-  return cc[0] && cc[0] === cc[1] ? 'Güterbeförderung' : 'Internationale Güterbeförderung';
+/** one general line, as the owner wants it: no routes. Trips inside one country only are not «international» */
+function serviceName(trips: readonly BillTrip[]): string {
+  const home = trips.every((x) => {
+    const cc = [x.from, x.to].map((c) => ttSplit(c).cc);
+    return cc[0] && cc[0] === cc[1];
+  });
+  return home ? 'Güterbeförderung' : 'Internationale Güterbeförderung';
 }
-const routeOf = (x: BillTrip): string =>
-  [x.from, ...x.via.map((v) => v.c || v.a), x.to].map(short).join(' – ');
 
 const cents = (n: number): number => Math.round(n * 100);
 /** the trips summed in cents (0.1 + 0.2 is not 0.3), less the discount for a quick payment */
-export function billNet(
-  prices: readonly number[],
-  pct = 0,
-): { gross: number; cut: number; net: number } {
-  const gross = prices.reduce((n, x) => n + cents(x), 0),
-    cut = Math.round((gross * pct) / 100);
-  return { gross: gross / 100, cut: cut / 100, net: (gross - cut) / 100 };
+export function billNet(prices: readonly number[], pct = 0): number {
+  const gross = prices.reduce((n, x) => n + cents(x), 0);
+  return (gross - Math.round((gross * pct) / 100)) / 100;
 }
 
 export function makeBill(d: BillDraft, all: readonly BillTrip[], s: BillSeller): InvoiceDoc {
@@ -166,7 +163,7 @@ export function makeBill(d: BillDraft, all: readonly BillTrip[], s: BillSeller):
       .sort((a, b) => a.date.localeCompare(b.date)),
     rule = billVat(s, d.buyer),
     b = d.buyer,
-    { gross, cut, net } = billNet(
+    net = billNet(
       trips.map((x) => x.price),
       b.off,
     );
@@ -179,11 +176,7 @@ export function makeBill(d: BillDraft, all: readonly BillTrip[], s: BillSeller):
     serviceTo: trips[trips.length - 1]?.date ?? d.date,
     seller: s.party,
     buyer: { ...EMPTY, ...pick(b) },
-    lines: trips.map((x) => ({
-      text: serviceName(x) + '\n' + dmy(x.date) + ' · ' + routeOf(x),
-      net: x.price,
-    })),
-    ...(b.off && cut ? { cut: { pct: b.off, gross, sum: cut } } : {}),
+    lines: [{ text: serviceName(trips), net }],
     rate: rule.rate,
     note: rule.note,
     ...totals(net, rule.rate),
@@ -255,9 +248,6 @@ export const eurDe = (n: number): string =>
     maximumFractionDigits: 2,
     useGrouping: true,
   }) + ' €';
-/** «Nachlass 2,5 %» */
-export const cutText = (c: { pct: number }): string =>
-  'Nachlass ' + c.pct.toLocaleString('de-DE') + ' %';
 /** the small print below: rows of [label, value] */
 export function footRows(o: InvoiceDoc): [string, string][][] {
   const s = o.seller,

@@ -217,7 +217,7 @@ test('trips: an invoice from two trips, saved, changed, as PDF', async () => {
   await page.getByText('7 Tage nach Erhalt der Dokumente').waitFor();
   assert.match(
     await page.locator('tb-bill-view').innerText(),
-    /Nachlass 5 %\s+-30,00 €[^]*570,00 €/,
+    /Internationale Güterbeförderung\s+570,00 €/,
   );
   if (process.env['SHOT']) await page.screenshot({ path: process.env['SHOT'] + 'view.png' });
   const [file] = await Promise.all([
