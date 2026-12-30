@@ -79,18 +79,14 @@
 @if (docsOf(); as no) {
   <tb-docs-got [no]="no" (closed)="docsOf.set(null)" />
 }
-@if (logistsFor()) {
-  <tb-sheet [heading]="'trips.logists.title' | t" (closed)="logistsFor.set(null)">
-    <tb-logist-add (add)="addLogist($event)" />
-    @for (l of logists(); track l) {
-      <div class="lrow">
-        <span>{{ l }}</span>
-        <tb-button kind="danger" small [label]="'common.delete' | t" (pressed)="dropLogist(l)"
-          >✕</tb-button
-        >
-      </div>
-    } @empty {
-      <p class="count">{{ 'trips.logists.empty' | t }}</p>
-    }
-  </tb-sheet>
+@if (logistsFor(); as mode) {
+  <tb-logists-sheet
+    [names]="logists()"
+    [buyers]="buyers()"
+    [forTrip]="mode === 'trip'"
+    (add)="addLogist($event)"
+    (removed)="dropLogist($event)"
+    (save)="saveBuyer($event)"
+    (closed)="logistsFor.set(null)"
+  />
 }

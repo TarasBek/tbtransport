@@ -1,27 +1,17 @@
-<div class="g3">
+<div class="g2">
   <tb-field [label]="'docs.invoiceNo' | t">
     <input #no type="text" data-f="billNo" [value]="d().no" (input)="set({ no: no.value })" />
   </tb-field>
-  <tb-field [label]="'bill.days' | t">
+  <tb-field [label]="'bill.date' | t">
     <input
-      #days
-      type="text"
-      inputmode="numeric"
-      data-f="billDays"
-      [value]="d().buyer.days"
-      (change)="setDays(days.value)"
+      #date
+      type="date"
+      data-f="billDate"
+      [value]="d().date"
+      (input)="set({ date: date.value })"
     />
   </tb-field>
 </div>
-<tb-field [label]="'bill.date' | t">
-  <input
-    #date
-    type="date"
-    data-f="billDate"
-    [value]="d().date"
-    (input)="set({ date: date.value })"
-  />
-</tb-field>
 
 @if (buyers().length) {
   <tb-field [label]="'bill.saved' | t">
@@ -33,21 +23,7 @@
     </select>
   </tb-field>
 }
-<div class="g2">
-  @for (f of fields; track f.k) {
-    <tb-field [label]="'firm.f.' + f.k | t" [class.wide]="f.k === 'company' || f.k === 'addr'">
-      <input
-        #box
-        type="text"
-        autocomplete="off"
-        [attr.data-f]="'bill-' + f.k"
-        [placeholder]="f.ph"
-        [value]="d().buyer[f.k]"
-        (change)="setBuyer(f.k, box.value)"
-      />
-    </tb-field>
-  }
-</div>
+<tb-buyer-fields [buyer]="d().buyer" (changed)="set({ buyer: $event })" />
 
 <h4>{{ 'bill.trips' | t }}</h4>
 <div class="trips">
@@ -62,43 +38,7 @@
   }
 </div>
 
-<div class="chk quick">
-  <label class="grow">
-    <input
-      #quick
-      type="checkbox"
-      data-f="billQuick"
-      [checked]="!!d().buyer.off"
-      (change)="setQuick(quick.checked)"
-    />
-    ⚡ {{ 'bill.quick' | t }}
-  </label>
-  @if (d().buyer.off; as off) {
-    <span>−</span>
-    <input
-      #pct
-      class="pct"
-      type="text"
-      inputmode="decimal"
-      data-f="billOff"
-      [attr.aria-label]="'bill.quick' | t"
-      [value]="off"
-      (change)="setOff(pct.value)"
-    />
-    <span>%</span>
-  }
-</div>
-
-<label class="chk">
-  <input
-    #docs
-    type="checkbox"
-    data-f="billDocs"
-    [checked]="!!d().buyer.fromDocs"
-    (change)="setFromDocs(docs.checked)"
-  />
-  {{ 'bill.fromDocs' | t: { n: d().buyer.days } }}
-</label>
+<tb-buyer-terms [buyer]="d().buyer" (changed)="set({ buyer: $event })" />
 
 @if (total(); as t) {
   <p class="total">

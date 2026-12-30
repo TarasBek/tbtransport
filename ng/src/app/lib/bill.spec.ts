@@ -3,6 +3,7 @@ import {
   billProblem,
   blankBuyer,
   buyerLines,
+  clientNames,
   counterOf,
   dueText,
   eurDe,
@@ -128,4 +129,11 @@ test('the money is due N days after the client got the documents', () => {
     day: '2027-01-04',
     fromDocs: false,
   });
+});
+
+test('my logists and the kept clients are one list, nobody twice', () => {
+  expect(clientNames(['gamma', 'Alfa'], [buyer])).toEqual(['gamma', 'Alfa']);
+  expect(clientNames([buyer.company], [buyer])).toEqual([buyer.company]);
+  expect(clientNames([], [buyer])).toEqual(['Gamma']);
+  expect(withBuyer([buyer], { ...buyer, company: 'New name' }).length).toBe(1);
 });

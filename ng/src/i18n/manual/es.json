@@ -521,5 +521,7 @@
   "parcel.err.carrier": "No se reconoce el transportista. Revisa el número.",
   "parcel.err.number": "No parece un número de seguimiento.",
   "parcel.err.not_configured": "El seguimiento aún no está activado. Pon la fecha a mano abajo.",
-  "parcel.err.net": "No funcionó. Revisa internet e inténtalo de nuevo."
+  "parcel.err.net": "No funcionó. Revisa internet e inténtalo de nuevo.",
+  "logist.fill": "＋ Completar datos de factura",
+  "logist.del": "También se borrarán sus datos de factura. Las facturas hechas se conservan."
 }

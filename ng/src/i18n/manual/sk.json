@@ -521,5 +521,7 @@
   "parcel.err.carrier": "Dopravca nebol rozpoznaný. Skontroluj číslo.",
   "parcel.err.number": "Toto nevyzerá ako číslo zásielky.",
   "parcel.err.not_configured": "Sledovanie ešte nie je zapnuté. Zadaj dátum ručne nižšie.",
-  "parcel.err.net": "Nepodarilo sa. Skontroluj internet a skús to znova."
+  "parcel.err.net": "Nepodarilo sa. Skontroluj internet a skús to znova.",
+  "logist.fill": "＋ Doplniť údaje na faktúru",
+  "logist.del": "Zmiznú aj údaje na faktúry. Hotové faktúry zostanú."
 }

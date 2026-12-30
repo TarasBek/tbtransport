@@ -1,0 +1,39 @@
+.form {
+  display: grid;
+  gap: var(--sp-2);
+}
+.lrow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--line);
+}
+.name {
+  flex: 1;
+  min-height: var(--tap);
+  padding: var(--sp-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-m);
+  text-align: left;
+  cursor: pointer;
+}
+small {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.todo {
+  color: var(--info);
+  font-weight: var(--fw-bold);
+}
+.none {
+  color: var(--mute);
+  font-size: var(--fs-s);
+}
+.bad {
+  margin: 0;
+  color: var(--bad);
+  font-weight: var(--fw-bold);
+}

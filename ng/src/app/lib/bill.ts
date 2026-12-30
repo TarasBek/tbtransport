@@ -21,6 +21,9 @@ export interface Buyer {
   off?: number;
   /** the days to pay run from the day the client gets the documents, not from the invoice date */
   fromDocs?: boolean;
+  /** not on the invoice: whom to write or call */
+  email?: string;
+  phone?: string;
 }
 export interface BillTrip {
   id: string;
@@ -93,7 +96,14 @@ export const findBuyer = (list: readonly Buyer[], client: string): Buyer | undef
 /** the list with this client in it once, the newest first */
 export const withBuyer = (list: readonly Buyer[], b: Buyer): Buyer[] => [
   b,
-  ...list.filter((x) => !same(x.company, b.company)),
+  ...list.filter((x) => !same(x.company, b.company) && !same(x.client, b.client)),
+];
+/** the names to choose from: my logists, and clients kept from invoices that are not among them */
+export const clientNames = (logists: readonly string[], buyers: readonly Buyer[]): string[] => [
+  ...logists,
+  ...buyers
+    .filter((b) => !logists.some((n) => same(n, b.client) || same(n, b.company)))
+    .map((b) => b.client || b.company),
 ];
 
 /** the day typed by hand counts more than the one the carrier told */

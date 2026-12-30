@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { I18n } from '../../../core/i18n';
 import {
-  QUICK_PCT,
   billNet,
   billProblem,
   billVat,
@@ -19,31 +18,21 @@ import {
   type BillSeller,
   type Buyer,
 } from '../../../lib/bill';
-import { cleanVat } from '../../../lib/firm';
 import { totals } from '../../../lib/invoice';
-import { formatEur, parseNum } from '../../../lib/money';
+import { formatEur } from '../../../lib/money';
 import { Button } from '../../../shared/button/button';
 import { Field } from '../../../shared/field/field';
 import { TbDatePipe } from '../../../shared/pipes/date.pipe';
 import { TPipe } from '../../../shared/pipes/t.pipe';
+import { BuyerFields } from '../buyer/buyer-fields';
+import { BuyerTerms } from '../buyer/buyer-terms';
 import { routeText, type Trip } from '../trip.model';
-
-const MAX_PCT = 50;
-type TextKey = 'company' | 'addr' | 'zip' | 'city' | 'country' | 'vat';
-const FIELDS: readonly { k: TextKey; ph: string }[] = [
-  { k: 'company', ph: 'Gamma Sp. z o.o.' },
-  { k: 'vat', ph: 'PL1234567890' },
-  { k: 'addr', ph: 'Hauptstraße 1' },
-  { k: 'zip', ph: '67-200' },
-  { k: 'city', ph: 'Głogów' },
-  { k: 'country', ph: 'PL' },
-];
 
 @Component({
   selector: 'tb-bill-form',
   templateUrl: './bill-form.html',
   styleUrl: './bill-form.css',
-  imports: [Button, Field, TbDatePipe, TPipe],
+  imports: [BuyerFields, BuyerTerms, Button, Field, TbDatePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BillForm {
@@ -56,7 +45,6 @@ export class BillForm {
   readonly problem = input('');
   readonly save = output<BillDraft>();
 
-  protected readonly fields = FIELDS;
   /* taken once: a list that reloads in the background must not wipe what is typed */
   protected readonly d = linkedSignal<BillDraft, BillDraft>({
     source: this.start,
@@ -93,30 +81,6 @@ export class BillForm {
 
   protected set(patch: Partial<BillDraft>): void {
     this.d.update((d) => ({ ...d, ...patch }));
-  }
-  protected setBuyer(k: TextKey, value: string): void {
-    const b = { ...this.d().buyer, [k]: value };
-    if (k === 'vat') {
-      b.vat = cleanVat(value);
-      const cc = b.vat.slice(0, 2);
-      if (!b.country && /^[A-Z]{2}$/.test(cc)) b.country = cc;
-    }
-    if (k === 'country') b.country = value.trim().toUpperCase();
-    this.set({ buyer: b });
-  }
-  protected setDays(value: string): void {
-    this.set({ buyer: { ...this.d().buyer, days: Math.max(0, parseInt(value, 10) || 0) } });
-  }
-  /** a quick payment is counted from the documents; the switch below can still change that */
-  protected setQuick(on: boolean): void {
-    this.set({ buyer: { ...this.d().buyer, off: on ? QUICK_PCT : 0, fromDocs: on } });
-  }
-  protected setFromDocs(fromDocs: boolean): void {
-    this.set({ buyer: { ...this.d().buyer, fromDocs } });
-  }
-  protected setOff(value: string): void {
-    const pct = Math.min(MAX_PCT, Math.max(0, parseNum(value) ?? 0));
-    this.set({ buyer: { ...this.d().buyer, off: pct } });
   }
   protected pick(company: string): void {
     const b = this.buyers().find((x) => x.company === company);

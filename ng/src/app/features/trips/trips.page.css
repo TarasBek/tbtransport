@@ -32,13 +32,6 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--sp-2);
 }
-.lrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--sp-2) 0;
-  border-bottom: 1px solid var(--line);
-}
 .help {
   margin: var(--sp-3) 0;
   color: var(--mute);

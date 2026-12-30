@@ -521,5 +521,7 @@
   "parcel.err.carrier": "The carrier was not recognised. Check the number.",
   "parcel.err.number": "This does not look like a tracking number.",
   "parcel.err.not_configured": "Tracking is not switched on yet. Set the day by hand below.",
-  "parcel.err.net": "It did not work. Check the internet and try again."
+  "parcel.err.net": "It did not work. Check the internet and try again.",
+  "logist.fill": "＋ Add invoice details",
+  "logist.del": "The logist’s invoice details go too. Finished invoices stay."
 }

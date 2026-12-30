@@ -6,6 +6,7 @@ import { MeService } from '../../../core/me';
 import { Tracking } from '../../../core/tracking';
 import {
   counterOf,
+  findBuyer,
   makeBill,
   payTag,
   suggestNo,
@@ -84,7 +85,7 @@ export class BillsService {
     await this.store.put(NS, id ?? 'r' + Date.now(), bill);
     const counter = counterOf(bill.no);
     if (!id && counter) await this.store.put(PROFILE, COUNTER, counter);
-    await this.store.put(PROFILE, BUYERS, { list: withBuyer(this.buyers(), d.buyer) });
+    await this.saveBuyer(d.buyer);
     for (const x of dropped) await this.trips.update(x.id, { inv: '' });
     for (const t of d.trips) await this.trips.update(t, { inv: bill.no });
     return bill;
@@ -94,6 +95,15 @@ export class BillsService {
   async setGot(no: string, got: string): Promise<void> {
     const b = this.find(no);
     if (b) await this.store.put(NS, b.id, { ...b.bill, got });
+  }
+
+  saveBuyer(b: Buyer): Promise<void> {
+    return this.store.put(PROFILE, BUYERS, { list: withBuyer(this.buyers(), b) });
+  }
+
+  async dropBuyer(name: string): Promise<void> {
+    const b = findBuyer(this.buyers(), name);
+    if (b) await this.store.put(PROFILE, BUYERS, { list: this.buyers().filter((x) => x !== b) });
   }
 
   private bill(id: string | null): Bill | undefined {

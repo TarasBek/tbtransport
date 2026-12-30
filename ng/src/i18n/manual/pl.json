@@ -521,5 +521,7 @@
   "parcel.err.carrier": "Nie rozpoznano przewoźnika. Sprawdź numer.",
   "parcel.err.number": "To nie wygląda na numer przesyłki.",
   "parcel.err.not_configured": "Śledzenie nie jest jeszcze włączone. Ustaw datę ręcznie poniżej.",
-  "parcel.err.net": "Nie udało się. Sprawdź internet i spróbuj ponownie."
+  "parcel.err.net": "Nie udało się. Sprawdź internet i spróbuj ponownie.",
+  "logist.fill": "＋ Uzupełnij dane do faktury",
+  "logist.del": "Znikną też dane do faktur. Gotowe faktury zostaną."
 }

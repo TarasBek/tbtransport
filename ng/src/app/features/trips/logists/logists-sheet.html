@@ -1,0 +1,37 @@
+<tb-sheet
+  [heading]="editing()?.client || editing()?.company || ('trips.logists.title' | t)"
+  (closed)="close()"
+>
+  @if (editing(); as b) {
+    <div class="form">
+      <tb-buyer-fields [buyer]="b" [contacts]="true" (changed)="editing.set($event)" />
+      <tb-buyer-terms [buyer]="b" (changed)="editing.set($event)" />
+      @if (wrong(); as w) {
+        <p class="bad" role="alert">{{ w | t }}</p>
+      }
+      <tb-button wide (pressed)="send(b)">{{ 'common.save' | t }}</tb-button>
+      <tb-button kind="ghost" wide (pressed)="editing.set(null)">{{
+        'common.cancel' | t
+      }}</tb-button>
+    </div>
+  } @else {
+    <tb-logist-add (add)="added($event)" />
+    @for (r of rows(); track r.name) {
+      <div class="lrow">
+        <button type="button" class="name" (click)="open(r.name)">
+          <b>{{ r.name }}</b>
+          <small [class.todo]="!r.sub">{{ r.sub || ('logist.fill' | t) }}</small>
+        </button>
+        <tb-button
+          kind="danger"
+          small
+          [label]="'common.delete' | t"
+          (pressed)="removed.emit(r.name)"
+          >✕</tb-button
+        >
+      </div>
+    } @empty {
+      <p class="none">{{ 'trips.logists.empty' | t }}</p>
+    }
+  }
+</tb-sheet>

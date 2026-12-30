@@ -67,8 +67,11 @@ test('a logist is added by hand: from the panel, and from the form straight into
   };
   press(el, 'trips.logists.title');
   await add('Neu GmbH');
-  expect(el.querySelector('tb-sheet')?.textContent).toContain('Neu GmbH');
+  expect(el.querySelector('tb-buyer-fields')).toBeTruthy(); /* its details come next */
+  press(el.querySelector('tb-sheet') as HTMLElement, 'common.cancel');
   await add('neu gmbh');
+  press(el.querySelector('tb-sheet') as HTMLElement, 'common.cancel');
+  await stable();
   expect(el.querySelectorAll('.lrow').length).toBe(2);
   el.querySelector<HTMLElement>('.veil')?.click();
   await stable();

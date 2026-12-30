@@ -521,5 +521,7 @@
   "parcel.err.carrier": "Zustelldienst nicht erkannt. Prüfe die Nummer.",
   "parcel.err.number": "Das sieht nicht nach einer Sendungsnummer aus.",
   "parcel.err.not_configured": "Die Verfolgung ist noch nicht aktiv. Trag das Datum unten selbst ein.",
-  "parcel.err.net": "Hat nicht geklappt. Prüfe das Internet und versuche es erneut."
+  "parcel.err.net": "Hat nicht geklappt. Prüfe das Internet und versuche es erneut.",
+  "logist.fill": "＋ Rechnungsdaten ergänzen",
+  "logist.del": "Auch die Rechnungsdaten werden gelöscht. Fertige Rechnungen bleiben."
 }

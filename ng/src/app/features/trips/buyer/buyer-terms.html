@@ -1,0 +1,47 @@
+<tb-field [label]="'bill.days' | t">
+  <input
+    #days
+    type="text"
+    inputmode="numeric"
+    data-f="billDays"
+    [value]="buyer().days"
+    (change)="setDays(days.value)"
+  />
+</tb-field>
+<div class="chk quick">
+  <label class="grow">
+    <input
+      #quick
+      type="checkbox"
+      data-f="billQuick"
+      [checked]="!!buyer().off"
+      (change)="setQuick(quick.checked)"
+    />
+    ⚡ {{ 'bill.quick' | t }}
+  </label>
+  @if (buyer().off; as off) {
+    <span>−</span>
+    <input
+      #pct
+      class="pct"
+      type="text"
+      inputmode="decimal"
+      data-f="billOff"
+      [attr.aria-label]="'bill.quick' | t"
+      [value]="off"
+      (change)="setOff(pct.value)"
+    />
+    <span>%</span>
+  }
+</div>
+
+<label class="chk">
+  <input
+    #docs
+    type="checkbox"
+    data-f="billDocs"
+    [checked]="!!buyer().fromDocs"
+    (change)="set({ fromDocs: docs.checked })"
+  />
+  {{ 'bill.fromDocs' | t: { n: buyer().days } }}
+</label>

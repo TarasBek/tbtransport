@@ -11,6 +11,8 @@ import { DocFiles } from '../../core/doc-files';
 import { periodFilter } from '../../core/cadences';
 import { errorCode } from '../../core/errors';
 import { I18n } from '../../core/i18n';
+import { Toasts } from '../../core/toasts';
+import { clientNames, findBuyer, type Buyer } from '../../lib/bill';
 import { dmy } from '../../lib/dates';
 import { formatEur0, formatNum } from '../../lib/money';
 import { logSum } from '../../lib/trips';
@@ -22,7 +24,6 @@ import { FilesSheet } from '../../shared/files-sheet/files-sheet';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { PeriodSelect } from '../../shared/period-select/period-select';
 import { TPipe } from '../../shared/pipes/t.pipe';
-import { Sheet } from '../../shared/sheet/sheet';
 import { StatTiles, type Tile } from '../../shared/stat-tiles/stat-tiles';
 import {
   blankTrip,
@@ -34,7 +35,7 @@ import {
   type Trip,
   type TripDraft,
 } from './trip.model';
-import { LogistAdd } from './logist-add/logist-add';
+import { LogistsSheet } from './logists/logists-sheet';
 import { BillsService } from './bill/bills.service';
 import { DocsGot } from './bill/docs-got';
 import { TripBill } from './bill/trip-bill';
@@ -53,14 +54,13 @@ type Message = { key: string; params?: Record<string, string> } | null;
     Card,
     Empty,
     Button,
-    Sheet,
     StatTiles,
     FilesSheet,
     TripForm,
     TripList,
     TripBill,
     DocsGot,
-    LogistAdd,
+    LogistsSheet,
     TPipe,
     PeriodSelect,
   ],
@@ -68,13 +68,16 @@ type Message = { key: string; params?: Record<string, string> } | null;
 })
 export class TripsPage {
   private readonly service = inject(TripsService);
+  private readonly bills = inject(BillsService);
   private readonly dialogs = inject(Dialogs);
+  private readonly toasts = inject(Toasts);
   private readonly files = inject(DocFiles);
   private readonly i18n = inject(I18n);
 
   protected readonly all = this.service.trips;
   protected readonly error = this.service.error;
-  protected readonly logists = this.service.logists;
+  protected readonly buyers = this.bills.buyers;
+  protected readonly logists = computed(() => clientNames(this.service.logists(), this.buyers()));
   /** opens on the cadence that is going on; without one – everything */
   protected readonly period = periodFilter(this.all);
   protected readonly shown = this.period.shown;
@@ -104,7 +107,7 @@ export class TripsPage {
   private readonly form = viewChild.required(TripForm);
   /** the trip whose invoice is open */
   protected readonly billOf = signal<Trip | null>(null);
-  protected readonly pays = inject(BillsService).pays;
+  protected readonly pays = this.bills.pays;
   /** the invoice whose documents have reached the client */
   protected readonly docsOf = signal<string | null>(null);
   private readonly cmrId = signal<string | null>(null);
@@ -159,15 +162,39 @@ export class TripsPage {
     }
     if (this.service.hasLogist(name)) return;
     try {
-      await this.service.saveLogists([...this.logists(), name]);
+      await this.service.saveLogists([...this.service.logists(), name]);
       this.message.set({ key: 'trips.logists.added', params: { name } });
     } catch (err) {
       this.message.set({ key: 'expenses.msg.failed', params: { code: errorCode(err) } });
     }
   }
 
-  protected dropLogist(n: string): Promise<void> {
-    return this.service.saveLogists(this.logists().filter((x) => x !== n));
+  /** with the firm's details in it the row is not thrown away by one wrong tap */
+  protected async dropLogist(n: string): Promise<void> {
+    const t = this.i18n.t.bind(this.i18n);
+    if (
+      findBuyer(this.buyers(), n) &&
+      !(await this.dialogs.confirm({
+        icon: '🗑',
+        title: n,
+        text: t('logist.del'),
+        ok: t('common.delete'),
+        cancel: t('common.cancel'),
+        danger: true,
+      }))
+    )
+      return;
+    await this.bills.dropBuyer(n);
+    await this.service.saveLogists(this.service.logists().filter((x) => x !== n));
+  }
+
+  protected async saveBuyer(b: Buyer): Promise<void> {
+    try {
+      await this.bills.saveBuyer(b);
+      this.toasts.show('firm.saved');
+    } catch {
+      this.toasts.show('bill.gotFail');
+    }
   }
 
   protected togglePaid(x: Trip): Promise<void> {

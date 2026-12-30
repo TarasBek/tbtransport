@@ -521,5 +521,7 @@
   "parcel.err.carrier": "Transporteur non reconnu. Vérifiez le numéro.",
   "parcel.err.number": "Ce n’est pas un numéro de suivi valable.",
   "parcel.err.not_configured": "Le suivi n’est pas encore activé. Indiquez la date ci-dessous.",
-  "parcel.err.net": "Échec. Vérifiez Internet et réessayez."
+  "parcel.err.net": "Échec. Vérifiez Internet et réessayez.",
+  "logist.fill": "＋ Compléter les données de facture",
+  "logist.del": "Ses données de facture seront aussi supprimées. Les factures existantes restent."
 }
