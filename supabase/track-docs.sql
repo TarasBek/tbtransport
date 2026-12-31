@@ -12,6 +12,7 @@ create table if not exists public.tb_parcels (
 alter table public.tb_parcels enable row level security;
 revoke all on public.tb_parcels from anon, authenticated;
 grant all on public.tb_parcels to service_role;
+grant insert, update on public.docs to service_role; -- the function writes the state into «sendungen»
 
 -- parcels to look at now; marks them, so two calls at once never get the same one. After 60 days nobody waits any more.
 create or replace function public.tb_parcels_due() returns table (user_id uuid, num text, bill text)
