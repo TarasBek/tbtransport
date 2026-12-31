@@ -1,6 +1,6 @@
 /* 🌐 Texts in 8 languages. Every text has a key (expenses.form.title); the words live in src/i18n/<lang>.json.
-   The language is the old app's choice (tb_lang); without one English (the demo: Ukrainian), on the logists'
-   page the browser's language. */
+   The language is the person's choice (tb_lang); without one the language of the phone or browser, and English
+   when it is none of the 8 (the demo: Ukrainian, except on the logists' page). */
 import { Injectable, inject, signal } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { environment } from '../../environments/environment';
@@ -65,9 +65,9 @@ function pickLang(saved: string | null): Lang {
   return ok(saved) ?? visitorLang(ok) ?? ok(environment.defaultLang) ?? 'en';
 }
 
-/** on the logists' page (#/view) a visitor without a choice gets the browser's language (Russian → Ukrainian) */
+/** without a choice: the language of the phone or browser (Russian → Ukrainian) */
 function visitorLang(ok: (l: string | null) => Lang | undefined): Lang | undefined {
-  if (!location.hash.startsWith('#/view')) return undefined;
+  if (environment.demo && !location.hash.startsWith('#/view')) return undefined;
   const list = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
   for (const l of list) {
     const c = l.slice(0, 2).toLowerCase();
