@@ -1,13 +1,19 @@
 /* What 17TRACK answers about a parcel → what the app shows (supabase/functions/track-docs). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, cleanNum, refused, stateOf } from '../../supabase/functions/track-docs/parse.ts';
+import { addDays, cleanNum, guessCarrier, refused, stateOf } from '../../supabase/functions/track-docs/parse.ts';
 
 test('a tracking number: spaces and small letters are fine, other things are not', () => {
   assert.equal(cleanNum(' 12 3456 7890 '), '1234567890');
   assert.equal(cleanNum('rr123456785at'), 'RR123456785AT');
   assert.equal(cleanNum('https://x.y'), '');
   assert.equal(cleanNum(undefined), '');
+});
+
+test('a DHL Express waybill is known by its check digit', () => {
+  assert.equal(guessCarrier('1234567891'), 100001);
+  assert.equal(guessCarrier('1234567890'), 0);
+  assert.equal(guessCarrier('RR123456785AT'), 0);
 });
 
 test('registering: already known is fine; quota, carrier and wrong number are told apart', () => {

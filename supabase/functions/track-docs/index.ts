@@ -4,7 +4,7 @@
 // Verify JWT: OFF (checked here). Secrets: TRACK17_KEY; FCM_SERVICE_ACCOUNT, TB_SERVICE_KEY as in notify-load.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { JWT } from 'npm:google-auth-library@9';
-import { addDays, cleanNum, refused, stateOf } from './parse.ts';
+import { addDays, cleanNum, guessCarrier, refused, stateOf } from './parse.ts';
 
 const API = 'https://api.17track.net/track/v2.4/';
 const NS = 'sendungen';
@@ -87,7 +87,9 @@ async function add(uid: string, b: any) {
       sb.from('tb_parcels').select('num', { count: 'exact', head: true }).eq('user_id', uid).gt('created_at', new Date(Date.now() - 30 * 864e5).toISOString()),
     ]);
     if (!admin && (count ?? PER_USER) >= PER_USER) return json({ error: 'limit' }, 429);
-    const j = await api('register', [{ number: num, lang: 'en' }]), why = refused(j);
+    const carrier = guessCarrier(num);
+    let j = await api('register', [{ number: num, lang: 'en' }]), why = refused(j);
+    if (why === 'carrier' && carrier) { j = await api('register', [{ number: num, lang: 'en', carrier }]); why = refused(j); }
     if (why) { console.error('register', JSON.stringify(j).slice(0, 300)); return json({ error: why }, why === 'limit' ? 429 : 422); }
   }
   const { error } = await sb.from('tb_parcels').upsert({ user_id: uid, num, bill, done: false, checked_at: new Date().toISOString() });

@@ -9,6 +9,13 @@ export function cleanNum(v: unknown): string {
   return /^[A-Z0-9-]{5,50}$/.test(s) ? s : '';
 }
 
+const DHL_EXPRESS = 100001; // 17TRACK's code of the carrier
+
+/** 17TRACK does not always recognise a DHL Express waybill (10 digits, the last one = the first nine mod 7); → its carrier code, or 0 */
+export function guessCarrier(num: string): number {
+  return /^\d{10}$/.test(num) && Number(num.slice(0, 9)) % 7 === Number(num[9]) ? DHL_EXPRESS : 0;
+}
+
 /** answer to /register: null – it is followed now («already registered» is fine too), otherwise why not */
 export function refused(j: any): Refused | null {
   const bad = j?.data?.rejected?.[0]?.error?.code;
